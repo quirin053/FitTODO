@@ -135,6 +135,7 @@ void main() {
     expect(find.text('Nächstes Mal: Morgen'), findsOneWidget);
     expect(find.text('Fällig: 3 Tage später'), findsOneWidget);
     await tester.ensureVisible(find.text('Jeden Tag'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Jeden Tag'));
     await tester.pumpAndSettle();
     for (final unit in ['Jahr', 'Monat', 'Woche']) {
