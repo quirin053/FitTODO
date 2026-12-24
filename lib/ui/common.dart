@@ -8,7 +8,7 @@ void showUndo(BuildContext context, String text, Change change) {
     ..clearSnackBars()
     ..showSnackBar(
       SnackBar(
-        content: Text(text),
+        content: Text(change.gain.isEmpty ? text : '$text · ${change.gain}'),
         persist: false,
         action: SnackBarAction(label: 'Rückgängig', onPressed: change.undo),
       ),

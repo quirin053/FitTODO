@@ -13,6 +13,7 @@ import '../data/tracking.dart';
 import 'activity_page.dart';
 import 'common.dart';
 import 'fields.dart';
+import 'gains.dart';
 import 'reminders.dart';
 import 'repeat_sheet.dart';
 import 'targets.dart';
@@ -101,6 +102,7 @@ class TaskPage extends ConsumerWidget {
               if (task.isTemplate && path.isEmpty) _Template(task),
               _Details(task),
               TargetsSection(task),
+              TaskGains(task, key: ValueKey('gains-$id')),
               _Subtasks(task),
               if (!task.isTemplate) _Time(task),
             ],

@@ -9,6 +9,7 @@ import '../data/tree.dart';
 import 'common.dart';
 import 'icons.dart';
 import 'quick_add.dart';
+import 'rewards_page.dart';
 import 'task_tile.dart';
 
 /// A list or a fixed selection of tasks.
@@ -131,6 +132,17 @@ class TaskViewPage extends ConsumerWidget {
       ),
       body: Column(
         children: [
+          if (view.id == TaskView.today.id && ref.watch(showCharacterProvider))
+            Center(
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: const Padding(
+                  padding: EdgeInsets.fromLTRB(12, 0, 12, 4),
+                  child: CharacterCard(),
+                ),
+              ),
+            ),
           Expanded(
             child: Center(
               child: ConstrainedBox(

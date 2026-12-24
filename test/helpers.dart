@@ -46,7 +46,7 @@ class Harness {
   }
 
   /// Waits until all queries have delivered the last change.
-  Future<void> settled() => pumpEventQueue(times: 60);
+  Future<void> settled() => pumpEventQueue(times: 150);
 
   /// Moves on to [day] and creates what is due.
   Future<void> goTo(String day) async {

@@ -196,6 +196,16 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _xpMeta = const VerificationMeta('xp');
+  @override
+  late final GeneratedColumn<int> xp = GeneratedColumn<int>(
+    'xp',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _isTemplateMeta = const VerificationMeta(
     'isTemplate',
   );
@@ -308,6 +318,7 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     due,
     autoComplete,
     countExternal,
+    xp,
     isTemplate,
     rrule,
     repeatFrom,
@@ -433,6 +444,9 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         ),
       );
     }
+    if (data.containsKey('xp')) {
+      context.handle(_xpMeta, xp.isAcceptableOrUnknown(data['xp']!, _xpMeta));
+    }
     if (data.containsKey('is_template')) {
       context.handle(
         _isTemplateMeta,
@@ -557,6 +571,10 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.bool,
         data['${effectivePrefix}count_external'],
       )!,
+      xp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}xp'],
+      )!,
       isTemplate: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_template'],
@@ -625,6 +643,9 @@ class Task extends DataClass implements Insertable<Task> {
   final String? due;
   final bool autoComplete;
   final bool countExternal;
+
+  /// Experience for closing the task, shared equally by its skills.
+  final int xp;
   final bool isTemplate;
   final String? rrule;
   final String? repeatFrom;
@@ -651,6 +672,7 @@ class Task extends DataClass implements Insertable<Task> {
     this.due,
     required this.autoComplete,
     required this.countExternal,
+    required this.xp,
     required this.isTemplate,
     this.rrule,
     this.repeatFrom,
@@ -696,6 +718,7 @@ class Task extends DataClass implements Insertable<Task> {
     }
     map['auto_complete'] = Variable<bool>(autoComplete);
     map['count_external'] = Variable<bool>(countExternal);
+    map['xp'] = Variable<int>(xp);
     map['is_template'] = Variable<bool>(isTemplate);
     if (!nullToAbsent || rrule != null) {
       map['rrule'] = Variable<String>(rrule);
@@ -750,6 +773,7 @@ class Task extends DataClass implements Insertable<Task> {
       due: due == null && nullToAbsent ? const Value.absent() : Value(due),
       autoComplete: Value(autoComplete),
       countExternal: Value(countExternal),
+      xp: Value(xp),
       isTemplate: Value(isTemplate),
       rrule: rrule == null && nullToAbsent
           ? const Value.absent()
@@ -796,6 +820,7 @@ class Task extends DataClass implements Insertable<Task> {
       due: serializer.fromJson<String?>(json['due']),
       autoComplete: serializer.fromJson<bool>(json['autoComplete']),
       countExternal: serializer.fromJson<bool>(json['countExternal']),
+      xp: serializer.fromJson<int>(json['xp']),
       isTemplate: serializer.fromJson<bool>(json['isTemplate']),
       rrule: serializer.fromJson<String?>(json['rrule']),
       repeatFrom: serializer.fromJson<String?>(json['repeatFrom']),
@@ -831,6 +856,7 @@ class Task extends DataClass implements Insertable<Task> {
       'due': serializer.toJson<String?>(due),
       'autoComplete': serializer.toJson<bool>(autoComplete),
       'countExternal': serializer.toJson<bool>(countExternal),
+      'xp': serializer.toJson<int>(xp),
       'isTemplate': serializer.toJson<bool>(isTemplate),
       'rrule': serializer.toJson<String?>(rrule),
       'repeatFrom': serializer.toJson<String?>(repeatFrom),
@@ -862,6 +888,7 @@ class Task extends DataClass implements Insertable<Task> {
     Value<String?> due = const Value.absent(),
     bool? autoComplete,
     bool? countExternal,
+    int? xp,
     bool? isTemplate,
     Value<String?> rrule = const Value.absent(),
     Value<String?> repeatFrom = const Value.absent(),
@@ -888,6 +915,7 @@ class Task extends DataClass implements Insertable<Task> {
     due: due.present ? due.value : this.due,
     autoComplete: autoComplete ?? this.autoComplete,
     countExternal: countExternal ?? this.countExternal,
+    xp: xp ?? this.xp,
     isTemplate: isTemplate ?? this.isTemplate,
     rrule: rrule.present ? rrule.value : this.rrule,
     repeatFrom: repeatFrom.present ? repeatFrom.value : this.repeatFrom,
@@ -924,6 +952,7 @@ class Task extends DataClass implements Insertable<Task> {
       countExternal: data.countExternal.present
           ? data.countExternal.value
           : this.countExternal,
+      xp: data.xp.present ? data.xp.value : this.xp,
       isTemplate: data.isTemplate.present
           ? data.isTemplate.value
           : this.isTemplate,
@@ -965,6 +994,7 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('due: $due, ')
           ..write('autoComplete: $autoComplete, ')
           ..write('countExternal: $countExternal, ')
+          ..write('xp: $xp, ')
           ..write('isTemplate: $isTemplate, ')
           ..write('rrule: $rrule, ')
           ..write('repeatFrom: $repeatFrom, ')
@@ -996,6 +1026,7 @@ class Task extends DataClass implements Insertable<Task> {
     due,
     autoComplete,
     countExternal,
+    xp,
     isTemplate,
     rrule,
     repeatFrom,
@@ -1026,6 +1057,7 @@ class Task extends DataClass implements Insertable<Task> {
           other.due == this.due &&
           other.autoComplete == this.autoComplete &&
           other.countExternal == this.countExternal &&
+          other.xp == this.xp &&
           other.isTemplate == this.isTemplate &&
           other.rrule == this.rrule &&
           other.repeatFrom == this.repeatFrom &&
@@ -1054,6 +1086,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<String?> due;
   final Value<bool> autoComplete;
   final Value<bool> countExternal;
+  final Value<int> xp;
   final Value<bool> isTemplate;
   final Value<String?> rrule;
   final Value<String?> repeatFrom;
@@ -1081,6 +1114,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.due = const Value.absent(),
     this.autoComplete = const Value.absent(),
     this.countExternal = const Value.absent(),
+    this.xp = const Value.absent(),
     this.isTemplate = const Value.absent(),
     this.rrule = const Value.absent(),
     this.repeatFrom = const Value.absent(),
@@ -1109,6 +1143,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.due = const Value.absent(),
     this.autoComplete = const Value.absent(),
     this.countExternal = const Value.absent(),
+    this.xp = const Value.absent(),
     this.isTemplate = const Value.absent(),
     this.rrule = const Value.absent(),
     this.repeatFrom = const Value.absent(),
@@ -1137,6 +1172,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<String>? due,
     Expression<bool>? autoComplete,
     Expression<bool>? countExternal,
+    Expression<int>? xp,
     Expression<bool>? isTemplate,
     Expression<String>? rrule,
     Expression<String>? repeatFrom,
@@ -1165,6 +1201,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (due != null) 'due': due,
       if (autoComplete != null) 'auto_complete': autoComplete,
       if (countExternal != null) 'count_external': countExternal,
+      if (xp != null) 'xp': xp,
       if (isTemplate != null) 'is_template': isTemplate,
       if (rrule != null) 'rrule': rrule,
       if (repeatFrom != null) 'repeat_from': repeatFrom,
@@ -1195,6 +1232,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<String?>? due,
     Value<bool>? autoComplete,
     Value<bool>? countExternal,
+    Value<int>? xp,
     Value<bool>? isTemplate,
     Value<String?>? rrule,
     Value<String?>? repeatFrom,
@@ -1223,6 +1261,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       due: due ?? this.due,
       autoComplete: autoComplete ?? this.autoComplete,
       countExternal: countExternal ?? this.countExternal,
+      xp: xp ?? this.xp,
       isTemplate: isTemplate ?? this.isTemplate,
       rrule: rrule ?? this.rrule,
       repeatFrom: repeatFrom ?? this.repeatFrom,
@@ -1291,6 +1330,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (countExternal.present) {
       map['count_external'] = Variable<bool>(countExternal.value);
     }
+    if (xp.present) {
+      map['xp'] = Variable<int>(xp.value);
+    }
     if (isTemplate.present) {
       map['is_template'] = Variable<bool>(isTemplate.value);
     }
@@ -1343,6 +1385,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('due: $due, ')
           ..write('autoComplete: $autoComplete, ')
           ..write('countExternal: $countExternal, ')
+          ..write('xp: $xp, ')
           ..write('isTemplate: $isTemplate, ')
           ..write('rrule: $rrule, ')
           ..write('repeatFrom: $repeatFrom, ')
@@ -6813,6 +6856,2944 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   }
 }
 
+class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AccountsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<AccountKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('currency'),
+      ).withConverter<AccountKind>($AccountsTable.$converterkind);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('star'),
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<int> color = GeneratedColumn<int>(
+    'color',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0xFFD97706),
+  );
+  static const VerificationMeta _sortMeta = const VerificationMeta('sort');
+  @override
+  late final GeneratedColumn<double> sort = GeneratedColumn<double>(
+    'sort',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    kind,
+    name,
+    icon,
+    color,
+    sort,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'accounts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Account> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
+    if (data.containsKey('sort')) {
+      context.handle(
+        _sortMeta,
+        sort.isAcceptableOrUnknown(data['sort']!, _sortMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Account map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Account(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      kind: $AccountsTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color'],
+      )!,
+      sort: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sort'],
+      )!,
+    );
+  }
+
+  @override
+  $AccountsTable createAlias(String alias) {
+    return $AccountsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<AccountKind, String, String> $converterkind =
+      const EnumNameConverter<AccountKind>(AccountKind.values);
+}
+
+class Account extends DataClass implements Insertable<Account> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final AccountKind kind;
+  final String name;
+  final String icon;
+  final int color;
+  final double sort;
+  const Account({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.kind,
+    required this.name,
+    required this.icon,
+    required this.color,
+    required this.sort,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    {
+      map['kind'] = Variable<String>($AccountsTable.$converterkind.toSql(kind));
+    }
+    map['name'] = Variable<String>(name);
+    map['icon'] = Variable<String>(icon);
+    map['color'] = Variable<int>(color);
+    map['sort'] = Variable<double>(sort);
+    return map;
+  }
+
+  AccountsCompanion toCompanion(bool nullToAbsent) {
+    return AccountsCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      kind: Value(kind),
+      name: Value(name),
+      icon: Value(icon),
+      color: Value(color),
+      sort: Value(sort),
+    );
+  }
+
+  factory Account.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Account(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      kind: $AccountsTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      name: serializer.fromJson<String>(json['name']),
+      icon: serializer.fromJson<String>(json['icon']),
+      color: serializer.fromJson<int>(json['color']),
+      sort: serializer.fromJson<double>(json['sort']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'kind': serializer.toJson<String>(
+        $AccountsTable.$converterkind.toJson(kind),
+      ),
+      'name': serializer.toJson<String>(name),
+      'icon': serializer.toJson<String>(icon),
+      'color': serializer.toJson<int>(color),
+      'sort': serializer.toJson<double>(sort),
+    };
+  }
+
+  Account copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    AccountKind? kind,
+    String? name,
+    String? icon,
+    int? color,
+    double? sort,
+  }) => Account(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    kind: kind ?? this.kind,
+    name: name ?? this.name,
+    icon: icon ?? this.icon,
+    color: color ?? this.color,
+    sort: sort ?? this.sort,
+  );
+  Account copyWithCompanion(AccountsCompanion data) {
+    return Account(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      name: data.name.present ? data.name.value : this.name,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      color: data.color.present ? data.color.value : this.color,
+      sort: data.sort.present ? data.sort.value : this.sort,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Account(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('icon: $icon, ')
+          ..write('color: $color, ')
+          ..write('sort: $sort')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, deleted, meta, kind, name, icon, color, sort);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Account &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.kind == this.kind &&
+          other.name == this.name &&
+          other.icon == this.icon &&
+          other.color == this.color &&
+          other.sort == this.sort);
+}
+
+class AccountsCompanion extends UpdateCompanion<Account> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<AccountKind> kind;
+  final Value<String> name;
+  final Value<String> icon;
+  final Value<int> color;
+  final Value<double> sort;
+  final Value<int> rowid;
+  const AccountsCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.name = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.color = const Value.absent(),
+    this.sort = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AccountsCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.name = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.color = const Value.absent(),
+    this.sort = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<Account> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? kind,
+    Expression<String>? name,
+    Expression<String>? icon,
+    Expression<int>? color,
+    Expression<double>? sort,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (kind != null) 'kind': kind,
+      if (name != null) 'name': name,
+      if (icon != null) 'icon': icon,
+      if (color != null) 'color': color,
+      if (sort != null) 'sort': sort,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AccountsCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<AccountKind>? kind,
+    Value<String>? name,
+    Value<String>? icon,
+    Value<int>? color,
+    Value<double>? sort,
+    Value<int>? rowid,
+  }) {
+    return AccountsCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      kind: kind ?? this.kind,
+      name: name ?? this.name,
+      icon: icon ?? this.icon,
+      color: color ?? this.color,
+      sort: sort ?? this.sort,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $AccountsTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<int>(color.value);
+    }
+    if (sort.present) {
+      map['sort'] = Variable<double>(sort.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AccountsCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('icon: $icon, ')
+          ..write('color: $color, ')
+          ..write('sort: $sort, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $YieldsTable extends Yields with TableInfo<$YieldsTable, Yield> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $YieldsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _ownerMeta = const VerificationMeta('owner');
+  @override
+  late final GeneratedColumn<String> owner = GeneratedColumn<String>(
+    'owner',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _accountMeta = const VerificationMeta(
+    'account',
+  );
+  @override
+  late final GeneratedColumn<String> account = GeneratedColumn<String>(
+    'account',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _metricIdMeta = const VerificationMeta(
+    'metricId',
+  );
+  @override
+  late final GeneratedColumn<String> metricId = GeneratedColumn<String>(
+    'metric_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _exponentMeta = const VerificationMeta(
+    'exponent',
+  );
+  @override
+  late final GeneratedColumn<double> exponent = GeneratedColumn<double>(
+    'exponent',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    owner,
+    account,
+    amount,
+    metricId,
+    unit,
+    exponent,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'yields';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Yield> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('owner')) {
+      context.handle(
+        _ownerMeta,
+        owner.isAcceptableOrUnknown(data['owner']!, _ownerMeta),
+      );
+    }
+    if (data.containsKey('account')) {
+      context.handle(
+        _accountMeta,
+        account.isAcceptableOrUnknown(data['account']!, _accountMeta),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('metric_id')) {
+      context.handle(
+        _metricIdMeta,
+        metricId.isAcceptableOrUnknown(data['metric_id']!, _metricIdMeta),
+      );
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    }
+    if (data.containsKey('exponent')) {
+      context.handle(
+        _exponentMeta,
+        exponent.isAcceptableOrUnknown(data['exponent']!, _exponentMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Yield map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Yield(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      owner: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner'],
+      )!,
+      account: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      )!,
+      metricId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}metric_id'],
+      ),
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      )!,
+      exponent: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}exponent'],
+      )!,
+    );
+  }
+
+  @override
+  $YieldsTable createAlias(String alias) {
+    return $YieldsTable(attachedDatabase, alias);
+  }
+}
+
+class Yield extends DataClass implements Insertable<Yield> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String owner;
+  final String account;
+  final double amount;
+  final String? metricId;
+  final String unit;
+  final double exponent;
+  const Yield({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.owner,
+    required this.account,
+    required this.amount,
+    this.metricId,
+    required this.unit,
+    required this.exponent,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['owner'] = Variable<String>(owner);
+    map['account'] = Variable<String>(account);
+    map['amount'] = Variable<double>(amount);
+    if (!nullToAbsent || metricId != null) {
+      map['metric_id'] = Variable<String>(metricId);
+    }
+    map['unit'] = Variable<String>(unit);
+    map['exponent'] = Variable<double>(exponent);
+    return map;
+  }
+
+  YieldsCompanion toCompanion(bool nullToAbsent) {
+    return YieldsCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      owner: Value(owner),
+      account: Value(account),
+      amount: Value(amount),
+      metricId: metricId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(metricId),
+      unit: Value(unit),
+      exponent: Value(exponent),
+    );
+  }
+
+  factory Yield.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Yield(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      owner: serializer.fromJson<String>(json['owner']),
+      account: serializer.fromJson<String>(json['account']),
+      amount: serializer.fromJson<double>(json['amount']),
+      metricId: serializer.fromJson<String?>(json['metricId']),
+      unit: serializer.fromJson<String>(json['unit']),
+      exponent: serializer.fromJson<double>(json['exponent']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'owner': serializer.toJson<String>(owner),
+      'account': serializer.toJson<String>(account),
+      'amount': serializer.toJson<double>(amount),
+      'metricId': serializer.toJson<String?>(metricId),
+      'unit': serializer.toJson<String>(unit),
+      'exponent': serializer.toJson<double>(exponent),
+    };
+  }
+
+  Yield copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? owner,
+    String? account,
+    double? amount,
+    Value<String?> metricId = const Value.absent(),
+    String? unit,
+    double? exponent,
+  }) => Yield(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    owner: owner ?? this.owner,
+    account: account ?? this.account,
+    amount: amount ?? this.amount,
+    metricId: metricId.present ? metricId.value : this.metricId,
+    unit: unit ?? this.unit,
+    exponent: exponent ?? this.exponent,
+  );
+  Yield copyWithCompanion(YieldsCompanion data) {
+    return Yield(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      owner: data.owner.present ? data.owner.value : this.owner,
+      account: data.account.present ? data.account.value : this.account,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      metricId: data.metricId.present ? data.metricId.value : this.metricId,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      exponent: data.exponent.present ? data.exponent.value : this.exponent,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Yield(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('owner: $owner, ')
+          ..write('account: $account, ')
+          ..write('amount: $amount, ')
+          ..write('metricId: $metricId, ')
+          ..write('unit: $unit, ')
+          ..write('exponent: $exponent')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    deleted,
+    meta,
+    owner,
+    account,
+    amount,
+    metricId,
+    unit,
+    exponent,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Yield &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.owner == this.owner &&
+          other.account == this.account &&
+          other.amount == this.amount &&
+          other.metricId == this.metricId &&
+          other.unit == this.unit &&
+          other.exponent == this.exponent);
+}
+
+class YieldsCompanion extends UpdateCompanion<Yield> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> owner;
+  final Value<String> account;
+  final Value<double> amount;
+  final Value<String?> metricId;
+  final Value<String> unit;
+  final Value<double> exponent;
+  final Value<int> rowid;
+  const YieldsCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.owner = const Value.absent(),
+    this.account = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.metricId = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.exponent = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  YieldsCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.owner = const Value.absent(),
+    this.account = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.metricId = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.exponent = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<Yield> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? owner,
+    Expression<String>? account,
+    Expression<double>? amount,
+    Expression<String>? metricId,
+    Expression<String>? unit,
+    Expression<double>? exponent,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (owner != null) 'owner': owner,
+      if (account != null) 'account': account,
+      if (amount != null) 'amount': amount,
+      if (metricId != null) 'metric_id': metricId,
+      if (unit != null) 'unit': unit,
+      if (exponent != null) 'exponent': exponent,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  YieldsCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? owner,
+    Value<String>? account,
+    Value<double>? amount,
+    Value<String?>? metricId,
+    Value<String>? unit,
+    Value<double>? exponent,
+    Value<int>? rowid,
+  }) {
+    return YieldsCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      owner: owner ?? this.owner,
+      account: account ?? this.account,
+      amount: amount ?? this.amount,
+      metricId: metricId ?? this.metricId,
+      unit: unit ?? this.unit,
+      exponent: exponent ?? this.exponent,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (owner.present) {
+      map['owner'] = Variable<String>(owner.value);
+    }
+    if (account.present) {
+      map['account'] = Variable<String>(account.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (metricId.present) {
+      map['metric_id'] = Variable<String>(metricId.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (exponent.present) {
+      map['exponent'] = Variable<double>(exponent.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('YieldsCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('owner: $owner, ')
+          ..write('account: $account, ')
+          ..write('amount: $amount, ')
+          ..write('metricId: $metricId, ')
+          ..write('unit: $unit, ')
+          ..write('exponent: $exponent, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BookingsTable extends Bookings with TableInfo<$BookingsTable, Booking> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BookingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _accountMeta = const VerificationMeta(
+    'account',
+  );
+  @override
+  late final GeneratedColumn<String> account = GeneratedColumn<String>(
+    'account',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<int> at = GeneratedColumn<int>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    account,
+    amount,
+    at,
+    source,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bookings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Booking> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('account')) {
+      context.handle(
+        _accountMeta,
+        account.isAcceptableOrUnknown(data['account']!, _accountMeta),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Booking map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Booking(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      account: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      )!,
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}at'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+    );
+  }
+
+  @override
+  $BookingsTable createAlias(String alias) {
+    return $BookingsTable(attachedDatabase, alias);
+  }
+}
+
+class Booking extends DataClass implements Insertable<Booking> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String account;
+  final double amount;
+  final int at;
+
+  /// Task, entry or purchase.
+  final String source;
+  final String note;
+  const Booking({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.account,
+    required this.amount,
+    required this.at,
+    required this.source,
+    required this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['account'] = Variable<String>(account);
+    map['amount'] = Variable<double>(amount);
+    map['at'] = Variable<int>(at);
+    map['source'] = Variable<String>(source);
+    map['note'] = Variable<String>(note);
+    return map;
+  }
+
+  BookingsCompanion toCompanion(bool nullToAbsent) {
+    return BookingsCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      account: Value(account),
+      amount: Value(amount),
+      at: Value(at),
+      source: Value(source),
+      note: Value(note),
+    );
+  }
+
+  factory Booking.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Booking(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      account: serializer.fromJson<String>(json['account']),
+      amount: serializer.fromJson<double>(json['amount']),
+      at: serializer.fromJson<int>(json['at']),
+      source: serializer.fromJson<String>(json['source']),
+      note: serializer.fromJson<String>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'account': serializer.toJson<String>(account),
+      'amount': serializer.toJson<double>(amount),
+      'at': serializer.toJson<int>(at),
+      'source': serializer.toJson<String>(source),
+      'note': serializer.toJson<String>(note),
+    };
+  }
+
+  Booking copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? account,
+    double? amount,
+    int? at,
+    String? source,
+    String? note,
+  }) => Booking(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    account: account ?? this.account,
+    amount: amount ?? this.amount,
+    at: at ?? this.at,
+    source: source ?? this.source,
+    note: note ?? this.note,
+  );
+  Booking copyWithCompanion(BookingsCompanion data) {
+    return Booking(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      account: data.account.present ? data.account.value : this.account,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      at: data.at.present ? data.at.value : this.at,
+      source: data.source.present ? data.source.value : this.source,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Booking(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('account: $account, ')
+          ..write('amount: $amount, ')
+          ..write('at: $at, ')
+          ..write('source: $source, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, deleted, meta, account, amount, at, source, note);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Booking &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.account == this.account &&
+          other.amount == this.amount &&
+          other.at == this.at &&
+          other.source == this.source &&
+          other.note == this.note);
+}
+
+class BookingsCompanion extends UpdateCompanion<Booking> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> account;
+  final Value<double> amount;
+  final Value<int> at;
+  final Value<String> source;
+  final Value<String> note;
+  final Value<int> rowid;
+  const BookingsCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.account = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.at = const Value.absent(),
+    this.source = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BookingsCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.account = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.at = const Value.absent(),
+    this.source = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<Booking> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? account,
+    Expression<double>? amount,
+    Expression<int>? at,
+    Expression<String>? source,
+    Expression<String>? note,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (account != null) 'account': account,
+      if (amount != null) 'amount': amount,
+      if (at != null) 'at': at,
+      if (source != null) 'source': source,
+      if (note != null) 'note': note,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BookingsCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? account,
+    Value<double>? amount,
+    Value<int>? at,
+    Value<String>? source,
+    Value<String>? note,
+    Value<int>? rowid,
+  }) {
+    return BookingsCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      account: account ?? this.account,
+      amount: amount ?? this.amount,
+      at: at ?? this.at,
+      source: source ?? this.source,
+      note: note ?? this.note,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (account.present) {
+      map['account'] = Variable<String>(account.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<int>(at.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BookingsCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('account: $account, ')
+          ..write('amount: $amount, ')
+          ..write('at: $at, ')
+          ..write('source: $source, ')
+          ..write('note: $note, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RewardsTable extends Rewards with TableInfo<$RewardsTable, Reward> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RewardsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('gift'),
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<int> color = GeneratedColumn<int>(
+    'color',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0xFF7C3AED),
+  );
+  static const VerificationMeta _sortMeta = const VerificationMeta('sort');
+  @override
+  late final GeneratedColumn<double> sort = GeneratedColumn<double>(
+    'sort',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _factorMeta = const VerificationMeta('factor');
+  @override
+  late final GeneratedColumn<double> factor = GeneratedColumn<double>(
+    'factor',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _surchargeMeta = const VerificationMeta(
+    'surcharge',
+  );
+  @override
+  late final GeneratedColumn<double> surcharge = GeneratedColumn<double>(
+    'surcharge',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _coolDaysMeta = const VerificationMeta(
+    'coolDays',
+  );
+  @override
+  late final GeneratedColumn<double> coolDays = GeneratedColumn<double>(
+    'cool_days',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _stockMeta = const VerificationMeta('stock');
+  @override
+  late final GeneratedColumn<int> stock = GeneratedColumn<int>(
+    'stock',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    name,
+    icon,
+    color,
+    sort,
+    factor,
+    surcharge,
+    coolDays,
+    stock,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'rewards';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Reward> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
+    if (data.containsKey('sort')) {
+      context.handle(
+        _sortMeta,
+        sort.isAcceptableOrUnknown(data['sort']!, _sortMeta),
+      );
+    }
+    if (data.containsKey('factor')) {
+      context.handle(
+        _factorMeta,
+        factor.isAcceptableOrUnknown(data['factor']!, _factorMeta),
+      );
+    }
+    if (data.containsKey('surcharge')) {
+      context.handle(
+        _surchargeMeta,
+        surcharge.isAcceptableOrUnknown(data['surcharge']!, _surchargeMeta),
+      );
+    }
+    if (data.containsKey('cool_days')) {
+      context.handle(
+        _coolDaysMeta,
+        coolDays.isAcceptableOrUnknown(data['cool_days']!, _coolDaysMeta),
+      );
+    }
+    if (data.containsKey('stock')) {
+      context.handle(
+        _stockMeta,
+        stock.isAcceptableOrUnknown(data['stock']!, _stockMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Reward map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Reward(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color'],
+      )!,
+      sort: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sort'],
+      )!,
+      factor: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}factor'],
+      )!,
+      surcharge: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}surcharge'],
+      )!,
+      coolDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}cool_days'],
+      ),
+      stock: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}stock'],
+      ),
+    );
+  }
+
+  @override
+  $RewardsTable createAlias(String alias) {
+    return $RewardsTable(attachedDatabase, alias);
+  }
+}
+
+class Reward extends DataClass implements Insertable<Reward> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String name;
+  final String icon;
+  final int color;
+  final double sort;
+
+  /// Each purchase multiplies the price and adds a fixed amount.
+  final double factor;
+  final double surcharge;
+
+  /// Days in which the price forgets one purchase, null for never.
+  final double? coolDays;
+
+  /// How often it can be bought at all, null for no limit.
+  final int? stock;
+  const Reward({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.name,
+    required this.icon,
+    required this.color,
+    required this.sort,
+    required this.factor,
+    required this.surcharge,
+    this.coolDays,
+    this.stock,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['name'] = Variable<String>(name);
+    map['icon'] = Variable<String>(icon);
+    map['color'] = Variable<int>(color);
+    map['sort'] = Variable<double>(sort);
+    map['factor'] = Variable<double>(factor);
+    map['surcharge'] = Variable<double>(surcharge);
+    if (!nullToAbsent || coolDays != null) {
+      map['cool_days'] = Variable<double>(coolDays);
+    }
+    if (!nullToAbsent || stock != null) {
+      map['stock'] = Variable<int>(stock);
+    }
+    return map;
+  }
+
+  RewardsCompanion toCompanion(bool nullToAbsent) {
+    return RewardsCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      name: Value(name),
+      icon: Value(icon),
+      color: Value(color),
+      sort: Value(sort),
+      factor: Value(factor),
+      surcharge: Value(surcharge),
+      coolDays: coolDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coolDays),
+      stock: stock == null && nullToAbsent
+          ? const Value.absent()
+          : Value(stock),
+    );
+  }
+
+  factory Reward.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Reward(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      name: serializer.fromJson<String>(json['name']),
+      icon: serializer.fromJson<String>(json['icon']),
+      color: serializer.fromJson<int>(json['color']),
+      sort: serializer.fromJson<double>(json['sort']),
+      factor: serializer.fromJson<double>(json['factor']),
+      surcharge: serializer.fromJson<double>(json['surcharge']),
+      coolDays: serializer.fromJson<double?>(json['coolDays']),
+      stock: serializer.fromJson<int?>(json['stock']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'name': serializer.toJson<String>(name),
+      'icon': serializer.toJson<String>(icon),
+      'color': serializer.toJson<int>(color),
+      'sort': serializer.toJson<double>(sort),
+      'factor': serializer.toJson<double>(factor),
+      'surcharge': serializer.toJson<double>(surcharge),
+      'coolDays': serializer.toJson<double?>(coolDays),
+      'stock': serializer.toJson<int?>(stock),
+    };
+  }
+
+  Reward copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? name,
+    String? icon,
+    int? color,
+    double? sort,
+    double? factor,
+    double? surcharge,
+    Value<double?> coolDays = const Value.absent(),
+    Value<int?> stock = const Value.absent(),
+  }) => Reward(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    name: name ?? this.name,
+    icon: icon ?? this.icon,
+    color: color ?? this.color,
+    sort: sort ?? this.sort,
+    factor: factor ?? this.factor,
+    surcharge: surcharge ?? this.surcharge,
+    coolDays: coolDays.present ? coolDays.value : this.coolDays,
+    stock: stock.present ? stock.value : this.stock,
+  );
+  Reward copyWithCompanion(RewardsCompanion data) {
+    return Reward(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      name: data.name.present ? data.name.value : this.name,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      color: data.color.present ? data.color.value : this.color,
+      sort: data.sort.present ? data.sort.value : this.sort,
+      factor: data.factor.present ? data.factor.value : this.factor,
+      surcharge: data.surcharge.present ? data.surcharge.value : this.surcharge,
+      coolDays: data.coolDays.present ? data.coolDays.value : this.coolDays,
+      stock: data.stock.present ? data.stock.value : this.stock,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Reward(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('name: $name, ')
+          ..write('icon: $icon, ')
+          ..write('color: $color, ')
+          ..write('sort: $sort, ')
+          ..write('factor: $factor, ')
+          ..write('surcharge: $surcharge, ')
+          ..write('coolDays: $coolDays, ')
+          ..write('stock: $stock')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    deleted,
+    meta,
+    name,
+    icon,
+    color,
+    sort,
+    factor,
+    surcharge,
+    coolDays,
+    stock,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Reward &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.name == this.name &&
+          other.icon == this.icon &&
+          other.color == this.color &&
+          other.sort == this.sort &&
+          other.factor == this.factor &&
+          other.surcharge == this.surcharge &&
+          other.coolDays == this.coolDays &&
+          other.stock == this.stock);
+}
+
+class RewardsCompanion extends UpdateCompanion<Reward> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> name;
+  final Value<String> icon;
+  final Value<int> color;
+  final Value<double> sort;
+  final Value<double> factor;
+  final Value<double> surcharge;
+  final Value<double?> coolDays;
+  final Value<int?> stock;
+  final Value<int> rowid;
+  const RewardsCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.name = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.color = const Value.absent(),
+    this.sort = const Value.absent(),
+    this.factor = const Value.absent(),
+    this.surcharge = const Value.absent(),
+    this.coolDays = const Value.absent(),
+    this.stock = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RewardsCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.name = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.color = const Value.absent(),
+    this.sort = const Value.absent(),
+    this.factor = const Value.absent(),
+    this.surcharge = const Value.absent(),
+    this.coolDays = const Value.absent(),
+    this.stock = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<Reward> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? name,
+    Expression<String>? icon,
+    Expression<int>? color,
+    Expression<double>? sort,
+    Expression<double>? factor,
+    Expression<double>? surcharge,
+    Expression<double>? coolDays,
+    Expression<int>? stock,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (name != null) 'name': name,
+      if (icon != null) 'icon': icon,
+      if (color != null) 'color': color,
+      if (sort != null) 'sort': sort,
+      if (factor != null) 'factor': factor,
+      if (surcharge != null) 'surcharge': surcharge,
+      if (coolDays != null) 'cool_days': coolDays,
+      if (stock != null) 'stock': stock,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RewardsCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? name,
+    Value<String>? icon,
+    Value<int>? color,
+    Value<double>? sort,
+    Value<double>? factor,
+    Value<double>? surcharge,
+    Value<double?>? coolDays,
+    Value<int?>? stock,
+    Value<int>? rowid,
+  }) {
+    return RewardsCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      name: name ?? this.name,
+      icon: icon ?? this.icon,
+      color: color ?? this.color,
+      sort: sort ?? this.sort,
+      factor: factor ?? this.factor,
+      surcharge: surcharge ?? this.surcharge,
+      coolDays: coolDays ?? this.coolDays,
+      stock: stock ?? this.stock,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<int>(color.value);
+    }
+    if (sort.present) {
+      map['sort'] = Variable<double>(sort.value);
+    }
+    if (factor.present) {
+      map['factor'] = Variable<double>(factor.value);
+    }
+    if (surcharge.present) {
+      map['surcharge'] = Variable<double>(surcharge.value);
+    }
+    if (coolDays.present) {
+      map['cool_days'] = Variable<double>(coolDays.value);
+    }
+    if (stock.present) {
+      map['stock'] = Variable<int>(stock.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RewardsCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('name: $name, ')
+          ..write('icon: $icon, ')
+          ..write('color: $color, ')
+          ..write('sort: $sort, ')
+          ..write('factor: $factor, ')
+          ..write('surcharge: $surcharge, ')
+          ..write('coolDays: $coolDays, ')
+          ..write('stock: $stock, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PricesTable extends Prices with TableInfo<$PricesTable, Price> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PricesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _rewardIdMeta = const VerificationMeta(
+    'rewardId',
+  );
+  @override
+  late final GeneratedColumn<String> rewardId = GeneratedColumn<String>(
+    'reward_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _accountMeta = const VerificationMeta(
+    'account',
+  );
+  @override
+  late final GeneratedColumn<String> account = GeneratedColumn<String>(
+    'account',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    rewardId,
+    account,
+    amount,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'prices';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Price> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('reward_id')) {
+      context.handle(
+        _rewardIdMeta,
+        rewardId.isAcceptableOrUnknown(data['reward_id']!, _rewardIdMeta),
+      );
+    }
+    if (data.containsKey('account')) {
+      context.handle(
+        _accountMeta,
+        account.isAcceptableOrUnknown(data['account']!, _accountMeta),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Price map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Price(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      rewardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reward_id'],
+      )!,
+      account: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      )!,
+    );
+  }
+
+  @override
+  $PricesTable createAlias(String alias) {
+    return $PricesTable(attachedDatabase, alias);
+  }
+}
+
+class Price extends DataClass implements Insertable<Price> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String rewardId;
+  final String account;
+  final double amount;
+  const Price({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.rewardId,
+    required this.account,
+    required this.amount,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['reward_id'] = Variable<String>(rewardId);
+    map['account'] = Variable<String>(account);
+    map['amount'] = Variable<double>(amount);
+    return map;
+  }
+
+  PricesCompanion toCompanion(bool nullToAbsent) {
+    return PricesCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      rewardId: Value(rewardId),
+      account: Value(account),
+      amount: Value(amount),
+    );
+  }
+
+  factory Price.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Price(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      rewardId: serializer.fromJson<String>(json['rewardId']),
+      account: serializer.fromJson<String>(json['account']),
+      amount: serializer.fromJson<double>(json['amount']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'rewardId': serializer.toJson<String>(rewardId),
+      'account': serializer.toJson<String>(account),
+      'amount': serializer.toJson<double>(amount),
+    };
+  }
+
+  Price copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? rewardId,
+    String? account,
+    double? amount,
+  }) => Price(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    rewardId: rewardId ?? this.rewardId,
+    account: account ?? this.account,
+    amount: amount ?? this.amount,
+  );
+  Price copyWithCompanion(PricesCompanion data) {
+    return Price(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      rewardId: data.rewardId.present ? data.rewardId.value : this.rewardId,
+      account: data.account.present ? data.account.value : this.account,
+      amount: data.amount.present ? data.amount.value : this.amount,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Price(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('rewardId: $rewardId, ')
+          ..write('account: $account, ')
+          ..write('amount: $amount')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, deleted, meta, rewardId, account, amount);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Price &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.rewardId == this.rewardId &&
+          other.account == this.account &&
+          other.amount == this.amount);
+}
+
+class PricesCompanion extends UpdateCompanion<Price> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> rewardId;
+  final Value<String> account;
+  final Value<double> amount;
+  final Value<int> rowid;
+  const PricesCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.rewardId = const Value.absent(),
+    this.account = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PricesCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.rewardId = const Value.absent(),
+    this.account = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<Price> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? rewardId,
+    Expression<String>? account,
+    Expression<double>? amount,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (rewardId != null) 'reward_id': rewardId,
+      if (account != null) 'account': account,
+      if (amount != null) 'amount': amount,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PricesCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? rewardId,
+    Value<String>? account,
+    Value<double>? amount,
+    Value<int>? rowid,
+  }) {
+    return PricesCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      rewardId: rewardId ?? this.rewardId,
+      account: account ?? this.account,
+      amount: amount ?? this.amount,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (rewardId.present) {
+      map['reward_id'] = Variable<String>(rewardId.value);
+    }
+    if (account.present) {
+      map['account'] = Variable<String>(account.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PricesCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('rewardId: $rewardId, ')
+          ..write('account: $account, ')
+          ..write('amount: $amount, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PurchasesTable extends Purchases
+    with TableInfo<$PurchasesTable, Purchase> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PurchasesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _rewardIdMeta = const VerificationMeta(
+    'rewardId',
+  );
+  @override
+  late final GeneratedColumn<String> rewardId = GeneratedColumn<String>(
+    'reward_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<int> at = GeneratedColumn<int>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _usedAtMeta = const VerificationMeta('usedAt');
+  @override
+  late final GeneratedColumn<int> usedAt = GeneratedColumn<int>(
+    'used_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    rewardId,
+    at,
+    usedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'purchases';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Purchase> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('reward_id')) {
+      context.handle(
+        _rewardIdMeta,
+        rewardId.isAcceptableOrUnknown(data['reward_id']!, _rewardIdMeta),
+      );
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    }
+    if (data.containsKey('used_at')) {
+      context.handle(
+        _usedAtMeta,
+        usedAt.isAcceptableOrUnknown(data['used_at']!, _usedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Purchase map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Purchase(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      rewardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reward_id'],
+      )!,
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}at'],
+      )!,
+      usedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}used_at'],
+      ),
+    );
+  }
+
+  @override
+  $PurchasesTable createAlias(String alias) {
+    return $PurchasesTable(attachedDatabase, alias);
+  }
+}
+
+class Purchase extends DataClass implements Insertable<Purchase> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String rewardId;
+  final int at;
+  final int? usedAt;
+  const Purchase({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.rewardId,
+    required this.at,
+    this.usedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['reward_id'] = Variable<String>(rewardId);
+    map['at'] = Variable<int>(at);
+    if (!nullToAbsent || usedAt != null) {
+      map['used_at'] = Variable<int>(usedAt);
+    }
+    return map;
+  }
+
+  PurchasesCompanion toCompanion(bool nullToAbsent) {
+    return PurchasesCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      rewardId: Value(rewardId),
+      at: Value(at),
+      usedAt: usedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(usedAt),
+    );
+  }
+
+  factory Purchase.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Purchase(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      rewardId: serializer.fromJson<String>(json['rewardId']),
+      at: serializer.fromJson<int>(json['at']),
+      usedAt: serializer.fromJson<int?>(json['usedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'rewardId': serializer.toJson<String>(rewardId),
+      'at': serializer.toJson<int>(at),
+      'usedAt': serializer.toJson<int?>(usedAt),
+    };
+  }
+
+  Purchase copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? rewardId,
+    int? at,
+    Value<int?> usedAt = const Value.absent(),
+  }) => Purchase(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    rewardId: rewardId ?? this.rewardId,
+    at: at ?? this.at,
+    usedAt: usedAt.present ? usedAt.value : this.usedAt,
+  );
+  Purchase copyWithCompanion(PurchasesCompanion data) {
+    return Purchase(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      rewardId: data.rewardId.present ? data.rewardId.value : this.rewardId,
+      at: data.at.present ? data.at.value : this.at,
+      usedAt: data.usedAt.present ? data.usedAt.value : this.usedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Purchase(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('rewardId: $rewardId, ')
+          ..write('at: $at, ')
+          ..write('usedAt: $usedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, deleted, meta, rewardId, at, usedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Purchase &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.rewardId == this.rewardId &&
+          other.at == this.at &&
+          other.usedAt == this.usedAt);
+}
+
+class PurchasesCompanion extends UpdateCompanion<Purchase> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> rewardId;
+  final Value<int> at;
+  final Value<int?> usedAt;
+  final Value<int> rowid;
+  const PurchasesCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.rewardId = const Value.absent(),
+    this.at = const Value.absent(),
+    this.usedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PurchasesCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.rewardId = const Value.absent(),
+    this.at = const Value.absent(),
+    this.usedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<Purchase> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? rewardId,
+    Expression<int>? at,
+    Expression<int>? usedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (rewardId != null) 'reward_id': rewardId,
+      if (at != null) 'at': at,
+      if (usedAt != null) 'used_at': usedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PurchasesCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? rewardId,
+    Value<int>? at,
+    Value<int?>? usedAt,
+    Value<int>? rowid,
+  }) {
+    return PurchasesCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      rewardId: rewardId ?? this.rewardId,
+      at: at ?? this.at,
+      usedAt: usedAt ?? this.usedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (rewardId.present) {
+      map['reward_id'] = Variable<String>(rewardId.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<int>(at.value);
+    }
+    if (usedAt.present) {
+      map['used_at'] = Variable<int>(usedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchasesCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('rewardId: $rewardId, ')
+          ..write('at: $at, ')
+          ..write('usedAt: $usedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $LocalsTable extends Locals with TableInfo<$LocalsTable, Local> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -7675,6 +10656,12 @@ abstract class _$Db extends GeneratedDatabase {
   late final $SessionsTable sessions = $SessionsTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   late final $RemindersTable reminders = $RemindersTable(this);
+  late final $AccountsTable accounts = $AccountsTable(this);
+  late final $YieldsTable yields = $YieldsTable(this);
+  late final $BookingsTable bookings = $BookingsTable(this);
+  late final $RewardsTable rewards = $RewardsTable(this);
+  late final $PricesTable prices = $PricesTable(this);
+  late final $PurchasesTable purchases = $PurchasesTable(this);
   late final $LocalsTable locals = $LocalsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $ImportedTable imported = $ImportedTable(this);
@@ -7711,6 +10698,18 @@ abstract class _$Db extends GeneratedDatabase {
     'reminders_task',
     'CREATE INDEX reminders_task ON reminders (task_id)',
   );
+  late final Index yieldsOwner = Index(
+    'yields_owner',
+    'CREATE INDEX yields_owner ON yields (owner)',
+  );
+  late final Index bookingsAccount = Index(
+    'bookings_account',
+    'CREATE INDEX bookings_account ON bookings (account)',
+  );
+  late final Index bookingsSource = Index(
+    'bookings_source',
+    'CREATE INDEX bookings_source ON bookings (source)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7728,6 +10727,12 @@ abstract class _$Db extends GeneratedDatabase {
     sessions,
     settings,
     reminders,
+    accounts,
+    yields,
+    bookings,
+    rewards,
+    prices,
+    purchases,
     locals,
     outbox,
     imported,
@@ -7740,6 +10745,9 @@ abstract class _$Db extends GeneratedDatabase {
     entriesTask,
     entryValuesEntry,
     remindersTask,
+    yieldsOwner,
+    bookingsAccount,
+    bookingsSource,
   ];
 }
 
@@ -7761,6 +10769,7 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   Value<String?> due,
   Value<bool> autoComplete,
   Value<bool> countExternal,
+  Value<int> xp,
   Value<bool> isTemplate,
   Value<String?> rrule,
   Value<String?> repeatFrom,
@@ -7789,6 +10798,7 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<String?> due,
   Value<bool> autoComplete,
   Value<bool> countExternal,
+  Value<int> xp,
   Value<bool> isTemplate,
   Value<String?> rrule,
   Value<String?> repeatFrom,
@@ -7891,6 +10901,11 @@ class $$TasksTableFilterComposer extends Composer<_$Db, $TasksTable> {
 
   ColumnFilters<bool> get countExternal => $composableBuilder(
     column: $table.countExternal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get xp => $composableBuilder(
+    column: $table.xp,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8029,6 +11044,11 @@ class $$TasksTableOrderingComposer extends Composer<_$Db, $TasksTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get xp => $composableBuilder(
+    column: $table.xp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isTemplate => $composableBuilder(
     column: $table.isTemplate,
     builder: (column) => ColumnOrderings(column),
@@ -8137,6 +11157,9 @@ class $$TasksTableAnnotationComposer extends Composer<_$Db, $TasksTable> {
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get xp =>
+      $composableBuilder(column: $table.xp, builder: (column) => column);
+
   GeneratedColumn<bool> get isTemplate => $composableBuilder(
     column: $table.isTemplate,
     builder: (column) => column,
@@ -8217,6 +11240,7 @@ class $$TasksTableTableManager
                 Value<String?> due = const Value.absent(),
                 Value<bool> autoComplete = const Value.absent(),
                 Value<bool> countExternal = const Value.absent(),
+                Value<int> xp = const Value.absent(),
                 Value<bool> isTemplate = const Value.absent(),
                 Value<String?> rrule = const Value.absent(),
                 Value<String?> repeatFrom = const Value.absent(),
@@ -8244,6 +11268,7 @@ class $$TasksTableTableManager
                 due: due,
                 autoComplete: autoComplete,
                 countExternal: countExternal,
+                xp: xp,
                 isTemplate: isTemplate,
                 rrule: rrule,
                 repeatFrom: repeatFrom,
@@ -8273,6 +11298,7 @@ class $$TasksTableTableManager
                 Value<String?> due = const Value.absent(),
                 Value<bool> autoComplete = const Value.absent(),
                 Value<bool> countExternal = const Value.absent(),
+                Value<int> xp = const Value.absent(),
                 Value<bool> isTemplate = const Value.absent(),
                 Value<String?> rrule = const Value.absent(),
                 Value<String?> repeatFrom = const Value.absent(),
@@ -8300,6 +11326,7 @@ class $$TasksTableTableManager
                 due: due,
                 autoComplete: autoComplete,
                 countExternal: countExternal,
+                xp: xp,
                 isTemplate: isTemplate,
                 rrule: rrule,
                 repeatFrom: repeatFrom,
@@ -11157,6 +14184,1514 @@ typedef $$RemindersTableProcessedTableManager =
       Reminder,
       PrefetchHooks Function()
     >;
+typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
+  required String id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<AccountKind> kind,
+  Value<String> name,
+  Value<String> icon,
+  Value<int> color,
+  Value<double> sort,
+  Value<int> rowid,
+});
+typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
+  Value<String> id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<AccountKind> kind,
+  Value<String> name,
+  Value<String> icon,
+  Value<int> color,
+  Value<double> sort,
+  Value<int> rowid,
+});
+
+class $$AccountsTableFilterComposer extends Composer<_$Db, $AccountsTable> {
+  $$AccountsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<AccountKind, AccountKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get sort => $composableBuilder(
+    column: $table.sort,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AccountsTableOrderingComposer extends Composer<_$Db, $AccountsTable> {
+  $$AccountsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get sort => $composableBuilder(
+    column: $table.sort,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AccountsTableAnnotationComposer extends Composer<_$Db, $AccountsTable> {
+  $$AccountsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<AccountKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumn<int> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<double> get sort =>
+      $composableBuilder(column: $table.sort, builder: (column) => column);
+}
+
+class $$AccountsTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $AccountsTable,
+          Account,
+          $$AccountsTableFilterComposer,
+          $$AccountsTableOrderingComposer,
+          $$AccountsTableAnnotationComposer,
+          $$AccountsTableCreateCompanionBuilder,
+          $$AccountsTableUpdateCompanionBuilder,
+          (Account, BaseReferences<_$Db, $AccountsTable, Account>),
+          Account,
+          PrefetchHooks Function()
+        > {
+  $$AccountsTableTableManager(_$Db db, $AccountsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AccountsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AccountsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AccountsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<AccountKind> kind = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+                Value<int> color = const Value.absent(),
+                Value<double> sort = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AccountsCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                kind: kind,
+                name: name,
+                icon: icon,
+                color: color,
+                sort: sort,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<AccountKind> kind = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+                Value<int> color = const Value.absent(),
+                Value<double> sort = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AccountsCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                kind: kind,
+                name: name,
+                icon: icon,
+                color: color,
+                sort: sort,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AccountsTable, Account>(table),
+                  BaseReferences<_$Db, $AccountsTable, Account>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AccountsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $AccountsTable,
+      Account,
+      $$AccountsTableFilterComposer,
+      $$AccountsTableOrderingComposer,
+      $$AccountsTableAnnotationComposer,
+      $$AccountsTableCreateCompanionBuilder,
+      $$AccountsTableUpdateCompanionBuilder,
+      (Account, BaseReferences<_$Db, $AccountsTable, Account>),
+      Account,
+      PrefetchHooks Function()
+    >;
+typedef $$YieldsTableCreateCompanionBuilder = YieldsCompanion Function({
+  required String id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> owner,
+  Value<String> account,
+  Value<double> amount,
+  Value<String?> metricId,
+  Value<String> unit,
+  Value<double> exponent,
+  Value<int> rowid,
+});
+typedef $$YieldsTableUpdateCompanionBuilder = YieldsCompanion Function({
+  Value<String> id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> owner,
+  Value<String> account,
+  Value<double> amount,
+  Value<String?> metricId,
+  Value<String> unit,
+  Value<double> exponent,
+  Value<int> rowid,
+});
+
+class $$YieldsTableFilterComposer extends Composer<_$Db, $YieldsTable> {
+  $$YieldsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get owner => $composableBuilder(
+    column: $table.owner,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get account => $composableBuilder(
+    column: $table.account,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get metricId => $composableBuilder(
+    column: $table.metricId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get exponent => $composableBuilder(
+    column: $table.exponent,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$YieldsTableOrderingComposer extends Composer<_$Db, $YieldsTable> {
+  $$YieldsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get owner => $composableBuilder(
+    column: $table.owner,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get account => $composableBuilder(
+    column: $table.account,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get metricId => $composableBuilder(
+    column: $table.metricId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get exponent => $composableBuilder(
+    column: $table.exponent,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$YieldsTableAnnotationComposer extends Composer<_$Db, $YieldsTable> {
+  $$YieldsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get owner =>
+      $composableBuilder(column: $table.owner, builder: (column) => column);
+
+  GeneratedColumn<String> get account =>
+      $composableBuilder(column: $table.account, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get metricId =>
+      $composableBuilder(column: $table.metricId, builder: (column) => column);
+
+  GeneratedColumn<String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<double> get exponent =>
+      $composableBuilder(column: $table.exponent, builder: (column) => column);
+}
+
+class $$YieldsTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $YieldsTable,
+          Yield,
+          $$YieldsTableFilterComposer,
+          $$YieldsTableOrderingComposer,
+          $$YieldsTableAnnotationComposer,
+          $$YieldsTableCreateCompanionBuilder,
+          $$YieldsTableUpdateCompanionBuilder,
+          (Yield, BaseReferences<_$Db, $YieldsTable, Yield>),
+          Yield,
+          PrefetchHooks Function()
+        > {
+  $$YieldsTableTableManager(_$Db db, $YieldsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$YieldsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$YieldsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$YieldsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> owner = const Value.absent(),
+                Value<String> account = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<String?> metricId = const Value.absent(),
+                Value<String> unit = const Value.absent(),
+                Value<double> exponent = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => YieldsCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                owner: owner,
+                account: account,
+                amount: amount,
+                metricId: metricId,
+                unit: unit,
+                exponent: exponent,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> owner = const Value.absent(),
+                Value<String> account = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<String?> metricId = const Value.absent(),
+                Value<String> unit = const Value.absent(),
+                Value<double> exponent = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => YieldsCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                owner: owner,
+                account: account,
+                amount: amount,
+                metricId: metricId,
+                unit: unit,
+                exponent: exponent,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$YieldsTable, Yield>(table),
+                  BaseReferences<_$Db, $YieldsTable, Yield>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$YieldsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $YieldsTable,
+      Yield,
+      $$YieldsTableFilterComposer,
+      $$YieldsTableOrderingComposer,
+      $$YieldsTableAnnotationComposer,
+      $$YieldsTableCreateCompanionBuilder,
+      $$YieldsTableUpdateCompanionBuilder,
+      (Yield, BaseReferences<_$Db, $YieldsTable, Yield>),
+      Yield,
+      PrefetchHooks Function()
+    >;
+typedef $$BookingsTableCreateCompanionBuilder = BookingsCompanion Function({
+  required String id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> account,
+  Value<double> amount,
+  Value<int> at,
+  Value<String> source,
+  Value<String> note,
+  Value<int> rowid,
+});
+typedef $$BookingsTableUpdateCompanionBuilder = BookingsCompanion Function({
+  Value<String> id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> account,
+  Value<double> amount,
+  Value<int> at,
+  Value<String> source,
+  Value<String> note,
+  Value<int> rowid,
+});
+
+class $$BookingsTableFilterComposer extends Composer<_$Db, $BookingsTable> {
+  $$BookingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get account => $composableBuilder(
+    column: $table.account,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BookingsTableOrderingComposer extends Composer<_$Db, $BookingsTable> {
+  $$BookingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get account => $composableBuilder(
+    column: $table.account,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BookingsTableAnnotationComposer extends Composer<_$Db, $BookingsTable> {
+  $$BookingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get account =>
+      $composableBuilder(column: $table.account, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<int> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+}
+
+class $$BookingsTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $BookingsTable,
+          Booking,
+          $$BookingsTableFilterComposer,
+          $$BookingsTableOrderingComposer,
+          $$BookingsTableAnnotationComposer,
+          $$BookingsTableCreateCompanionBuilder,
+          $$BookingsTableUpdateCompanionBuilder,
+          (Booking, BaseReferences<_$Db, $BookingsTable, Booking>),
+          Booking,
+          PrefetchHooks Function()
+        > {
+  $$BookingsTableTableManager(_$Db db, $BookingsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BookingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BookingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BookingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> account = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<int> at = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BookingsCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                account: account,
+                amount: amount,
+                at: at,
+                source: source,
+                note: note,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> account = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<int> at = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BookingsCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                account: account,
+                amount: amount,
+                at: at,
+                source: source,
+                note: note,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BookingsTable, Booking>(table),
+                  BaseReferences<_$Db, $BookingsTable, Booking>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BookingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $BookingsTable,
+      Booking,
+      $$BookingsTableFilterComposer,
+      $$BookingsTableOrderingComposer,
+      $$BookingsTableAnnotationComposer,
+      $$BookingsTableCreateCompanionBuilder,
+      $$BookingsTableUpdateCompanionBuilder,
+      (Booking, BaseReferences<_$Db, $BookingsTable, Booking>),
+      Booking,
+      PrefetchHooks Function()
+    >;
+typedef $$RewardsTableCreateCompanionBuilder = RewardsCompanion Function({
+  required String id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> name,
+  Value<String> icon,
+  Value<int> color,
+  Value<double> sort,
+  Value<double> factor,
+  Value<double> surcharge,
+  Value<double?> coolDays,
+  Value<int?> stock,
+  Value<int> rowid,
+});
+typedef $$RewardsTableUpdateCompanionBuilder = RewardsCompanion Function({
+  Value<String> id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> name,
+  Value<String> icon,
+  Value<int> color,
+  Value<double> sort,
+  Value<double> factor,
+  Value<double> surcharge,
+  Value<double?> coolDays,
+  Value<int?> stock,
+  Value<int> rowid,
+});
+
+class $$RewardsTableFilterComposer extends Composer<_$Db, $RewardsTable> {
+  $$RewardsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get sort => $composableBuilder(
+    column: $table.sort,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get factor => $composableBuilder(
+    column: $table.factor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get surcharge => $composableBuilder(
+    column: $table.surcharge,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get coolDays => $composableBuilder(
+    column: $table.coolDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get stock => $composableBuilder(
+    column: $table.stock,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RewardsTableOrderingComposer extends Composer<_$Db, $RewardsTable> {
+  $$RewardsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get sort => $composableBuilder(
+    column: $table.sort,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get factor => $composableBuilder(
+    column: $table.factor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get surcharge => $composableBuilder(
+    column: $table.surcharge,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get coolDays => $composableBuilder(
+    column: $table.coolDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get stock => $composableBuilder(
+    column: $table.stock,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RewardsTableAnnotationComposer extends Composer<_$Db, $RewardsTable> {
+  $$RewardsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumn<int> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<double> get sort =>
+      $composableBuilder(column: $table.sort, builder: (column) => column);
+
+  GeneratedColumn<double> get factor =>
+      $composableBuilder(column: $table.factor, builder: (column) => column);
+
+  GeneratedColumn<double> get surcharge =>
+      $composableBuilder(column: $table.surcharge, builder: (column) => column);
+
+  GeneratedColumn<double> get coolDays =>
+      $composableBuilder(column: $table.coolDays, builder: (column) => column);
+
+  GeneratedColumn<int> get stock =>
+      $composableBuilder(column: $table.stock, builder: (column) => column);
+}
+
+class $$RewardsTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $RewardsTable,
+          Reward,
+          $$RewardsTableFilterComposer,
+          $$RewardsTableOrderingComposer,
+          $$RewardsTableAnnotationComposer,
+          $$RewardsTableCreateCompanionBuilder,
+          $$RewardsTableUpdateCompanionBuilder,
+          (Reward, BaseReferences<_$Db, $RewardsTable, Reward>),
+          Reward,
+          PrefetchHooks Function()
+        > {
+  $$RewardsTableTableManager(_$Db db, $RewardsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RewardsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RewardsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RewardsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+                Value<int> color = const Value.absent(),
+                Value<double> sort = const Value.absent(),
+                Value<double> factor = const Value.absent(),
+                Value<double> surcharge = const Value.absent(),
+                Value<double?> coolDays = const Value.absent(),
+                Value<int?> stock = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RewardsCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                name: name,
+                icon: icon,
+                color: color,
+                sort: sort,
+                factor: factor,
+                surcharge: surcharge,
+                coolDays: coolDays,
+                stock: stock,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+                Value<int> color = const Value.absent(),
+                Value<double> sort = const Value.absent(),
+                Value<double> factor = const Value.absent(),
+                Value<double> surcharge = const Value.absent(),
+                Value<double?> coolDays = const Value.absent(),
+                Value<int?> stock = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RewardsCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                name: name,
+                icon: icon,
+                color: color,
+                sort: sort,
+                factor: factor,
+                surcharge: surcharge,
+                coolDays: coolDays,
+                stock: stock,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RewardsTable, Reward>(table),
+                  BaseReferences<_$Db, $RewardsTable, Reward>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RewardsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $RewardsTable,
+      Reward,
+      $$RewardsTableFilterComposer,
+      $$RewardsTableOrderingComposer,
+      $$RewardsTableAnnotationComposer,
+      $$RewardsTableCreateCompanionBuilder,
+      $$RewardsTableUpdateCompanionBuilder,
+      (Reward, BaseReferences<_$Db, $RewardsTable, Reward>),
+      Reward,
+      PrefetchHooks Function()
+    >;
+typedef $$PricesTableCreateCompanionBuilder = PricesCompanion Function({
+  required String id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> rewardId,
+  Value<String> account,
+  Value<double> amount,
+  Value<int> rowid,
+});
+typedef $$PricesTableUpdateCompanionBuilder = PricesCompanion Function({
+  Value<String> id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> rewardId,
+  Value<String> account,
+  Value<double> amount,
+  Value<int> rowid,
+});
+
+class $$PricesTableFilterComposer extends Composer<_$Db, $PricesTable> {
+  $$PricesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rewardId => $composableBuilder(
+    column: $table.rewardId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get account => $composableBuilder(
+    column: $table.account,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PricesTableOrderingComposer extends Composer<_$Db, $PricesTable> {
+  $$PricesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rewardId => $composableBuilder(
+    column: $table.rewardId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get account => $composableBuilder(
+    column: $table.account,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PricesTableAnnotationComposer extends Composer<_$Db, $PricesTable> {
+  $$PricesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get rewardId =>
+      $composableBuilder(column: $table.rewardId, builder: (column) => column);
+
+  GeneratedColumn<String> get account =>
+      $composableBuilder(column: $table.account, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+}
+
+class $$PricesTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $PricesTable,
+          Price,
+          $$PricesTableFilterComposer,
+          $$PricesTableOrderingComposer,
+          $$PricesTableAnnotationComposer,
+          $$PricesTableCreateCompanionBuilder,
+          $$PricesTableUpdateCompanionBuilder,
+          (Price, BaseReferences<_$Db, $PricesTable, Price>),
+          Price,
+          PrefetchHooks Function()
+        > {
+  $$PricesTableTableManager(_$Db db, $PricesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PricesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PricesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PricesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> rewardId = const Value.absent(),
+                Value<String> account = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PricesCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                rewardId: rewardId,
+                account: account,
+                amount: amount,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> rewardId = const Value.absent(),
+                Value<String> account = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PricesCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                rewardId: rewardId,
+                account: account,
+                amount: amount,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PricesTable, Price>(table),
+                  BaseReferences<_$Db, $PricesTable, Price>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PricesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $PricesTable,
+      Price,
+      $$PricesTableFilterComposer,
+      $$PricesTableOrderingComposer,
+      $$PricesTableAnnotationComposer,
+      $$PricesTableCreateCompanionBuilder,
+      $$PricesTableUpdateCompanionBuilder,
+      (Price, BaseReferences<_$Db, $PricesTable, Price>),
+      Price,
+      PrefetchHooks Function()
+    >;
+typedef $$PurchasesTableCreateCompanionBuilder = PurchasesCompanion Function({
+  required String id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> rewardId,
+  Value<int> at,
+  Value<int?> usedAt,
+  Value<int> rowid,
+});
+typedef $$PurchasesTableUpdateCompanionBuilder = PurchasesCompanion Function({
+  Value<String> id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> rewardId,
+  Value<int> at,
+  Value<int?> usedAt,
+  Value<int> rowid,
+});
+
+class $$PurchasesTableFilterComposer extends Composer<_$Db, $PurchasesTable> {
+  $$PurchasesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rewardId => $composableBuilder(
+    column: $table.rewardId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get usedAt => $composableBuilder(
+    column: $table.usedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PurchasesTableOrderingComposer extends Composer<_$Db, $PurchasesTable> {
+  $$PurchasesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rewardId => $composableBuilder(
+    column: $table.rewardId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get usedAt => $composableBuilder(
+    column: $table.usedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PurchasesTableAnnotationComposer
+    extends Composer<_$Db, $PurchasesTable> {
+  $$PurchasesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get rewardId =>
+      $composableBuilder(column: $table.rewardId, builder: (column) => column);
+
+  GeneratedColumn<int> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<int> get usedAt =>
+      $composableBuilder(column: $table.usedAt, builder: (column) => column);
+}
+
+class $$PurchasesTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $PurchasesTable,
+          Purchase,
+          $$PurchasesTableFilterComposer,
+          $$PurchasesTableOrderingComposer,
+          $$PurchasesTableAnnotationComposer,
+          $$PurchasesTableCreateCompanionBuilder,
+          $$PurchasesTableUpdateCompanionBuilder,
+          (Purchase, BaseReferences<_$Db, $PurchasesTable, Purchase>),
+          Purchase,
+          PrefetchHooks Function()
+        > {
+  $$PurchasesTableTableManager(_$Db db, $PurchasesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PurchasesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PurchasesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PurchasesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> rewardId = const Value.absent(),
+                Value<int> at = const Value.absent(),
+                Value<int?> usedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PurchasesCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                rewardId: rewardId,
+                at: at,
+                usedAt: usedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> rewardId = const Value.absent(),
+                Value<int> at = const Value.absent(),
+                Value<int?> usedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PurchasesCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                rewardId: rewardId,
+                at: at,
+                usedAt: usedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PurchasesTable, Purchase>(table),
+                  BaseReferences<_$Db, $PurchasesTable, Purchase>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PurchasesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $PurchasesTable,
+      Purchase,
+      $$PurchasesTableFilterComposer,
+      $$PurchasesTableOrderingComposer,
+      $$PurchasesTableAnnotationComposer,
+      $$PurchasesTableCreateCompanionBuilder,
+      $$PurchasesTableUpdateCompanionBuilder,
+      (Purchase, BaseReferences<_$Db, $PurchasesTable, Purchase>),
+      Purchase,
+      PrefetchHooks Function()
+    >;
 typedef $$LocalsTableCreateCompanionBuilder = LocalsCompanion Function({
   required String key,
   required String value,
@@ -11711,6 +16246,18 @@ class $DbManager {
       $$SettingsTableTableManager(_db, _db.settings);
   $$RemindersTableTableManager get reminders =>
       $$RemindersTableTableManager(_db, _db.reminders);
+  $$AccountsTableTableManager get accounts =>
+      $$AccountsTableTableManager(_db, _db.accounts);
+  $$YieldsTableTableManager get yields =>
+      $$YieldsTableTableManager(_db, _db.yields);
+  $$BookingsTableTableManager get bookings =>
+      $$BookingsTableTableManager(_db, _db.bookings);
+  $$RewardsTableTableManager get rewards =>
+      $$RewardsTableTableManager(_db, _db.rewards);
+  $$PricesTableTableManager get prices =>
+      $$PricesTableTableManager(_db, _db.prices);
+  $$PurchasesTableTableManager get purchases =>
+      $$PurchasesTableTableManager(_db, _db.purchases);
   $$LocalsTableTableManager get locals =>
       $$LocalsTableTableManager(_db, _db.locals);
   $$OutboxTableTableManager get outbox =>

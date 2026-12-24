@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'activities_page.dart';
 import 'lists_page.dart';
 import 'quick_add.dart';
+import 'rewards_page.dart';
 import 'settings_page.dart';
 import 'task_view.dart';
 
@@ -22,6 +23,7 @@ class _ShellState extends ConsumerState<Shell> {
     ('Heute', Icons.today_outlined, Icons.today, TaskViewPage(TaskView.today)),
     ('Listen', Icons.folder_outlined, Icons.folder, const ListsPage()),
     ('Activities', Icons.bolt_outlined, Icons.bolt, const ActivitiesPage()),
+    ('Belohnung', Icons.redeem_outlined, Icons.redeem, const RewardsPage()),
     ('Mehr', Icons.tune_outlined, Icons.tune, const SettingsPage()),
   ];
 

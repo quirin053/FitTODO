@@ -239,6 +239,12 @@ class Store {
     SessionsCompanion() => db.sessions,
     SettingsCompanion() => db.settings,
     RemindersCompanion() => db.reminders,
+    AccountsCompanion() => db.accounts,
+    YieldsCompanion() => db.yields,
+    BookingsCompanion() => db.bookings,
+    RewardsCompanion() => db.rewards,
+    PricesCompanion() => db.prices,
+    PurchasesCompanion() => db.purchases,
     _ => throw ArgumentError(row),
   } as TableInfo).actualTableName;
 
@@ -274,6 +280,9 @@ class Change {
   Change._(this._store, this._before);
   final Store _store;
   final List<(String, Json)> _before;
+
+  /// What the change brought, such as "+10 XP".
+  String gain = '';
 
   bool get isEmpty => _before.isEmpty;
   Future<Change> undo() => _store._write(_before);

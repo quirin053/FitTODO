@@ -1,0 +1,323 @@
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/rewards.dart';
+import '../core/units.dart';
+import 'db.dart';
+import 'providers.dart';
+import 'store.dart';
+import 'task_actions.dart';
+import 'tracking.dart';
+import 'tree.dart';
+
+/// Experience that belongs to no skill.
+const generalXp = 'xp';
+
+/// Sum of all bookings per account.
+final balancesProvider = StreamProvider((ref) {
+  final db = ref.watch(storeProvider).db;
+  final sum = db.bookings.amount.sum();
+  return (db.selectOnly(db.bookings)
+        ..addColumns([db.bookings.account, sum])
+        ..where(db.bookings.deleted.not())
+        ..groupBy([db.bookings.account]))
+      .map((r) => MapEntry(r.read(db.bookings.account)!, r.read(sum) ?? 0.0))
+      .watch()
+      .map(Map.fromEntries);
+});
+
+/// Experience for the second level and how much each further one takes.
+final curveProvider = Provider((ref) {
+  final s = ref.watch(settingsProvider).value ?? const {};
+  return (
+    base: double.tryParse(s['levelBase'] ?? '') ?? 100,
+    factor: double.tryParse(s['levelFactor'] ?? '') ?? 1.2,
+  );
+});
+
+final _levelProvider = Provider.family<Level, double>((ref, xp) {
+  final curve = ref.watch(curveProvider);
+  return levelOf(xp, curve.base, curve.factor);
+});
+
+final skillLevelProvider = Provider.family<Level, String>(
+  (ref, id) =>
+      ref.watch(_levelProvider(ref.watch(balancesProvider).value?[id] ?? 0)),
+);
+
+/// Level of the character: all experience together.
+final totalLevelProvider = Provider<Level>((ref) {
+  final balances = ref.watch(balancesProvider).value ?? const {};
+  final accounts = ref.watch(treeProvider).accounts;
+  return ref.watch(
+    _levelProvider(
+      [
+        balances[generalXp] ?? 0.0,
+        for (final a in accounts.values)
+          if (a.kind == AccountKind.skill) balances[a.id] ?? 0.0,
+      ].reduce((a, b) => a + b),
+    ),
+  );
+});
+
+/// A reward as the shop shows it now.
+class Offer {
+  Offer(this.reward, this.prices, this.sold, int now)
+    : _heat = heat(sold, now, reward.coolDays);
+
+  final Reward reward;
+
+  /// Base price per account.
+  final Map<String, double> prices;
+
+  /// Times of all purchases.
+  final List<int> sold;
+  final double _heat;
+
+  /// What the purchase after [more] others costs.
+  Map<String, double> cost([int more = 0]) => prices.map(
+    (account, base) => MapEntry(
+      account,
+      priceAt(base, _heat + more, reward.factor, reward.surcharge),
+    ),
+  );
+
+  int? get left => reward.stock == null
+      ? null
+      : (reward.stock! - sold.length).clamp(0, 1 << 31);
+}
+
+final _shopRowsProvider = StreamProvider((ref) {
+  final db = ref.watch(storeProvider).db;
+  // Drift shares streams of equal queries, so the text must be unique.
+  return db
+      .customSelect(
+        "SELECT 'shop'",
+        readsFrom: {db.rewards, db.prices, db.purchases},
+      )
+      .watch()
+      .asyncMap(
+        (_) => db.transaction(
+          () async => (
+            rewards: await (db.select(
+              db.rewards,
+            )..orderBy([(r) => OrderingTerm(expression: r.sort)])).get(),
+            prices: await (db.select(
+              db.prices,
+            )..where((p) => p.deleted.not())).get(),
+            purchases: await (db.select(
+              db.purchases,
+            )..where((p) => p.deleted.not())).get(),
+          ),
+        ),
+      );
+});
+
+final offersProvider = Provider((ref) {
+  final rows = ref.watch(_shopRowsProvider).value;
+  if (rows == null) return <Offer>[];
+  ref.watch(todayProvider); // prices cool down
+  final now = DateTime.now().millisecondsSinceEpoch;
+  return [
+    for (final r in rows.rewards)
+      if (!r.deleted)
+        Offer(
+          r,
+          {
+            for (final p in rows.prices)
+              if (p.rewardId == r.id && p.amount > 0) p.account: p.amount,
+          },
+          [
+            for (final p in rows.purchases)
+              if (p.rewardId == r.id) p.at,
+          ],
+          now,
+        ),
+  ];
+});
+
+/// Unused purchases per reward. Rewards that left the shop stay usable.
+final inventoryProvider = Provider((ref) {
+  final rows = ref.watch(_shopRowsProvider).value;
+  if (rows == null) return <(Reward, List<Purchase>)>[];
+  return [
+    for (final r in rows.rewards)
+      if ([
+            for (final p in rows.purchases)
+              if (p.rewardId == r.id && p.usedAt == null) p,
+          ]
+          case final items when items.isNotEmpty)
+        (r, items),
+  ];
+});
+
+final bookingsProvider = StreamProvider.autoDispose
+    .family<List<Booking>, String>((ref, account) {
+      final db = ref.watch(storeProvider).db;
+      return (db.select(db.bookings)
+            ..where((b) => b.account.equals(account) & b.deleted.not())
+            ..orderBy([(b) => OrderingTerm.desc(b.at)])
+            ..limit(200))
+          .watch();
+    });
+
+final ledgerProvider = Provider(Ledger.new);
+
+/// Books what tasks and entries bring and what purchases cost.
+class Ledger {
+  Ledger(this.ref);
+  final Ref ref;
+
+  Store get store => ref.read(storeProvider);
+  Tree get tree => ref.read(treeProvider);
+  int get now => DateTime.now().millisecondsSinceEpoch;
+
+  static YieldsCompanion gives(
+    String owner,
+    String account, {
+    double amount = 0,
+    Metric? metric,
+    String unit = '',
+    double exponent = 1,
+    bool deleted = false,
+  }) => YieldsCompanion(
+    id: Value('$owner:$account:${metric?.id ?? ''}'),
+    owner: Value(owner),
+    account: Value(account),
+    amount: Value(amount),
+    metricId: Value(metric?.id),
+    unit: Value(unit),
+    exponent: Value(exponent),
+    deleted: Value(deleted),
+  );
+
+  static BookingsCompanion _book(
+    String source,
+    String account,
+    double amount, {
+    required int at,
+    required String note,
+  }) => BookingsCompanion(
+    id: Value('$source:$account'),
+    source: Value(source),
+    account: Value(account),
+    amount: Value(amount),
+    at: Value(at),
+    note: Value(note),
+    deleted: const Value(false),
+  );
+
+  /// Gains for closing [t]. The ids are fixed, so closing it on two devices
+  /// books once.
+  List<BookingsCompanion> ofTask(Task t) {
+    final gains = <String, double>{};
+    final skills = <String>[];
+    for (final y in tree.yieldsOf(t.id)) {
+      if (tree.accounts[y.account]!.kind == AccountKind.skill) {
+        skills.add(y.account);
+      } else {
+        gains[y.account] = y.amount;
+      }
+    }
+    if (skills.isEmpty) skills.add(generalXp);
+    for (final s in skills) {
+      gains[s] = t.xp / skills.length;
+    }
+    return [
+      for (final MapEntry(:key, :value) in gains.entries)
+        if (value != 0) _book(t.id, key, value, at: now, note: t.title),
+    ];
+  }
+
+  /// Gains for an entry, replacing what it brought before.
+  Future<List<BookingsCompanion>> ofEntry(
+    String id,
+    String? activityId,
+    Map<String, double> values,
+  ) async {
+    final metrics = {
+      for (final m in ref.read(metricsProvider).value ?? <Metric>[]) m.id: m,
+    };
+    final gains = <String, double>{};
+    for (final y in tree.yieldsOf(activityId ?? '')) {
+      final metric = metrics[y.metricId], value = values[y.metricId];
+      if (metric == null || value == null) continue;
+      final units = value / metric.dimension.factor(y.unit);
+      gains[y.account] =
+          (gains[y.account] ?? 0) + earn(units, y.amount, y.exponent);
+    }
+    final name = (ref.read(activitiesProvider).value ?? <Activity>[])
+        .where((a) => a.id == activityId)
+        .firstOrNull
+        ?.name;
+    final rows = [
+      for (final MapEntry(:key, :value) in gains.entries)
+        if (value > 0) _book(id, key, value, at: now, note: name ?? ''),
+    ];
+    final ids = {for (final r in rows) r.id};
+    return [
+      for (final r in await revoke([id]))
+        if (!ids.contains(r.id)) r,
+      ...rows,
+    ];
+  }
+
+  /// Takes back everything that was booked for [sources].
+  Future<List<BookingsCompanion>> revoke(List<String> sources) async => [
+    for (final b in await (store.db.select(
+      store.db.bookings,
+    )..where((b) => b.source.isIn(sources) & b.deleted.not())).get())
+      BookingsCompanion(id: Value(b.id), deleted: const Value(true)),
+  ];
+
+  /// "+10 XP · +5 Münzen" for the bookings among [rows].
+  String describe(Iterable<Insertable> rows) {
+    var xp = 0.0;
+    final other = <String, double>{};
+    for (final r in rows) {
+      if (r is! BookingsCompanion || r.deleted.value) continue;
+      final account = tree.accounts[r.account.value];
+      if (account?.kind == AccountKind.currency) {
+        other[account!.name] = (other[account.name] ?? 0) + r.amount.value;
+      } else {
+        xp += r.amount.value;
+      }
+    }
+    return [
+      if (xp > 0) '+${formatNumber(xp)} XP',
+      for (final MapEntry(:key, :value) in other.entries)
+        '+${formatNumber(value)} $key',
+    ].join(' · ');
+  }
+
+  /// Accounts whose balance is too low for [o].
+  List<Account> missing(Offer o) {
+    final balances = ref.read(balancesProvider).value ?? const {};
+    return [
+      for (final MapEntry(:key, :value) in o.cost().entries)
+        if ((balances[key] ?? 0) < value) ?tree.accounts[key],
+    ];
+  }
+
+  Future<Change> buy(Offer o) {
+    final id = newId();
+    return store.write([
+      PurchasesCompanion(
+        id: Value(id),
+        rewardId: Value(o.reward.id),
+        at: Value(now),
+      ),
+      for (final MapEntry(:key, :value) in o.cost().entries)
+        _book(id, key, -value, at: now, note: o.reward.name),
+    ]);
+  }
+
+  Future<Change> use(Purchase p) =>
+      store.write([PurchasesCompanion(id: Value(p.id), usedAt: Value(now))]);
+
+  /// Gives back what was paid.
+  Future<Change> refund(Purchase p) async => store.write([
+    PurchasesCompanion(id: Value(p.id), deleted: const Value(true)),
+    ...await revoke([p.id]),
+  ]);
+}

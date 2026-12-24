@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import 'db.dart';
+import 'ledger.dart';
 import 'providers.dart';
 import 'store.dart';
 import 'tree.dart';
@@ -34,7 +35,12 @@ class TaskActions {
       (Anchor.due, task.due),
     ].where((a) => a.$2.present && (a.$2.value?.contains('T') ?? false));
     final change = await store.write([
-      task.copyWith(id: Value(id), sort: Value(_last), since: Value(now)),
+      task.copyWith(
+        id: Value(id),
+        sort: Value(_last),
+        since: Value(now),
+        xp: task.xp.present ? null : Value(ref.read(defaultXpProvider)),
+      ),
       for (final l in lists) entry(id, l, sort: _last),
       if (remind && anchor.isNotEmpty)
         RemindersCompanion(
@@ -96,6 +102,7 @@ class TaskActions {
         due: Value(when(t.due)),
         autoComplete: Value(t.autoComplete),
         countExternal: Value(t.countExternal),
+        xp: Value(t.xp),
       ),
       for (final e in tree.entriesOf(t))
         entry(idOf(t), e.listId, sort: sort ?? e.sort),
@@ -109,6 +116,8 @@ class TaskActions {
           anchor: Value(r.anchor),
           minutes: Value(r.minutes),
         ),
+      for (final y in tree.yieldsOf(t.id))
+        Ledger.gives(idOf(t), y.account, amount: y.amount),
     ],
   ];
 
@@ -129,25 +138,35 @@ class TaskActions {
     Task t, {
     Status status = Status.done,
     bool withSubtasks = false,
-  }) {
+  }) async {
     final closing = {t.id, if (withSubtasks) ...openBelow(t).map((c) => c.id)};
     // Parents that close automatically belong to the same undo step.
     for (final p in tree.ancestorsOf(t)) {
       if (!fulfilled(p, closing)) break;
       closing.add(p.id);
     }
-    return store.write([
+    final gains = [
+      if (status == Status.done)
+        for (final id in closing) ...ledger.ofTask(tree.byId[id]!),
+    ];
+    final change = await store.write([
       for (final id in closing)
         TasksCompanion(
           id: Value(id),
           status: Value(status),
           closedAt: Value(now),
         ),
+      ...gains,
     ]);
+    return change..gain = ledger.describe(gains);
   }
 
+  Ledger get ledger => ref.read(ledgerProvider);
+
   /// Also reopens closed parents, otherwise the task would stay hidden.
-  Future<Change> reopen(Task t) => store.write([
+  /// Everything they brought is taken back.
+  Future<Change> reopen(Task t) async => store.write([
+    ...await ledger.revoke([t.id, ...tree.ancestorsOf(t).map((a) => a.id)]),
     for (final x in [t, ...tree.ancestorsOf(t)])
       if (x.status != Status.open)
         TasksCompanion(
@@ -197,6 +216,7 @@ class TaskActions {
           status: const Value(Status.done),
           closedAt: Value(now),
         ),
+        ...ledger.ofTask(tree.byId[id]!),
       ]);
     }
   }
