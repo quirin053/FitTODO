@@ -5,6 +5,7 @@ import 'package:fittodo/data/providers.dart';
 import 'package:fittodo/data/store.dart';
 import 'package:fittodo/data/task_actions.dart';
 import 'package:fittodo/main.dart';
+import 'package:fittodo/ui/icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -193,5 +194,101 @@ void main() {
     );
     expect(t.rrule, startsWith('FREQ=WEEKLY;INTERVAL=2;BYDAY='));
     expect(t.backlog, Backlog.stack);
+  });
+
+  appTest('settings are stored', (tester) async {
+    await tester.tap(find.text('Mehr'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ordner wählen …'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Garmin'), 200);
+    await tester.tap(find.text('Garmin'));
+    await tester.pumpAndSettle();
+    final all = await store.db.select(store.db.settings).get();
+    expect({for (final s in all) s.id: s.value}['connector:garmin'], '1');
+  });
+
+  appTest('stacking together with foreign entries shows a warning', (
+    tester,
+  ) async {
+    await store.write([
+      const TasksCompanion(
+        id: Value('t'),
+        title: Value('Laufen gehen'),
+        plannedStart: Value('2020-01-01'),
+        countExternal: Value(true),
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('Laufen gehen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Wiederholen …'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Achtung'), findsNothing);
+    await tester.ensureVisible(find.text('Stapeln'));
+    await tester.tap(find.text('Stapeln'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Achtung'), findsOneWidget);
+  });
+
+  appTest('a long press on an icon changes it', (tester) async {
+    await store.write([
+      const TaskListsCompanion(id: Value('l'), name: Value('Haushalt')),
+    ]);
+    await tester.tap(find.text('Listen'));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.byType(IconBadge));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(appIcons['home']!).last);
+    await tester.pumpAndSettle();
+    final list = await store.db.select(store.db.taskLists).getSingle();
+    expect(list.icon, 'home');
+  });
+
+  appTest('an activity with an own metric can be created and tracked', (
+    tester,
+  ) async {
+    await tester.tap(find.text('Activities'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Neue Activity'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Lesen');
+    await tester.tap(find.text('Eigene …'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Name').last,
+      'Seiten',
+    );
+    await tester.enterText(find.byType(TextField).last, 'S.');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Anlegen').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+10'));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('+1'));
+    await tester.pumpAndSettle();
+    expect(find.text('9 S.'), findsOneWidget, reason: 'long press subtracts');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    final value = await store.db.select(store.db.entryValues).getSingle();
+    expect(value.value, 9);
+  });
+
+  appTest('wide windows use the side navigation, dark mode works', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 760);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationRail), findsOneWidget);
+    for (final tab in ['Listen', 'Activities', 'Mehr', 'Heute']) {
+      await tester.tap(find.text(tab).first);
+      await tester.pumpAndSettle();
+    }
+    expect(
+      Theme.of(tester.element(find.byType(NavigationRail))).brightness,
+      Brightness.dark,
+    );
   });
 }

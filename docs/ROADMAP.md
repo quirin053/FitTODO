@@ -28,62 +28,62 @@ Stand: 24.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 **Features:** PLT-01, SYN-01, SYN-02, SYN-06, UIX-01, UIX-05, UIX-12
 
-- [ ] `dart run tool/check.dart` ist grün.
-- [ ] Die App startet auf Android in Hell und Dunkel.
-- [ ] Test: Drei simulierte Geräte mit zufälligen Änderungen enden bei beliebiger Reihenfolge im selben Zustand.
-- [ ] Test: Rückgängig stellt jede Änderung wieder her.
+- [x] `dart run tool/check.dart` ist grün.
+- [x] Die App startet auf Android in Hell und Dunkel.
+- [x] Test: Drei simulierte Geräte mit zufälligen Änderungen enden bei beliebiger Reihenfolge im selben Zustand.
+- [x] Test: Rückgängig stellt jede Änderung wieder her.
 
 ### M1: Tasks und Listen
 
 **Features:** TSK-01, TSK-02, TSK-03, TSK-05, TSK-07, LST-01, LST-02, LST-03, LST-04, UIX-02, UIX-03, UIX-09, INP-07
 
-- [ ] Fünf Ebenen Subtasks lassen sich anlegen und umhängen. Ein Kreis wird verhindert.
-- [ ] Listen lassen sich verschachteln, ein Task kann in mehreren Listen liegen.
-- [ ] „Nicht zugeordnet“ zeigt Tasks ohne Liste, Subtasks sind per Filter einblendbar.
-- [ ] Swipe und langes Tippen wirken in allen Listen gleich, jede Änderung lässt sich rückgängig machen.
-- [ ] Langes Tippen auf ein Symbol öffnet die Symbolauswahl.
-- [ ] Die Beschreibung speichert ohne Knopf und zeigt Markdown formatiert.
+- [x] Fünf Ebenen Subtasks lassen sich anlegen und umhängen. Ein Kreis wird verhindert.
+- [x] Listen lassen sich verschachteln, ein Task kann in mehreren Listen liegen.
+- [x] „Nicht zugeordnet“ zeigt Tasks ohne Liste, Subtasks sind per Filter einblendbar.
+- [x] Swipe und langes Tippen wirken in allen Listen gleich, jede Änderung lässt sich rückgängig machen.
+- [x] Langes Tippen auf ein Symbol öffnet die Symbolauswahl.
+- [x] Die Beschreibung speichert ohne Knopf und zeigt Markdown formatiert.
 
 ### M2: Termine, Dringlichkeit, Quick Add
 
 **Features:** DAT-01, DAT-02, DAT-03, DAT-05, DAT-08, DAT-09, LST-06, LST-07, INP-01
 
-- [ ] Beginn, geplanter Start, geplantes Ende und Fälligkeit sind unabhängig setzbar, mit und ohne Uhrzeit.
-- [ ] „Heute“ zeigt Geplantes, Fälliges und Überfälliges. Noch nicht begonnene Tasks fehlen dort.
-- [ ] Die Leiste am rechten Rand zeigt die Dringlichkeit, nach ihr lässt sich sortieren.
-- [ ] Mehrere Tasks lassen sich anlegen, ohne die Tastatur zu schließen.
+- [x] Beginn, geplanter Start, geplantes Ende und Fälligkeit sind unabhängig setzbar, mit und ohne Uhrzeit.
+- [x] „Heute“ zeigt Geplantes, Fälliges und Überfälliges. Noch nicht begonnene Tasks fehlen dort.
+- [x] Die Leiste am rechten Rand zeigt die Dringlichkeit, nach ihr lässt sich sortieren.
+- [x] Mehrere Tasks lassen sich anlegen, ohne die Tastatur zu schließen.
 
 ### M3: Activities und Tracking
 
 **Features:** ACT-01, ACT-02, ACT-03, ACT-06, TRK-01, TRK-02, TRK-03, TRK-04, TRK-06, TRK-08, TRK-09, TRK-10, PLT-02
 
-- [ ] „Laufen“ mit Zeit und Distanz und „Küche putzen“ mit Anzahl sind ohne Task trackbar.
-- [ ] Die Stoppuhr läuft bei beendeter App weiter.
-- [ ] Der Timer meldet sich bei beendeter App. Mit Überlauf zählt er über null weiter.
-- [ ] Schnelltasten, Modus und Anzeigeeinheit sind einstellbar, eigene Metriken anlegbar.
-- [ ] Einträge lassen sich nachtragen, ändern und löschen.
+- [x] „Laufen“ mit Zeit und Distanz und „Küche putzen“ mit Anzahl sind ohne Task trackbar.
+- [x] Die Stoppuhr läuft bei beendeter App weiter.
+- [x] Der Timer meldet sich bei beendeter App. Mit Überlauf zählt er über null weiter.
+- [x] Schnelltasten, Modus und Anzeigeeinheit sind einstellbar, eigene Metriken anlegbar.
+- [x] Einträge lassen sich nachtragen, ändern und löschen.
 
 ### M4: Ziele, Templates und Wiederholung
 
 **Features:** ACT-05, ACT-09, TRK-05, TSK-04, TSK-06, TSK-10, TPL-01, TPL-02, TPL-03, TPL-04, TPL-05, TPL-08, TPL-10, DAT-04, LST-05, INP-02
 
-- [ ] „30 min laufen“ öffnet den Timer mit der Restzeit, auch wenn sonst die Stoppuhr eingestellt ist.
-- [ ] Fremde Einträge zählen nur bei eingeschaltetem Schalter. Mit „stapeln“ erscheint die Warnung.
-- [ ] Dein Beispiel funktioniert: wöchentlich, Beginn Montag, geplant Dienstag, fällig Freitag.
-- [ ] Ersetzen, Behalten und Stapeln verhalten sich wie in ARCHITECTURE.md beschrieben, auch nach Tagen ohne App-Start.
-- [ ] Tests decken Monatsende, Schaltjahr, n-ten Wochentag und Tageswechsel ab.
-- [ ] Die Kurzsyntax setzt Termin, Fälligkeit, Priorität, Liste und Wiederholung.
+- [x] „30 min laufen“ öffnet den Timer mit der Restzeit, auch wenn sonst die Stoppuhr eingestellt ist.
+- [x] Fremde Einträge zählen nur bei eingeschaltetem Schalter. Mit „stapeln“ erscheint die Warnung.
+- [x] Dein Beispiel funktioniert: wöchentlich, Beginn Montag, geplant Dienstag, fällig Freitag.
+- [x] Ersetzen, Behalten und Stapeln verhalten sich wie in ARCHITECTURE.md beschrieben, auch nach Tagen ohne App-Start.
+- [x] Tests decken Monatsende, Schaltjahr, n-ten Wochentag und Tageswechsel ab.
+- [x] Die Kurzsyntax setzt Termin, Fälligkeit, Priorität, Liste und Wiederholung.
 
 ### M5: Sync-Ordner, Backup, Platzhalter
 
 **Features:** SYN-03, SYN-05, SYN-07, PLT-05, INT-01
 
-- [ ] Zwei App-Installationen gleichen sich über einen Ordner ab.
-- [ ] Halbe Dateien und Konfliktkopien führen weder zu Absturz noch zu Datenverlust.
-- [ ] Verdichten verkleinert den Ordner, ein neues Gerät erreicht denselben Stand.
-- [ ] Ein Backup lässt sich vollständig wiederherstellen, eine beschädigte Datei wird abgelehnt.
-- [ ] Die Windows-App startet und gleicht mit Android ab.
-- [ ] Verbindungen sind schaltbar und klar als Platzhalter erkennbar.
+- [x] Zwei App-Installationen gleichen sich über einen Ordner ab.
+- [x] Halbe Dateien und Konfliktkopien führen weder zu Absturz noch zu Datenverlust.
+- [x] Verdichten verkleinert den Ordner, ein neues Gerät erreicht denselben Stand.
+- [x] Ein Backup lässt sich vollständig wiederherstellen, eine beschädigte Datei wird abgelehnt.
+- [ ] Die Windows-App startet und gleicht mit Android ab. **Offen:** Der Bau braucht Visual Studio mit C++ und den Entwicklermodus. Geprüft ist bisher nur der Abgleich selbst, zwischen Emulator und dem App-Kern unter Windows.
+- [x] Verbindungen sind schaltbar und klar als Platzhalter erkennbar.
 
 ## Nach Base
 

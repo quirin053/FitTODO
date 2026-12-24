@@ -1,5 +1,6 @@
 import 'package:fittodo/core/units.dart';
 import 'package:fittodo/data/db.dart';
+import 'package:fittodo/data/task_actions.dart';
 import 'package:fittodo/data/tracking.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -141,5 +142,63 @@ void main() {
         .firstWhere((m) => m.dimension == Dimension.distance);
     expect(m.format(1500), '1500 m');
     expect(m.steps, [50, 2.5]);
+  });
+
+  test('taking back an entry opens the task it had closed', () async {
+    final task = await h.add(
+      'Laufen gehen',
+      more: const TasksCompanion(autoComplete: Value(true)),
+    );
+    await h.store.write([TaskActions.target(task, run, 'time', 600)]);
+    final change = await track().saveEntry(
+      activityId: run,
+      taskId: task,
+      at: DateTime.now(),
+      values: {'time': 600},
+    );
+    await h.settled();
+    await h.tasks.settle();
+    await h.settled();
+    expect(h.task(task).status, Status.done);
+    await change.undo();
+    await h.settled();
+    await h.tasks.settle();
+    await h.settled();
+    expect(h.task(task).status, Status.open);
+    // Closed by hand it stays closed, even though the target is not met.
+    await h.tasks.close(h.task(task));
+    await h.settled();
+    await h.tasks.settle();
+    await h.settled();
+    expect(h.task(task).status, Status.done);
+  });
+
+  test('entries from elsewhere count only if the task allows it', () async {
+    final mine = await h.add('mit Schalter');
+    final other = await h.add('ohne Schalter');
+    await h.tasks.update(
+      h.task(mine),
+      const TasksCompanion(countExternal: Value(true)),
+    );
+    await h.store.write([
+      TaskActions.target(mine, run, 'distance', 10000),
+      TaskActions.target(other, run, 'distance', 10000),
+    ]);
+    final now = DateTime.now().add(const Duration(minutes: 1));
+    Future<void> add(double value, {String? task, DateTime? at}) =>
+        track().saveEntry(
+          activityId: run,
+          taskId: task,
+          at: at ?? now,
+          values: {'distance': value},
+        );
+    await add(1000); // free
+    await add(2000, task: other);
+    await add(4000, task: mine);
+    await add(500, at: DateTime(2020)); // before the tasks existed
+    await h.settled();
+    double? tracked(String task) => h.tree.tracked['$task:$run:distance'];
+    expect(tracked(mine), 7000);
+    expect(tracked(other), 2000);
   });
 }

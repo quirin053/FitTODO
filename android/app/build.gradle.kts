@@ -27,6 +27,10 @@ android {
         release {
             // Private app, installed directly: the debug key is enough.
             signingConfig = signingConfigs.getByName("debug")
+            // Shrinking removes what is only looked up by name, such as the
+            // notification icon.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }

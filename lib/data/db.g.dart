@@ -6952,7 +6952,7 @@ abstract class _$Db extends GeneratedDatabase {
   );
   late final Index entriesActivity = Index(
     'entries_activity',
-    'CREATE INDEX entries_activity ON entries (activity_id)',
+    'CREATE INDEX entries_activity ON entries (activity_id, started_at)',
   );
   late final Index entriesTask = Index(
     'entries_task',
