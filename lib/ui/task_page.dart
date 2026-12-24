@@ -15,6 +15,7 @@ import 'activity_page.dart';
 import 'common.dart';
 import 'fields.dart';
 import 'gains.dart';
+import 'goals.dart';
 import 'markdown.dart';
 import 'reminders.dart';
 import 'repeat_sheet.dart';
@@ -339,6 +340,9 @@ class _Template extends ConsumerWidget {
                   child: const Text('Überspringen'),
                 ),
               ),
+            if (ref.watch(streakProvider(task.id)).value case final s?
+                when s.best > 0)
+              ListTile(title: StreakLabel(s, '')),
             if (outdated.isNotEmpty)
               ListTile(
                 leading: const Icon(Icons.published_with_changes),

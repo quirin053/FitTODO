@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/dates.dart';
+import '../core/period.dart';
 import '../core/repeat.dart';
 import 'db.dart';
 import 'providers.dart';
@@ -382,6 +383,27 @@ final triggersProvider = StreamProvider.autoDispose
             ..limit(30))
           .watch();
     });
+
+/// Instances in a row that were done. Missed ones end the row, open and
+/// skipped ones do not count.
+final streakProvider = StreamProvider.autoDispose.family<Streak, String>((
+  ref,
+  templateId,
+) {
+  final db = ref.watch(storeProvider).db;
+  return (db.select(db.tasks)
+        ..where((t) => t.templateId.equals(templateId) & t.deleted.not())
+        ..orderBy([(t) => OrderingTerm(expression: t.occurrence)]))
+      .watch()
+      .map((all) {
+        var now = 0, best = 0;
+        for (final t in all) {
+          if (t.status == Status.missed) now = 0;
+          if (t.status == Status.done) best = max(best, ++now);
+        }
+        return (now: now, best: best);
+      });
+});
 
 /// Next day of a repeating template, for display.
 final nextProvider = FutureProvider.autoDispose.family<String?, String>((

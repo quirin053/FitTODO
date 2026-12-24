@@ -12,6 +12,8 @@ import '../data/tracking.dart';
 import 'common.dart';
 import 'fields.dart';
 import 'gains.dart';
+import 'goals.dart';
+import 'history.dart';
 import 'icons.dart';
 import 'markdown.dart';
 import 'tracking_sheet.dart';
@@ -30,8 +32,6 @@ class ActivityPage extends ConsumerWidget {
     if (activity == null) return const Scaffold();
     final store = ref.watch(storeProvider);
     final measures = ref.watch(measuresProvider)[id] ?? const [];
-    final entries =
-        ref.watch(trackedProvider((activityId: id, taskId: null))).value ?? [];
     void save(ActivitiesCompanion c) =>
         store.write([c.copyWith(id: Value(id))]);
 
@@ -115,12 +115,20 @@ class ActivityPage extends ConsumerWidget {
                         onTap: () => _editMeasure(context, ref, m),
                         onLongPress: () => editMetric(context, ref, m.metric),
                       ),
+                    if (measures.any((m) => !m.isTime))
+                      SwitchListTile(
+                        title: const Text('In Sätzen tracken'),
+                        value: usesSets(activity, measures),
+                        onChanged: (v) =>
+                            save(ActivitiesCompanion(useSets: Value(v))),
+                      ),
                   ],
                 ),
               ),
               ActivityGains(id, measures),
+              GoalSection(id, measures),
               const SectionTitle('Verlauf'),
-              EntryList(entries, measures),
+              HistorySection(id),
             ],
           ),
         ),
@@ -254,7 +262,7 @@ class EntryList extends ConsumerWidget {
     if (entries.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(16),
-        child: Text('Noch keine Einträge.', textAlign: TextAlign.center),
+        child: Text('Keine Einträge.', textAlign: TextAlign.center),
       );
     }
     final today = ref.watch(todayProvider);
@@ -284,15 +292,7 @@ class EntryList extends ConsumerWidget {
               return false;
             },
             child: ListTile(
-              title: Text(
-                [
-                  for (final m in all[t.entry.activityId] ?? measures)
-                    if (t.values[m.id] case final v?)
-                      m.isTime
-                          ? '${formatDuration(v)} ${v < 3600 ? 'min' : 'h'}'
-                          : m.format(v),
-                ].join(' · '),
-              ),
+              title: Text(t.describe(all[t.entry.activityId] ?? measures)),
               subtitle: Text(
                 [
                   '${whenLabel(t.entry.day, today)}, '
@@ -322,14 +322,38 @@ Future<void> editEntry(
   var at = old == null
       ? DateTime.now()
       : DateTime.fromMillisecondsSinceEpoch(old.entry.startedAt);
-  final fields = {
-    for (final m in measures)
-      m.id: TextEditingController(
-        text: switch (old?.values[m.id]) {
-          final v? => formatNumber(m.toShown(v)),
-          null => '',
-        },
+  final times = measures.where((m) => m.isTime),
+      others = measures.where((m) => !m.isTime);
+  Map<Measure, TextEditingController> fields(
+    Iterable<Measure> all,
+    Values? v,
+  ) => {
+    for (final m in all)
+      m: TextEditingController(
+        text: v?[m.id] == null ? '' : formatNumber(m.toShown(v![m.id]!)),
       ),
+  };
+  final time = fields(times, old?.values);
+  final sets = [
+    for (final s in old?.sets ?? const <Values>[{}]) fields(others, s),
+  ];
+  final several =
+      sets.length > 1 ||
+      usesSets(
+        (ref.read(activitiesProvider).value ?? [])
+            .where((a) => a.id == (old?.entry.activityId ?? activityId))
+            .firstOrNull,
+        measures,
+      );
+  Widget field(Measure m, TextEditingController c) => TextField(
+    controller: c,
+    inputFormatters: numberInput,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    decoration: InputDecoration(labelText: m.name, suffixText: m.unit),
+  );
+  Values read(Map<Measure, TextEditingController> all) => {
+    for (final MapEntry(key: m, value: c) in all.entries)
+      if (parseNumber(c.text) case final v?) m.id: m.toBase(v),
   };
   final note = TextEditingController(text: old?.entry.note);
   final saved = await showSheet<bool>(
@@ -340,7 +364,7 @@ Future<void> editEntry(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          Row(
+          Wrap(
             spacing: 8,
             children: [
               ActionChip(
@@ -389,17 +413,28 @@ Future<void> editEntry(
               ),
             ],
           ),
-          for (final m in measures)
-            TextField(
-              controller: fields[m.id],
-              inputFormatters: numberInput,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(
-                labelText: m.name,
-                suffixText: m.unit,
-              ),
+          for (final MapEntry(:key, :value) in time.entries) field(key, value),
+          for (final (i, set) in sets.indexed)
+            Row(
+              spacing: 8,
+              children: [
+                if (several) Text('${i + 1}.'),
+                for (final MapEntry(:key, :value) in set.entries)
+                  Expanded(child: field(key, value)),
+                if (sets.length > 1)
+                  IconButton(
+                    tooltip: 'Satz entfernen',
+                    icon: const Icon(Icons.close),
+                    onPressed: () => setState(() => sets.removeAt(i)),
+                  ),
+              ],
+            ),
+          if (several)
+            TextButton.icon(
+              icon: const Icon(Icons.add),
+              label: const Text('Satz'),
+              onPressed: () =>
+                  setState(() => sets.add(fields(others, read(sets.last)))),
             ),
           TextField(
             controller: note,
@@ -422,11 +457,10 @@ Future<void> editEntry(
         taskId: taskId,
         at: at,
         note: note.text.trim(),
-        values: {
-          for (final m in measures)
-            if (parseNumber(fields[m.id]!.text) case final v?)
-              m.id: m.toBase(v),
-        },
+        sets: [
+          for (final (i, s) in sets.indexed)
+            {if (i == 0) ...read(time), ...read(s)},
+        ],
       );
   if (context.mounted) showUndo(context, 'Eintrag gespeichert', change);
 }

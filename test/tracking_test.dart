@@ -54,6 +54,7 @@ void main() {
       target: target,
       overflow: overflow,
       draft: '{}',
+      sets: '[]',
     );
     const hour = 3600 * 1000;
     expect(s(since: 0).elapsed(hour), 3600);
@@ -92,14 +93,18 @@ void main() {
     await track().saveEntry(
       activityId: run,
       at: DateTime(2026, 5, 1, 9),
-      values: {'time': 600, 'distance': 2000},
+      sets: [
+        {'time': 600, 'distance': 2000},
+      ],
     );
     final old = (await history()).single;
     expect(old.entry.day, '2026-05-01');
     await track().saveEntry(
       old: old,
       at: DateTime(2026, 5, 2, 9),
-      values: {'distance': 2500},
+      sets: [
+        {'distance': 2500},
+      ],
     );
     final changed = (await history()).single;
     expect(changed.values, {'distance': 2500}, reason: 'time was cleared');
@@ -121,7 +126,9 @@ void main() {
     await track().saveEntry(
       activityId: run,
       at: DateTime(2026),
-      values: {'time': 60},
+      sets: [
+        {'time': 60},
+      ],
     );
     await track().deleteActivity(await activity());
     expect((await activity()).deleted, false);
@@ -154,7 +161,9 @@ void main() {
       activityId: run,
       taskId: task,
       at: DateTime.now(),
-      values: {'time': 600},
+      sets: [
+        {'time': 600},
+      ],
     );
     await h.settled();
     await h.tasks.settle();
@@ -190,7 +199,9 @@ void main() {
           activityId: run,
           taskId: task,
           at: at ?? now,
-          values: {'distance': value},
+          sets: [
+            {'distance': value},
+          ],
         );
     await add(1000); // free
     await add(2000, task: other);

@@ -167,7 +167,7 @@ void main() {
             old: old,
             activityId: 'run',
             at: DateTime(2026, 12, 24, 12),
-            values: values,
+            sets: [values],
           );
       await save({'distance': 5000, 'time': 1800});
       expect(await balances(), {'fit': 68, 'coin': 30});

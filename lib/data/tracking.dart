@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/dates.dart';
+import '../core/period.dart';
 import '../core/units.dart';
 import 'db.dart';
 import 'ledger.dart';
@@ -70,6 +72,11 @@ class Measure {
   double toShown(double base) => base / dimension.factor(unit);
   String format(double base) => dimension.format(base, unit);
 
+  /// The same with times as "5:09 min".
+  String show(double base) => isTime
+      ? '${formatDuration(base)} ${base < 3600 ? 'min' : 'h'}'
+      : format(base);
+
   static String defaultSteps(Dimension d) => switch (d) {
     Dimension.time || Dimension.count => '1 5 10',
     Dimension.distance => '0,5 1 5',
@@ -95,23 +102,78 @@ final measuresProvider = Provider((ref) {
   return result;
 });
 
+typedef Values = Map<String, double>;
+
+/// Strength training is tracked in sets unless the activity says otherwise.
+bool usesSets(Activity? activity, List<Measure> measures) =>
+    activity?.useSets ??
+    measures.any((m) => m.id == 'reps' || m.dimension == Dimension.mass);
+
 /// An entry with its values by metric id.
 class Tracked {
-  Tracked(this.entry, this.values);
+  Tracked(this.entry);
   final Entry entry;
-  final Map<String, double> values;
+
+  /// One per set, most entries have a single one.
+  final sets = <Values>[];
+
+  /// All sets together.
+  final values = <String, double>{};
+
+  void _add(EntryValue v, Aggregation aggregation) {
+    while (sets.length <= v.setIndex) {
+      sets.add({});
+    }
+    sets[v.setIndex][v.metricId] = v.value;
+    values.update(
+      v.metricId,
+      (old) => aggregation.combine(old, v.value),
+      ifAbsent: () => v.value,
+    );
+  }
+
+  String describe(List<Measure> measures) => [
+    for (final m in measures)
+      if (values[m.id] case final v? when m.isTime) m.show(v),
+    describeSets(sets, measures),
+  ].where((s) => s.isNotEmpty).join(' · ');
+}
+
+/// "3 × 12 Wdh. mit 20 kg", equal sets in a row are counted.
+String describeSets(List<Values> sets, List<Measure> measures) {
+  final ordered = [
+    for (final a in Aggregation.values)
+      for (final m in measures)
+        if (!m.isTime && m.metric.aggregation == a) m,
+  ];
+  final several = sets.length > 1;
+  final parts = <(String, int)>[];
+  for (final s in sets) {
+    final text = [
+      for (final m in ordered)
+        if (s[m.id] case final v?) m.format(v),
+    ].join(several ? ' mit ' : ' · ');
+    if (text.isEmpty) continue;
+    if (parts.lastOrNull case (final last, final n) when last == text) {
+      parts.last = (text, n + 1);
+    } else {
+      parts.add((text, 1));
+    }
+  }
+  return [for (final (t, n) in parts) n > 1 ? '$n × $t' : t].join(' / ');
 }
 
 typedef Origin = ({String? activityId, String? taskId});
 
-/// Last and best value per metric of an activity.
+/// Last and best value per metric of an activity, counting single sets.
 final recordsProvider = Provider.autoDispose
     .family<Map<String, ({double last, double best})>, String?>((ref, id) {
       final result = <String, ({double last, double best})>{};
       if (id == null) return result;
       final origin = (activityId: id, taskId: null);
       for (final t in ref.watch(trackedProvider(origin)).value ?? <Tracked>[]) {
-        for (final MapEntry(:key, :value) in t.values.entries) {
+        for (final key in t.values.keys) {
+          final value = t.sets.map((s) => s[key] ?? 0).reduce(max);
           final old = result[key];
           result[key] = (
             last: old?.last ?? value,
@@ -133,34 +195,116 @@ final longSessionProvider = Provider(
 final trackedProvider = StreamProvider.autoDispose
     .family<List<Tracked>, Origin>((ref, origin) {
       final db = ref.watch(storeProvider).db;
-      final e = db.entries, v = db.entryValues;
-      final query =
-          db.select(e).join([
-              leftOuterJoin(v, v.entryId.equalsExp(e.id) & v.deleted.not()),
-            ])
-            ..where(
-              e.deleted.not() &
-                  (origin.taskId == null
-                      ? e.activityId.equalsNullable(origin.activityId)
-                      : e.taskId.equalsNullable(origin.taskId)),
-            )
-            ..orderBy([OrderingTerm.desc(e.startedAt)]);
-      return query.watch().map((rows) {
-        final result = <String, Tracked>{};
-        for (final row in rows) {
-          final entry = row.readTable(e), value = row.readTableOrNull(v);
-          final tracked = result[entry.id] ??= Tracked(entry, {});
-          if (value != null) {
-            tracked.values.update(
-              value.metricId,
-              (sum) => sum + value.value,
-              ifAbsent: () => value.value,
-            );
-          }
-        }
-        return result.values.toList();
-      });
+      return watchTracked(
+        db,
+        origin.taskId == null
+            ? db.entries.activityId.equalsNullable(origin.activityId)
+            : db.entries.taskId.equalsNullable(origin.taskId),
+      );
     });
+
+/// Days from [from] until before [to], of one activity or all.
+typedef Span = ({String? activityId, String from, String to});
+
+final spanProvider = StreamProvider.autoDispose.family<List<Tracked>, Span>((
+  ref,
+  span,
+) {
+  final db = ref.watch(storeProvider).db, day = db.entries.day;
+  var where =
+      day.isBiggerOrEqualValue(span.from) & day.isSmallerThanValue(span.to);
+  if (span.activityId case final id?) {
+    where = where & db.entries.activityId.equals(id);
+  }
+  return watchTracked(db, where);
+});
+
+/// Entries with their values, latest first.
+Stream<List<Tracked>> watchTracked(Db db, Expression<bool> where) {
+  final e = db.entries, v = db.entryValues, m = db.metrics;
+  final query =
+      db.select(e).join([
+          leftOuterJoin(v, v.entryId.equalsExp(e.id) & v.deleted.not()),
+          leftOuterJoin(m, m.id.equalsExp(v.metricId)),
+        ])
+        ..where(e.deleted.not() & where)
+        ..orderBy([
+          OrderingTerm.desc(e.startedAt),
+          OrderingTerm.asc(v.setIndex),
+        ]);
+  return query.watch().map((rows) {
+    final result = <String, Tracked>{};
+    for (final row in rows) {
+      final entry = row.readTable(e), value = row.readTableOrNull(v);
+      final tracked = result[entry.id] ??= Tracked(entry);
+      if (value != null) {
+        tracked._add(
+          value,
+          row.readTableOrNull(m)?.aggregation ?? Aggregation.sum,
+        );
+      }
+    }
+    return result.values.toList();
+  });
+}
+
+final goalsProvider = StreamProvider((ref) {
+  final db = ref.watch(storeProvider).db;
+  return (db.select(db.goals)
+        ..where((g) => g.deleted.not())
+        ..orderBy([
+          (g) => OrderingTerm(expression: g.metricId),
+          (g) => OrderingTerm(expression: g.value),
+        ]))
+      .watch()
+      .map((all) => groupBy(all, (g) => g.activityId));
+});
+
+/// Total of each day, for one metric of an activity.
+final daysProvider = StreamProvider.autoDispose
+    .family<List<(String, double)>, (String activity, String metric)>((
+      ref,
+      key,
+    ) {
+      final db = ref.watch(storeProvider).db;
+      final (activity, metric) = key;
+      return db
+          .customSelect(
+            "SELECT e.day, CASE m.aggregation WHEN 'max' THEN MAX(v.value) "
+            'ELSE SUM(v.value) END amount FROM entries e '
+            'JOIN entry_values v ON v.entry_id = e.id AND v.metric_id = ?2 '
+            'AND v.deleted = 0 JOIN metrics m ON m.id = v.metric_id '
+            'WHERE e.activity_id = ?1 AND e.deleted = 0 GROUP BY e.day',
+            variables: [Variable(activity), Variable(metric)],
+            readsFrom: {db.entries, db.entryValues, db.metrics},
+          )
+          .watch()
+          .map(
+            (rows) => [
+              for (final r in rows)
+                (r.read<String>('day'), r.read<double>('amount')),
+            ],
+          );
+    });
+
+typedef Progress = ({double value, Streak streak});
+
+/// What the present period of a goal has reached.
+final progressProvider = Provider.autoDispose.family<Progress, Goal>((ref, g) {
+  final today = ref.watch(todayProvider);
+  final metric = (ref.watch(metricsProvider).value ?? <Metric>[])
+      .where((m) => m.id == g.metricId)
+      .firstOrNull;
+  final totals = totalsBy(
+    g.period,
+    ref.watch(daysProvider((g.activityId, g.metricId))).value ?? const [],
+    metric?.aggregation ?? Aggregation.sum,
+  );
+  return (
+    value: totals[g.period.startOf(today)] ?? 0,
+    streak: streakOf(g.period, totals, g.value, today),
+  );
+});
 
 extension SessionTime on Session {
   bool get running => runningSince != null;
@@ -175,9 +319,16 @@ extension SessionTime on Session {
       ? min(elapsed(now), target!)
       : elapsed(now);
 
-  Map<String, double> get values => (jsonDecode(draft) as Map).map(
-    (k, v) => MapEntry(k as String, (v as num).toDouble()),
-  );
+  Values get values => _values(jsonDecode(draft));
+
+  List<Values> get doneSets => [
+    for (final s in jsonDecode(sets) as List) _values(s),
+  ];
+
+  static Values _values(Object? json) => {
+    for (final MapEntry(:key, :value) in (json! as Map).entries)
+      key as String: (value as num).toDouble(),
+  };
 }
 
 final trackingActions = Provider(TrackingActions.new);
@@ -255,6 +406,49 @@ class TrackingActions {
     ),
   );
 
+  /// What starts again at 0 with every set. The rest stays, as the weight.
+  Set<String> _perSet(Session s) {
+    final own = (ref.read(measuresProvider)[s.activityId] ?? <Measure>[]).where(
+      (m) => !m.isTime,
+    );
+    final sums = own.where((m) => m.metric.aggregation == Aggregation.sum);
+    return {for (final m in sums.isEmpty ? own : sums) m.id};
+  }
+
+  /// Whether something was entered since the last finished set.
+  bool hasOpenSet(Session s) {
+    final values = s.values;
+    return _perSet(s).any((id) => (values[id] ?? 0) > 0);
+  }
+
+  /// Finishes the present set, or repeats the last one if there is none. A new
+  /// weight then counts for the repeated one.
+  Future<void> addSet(Session s) async {
+    final values = {...s.values}..removeWhere((_, v) => v <= 0);
+    final open = hasOpenSet(s), done = s.doneSets;
+    if (!open && done.isEmpty) return;
+    final perSet = _perSet(s);
+    await save(
+      s,
+      SessionsCompanion(
+        sets: Value(
+          jsonEncode([
+            ...done,
+            {if (!open) ...done.last, ...values},
+          ]),
+        ),
+        draft: Value(
+          jsonEncode({...values}..removeWhere((k, _) => perSet.contains(k))),
+        ),
+      ),
+    );
+  }
+
+  Future<void> removeSet(Session s, int index) => save(
+    s,
+    SessionsCompanion(sets: Value(jsonEncode(s.doneSets..removeAt(index)))),
+  );
+
   Future<Change> discard(Session s) =>
       save(s, const SessionsCompanion(deleted: Value(true)));
 
@@ -267,6 +461,15 @@ class TrackingActions {
         .where((m) => m.isTime)
         .firstOrNull
         ?.id;
+    final sets = [
+      ...s.doneSets,
+      if (s.doneSets.isEmpty || hasOpenSet(s))
+        {...s.values}..removeWhere((_, v) => v <= 0),
+    ];
+    // The time belongs to all sets together and is kept with the first.
+    if (timeMetric != null && seconds >= 1) {
+      sets.first[timeMetric] = seconds.floorToDouble();
+    }
     final rows = [
       ...await _entry(
         id: s.id,
@@ -274,12 +477,7 @@ class TrackingActions {
         taskId: s.taskId,
         startedAt: s.createdAt,
         endedAt: end,
-        values: {
-          for (final MapEntry(:key, :value) in s.values.entries)
-            if (value > 0) key: value,
-          if (timeMetric != null && seconds >= 1)
-            timeMetric: seconds.floorToDouble(),
-        },
+        sets: sets,
       ),
       SessionsCompanion(id: Value(s.id), deleted: const Value(true)),
     ];
@@ -293,7 +491,7 @@ class TrackingActions {
     String? activityId,
     String? taskId,
     required DateTime at,
-    required Map<String, double> values,
+    required List<Values> sets,
     String? note,
   }) async {
     final e = old?.entry;
@@ -306,10 +504,14 @@ class TrackingActions {
         startedAt: start,
         endedAt: start + (e == null ? 0 : e.endedAt - e.startedAt),
         note: note,
-        values: {
-          for (final k in old?.values.keys ?? const <String>[]) k: 0,
-          ...values,
-        },
+        sets: [
+          for (var i = 0; i < max(sets.length, old?.sets.length ?? 0); i++)
+            {
+              for (final k in old?.sets.elementAtOrNull(i)?.keys ?? <String>[])
+                k: 0,
+              ...?sets.elementAtOrNull(i),
+            },
+        ],
       ),
     );
   }
@@ -325,7 +527,7 @@ class TrackingActions {
     required String? taskId,
     required int startedAt,
     required int endedAt,
-    required Map<String, double> values,
+    required List<Values> sets,
     String? note,
   }) async => [
     EntriesCompanion(
@@ -342,16 +544,34 @@ class TrackingActions {
       ),
       note: Value.absentIfNull(note),
     ),
-    for (final MapEntry(:key, :value) in values.entries)
-      EntryValuesCompanion(
-        id: Value('$id:$key:0'),
-        entryId: Value(id),
-        metricId: Value(key),
-        value: Value(value),
-        deleted: Value(value <= 0),
-      ),
-    ...await ref.read(ledgerProvider).ofEntry(id, activityId, values),
+    for (final (i, values) in sets.indexed)
+      for (final MapEntry(:key, :value) in values.entries)
+        EntryValuesCompanion(
+          id: Value('$id:$key:$i'),
+          entryId: Value(id),
+          metricId: Value(key),
+          setIndex: Value(i),
+          value: Value(value),
+          deleted: Value(value <= 0),
+        ),
+    ...await ref.read(ledgerProvider).ofEntry(id, activityId, _combine(sets)),
   ];
+
+  Values _combine(List<Values> sets) {
+    final how = {
+      for (final m in ref.read(metricsProvider).value ?? <Metric>[])
+        m.id: m.aggregation,
+    };
+    final result = <String, double>{};
+    for (final MapEntry(:key, :value) in sets.expand((s) => s.entries)) {
+      result.update(
+        key,
+        (old) => (how[key] ?? Aggregation.sum).combine(old, value),
+        ifAbsent: () => value,
+      );
+    }
+    return result;
+  }
 
   // Activities
 

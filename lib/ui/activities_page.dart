@@ -7,6 +7,8 @@ import '../data/providers.dart';
 import '../data/tracking.dart';
 import 'activity_page.dart';
 import 'common.dart';
+import 'goals.dart';
+import 'history.dart';
 import 'icons.dart';
 import 'tracking_sheet.dart';
 
@@ -17,6 +19,7 @@ class ActivitiesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final all = ref.watch(activitiesProvider).value ?? [];
     final measures = ref.watch(measuresProvider);
+    final goals = ref.watch(goalsProvider).value ?? const {};
     final archived = all.where((a) => a.archived).toList();
     void open(Activity a) => Navigator.push(
       context,
@@ -64,8 +67,18 @@ class ActivitiesPage extends ConsumerWidget {
               ]),
             ),
             title: Text(a.name),
-            subtitle: Text(
-              (measures[a.id] ?? []).map((m) => m.name).join(' · '),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 6,
+              children: [
+                Text((measures[a.id] ?? []).map((m) => m.name).join(' · ')),
+                for (final g in goals[a.id] ?? const <Goal>[])
+                  if ((measures[a.id] ?? [])
+                          .where((m) => m.id == g.metricId)
+                          .firstOrNull
+                      case final m?)
+                    GoalBar(g, m),
+              ],
             ),
             trailing: a.archived
                 ? IconButton(
@@ -119,7 +132,19 @@ class ActivitiesPage extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Activities')),
+      appBar: AppBar(
+        title: const Text('Activities'),
+        actions: [
+          IconButton(
+            tooltip: 'Verlauf',
+            icon: const Icon(Icons.bar_chart),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => const HistoryPage()),
+            ),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         heroTag: null,
         tooltip: 'Neue Activity',
