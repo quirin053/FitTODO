@@ -1,0 +1,506 @@
+import 'dart:math';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' hide TextDirection;
+import 'package:material_ui/material_ui.dart';
+
+import '../core/period.dart';
+import '../core/units.dart';
+import '../data/db.dart';
+import '../data/providers.dart';
+import '../data/tracking.dart';
+import 'activity_page.dart';
+import 'icons.dart';
+
+/// Everything that was tracked, over all activities.
+class HistoryPage extends StatelessWidget {
+  const HistoryPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Verlauf')),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+          children: const [HistorySection(null)],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Chart over several days, weeks or months, and what the chosen one contains.
+/// Bars, totals and entries come from the same rows.
+class HistorySection extends ConsumerStatefulWidget {
+  const HistorySection(this.activityId, {super.key});
+
+  /// Null for the time of all activities.
+  final String? activityId;
+
+  @override
+  ConsumerState<HistorySection> createState() => _HistorySectionState();
+}
+
+class _HistorySectionState extends ConsumerState<HistorySection> {
+  var _period = Period.week;
+  String? _metric;
+
+  /// Chosen span, counted back from the present one.
+  int _ago = 0;
+
+  int get _count => _period == Period.day ? 14 : 12;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context), today = ref.watch(todayProvider);
+    final measures =
+        ref.watch(measuresProvider)[widget.activityId] ?? const <Measure>[];
+    if (measures.isEmpty) return const SizedBox();
+    final measure = measures.firstWhere(
+      (m) => m.id == _metric,
+      orElse: () => measures.first,
+    );
+    final present = _period.startOf(today), page = _ago ~/ _count;
+    final starts = [
+      for (var i = _count - 1; i >= 0; i--)
+        _period.shift(present, -page * _count - i),
+    ];
+    final entries =
+        ref
+            .watch(
+              spanProvider((
+                activityId: widget.activityId,
+                from: starts.first,
+                to: _period.shift(starts.last, 1),
+              )),
+            )
+            .value ??
+        const <Tracked>[];
+    final totals = totalsBy(_period, [
+      for (final t in entries)
+        if (t.values[measure.id] case final v?) (t.entry.day, v),
+    ], measure.metric.aggregation);
+    final chosen = _period.shift(present, -_ago);
+    final inside = [
+      for (final t in entries)
+        if (_period.startOf(t.entry.day) == chosen) t,
+    ];
+    final goal = (ref.watch(goalsProvider).value?[widget.activityId] ?? [])
+        .where((g) => g.metricId == measure.id && g.period == _period)
+        .firstOrNull;
+
+    // Long times are easier to read in hours.
+    final highest = totals.values.fold(goal?.value ?? 0.0, max);
+    final unit = measure.isTime
+        ? (highest >= 7200 ? 'h' : 'min')
+        : measure.unit;
+    final factor = measure.dimension.factor(unit);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        SegmentedButton<Period>(
+          showSelectedIcon: false,
+          segments: [
+            for (final p in [Period.day, Period.week, Period.month])
+              ButtonSegment(value: p, label: Text(p.label)),
+          ],
+          selected: {_period},
+          onSelectionChanged: (s) => setState(() {
+            _period = s.single;
+            _ago = 0;
+          }),
+        ),
+        if (measures.length > 1)
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final m in measures)
+                ChoiceChip(
+                  label: Text(m.name),
+                  selected: m.id == measure.id,
+                  onSelected: (_) => setState(() => _metric = m.id),
+                ),
+            ],
+          ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                Text(
+                  '${measure.name} in $unit ${_period.per}',
+                  style: theme.textTheme.titleSmall,
+                ),
+                GestureDetector(
+                  onHorizontalDragEnd: (d) {
+                    final back = (d.primaryVelocity ?? 0) > 0;
+                    if (!back && page == 0) return;
+                    setState(
+                      () =>
+                          _ago = back ? (page + 1) * _count : page * _count - 1,
+                    );
+                  },
+                  child: HistoryChart(
+                    values: [for (final s in starts) (totals[s] ?? 0) / factor],
+                    labels: [for (final s in starts) _short(s)],
+                    hints: [
+                      for (final s in starts)
+                        '${_period.title(s, today)}: '
+                            '${measure.show(totals[s] ?? 0)}',
+                    ],
+                    chosen: starts.indexOf(chosen),
+                    line: measure.metric.aggregation == Aggregation.max,
+                    goal: goal == null
+                        ? null
+                        : (
+                            goal.value / factor,
+                            'Goal ${formatNumber(goal.value / factor)}',
+                          ),
+                    onChosen: (i) =>
+                        setState(() => _ago = page * _count + _count - 1 - i),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'Früher',
+              icon: const Icon(Icons.chevron_left),
+              onPressed: () => setState(() => _ago++),
+            ),
+            Expanded(
+              child: Text(
+                _period.title(chosen, today),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Später',
+              icon: const Icon(Icons.chevron_right),
+              onPressed: _ago == 0 ? null : () => setState(() => _ago--),
+            ),
+          ],
+        ),
+        if (inside.isNotEmpty)
+          Card(
+            child: Column(
+              children: widget.activityId == null
+                  ? _byActivity(inside)
+                  : [
+                      for (final m in measures)
+                        if (_total(inside, m) case final v?)
+                          ListTile(
+                            dense: true,
+                            title: Text(m.name),
+                            trailing: Text(
+                              m.show(v),
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ),
+                    ],
+            ),
+          ),
+        EntryList(inside, widget.activityId == null ? const [] : measures),
+      ],
+    );
+  }
+
+  double? _total(Iterable<Tracked> entries, Measure m) {
+    final all = [for (final t in entries) ?t.values[m.id]];
+    return all.isEmpty ? null : all.reduce(m.metric.aggregation.combine);
+  }
+
+  List<Widget> _byActivity(List<Tracked> inside) {
+    final all = ref.watch(measuresProvider);
+    final activities = {
+      for (final a in ref.watch(activitiesProvider).value ?? <Activity>[])
+        a.id: a,
+    };
+    final groups = <String?, List<Tracked>>{};
+    for (final t in inside) {
+      (groups[t.entry.activityId] ??= []).add(t);
+    }
+    return [
+      if (_total(inside, all[null]!.first) case final time?)
+        ListTile(
+          leading: const Icon(Icons.schedule),
+          title: const Text('Zeit zusammen'),
+          trailing: Text(
+            all[null]!.first.show(time),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+      for (final MapEntry(key: id, value: entries) in groups.entries)
+        ListTile(
+          leading: switch (activities[id]) {
+            final a? => IconBadge(a.icon, a.color),
+            null => const Icon(Icons.task_alt),
+          },
+          title: Text(activities[id]?.name ?? 'Tasks ohne Activity'),
+          subtitle: Text(
+            [
+              for (final m in all[id] ?? const <Measure>[])
+                if (_total(entries, m) case final v?) m.show(v),
+            ].join(' · '),
+          ),
+          trailing: Text('${entries.length} ×'),
+          onTap: activities[id] == null
+              ? null
+              : () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(builder: (_) => ActivityPage(id!)),
+                ),
+        ),
+    ];
+  }
+
+  String _short(String start) {
+    final d = DateTime.parse(start);
+    return switch (_period) {
+      Period.day => DateFormat('E', 'de').format(d).substring(0, 2),
+      Period.month => DateFormat('MMM', 'de').format(d).replaceAll('.', ''),
+      _ => DateFormat('d.M.').format(d),
+    };
+  }
+}
+
+/// Columns for sums, a line for highest values.
+class HistoryChart extends StatelessWidget {
+  const HistoryChart({
+    super.key,
+    required this.values,
+    required this.labels,
+    required this.hints,
+    required this.chosen,
+    required this.line,
+    required this.goal,
+    required this.onChosen,
+  });
+
+  final List<double> values;
+
+  /// Shown below the axis and on hover, one for each value.
+  final List<String> labels, hints;
+  final int chosen;
+  final bool line;
+  final (double, String)? goal;
+  final ValueChanged<int> onChosen;
+
+  static const _height = 190.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context), colors = theme.colorScheme;
+    final painter = _ChartPainter(
+      this,
+      ink: colors.primary,
+      text: theme.textTheme.labelSmall!.copyWith(
+        color: colors.onSurfaceVariant,
+      ),
+      grid: colors.outlineVariant,
+      band: colors.surfaceContainerHighest,
+      surface: theme.cardTheme.color ?? colors.surface,
+    );
+    return SizedBox(
+      height: _height,
+      child: CustomPaint(
+        painter: painter,
+        child: Padding(
+          padding: EdgeInsets.only(left: painter.left),
+          child: Row(
+            children: [
+              for (final (i, hint) in hints.indexed)
+                Expanded(
+                  child: Tooltip(
+                    message: hint,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => onChosen(i),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Distance between grid lines: 1, 2 or 5 times a power of ten.
+double niceStep(double highest) {
+  final power = pow(10, (log(highest / 4) / ln10).floor()).toDouble();
+  return [
+    1,
+    2,
+    5,
+    10,
+  ].map((f) => f * power).firstWhere((s) => s * 4 >= highest);
+}
+
+class _ChartPainter extends CustomPainter {
+  _ChartPainter(
+    this.chart, {
+    required this.ink,
+    required this.text,
+    required this.grid,
+    required this.band,
+    required this.surface,
+  }) {
+    final highest = [...chart.values, ?chart.goal?.$1].reduce(max);
+    step = highest > 0 ? niceStep(highest) : 1;
+    lines = highest > 0 ? (highest / step).ceil() : 1;
+    ticks = [for (var i = 0; i <= lines; i++) _label(formatNumber(i * step))];
+    left = ticks.map((t) => t.width).reduce(max) + 8;
+  }
+
+  final HistoryChart chart;
+  final Color ink, grid, band, surface;
+  final TextStyle text;
+  late final double step, left;
+  late final int lines;
+  late final List<TextPainter> ticks;
+
+  static const _top = 20.0, _bottom = 20.0;
+
+  TextPainter _label(String s, [TextStyle? style]) => TextPainter(
+    text: TextSpan(text: s, style: style ?? text),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final values = chart.values;
+    final base = size.height - _bottom,
+        slot = (size.width - left) / values.length;
+    double x(int i) => left + slot * (i + .5);
+    double y(double v) => base - (base - _top) * v / (step * lines);
+
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        x(chart.chosen) - slot / 2,
+        0,
+        x(chart.chosen) + slot / 2,
+        size.height,
+        const Radius.circular(6),
+      ),
+      Paint()..color = band,
+    );
+    final hairline = Paint()
+      ..color = grid
+      ..strokeWidth = 1;
+    for (final (i, tick) in ticks.indexed) {
+      final at = y(i * step);
+      canvas.drawLine(Offset(left, at), Offset(size.width, at), hairline);
+      tick.paint(canvas, Offset(left - 8 - tick.width, at - tick.height / 2));
+    }
+
+    final fill = Paint()..color = ink;
+    if (chart.line) {
+      final points = [
+        for (final (i, v) in values.indexed)
+          if (v > 0) Offset(x(i), y(v)),
+      ];
+      canvas.drawPath(
+        Path()..addPolygon(points, false),
+        Paint()
+          ..color = ink
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round,
+      );
+      for (final p in points) {
+        canvas
+          ..drawCircle(p, 6, Paint()..color = surface)
+          ..drawCircle(p, 4, fill);
+      }
+    } else {
+      final width = min(24, slot * .62) / 2;
+      for (final (i, v) in values.indexed) {
+        if (v <= 0) continue;
+        canvas.drawRRect(
+          RRect.fromLTRBAndCorners(
+            x(i) - width,
+            min(y(v), base - 1),
+            x(i) + width,
+            base,
+            topLeft: const Radius.circular(4),
+            topRight: const Radius.circular(4),
+          ),
+          fill,
+        );
+      }
+    }
+
+    if (chart.goal case (final value, final name)) {
+      final at = y(value),
+          dash = Paint()
+            ..color = text.color!
+            ..strokeWidth = 1.5;
+      for (var from = left; from < size.width; from += 10) {
+        canvas.drawLine(
+          Offset(from, at),
+          Offset(min(from + 6, size.width), at),
+          dash,
+        );
+      }
+      final label = _label(name);
+      canvas.drawRect(
+        Rect.fromLTWH(
+          left + 2,
+          at - label.height - 3,
+          label.width + 4,
+          label.height + 1,
+        ),
+        Paint()..color = surface.withValues(alpha: .85),
+      );
+      label.paint(canvas, Offset(left + 4, at - label.height - 2));
+    }
+
+    // Only the chosen value is written out, the others follow on demand.
+    if (values[chart.chosen] case final v when v > 0) {
+      final label = _label(
+        formatNumber(v),
+        text.copyWith(fontWeight: FontWeight.w700),
+      );
+      label.paint(
+        canvas,
+        Offset(
+          (x(chart.chosen) - label.width / 2).clamp(
+            left,
+            size.width - label.width,
+          ),
+          max(0, y(v) - label.height - (chart.line ? 8 : 3)),
+        ),
+      );
+    }
+
+    // As many labels as fit, counted from the latest.
+    final below = [for (final l in chart.labels) _label(l)];
+    final every = ((below.map((l) => l.width).reduce(max) + 6) / slot).ceil();
+    for (var i = below.length - 1; i >= 0; i -= every) {
+      below[i].paint(
+        canvas,
+        Offset(
+          (x(i) - below[i].width / 2).clamp(0, size.width - below[i].width),
+          base + 4,
+        ),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ChartPainter old) => true;
+}

@@ -2426,6 +2426,20 @@ class $ActivitiesTable extends Activities
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _useSetsMeta = const VerificationMeta(
+    'useSets',
+  );
+  @override
+  late final GeneratedColumn<bool> useSets = GeneratedColumn<bool>(
+    'use_sets',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("use_sets" IN (0, 1))',
+    ),
+  );
   static const VerificationMeta _sortMeta = const VerificationMeta('sort');
   @override
   late final GeneratedColumn<double> sort = GeneratedColumn<double>(
@@ -2446,6 +2460,7 @@ class $ActivitiesTable extends Activities
     icon,
     color,
     archived,
+    useSets,
     sort,
   ];
   @override
@@ -2507,6 +2522,12 @@ class $ActivitiesTable extends Activities
         archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
       );
     }
+    if (data.containsKey('use_sets')) {
+      context.handle(
+        _useSetsMeta,
+        useSets.isAcceptableOrUnknown(data['use_sets']!, _useSetsMeta),
+      );
+    }
     if (data.containsKey('sort')) {
       context.handle(
         _sortMeta,
@@ -2554,6 +2575,10 @@ class $ActivitiesTable extends Activities
         DriftSqlType.bool,
         data['${effectivePrefix}archived'],
       )!,
+      useSets: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}use_sets'],
+      ),
       sort: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}sort'],
@@ -2576,6 +2601,9 @@ class Activity extends DataClass implements Insertable<Activity> {
   final String icon;
   final int color;
   final bool archived;
+
+  /// Whether the tracking window offers sets, null lets the metrics decide.
+  final bool? useSets;
   final double sort;
   const Activity({
     required this.id,
@@ -2586,6 +2614,7 @@ class Activity extends DataClass implements Insertable<Activity> {
     required this.icon,
     required this.color,
     required this.archived,
+    this.useSets,
     required this.sort,
   });
   @override
@@ -2599,6 +2628,9 @@ class Activity extends DataClass implements Insertable<Activity> {
     map['icon'] = Variable<String>(icon);
     map['color'] = Variable<int>(color);
     map['archived'] = Variable<bool>(archived);
+    if (!nullToAbsent || useSets != null) {
+      map['use_sets'] = Variable<bool>(useSets);
+    }
     map['sort'] = Variable<double>(sort);
     return map;
   }
@@ -2613,6 +2645,9 @@ class Activity extends DataClass implements Insertable<Activity> {
       icon: Value(icon),
       color: Value(color),
       archived: Value(archived),
+      useSets: useSets == null && nullToAbsent
+          ? const Value.absent()
+          : Value(useSets),
       sort: Value(sort),
     );
   }
@@ -2631,6 +2666,7 @@ class Activity extends DataClass implements Insertable<Activity> {
       icon: serializer.fromJson<String>(json['icon']),
       color: serializer.fromJson<int>(json['color']),
       archived: serializer.fromJson<bool>(json['archived']),
+      useSets: serializer.fromJson<bool?>(json['useSets']),
       sort: serializer.fromJson<double>(json['sort']),
     );
   }
@@ -2646,6 +2682,7 @@ class Activity extends DataClass implements Insertable<Activity> {
       'icon': serializer.toJson<String>(icon),
       'color': serializer.toJson<int>(color),
       'archived': serializer.toJson<bool>(archived),
+      'useSets': serializer.toJson<bool?>(useSets),
       'sort': serializer.toJson<double>(sort),
     };
   }
@@ -2659,6 +2696,7 @@ class Activity extends DataClass implements Insertable<Activity> {
     String? icon,
     int? color,
     bool? archived,
+    Value<bool?> useSets = const Value.absent(),
     double? sort,
   }) => Activity(
     id: id ?? this.id,
@@ -2669,6 +2707,7 @@ class Activity extends DataClass implements Insertable<Activity> {
     icon: icon ?? this.icon,
     color: color ?? this.color,
     archived: archived ?? this.archived,
+    useSets: useSets.present ? useSets.value : this.useSets,
     sort: sort ?? this.sort,
   );
   Activity copyWithCompanion(ActivitiesCompanion data) {
@@ -2681,6 +2720,7 @@ class Activity extends DataClass implements Insertable<Activity> {
       icon: data.icon.present ? data.icon.value : this.icon,
       color: data.color.present ? data.color.value : this.color,
       archived: data.archived.present ? data.archived.value : this.archived,
+      useSets: data.useSets.present ? data.useSets.value : this.useSets,
       sort: data.sort.present ? data.sort.value : this.sort,
     );
   }
@@ -2696,14 +2736,25 @@ class Activity extends DataClass implements Insertable<Activity> {
           ..write('icon: $icon, ')
           ..write('color: $color, ')
           ..write('archived: $archived, ')
+          ..write('useSets: $useSets, ')
           ..write('sort: $sort')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, deleted, meta, name, notes, icon, color, archived, sort);
+  int get hashCode => Object.hash(
+    id,
+    deleted,
+    meta,
+    name,
+    notes,
+    icon,
+    color,
+    archived,
+    useSets,
+    sort,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2716,6 +2767,7 @@ class Activity extends DataClass implements Insertable<Activity> {
           other.icon == this.icon &&
           other.color == this.color &&
           other.archived == this.archived &&
+          other.useSets == this.useSets &&
           other.sort == this.sort);
 }
 
@@ -2728,6 +2780,7 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
   final Value<String> icon;
   final Value<int> color;
   final Value<bool> archived;
+  final Value<bool?> useSets;
   final Value<double> sort;
   final Value<int> rowid;
   const ActivitiesCompanion({
@@ -2739,6 +2792,7 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
     this.archived = const Value.absent(),
+    this.useSets = const Value.absent(),
     this.sort = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2751,6 +2805,7 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
     this.archived = const Value.absent(),
+    this.useSets = const Value.absent(),
     this.sort = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
@@ -2763,6 +2818,7 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
     Expression<String>? icon,
     Expression<int>? color,
     Expression<bool>? archived,
+    Expression<bool>? useSets,
     Expression<double>? sort,
     Expression<int>? rowid,
   }) {
@@ -2775,6 +2831,7 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
       if (icon != null) 'icon': icon,
       if (color != null) 'color': color,
       if (archived != null) 'archived': archived,
+      if (useSets != null) 'use_sets': useSets,
       if (sort != null) 'sort': sort,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2789,6 +2846,7 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
     Value<String>? icon,
     Value<int>? color,
     Value<bool>? archived,
+    Value<bool?>? useSets,
     Value<double>? sort,
     Value<int>? rowid,
   }) {
@@ -2801,6 +2859,7 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
       icon: icon ?? this.icon,
       color: color ?? this.color,
       archived: archived ?? this.archived,
+      useSets: useSets ?? this.useSets,
       sort: sort ?? this.sort,
       rowid: rowid ?? this.rowid,
     );
@@ -2833,6 +2892,9 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
     if (archived.present) {
       map['archived'] = Variable<bool>(archived.value);
     }
+    if (useSets.present) {
+      map['use_sets'] = Variable<bool>(useSets.value);
+    }
     if (sort.present) {
       map['sort'] = Variable<double>(sort.value);
     }
@@ -2853,6 +2915,7 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
           ..write('icon: $icon, ')
           ..write('color: $color, ')
           ..write('archived: $archived, ')
+          ..write('useSets: $useSets, ')
           ..write('sort: $sort, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -5536,6 +5599,16 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _setsMeta = const VerificationMeta('sets');
+  @override
+  late final GeneratedColumn<String> sets = GeneratedColumn<String>(
+    'sets',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5550,6 +5623,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     target,
     overflow,
     draft,
+    sets,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5631,6 +5705,12 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         draft.isAcceptableOrUnknown(data['draft']!, _draftMeta),
       );
     }
+    if (data.containsKey('sets')) {
+      context.handle(
+        _setsMeta,
+        sets.isAcceptableOrUnknown(data['sets']!, _setsMeta),
+      );
+    }
     return context;
   }
 
@@ -5690,6 +5770,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         DriftSqlType.string,
         data['${effectivePrefix}draft'],
       )!,
+      sets: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sets'],
+      )!,
     );
   }
 
@@ -5723,6 +5807,9 @@ class Session extends DataClass implements Insertable<Session> {
 
   /// JSON object: metric id to value in the base unit.
   final String draft;
+
+  /// Finished sets, a JSON list of objects like [draft].
+  final String sets;
   const Session({
     required this.id,
     required this.deleted,
@@ -5736,6 +5823,7 @@ class Session extends DataClass implements Insertable<Session> {
     this.target,
     required this.overflow,
     required this.draft,
+    required this.sets,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5762,6 +5850,7 @@ class Session extends DataClass implements Insertable<Session> {
     }
     map['overflow'] = Variable<bool>(overflow);
     map['draft'] = Variable<String>(draft);
+    map['sets'] = Variable<String>(sets);
     return map;
   }
 
@@ -5787,6 +5876,7 @@ class Session extends DataClass implements Insertable<Session> {
           : Value(target),
       overflow: Value(overflow),
       draft: Value(draft),
+      sets: Value(sets),
     );
   }
 
@@ -5810,6 +5900,7 @@ class Session extends DataClass implements Insertable<Session> {
       target: serializer.fromJson<double?>(json['target']),
       overflow: serializer.fromJson<bool>(json['overflow']),
       draft: serializer.fromJson<String>(json['draft']),
+      sets: serializer.fromJson<String>(json['sets']),
     );
   }
   @override
@@ -5830,6 +5921,7 @@ class Session extends DataClass implements Insertable<Session> {
       'target': serializer.toJson<double?>(target),
       'overflow': serializer.toJson<bool>(overflow),
       'draft': serializer.toJson<String>(draft),
+      'sets': serializer.toJson<String>(sets),
     };
   }
 
@@ -5846,6 +5938,7 @@ class Session extends DataClass implements Insertable<Session> {
     Value<double?> target = const Value.absent(),
     bool? overflow,
     String? draft,
+    String? sets,
   }) => Session(
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
@@ -5859,6 +5952,7 @@ class Session extends DataClass implements Insertable<Session> {
     target: target.present ? target.value : this.target,
     overflow: overflow ?? this.overflow,
     draft: draft ?? this.draft,
+    sets: sets ?? this.sets,
   );
   Session copyWithCompanion(SessionsCompanion data) {
     return Session(
@@ -5878,6 +5972,7 @@ class Session extends DataClass implements Insertable<Session> {
       target: data.target.present ? data.target.value : this.target,
       overflow: data.overflow.present ? data.overflow.value : this.overflow,
       draft: data.draft.present ? data.draft.value : this.draft,
+      sets: data.sets.present ? data.sets.value : this.sets,
     );
   }
 
@@ -5895,7 +5990,8 @@ class Session extends DataClass implements Insertable<Session> {
           ..write('mode: $mode, ')
           ..write('target: $target, ')
           ..write('overflow: $overflow, ')
-          ..write('draft: $draft')
+          ..write('draft: $draft, ')
+          ..write('sets: $sets')
           ..write(')'))
         .toString();
   }
@@ -5914,6 +6010,7 @@ class Session extends DataClass implements Insertable<Session> {
     target,
     overflow,
     draft,
+    sets,
   );
   @override
   bool operator ==(Object other) =>
@@ -5930,7 +6027,8 @@ class Session extends DataClass implements Insertable<Session> {
           other.mode == this.mode &&
           other.target == this.target &&
           other.overflow == this.overflow &&
-          other.draft == this.draft);
+          other.draft == this.draft &&
+          other.sets == this.sets);
 }
 
 class SessionsCompanion extends UpdateCompanion<Session> {
@@ -5946,6 +6044,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
   final Value<double?> target;
   final Value<bool> overflow;
   final Value<String> draft;
+  final Value<String> sets;
   final Value<int> rowid;
   const SessionsCompanion({
     this.id = const Value.absent(),
@@ -5960,6 +6059,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.target = const Value.absent(),
     this.overflow = const Value.absent(),
     this.draft = const Value.absent(),
+    this.sets = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SessionsCompanion.insert({
@@ -5975,6 +6075,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.target = const Value.absent(),
     this.overflow = const Value.absent(),
     this.draft = const Value.absent(),
+    this.sets = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<Session> custom({
@@ -5990,6 +6091,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Expression<double>? target,
     Expression<bool>? overflow,
     Expression<String>? draft,
+    Expression<String>? sets,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6005,6 +6107,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (target != null) 'target': target,
       if (overflow != null) 'overflow': overflow,
       if (draft != null) 'draft': draft,
+      if (sets != null) 'sets': sets,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6022,6 +6125,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Value<double?>? target,
     Value<bool>? overflow,
     Value<String>? draft,
+    Value<String>? sets,
     Value<int>? rowid,
   }) {
     return SessionsCompanion(
@@ -6037,6 +6141,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       target: target ?? this.target,
       overflow: overflow ?? this.overflow,
       draft: draft ?? this.draft,
+      sets: sets ?? this.sets,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6082,6 +6187,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     if (draft.present) {
       map['draft'] = Variable<String>(draft.value);
     }
+    if (sets.present) {
+      map['sets'] = Variable<String>(sets.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6103,6 +6211,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
           ..write('target: $target, ')
           ..write('overflow: $overflow, ')
           ..write('draft: $draft, ')
+          ..write('sets: $sets, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -10816,6 +10925,458 @@ class PurchasesCompanion extends UpdateCompanion<Purchase> {
   }
 }
 
+class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GoalsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _activityIdMeta = const VerificationMeta(
+    'activityId',
+  );
+  @override
+  late final GeneratedColumn<String> activityId = GeneratedColumn<String>(
+    'activity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _metricIdMeta = const VerificationMeta(
+    'metricId',
+  );
+  @override
+  late final GeneratedColumn<String> metricId = GeneratedColumn<String>(
+    'metric_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<double> value = GeneratedColumn<double>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Period, String> period =
+      GeneratedColumn<String>(
+        'period',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('week'),
+      ).withConverter<Period>($GoalsTable.$converterperiod);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    activityId,
+    metricId,
+    value,
+    period,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'goals';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Goal> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('activity_id')) {
+      context.handle(
+        _activityIdMeta,
+        activityId.isAcceptableOrUnknown(data['activity_id']!, _activityIdMeta),
+      );
+    }
+    if (data.containsKey('metric_id')) {
+      context.handle(
+        _metricIdMeta,
+        metricId.isAcceptableOrUnknown(data['metric_id']!, _metricIdMeta),
+      );
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Goal map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Goal(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      activityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}activity_id'],
+      )!,
+      metricId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}metric_id'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}value'],
+      )!,
+      period: $GoalsTable.$converterperiod.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}period'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $GoalsTable createAlias(String alias) {
+    return $GoalsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<Period, String, String> $converterperiod =
+      const EnumNameConverter<Period>(Period.values);
+}
+
+class Goal extends DataClass implements Insertable<Goal> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String activityId;
+  final String metricId;
+  final double value;
+  final Period period;
+  const Goal({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.activityId,
+    required this.metricId,
+    required this.value,
+    required this.period,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['activity_id'] = Variable<String>(activityId);
+    map['metric_id'] = Variable<String>(metricId);
+    map['value'] = Variable<double>(value);
+    {
+      map['period'] = Variable<String>(
+        $GoalsTable.$converterperiod.toSql(period),
+      );
+    }
+    return map;
+  }
+
+  GoalsCompanion toCompanion(bool nullToAbsent) {
+    return GoalsCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      activityId: Value(activityId),
+      metricId: Value(metricId),
+      value: Value(value),
+      period: Value(period),
+    );
+  }
+
+  factory Goal.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Goal(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      activityId: serializer.fromJson<String>(json['activityId']),
+      metricId: serializer.fromJson<String>(json['metricId']),
+      value: serializer.fromJson<double>(json['value']),
+      period: $GoalsTable.$converterperiod.fromJson(
+        serializer.fromJson<String>(json['period']),
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'activityId': serializer.toJson<String>(activityId),
+      'metricId': serializer.toJson<String>(metricId),
+      'value': serializer.toJson<double>(value),
+      'period': serializer.toJson<String>(
+        $GoalsTable.$converterperiod.toJson(period),
+      ),
+    };
+  }
+
+  Goal copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? activityId,
+    String? metricId,
+    double? value,
+    Period? period,
+  }) => Goal(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    activityId: activityId ?? this.activityId,
+    metricId: metricId ?? this.metricId,
+    value: value ?? this.value,
+    period: period ?? this.period,
+  );
+  Goal copyWithCompanion(GoalsCompanion data) {
+    return Goal(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      activityId: data.activityId.present
+          ? data.activityId.value
+          : this.activityId,
+      metricId: data.metricId.present ? data.metricId.value : this.metricId,
+      value: data.value.present ? data.value.value : this.value,
+      period: data.period.present ? data.period.value : this.period,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Goal(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('activityId: $activityId, ')
+          ..write('metricId: $metricId, ')
+          ..write('value: $value, ')
+          ..write('period: $period')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, deleted, meta, activityId, metricId, value, period);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Goal &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.activityId == this.activityId &&
+          other.metricId == this.metricId &&
+          other.value == this.value &&
+          other.period == this.period);
+}
+
+class GoalsCompanion extends UpdateCompanion<Goal> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> activityId;
+  final Value<String> metricId;
+  final Value<double> value;
+  final Value<Period> period;
+  final Value<int> rowid;
+  const GoalsCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.activityId = const Value.absent(),
+    this.metricId = const Value.absent(),
+    this.value = const Value.absent(),
+    this.period = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GoalsCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.activityId = const Value.absent(),
+    this.metricId = const Value.absent(),
+    this.value = const Value.absent(),
+    this.period = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<Goal> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? activityId,
+    Expression<String>? metricId,
+    Expression<double>? value,
+    Expression<String>? period,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (activityId != null) 'activity_id': activityId,
+      if (metricId != null) 'metric_id': metricId,
+      if (value != null) 'value': value,
+      if (period != null) 'period': period,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GoalsCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? activityId,
+    Value<String>? metricId,
+    Value<double>? value,
+    Value<Period>? period,
+    Value<int>? rowid,
+  }) {
+    return GoalsCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      activityId: activityId ?? this.activityId,
+      metricId: metricId ?? this.metricId,
+      value: value ?? this.value,
+      period: period ?? this.period,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (activityId.present) {
+      map['activity_id'] = Variable<String>(activityId.value);
+    }
+    if (metricId.present) {
+      map['metric_id'] = Variable<String>(metricId.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<double>(value.value);
+    }
+    if (period.present) {
+      map['period'] = Variable<String>(
+        $GoalsTable.$converterperiod.toSql(period.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GoalsCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('activityId: $activityId, ')
+          ..write('metricId: $metricId, ')
+          ..write('value: $value, ')
+          ..write('period: $period, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $LocalsTable extends Locals with TableInfo<$LocalsTable, Local> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -11686,6 +12247,7 @@ abstract class _$Db extends GeneratedDatabase {
   late final $RewardsTable rewards = $RewardsTable(this);
   late final $PricesTable prices = $PricesTable(this);
   late final $PurchasesTable purchases = $PurchasesTable(this);
+  late final $GoalsTable goals = $GoalsTable(this);
   late final $LocalsTable locals = $LocalsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $ImportedTable imported = $ImportedTable(this);
@@ -11738,6 +12300,10 @@ abstract class _$Db extends GeneratedDatabase {
     'bookings_source',
     'CREATE INDEX bookings_source ON bookings (source)',
   );
+  late final Index goalsActivity = Index(
+    'goals_activity',
+    'CREATE INDEX goals_activity ON goals (activity_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -11763,6 +12329,7 @@ abstract class _$Db extends GeneratedDatabase {
     rewards,
     prices,
     purchases,
+    goals,
     locals,
     outbox,
     imported,
@@ -11779,6 +12346,7 @@ abstract class _$Db extends GeneratedDatabase {
     yieldsOwner,
     bookingsAccount,
     bookingsSource,
+    goalsActivity,
   ];
 }
 
@@ -12897,6 +13465,7 @@ typedef $$ActivitiesTableCreateCompanionBuilder = ActivitiesCompanion Function({
   Value<String> icon,
   Value<int> color,
   Value<bool> archived,
+  Value<bool?> useSets,
   Value<double> sort,
   Value<int> rowid,
 });
@@ -12909,6 +13478,7 @@ typedef $$ActivitiesTableUpdateCompanionBuilder = ActivitiesCompanion Function({
   Value<String> icon,
   Value<int> color,
   Value<bool> archived,
+  Value<bool?> useSets,
   Value<double> sort,
   Value<int> rowid,
 });
@@ -12958,6 +13528,11 @@ class $$ActivitiesTableFilterComposer extends Composer<_$Db, $ActivitiesTable> {
 
   ColumnFilters<bool> get archived => $composableBuilder(
     column: $table.archived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get useSets => $composableBuilder(
+    column: $table.useSets,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13016,6 +13591,11 @@ class $$ActivitiesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get useSets => $composableBuilder(
+    column: $table.useSets,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get sort => $composableBuilder(
     column: $table.sort,
     builder: (column) => ColumnOrderings(column),
@@ -13054,6 +13634,9 @@ class $$ActivitiesTableAnnotationComposer
 
   GeneratedColumn<bool> get archived =>
       $composableBuilder(column: $table.archived, builder: (column) => column);
+
+  GeneratedColumn<bool> get useSets =>
+      $composableBuilder(column: $table.useSets, builder: (column) => column);
 
   GeneratedColumn<double> get sort =>
       $composableBuilder(column: $table.sort, builder: (column) => column);
@@ -13095,6 +13678,7 @@ class $$ActivitiesTableTableManager
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<bool> archived = const Value.absent(),
+                Value<bool?> useSets = const Value.absent(),
                 Value<double> sort = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ActivitiesCompanion(
@@ -13106,6 +13690,7 @@ class $$ActivitiesTableTableManager
                 icon: icon,
                 color: color,
                 archived: archived,
+                useSets: useSets,
                 sort: sort,
                 rowid: rowid,
               ),
@@ -13119,6 +13704,7 @@ class $$ActivitiesTableTableManager
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<bool> archived = const Value.absent(),
+                Value<bool?> useSets = const Value.absent(),
                 Value<double> sort = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ActivitiesCompanion.insert(
@@ -13130,6 +13716,7 @@ class $$ActivitiesTableTableManager
                 icon: icon,
                 color: color,
                 archived: archived,
+                useSets: useSets,
                 sort: sort,
                 rowid: rowid,
               ),
@@ -14487,6 +15074,7 @@ typedef $$SessionsTableCreateCompanionBuilder = SessionsCompanion Function({
   Value<double?> target,
   Value<bool> overflow,
   Value<String> draft,
+  Value<String> sets,
   Value<int> rowid,
 });
 typedef $$SessionsTableUpdateCompanionBuilder = SessionsCompanion Function({
@@ -14502,6 +15090,7 @@ typedef $$SessionsTableUpdateCompanionBuilder = SessionsCompanion Function({
   Value<double?> target,
   Value<bool> overflow,
   Value<String> draft,
+  Value<String> sets,
   Value<int> rowid,
 });
 
@@ -14573,6 +15162,11 @@ class $$SessionsTableFilterComposer extends Composer<_$Db, $SessionsTable> {
     column: $table.draft,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get sets => $composableBuilder(
+    column: $table.sets,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$SessionsTableOrderingComposer extends Composer<_$Db, $SessionsTable> {
@@ -14642,6 +15236,11 @@ class $$SessionsTableOrderingComposer extends Composer<_$Db, $SessionsTable> {
     column: $table.draft,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get sets => $composableBuilder(
+    column: $table.sets,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SessionsTableAnnotationComposer extends Composer<_$Db, $SessionsTable> {
@@ -14691,6 +15290,9 @@ class $$SessionsTableAnnotationComposer extends Composer<_$Db, $SessionsTable> {
 
   GeneratedColumn<String> get draft =>
       $composableBuilder(column: $table.draft, builder: (column) => column);
+
+  GeneratedColumn<String> get sets =>
+      $composableBuilder(column: $table.sets, builder: (column) => column);
 }
 
 class $$SessionsTableTableManager
@@ -14733,6 +15335,7 @@ class $$SessionsTableTableManager
                 Value<double?> target = const Value.absent(),
                 Value<bool> overflow = const Value.absent(),
                 Value<String> draft = const Value.absent(),
+                Value<String> sets = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionsCompanion(
                 id: id,
@@ -14747,6 +15350,7 @@ class $$SessionsTableTableManager
                 target: target,
                 overflow: overflow,
                 draft: draft,
+                sets: sets,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -14763,6 +15367,7 @@ class $$SessionsTableTableManager
                 Value<double?> target = const Value.absent(),
                 Value<bool> overflow = const Value.absent(),
                 Value<String> draft = const Value.absent(),
+                Value<String> sets = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionsCompanion.insert(
                 id: id,
@@ -14777,6 +15382,7 @@ class $$SessionsTableTableManager
                 target: target,
                 overflow: overflow,
                 draft: draft,
+                sets: sets,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -17251,6 +17857,241 @@ typedef $$PurchasesTableProcessedTableManager =
       Purchase,
       PrefetchHooks Function()
     >;
+typedef $$GoalsTableCreateCompanionBuilder = GoalsCompanion Function({
+  required String id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> activityId,
+  Value<String> metricId,
+  Value<double> value,
+  Value<Period> period,
+  Value<int> rowid,
+});
+typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
+  Value<String> id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> activityId,
+  Value<String> metricId,
+  Value<double> value,
+  Value<Period> period,
+  Value<int> rowid,
+});
+
+class $$GoalsTableFilterComposer extends Composer<_$Db, $GoalsTable> {
+  $$GoalsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get metricId => $composableBuilder(
+    column: $table.metricId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<Period, Period, String> get period =>
+      $composableBuilder(
+        column: $table.period,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $$GoalsTableOrderingComposer extends Composer<_$Db, $GoalsTable> {
+  $$GoalsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get metricId => $composableBuilder(
+    column: $table.metricId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get period => $composableBuilder(
+    column: $table.period,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$GoalsTableAnnotationComposer extends Composer<_$Db, $GoalsTable> {
+  $$GoalsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get metricId =>
+      $composableBuilder(column: $table.metricId, builder: (column) => column);
+
+  GeneratedColumn<double> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Period, String> get period =>
+      $composableBuilder(column: $table.period, builder: (column) => column);
+}
+
+class $$GoalsTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $GoalsTable,
+          Goal,
+          $$GoalsTableFilterComposer,
+          $$GoalsTableOrderingComposer,
+          $$GoalsTableAnnotationComposer,
+          $$GoalsTableCreateCompanionBuilder,
+          $$GoalsTableUpdateCompanionBuilder,
+          (Goal, BaseReferences<_$Db, $GoalsTable, Goal>),
+          Goal,
+          PrefetchHooks Function()
+        > {
+  $$GoalsTableTableManager(_$Db db, $GoalsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GoalsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GoalsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GoalsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> activityId = const Value.absent(),
+                Value<String> metricId = const Value.absent(),
+                Value<double> value = const Value.absent(),
+                Value<Period> period = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GoalsCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                activityId: activityId,
+                metricId: metricId,
+                value: value,
+                period: period,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> activityId = const Value.absent(),
+                Value<String> metricId = const Value.absent(),
+                Value<double> value = const Value.absent(),
+                Value<Period> period = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GoalsCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                activityId: activityId,
+                metricId: metricId,
+                value: value,
+                period: period,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GoalsTable, Goal>(table),
+                  BaseReferences<_$Db, $GoalsTable, Goal>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$GoalsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $GoalsTable,
+      Goal,
+      $$GoalsTableFilterComposer,
+      $$GoalsTableOrderingComposer,
+      $$GoalsTableAnnotationComposer,
+      $$GoalsTableCreateCompanionBuilder,
+      $$GoalsTableUpdateCompanionBuilder,
+      (Goal, BaseReferences<_$Db, $GoalsTable, Goal>),
+      Goal,
+      PrefetchHooks Function()
+    >;
 typedef $$LocalsTableCreateCompanionBuilder = LocalsCompanion Function({
   required String key,
   required String value,
@@ -17821,6 +18662,8 @@ class $DbManager {
       $$PricesTableTableManager(_db, _db.prices);
   $$PurchasesTableTableManager get purchases =>
       $$PurchasesTableTableManager(_db, _db.purchases);
+  $$GoalsTableTableManager get goals =>
+      $$GoalsTableTableManager(_db, _db.goals);
   $$LocalsTableTableManager get locals =>
       $$LocalsTableTableManager(_db, _db.locals);
   $$OutboxTableTableManager get outbox =>

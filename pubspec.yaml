@@ -7,6 +7,7 @@ environment:
   sdk: ^3.15.0-276.0.dev
 
 dependencies:
+  collection: ^1.19.1
   drift: ^2.36.0
   drift_flutter: ^0.3.1
   file_picker: ^13.6.3

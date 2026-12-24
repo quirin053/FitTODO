@@ -237,6 +237,7 @@ class Store {
     MetricsCompanion() => db.metrics,
     ActivityMetricsCompanion() => db.activityMetrics,
     TargetsCompanion() => db.targets,
+    GoalsCompanion() => db.goals,
     EntriesCompanion() => db.entries,
     EntryValuesCompanion() => db.entryValues,
     SessionsCompanion() => db.sessions,

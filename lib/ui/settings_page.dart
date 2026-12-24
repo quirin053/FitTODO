@@ -11,7 +11,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/dates.dart';
 import '../core/units.dart';
+import '../data/backup.dart';
 import '../data/db.dart';
+import '../data/export.dart';
 import '../data/ledger.dart';
 import '../data/providers.dart';
 import '../data/store.dart';
@@ -55,6 +57,33 @@ class SettingsPage extends ConsumerWidget {
                       leading: const Icon(Icons.save_alt),
                       title: const Text('Backup speichern …'),
                       onTap: () => _export(context, ref),
+                    ),
+                    const _AutoBackup(),
+                    ListTile(
+                      leading: const Icon(Icons.table_chart_outlined),
+                      title: const Text('Exportieren …'),
+                      subtitle: const Text('Einträge und Tasks zur Auswertung'),
+                      onTap: () => showSheet<void>(
+                        context,
+                        title: 'Exportieren',
+                        builder: (_) => Column(
+                          children: [
+                            SheetAction(
+                              Icons.table_chart_outlined,
+                              'CSV',
+                              () => _exportData(context, ref, 'csv', exportCsv),
+                              hint: 'Einträge, eine Zeile je Satz, für Excel',
+                            ),
+                            SheetAction(
+                              Icons.data_object,
+                              'JSON',
+                              () =>
+                                  _exportData(context, ref, 'json', exportJson),
+                              hint: 'Einträge und Tasks',
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                     ListTile(
                       leading: const Icon(Icons.settings_backup_restore),
@@ -333,6 +362,23 @@ class SettingsPage extends ConsumerWidget {
     }
   }
 
+  Future<void> _exportData(
+    BuildContext context,
+    WidgetRef ref,
+    String type,
+    Future<String> Function(Db) write,
+  ) async {
+    final text = await write(ref.read(storeProvider).db);
+    final target = await FilePicker.saveFile(
+      dialogTitle: 'Exportieren',
+      fileName: 'fittodo-${dayOf(DateTime.now())}.$type',
+      bytes: utf8.encode(text),
+    );
+    if (target != null && context.mounted) {
+      _message(context, 'Export gespeichert');
+    }
+  }
+
   Future<void> _import(BuildContext context, WidgetRef ref) async {
     final file = await FilePicker.pickFile(dialogTitle: 'Backup auswählen');
     if (file == null) return;
@@ -382,21 +428,110 @@ class SettingsPage extends ConsumerWidget {
 void _message(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
+/// Asks for a folder that the app can also reach in the background.
+Future<String?> _chooseFolder(BuildContext context, String title) async {
+  if (Platform.isAndroid &&
+      !await Permission.manageExternalStorage.request().isGranted) {
+    if (context.mounted) {
+      _message(context, 'Das geht nur mit Zugriff auf Dateien');
+    }
+    return null;
+  }
+  // Syncthing needs plain files, a content:// address would not do.
+  // ignore: deprecated_member_use
+  return FilePicker.getDirectoryPath(dialogTitle: title);
+}
+
+/// Regular backups of this device.
+class _AutoBackup extends ConsumerWidget {
+  const _AutoBackup();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(backupProvider).value, store = ref.watch(storeProvider);
+    final scheme = Theme.of(context).colorScheme;
+    Future<void> set(Map<String, String?> values) async {
+      for (final MapEntry(:key, :value) in values.entries) {
+        await store.setLocal(key, value);
+      }
+      await ref.read(syncProvider.notifier).restart();
+    }
+
+    Future<void> choose() async {
+      final path = await _chooseFolder(context, 'Ordner für Backups');
+      if (path != null) await set({'backupDir': path, 'backupLast': null});
+    }
+
+    if (s?.folder == null) {
+      return ListTile(
+        leading: const Icon(Icons.update),
+        title: const Text('Automatisches Backup …'),
+        subtitle: const Text('Regelmäßig in einen Ordner dieses Geräts'),
+        onTap: choose,
+      );
+    }
+    return Column(
+      children: [
+        ListTile(
+          leading: Icon(
+            s!.error == null ? Icons.update : Icons.warning_amber,
+            color: s.error == null ? null : scheme.error,
+          ),
+          title: const Text('Automatisches Backup'),
+          subtitle: Text(
+            '${s.folder}\n'
+            '${s.error ?? 'Zuletzt: ${s.last == null ? 'noch keines' : whenLabel(s.last!, dayOf(DateTime.now()))}'}',
+          ),
+          onTap: choose,
+          trailing: IconButton(
+            tooltip: 'Automatisches Backup beenden',
+            icon: const Icon(Icons.close),
+            onPressed: () => set({'backupDir': null, 'backupError': null}),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 56, right: 16, bottom: 8),
+          child: Wrap(
+            spacing: 16,
+            children: [
+              for (final (key, value, choices) in [
+                (
+                  'backupDays',
+                  s.days,
+                  {1: 'Täglich', 7: 'Wöchentlich', 30: 'Monatlich'},
+                ),
+                (
+                  'backupKeep',
+                  s.keep,
+                  {
+                    for (final n in const [3, 7, 14, 30]) n: '$n behalten',
+                  },
+                ),
+              ])
+                DropdownButton<int>(
+                  value: value,
+                  underline: const SizedBox(),
+                  items: [
+                    for (final MapEntry(:key, :value) in choices.entries)
+                      DropdownMenuItem(value: key, child: Text(value)),
+                  ],
+                  onChanged: (v) => set({key: '$v'}),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _SyncCard extends ConsumerWidget {
   const _SyncCard();
 
   Future<void> _choose(BuildContext context, WidgetRef ref) async {
-    if (Platform.isAndroid &&
-        !await Permission.manageExternalStorage.request().isGranted) {
-      if (context.mounted) {
-        _message(context, 'Ohne Dateizugriff ist kein Abgleich möglich');
-      }
-      return;
-    }
-    // Syncthing needs plain files, a content:// address would not do.
-    // ignore: deprecated_member_use
-    final path = await FilePicker.getDirectoryPath(
-      dialogTitle: 'Ordner, den Syncthing abgleicht',
+    final path = await _chooseFolder(
+      context,
+      'Ordner, den Syncthing abgleicht',
     );
     if (path != null) await ref.read(syncProvider.notifier).setFolder(path);
   }

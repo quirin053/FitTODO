@@ -1,3 +1,16 @@
+import 'dart:math' as math;
+
+/// How several values of a metric become one.
+enum Aggregation {
+  sum('Summe'),
+  max('Höchstwert');
+
+  const Aggregation(this.label);
+  final String label;
+
+  double combine(double a, double b) => this == sum ? a + b : math.max(a, b);
+}
+
 /// Fixed metric dimensions. Values are stored in the unit with factor 1.
 enum Dimension {
   time('Zeit', {'s': 1, 'min': 60, 'h': 3600}),
@@ -14,6 +27,9 @@ enum Dimension {
   final Map<String, double> units;
 
   double factor(String unit) => units[unit] ?? 1;
+
+  /// The unit values are stored in, null for plain numbers.
+  String? get base => units.entries.where((u) => u.value == 1).firstOrNull?.key;
 
   /// "1,5 km" for 1500 m shown in km.
   String format(double value, String unit) =>

@@ -23,7 +23,8 @@ enum TrackArea {
   start('Start und Pause'),
   steps('Schnelltasten'),
   overflow('Über null weiterlaufen'),
-  others('Weitere Metriken');
+  others('Weitere Metriken'),
+  sets('Sätze');
 
   const TrackArea(this.label);
   final String label;
@@ -218,7 +219,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
             ),
           ),
     ];
-    final cards = [
+    final cards = <Widget>[
       if (shown.contains(TrackArea.others))
         for (final m in measures)
           if (m != _time)
@@ -232,6 +233,15 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
               onChanged: (v) async => _actions.setValue(await _open(), m.id, v),
             ),
     ];
+    if (shown.contains(TrackArea.sets) && usesSets(activity, measures)) {
+      cards.insert(
+        layout.order.indexOf(TrackArea.sets) <
+                layout.order.indexOf(TrackArea.others)
+            ? 0
+            : cards.length,
+        _sets(measures),
+      );
+    }
     // The clock is one card, so the other values come before or after it.
     final valuesFirst =
         layout.order.indexOf(TrackArea.others) <
@@ -287,6 +297,37 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
               ),
             ),
           ],
+        ),
+      ],
+    );
+  }
+
+  Widget _sets(List<Measure> measures) {
+    final s = _session, done = s?.doneSets ?? const <Values>[];
+    final open = s != null && _actions.hasOpenSet(s);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        if (done.isNotEmpty)
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final (i, set) in done.indexed)
+                InputChip(
+                  label: Text('${i + 1}. ${describeSets([set], measures)}'),
+                  deleteButtonTooltipMessage: 'Satz entfernen',
+                  onDeleted: () => _actions.removeSet(s!, i),
+                ),
+            ],
+          ),
+        OutlinedButton.icon(
+          onPressed: open || done.isNotEmpty ? () => _actions.addSet(s!) : null,
+          icon: Icon(open || done.isEmpty ? Icons.check : Icons.replay),
+          label: Text(
+            open || done.isEmpty ? 'Satz fertig' : 'Satz wiederholen',
+          ),
         ),
       ],
     );
@@ -423,7 +464,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                     _change(SessionsCompanion(overflow: Value(v))),
               ),
           ],
-          TrackArea.others => const <Widget>[],
+          TrackArea.others || TrackArea.sets => const <Widget>[],
         },
     ];
   }

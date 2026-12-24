@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'backup.dart';
 import 'providers.dart';
 import 'store.dart';
 import 'sync.dart';
@@ -47,10 +48,18 @@ class SyncRunner extends Notifier<SyncState> {
   Future<void> setFolder(String? path) async {
     await _store.setLocal('syncDir', path);
     state = (folder: path, last: null, error: null);
+    await restart();
+  }
+
+  /// A run in progress may not know about the latest settings.
+  Future<void> restart() async {
+    await _run;
     await run();
   }
 
-  Future<void> run() => _run ??= _sync().whenComplete(() => _run = null);
+  Future<void> run() => _run ??= _sync()
+      .then((_) => autoBackup(_store))
+      .whenComplete(() => _run = null);
 
   Future<void> _sync() async {
     final folder = state.folder;

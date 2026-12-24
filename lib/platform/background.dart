@@ -14,6 +14,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../data/backup.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
 import '../data/recurrence.dart';
@@ -133,6 +134,7 @@ Future<void> runAlone(ProviderContainer c, String command) async {
   await reload(c);
   await c.read(commands)(command);
   await follow();
+  await autoBackup(store);
 
   final folder = await store.local('syncDir');
   if (folder == null) return;

@@ -6,6 +6,9 @@ Future<void> main() async {
     _run('dart', ['format', '--set-exit-if-changed', 'lib', 'test', 'tool']),
     _run('flutter', ['analyze', '--no-pub']),
   ]);
+  // Left over from an Android build, its shaders do not work in tests.
+  final assets = Directory('build/unit_test_assets');
+  if (assets.existsSync()) assets.deleteSync(recursive: true);
   exitCode =
       [
         ...results,

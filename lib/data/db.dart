@@ -3,6 +3,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/common.dart';
 
+import '../core/period.dart';
 import '../core/units.dart';
 
 part 'db.g.dart';
@@ -37,14 +38,6 @@ enum Anchor {
     plannedEnd => t.plannedEnd,
     due => t.due,
   };
-}
-
-enum Aggregation {
-  sum('Summe'),
-  max('Höchstwert');
-
-  const Aggregation(this.label);
-  final String label;
 }
 
 /// Columns of every table that is shared between devices.
@@ -125,6 +118,9 @@ class Activities extends Table with Synced {
   TextColumn get icon => text().withDefault(const Constant('run'))();
   IntColumn get color => integer().withDefault(const Constant(0xFF0F766E))();
   BoolColumn get archived => boolean().withDefault(const Constant(false))();
+
+  /// Whether the tracking window offers sets, null lets the metrics decide.
+  BoolColumn get useSets => boolean().nullable()();
   RealColumn get sort => real().withDefault(const Constant(0))();
 }
 
@@ -163,6 +159,16 @@ class Targets extends Table with Synced {
   TextColumn get activityId => text().withDefault(const Constant(''))();
   TextColumn get metricId => text().withDefault(const Constant(''))();
   RealColumn get value => real().withDefault(const Constant(0))();
+}
+
+/// What an activity should reach in every [period], without any task.
+@TableIndex(name: 'goals_activity', columns: {#activityId})
+class Goals extends Table with Synced {
+  TextColumn get activityId => text().withDefault(const Constant(''))();
+  TextColumn get metricId => text().withDefault(const Constant(''))();
+  RealColumn get value => real().withDefault(const Constant(0))();
+  TextColumn get period =>
+      textEnum<Period>().withDefault(const Constant('week'))();
 }
 
 /// Either a date of its own in [at], or [minutes] before a date of the task.
@@ -324,6 +330,9 @@ class Sessions extends Table with Synced {
 
   /// JSON object: metric id to value in the base unit.
   TextColumn get draft => text().withDefault(const Constant('{}'))();
+
+  /// Finished sets, a JSON list of objects like [draft].
+  TextColumn get sets => text().withDefault(const Constant('[]'))();
 }
 
 /// Shared settings, id is the key.
@@ -367,7 +376,7 @@ class Logs extends Table {
     Tasks, TaskLists, ListEntries, Activities, Metrics, ActivityMetrics, //
     Targets, Entries, EntryValues, Sessions, Settings, Reminders, //
     Views, Triggers, Accounts, Yields, Bookings, Rewards, Prices, Purchases, //
-    Locals, Outbox, Imported, Logs,
+    Goals, Locals, Outbox, Imported, Logs,
   ],
 )
 class Db extends _$Db {
@@ -384,7 +393,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
