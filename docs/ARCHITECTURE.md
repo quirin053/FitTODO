@@ -25,6 +25,7 @@ Stand: 24.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf
 | Konto | Währung oder Skill, auf dem Buchungen landen | `Account`, `Booking` |
 | Ertrag | Was ein Task oder eine Activity einbringt | `Yield` |
 | Ansicht | Gespeicherter Filter | `SavedView`, `Filter` |
+| Profil | Getrennter Bereich wie privat oder Arbeit | `Profile`, `Tree.within` |
 | Auslöser | Ort, NFC-Tag, Zeitplan oder Hand, startet ein Template | `Source`, `PlaceTrigger` |
 | Verbindung | Fest eingebaute Datenquelle, abschaltbar | `Connector` |
 
@@ -94,6 +95,7 @@ erDiagram
 | Weitere Tabellen | Inhalt |
 |---|---|
 | `sessions`, `settings` | Laufendes Tracking, gemeinsame Einstellungen |
+| `profiles` | Name, Symbol und Farbe. Das Standardprofil `main` gibt es immer |
 | `reminders` | Eigener Zeitpunkt oder Minuten vor einem Termin des Tasks |
 | `views`, `triggers` | Gespeicherte Filter, Auslöse-Protokoll je Gerät |
 | `accounts`, `yields`, `bookings` | Währungen und Skills, Erträge, Buchungen |
@@ -102,7 +104,7 @@ erDiagram
 | `places`, `place_triggers` | Orte und welche Templates sie auslösen |
 | Nur lokal: `locals`, `outbox`, `imported`, `logs` | Geräte-ID und Ordner, noch nicht geschriebene Änderungen, gelesene Dateien, Diagnose |
 
-**Schema erweitern.** Tabellen wachsen nur. Beim Update legt die App alles an, was in der Datei noch fehlt. Es genügt, die Tabelle zu ändern und `schemaVersion` zu erhöhen.
+**Schema erweitern.** Tabellen wachsen nur. Beim Update legt die App alles an, was in der Datei noch fehlt. Es genügt, die Tabelle zu ändern und `schemaVersion` zu erhöhen. Mitgelieferte Metriken und das Standardprofil sind auf allen Geräten gleich und werden erst mitgeschrieben, wenn sie geändert sind. Ein Backup setzt sie deshalb auf ihren Ausgangswert zurück, statt sie zu löschen.
 
 ## 3. Regeln für die Daten
 
@@ -143,6 +145,14 @@ erDiagram
 - Wieder öffnen, Eintrag löschen oder ändern nimmt die Buchung zurück oder ersetzt sie.
 - Activities: `Menge × Einheiten ^ Exponent`. Preise: Grundpreis mal Faktor je Kauf plus Aufschlag, mit Abkühlung über Tage.
 - Die XP eines Tasks teilen sich seine Skills gleichmäßig. Ohne Skill zählen sie nur für das Gesamtlevel.
+
+**Profile**
+- Tasks, Listen und Ansichten gehören zu genau einem Profil. Activities, Skills, Währungen und Rewards gibt es in beliebig vielen, mindestens in einem.
+- Metriken, Orte und Einstellungen gelten überall.
+- Subtasks folgen immer ihrem obersten Elternteil. Liegt ein Task noch in der Liste eines anderen Profils, ruht diese Zuordnung und gilt wieder, sobald er zurückkommt.
+- Fehlt ein Profil, weil es gelöscht wurde, erscheint sein Inhalt im Standardprofil. Es geht nichts verloren.
+- Jedes Profil hat sein eigenes Gesamtlevel. Geteilte Skills und Währungen haben überall denselben Stand.
+- Welches Profil zu sehen ist, merkt sich jedes Gerät für sich. Erinnerungen, Wiederholungen und Auslöser arbeiten für alle Profile. Öffnet man einen Task aus einer Benachrichtigung, wechselt die App in sein Profil.
 
 **Sätze, Goals und Verlauf**
 - Jeder Satz hat eigene Werte. Die Zeit gilt für alle zusammen und steht beim ersten.
@@ -210,7 +220,7 @@ Syncthing überträgt nur Dateien. Die App sorgt dafür, dass nie zwei Geräte d
 - Eine laufende Sitzung ist ein Startzeitpunkt plus gesammelte Zeit. Es läuft kein Zähler. Android zeigt die Zeit in der Benachrichtigung selbst weiter, das Timer-Ende ist ein exakter Alarm.
 - Exakte Alarme laufen über `USE_EXACT_ALARM`, ohne Nachfrage beim Nutzer.
 - **Kommandos.** Knöpfe in Benachrichtigungen, Widget, Teilen-Menü, Orte und NFC-Tags schicken alle ein kurzes Kommando wie `done:<id>` an `runCommand`. Läuft die App, erledigt sie es selbst. Sonst öffnet ein eigener Isolate die Datenbank, damit nie zwei zugleich daran arbeiten.
-- **Benachrichtigungen.** `Publisher` berechnet, was sichtbar oder geplant sein soll. `Notifications` überträgt nur die Unterschiede. Nach einem Neustart stellt Android die Alarme wieder her.
+- **Benachrichtigungen.** `Publisher` berechnet, was sichtbar oder geplant sein soll. `Notifications` überträgt nur die Unterschiede. Jeder Hinweis bildet eine eigene Gruppe. Sonst fasst Android sie zusammen, und ein Tipp öffnet nur die App statt des Tasks. Nach einem Neustart stellt Android die Alarme wieder her.
 - `RelayActivity` ist unsichtbar und nimmt geteilte Texte, Tipps auf das Widget und NFC-Tags an.
 - **Orte** überwachen die Google-Play-Dienste, auch bei beendeter App. Sie lösen typischerweise erst nach 2 bis 6 Minuten aus. Android vergisst sie bei Neustart und App-Update, dann meldet ein Empfänger sie sofort neu an. Zusätzlich erneuert die App sie täglich.
 - Die **Karte** lädt Kacheln von OpenStreetMap, der Server sieht also den gezeigten Ausschnitt. Sonst geht nichts ins Netz.

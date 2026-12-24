@@ -18,7 +18,7 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 
 **Abhängigkeiten** nennt nur direkte Voraussetzungen. PLT-01 und SYN-01 gelten für alles und stehen nicht überall.
 
-**Zuschnitt von Base:** Tasks mit Subtasks, Listen mit Unterlisten, Termine mit Dringlichkeit, Quick Add, Templates und Wiederholung, Activities mit Tracking-Fenster und Zielen in Tasks, Abgleich über Syncthing für Android und Windows. Belohnungen, Goals und Auslöser kamen danach, Profile und echte Verbindungen folgen noch.
+**Zuschnitt von Base:** Tasks mit Subtasks, Listen mit Unterlisten, Termine mit Dringlichkeit, Quick Add, Templates und Wiederholung, Activities mit Tracking-Fenster und Zielen in Tasks, Abgleich über Syncthing für Android und Windows. Belohnungen, Goals, Auslöser und Profile kamen danach, echte Verbindungen folgen noch.
 
 ## 1. Tasks und Subtasks
 
@@ -200,9 +200,9 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 
 | ID | Feature | Kurzbeschreibung | Quelle | Rang | Aufwand | Abhängigkeiten | Begründung |
 |---|---|---|---|---|---|---|---|
-| PRF-01 | Getrennte Profile | Bereiche wie privat und Arbeit, schneller Wechsel | N | Geplant | M | LST-06, ACT-01 | Datenmodell ab Base mit einem Standardprofil |
-| PRF-02 | Skills teilen | Ein Skill gilt in mehreren Profilen | N | Geplant | S | PRF-01, RPG-04 | Ausdrücklich gefordert |
-| PRF-03 | Währungen und Activities teilen | Gleiche Technik wie bei Skills | N | Geplant | S | PRF-01, RPG-01 | Ausdrücklich gefordert |
+| PRF-01 | Getrennte Profile | Bereiche wie privat und Arbeit, Wechsel mit einem Tipp oder langem Tippen | N | Fertig | M | LST-06, ACT-01 | Datenmodell ab Base mit einem Standardprofil |
+| PRF-02 | Skills teilen | Ein Skill gilt in mehreren Profilen | N | Fertig | S | PRF-01, RPG-04 | Ausdrücklich gefordert |
+| PRF-03 | Währungen und Activities teilen | Gleiche Technik wie bei Skills, auch für Rewards | N | Fertig | S | PRF-01, RPG-01 | Ausdrücklich gefordert |
 | PRF-04 | Alle Profile zugleich | Gemeinsame „Heute“-Ansicht | E | Optional | S | PRF-01 | Praktisch, weicht die Trennung aber auf |
 | PRF-05 | Automatischer Wechsel | Profil nach Uhrzeit oder Ort | E | Optional | S | PRF-01, TPL-07 | Komfort |
 

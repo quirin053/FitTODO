@@ -134,8 +134,8 @@ Stand: 24.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 **Features:** PRF-01, PRF-02, PRF-03
 
-- [ ] Vorhandene Daten liegen unverändert im Standardprofil.
-- [ ] Skills, Währungen und Activities lassen sich einzeln teilen.
+- [x] Vorhandene Daten liegen unverändert im Standardprofil. Geprüft am Emulator mit einem Update über den Stand von M10.
+- [x] Skills, Währungen und Activities lassen sich einzeln teilen. Rewards ebenso.
 
 ### M12: Verbindungen
 

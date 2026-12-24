@@ -286,7 +286,11 @@ class ProfilePage extends ConsumerWidget {
         children: [
           for (final x in items)
             FilterChip(
-              avatar: Icon(appIcons[x.icon], size: 18, color: Color(x.color)),
+              avatar: Icon(
+                appIcons[x.icon] ?? Icons.circle_outlined,
+                size: 18,
+                color: Color(x.color),
+              ),
               label: Text(x.name),
               showCheckmark: false,
               selected: tree.sharing(x.profiles).contains(id),
