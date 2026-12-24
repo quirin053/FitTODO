@@ -1,0 +1,44 @@
+import 'package:material_ui/material_ui.dart';
+
+const seedColor = Color(0xFF0F766E);
+
+ThemeData appTheme(Brightness brightness) {
+  final scheme = ColorScheme.fromSeed(
+    seedColor: seedColor,
+    brightness: brightness,
+  );
+  final outline = BorderSide(
+    color: scheme.outlineVariant.withValues(alpha: .6),
+  );
+  return ThemeData(
+    colorScheme: scheme,
+    scaffoldBackgroundColor: scheme.surfaceContainerLowest,
+    cardTheme: CardThemeData(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      color: scheme.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: outline,
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      side: outline,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    ),
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: scheme.surfaceContainerLow,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+    ),
+    appBarTheme: AppBarThemeData(
+      backgroundColor: scheme.surfaceContainerLowest,
+      scrolledUnderElevation: 0,
+    ),
+    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+  );
+}
