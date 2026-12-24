@@ -18,12 +18,16 @@ class Tree {
     List<ListEntry> entries = const [],
     List<Target> targets = const [],
     List<Reminder> reminders = const [],
+    List<Yield> yields = const [],
+    List<Account> accounts = const [],
     this.tracked = const {},
   }) : byId = {for (final t in tasks) t.id: t},
        _children = {},
        _entries = {},
        _targets = {},
-       _reminders = {} {
+       _reminders = {},
+       _yields = {},
+       accounts = {for (final a in accounts) a.id: a} {
     for (final t in tasks) {
       (_children[parentOf(t)?.id] ??= []).add(t);
     }
@@ -36,6 +40,11 @@ class Tree {
     for (final r in reminders) {
       (_reminders[r.taskId] ??= []).add(r);
     }
+    for (final y in yields) {
+      if (this.accounts.containsKey(y.account)) {
+        (_yields[y.owner] ??= []).add(y);
+      }
+    }
   }
 
   Tree._(Tree other, this.today)
@@ -44,7 +53,9 @@ class Tree {
       _children = other._children,
       _entries = other._entries,
       _targets = other._targets,
-      _reminders = other._reminders;
+      _reminders = other._reminders,
+      _yields = other._yields,
+      accounts = other.accounts;
 
   /// The same tasks seen on another day.
   Tree on(String today) => Tree._(this, today);
@@ -58,6 +69,10 @@ class Tree {
   final Map<String, List<ListEntry>> _entries;
   final Map<String, List<Target>> _targets;
   final Map<String, List<Reminder>> _reminders;
+  final Map<String, List<Yield>> _yields;
+
+  /// Currencies and skills by id.
+  final Map<String, Account> accounts;
 
   Iterable<Task> get tasks => byId.values.where((t) => !t.isTemplate);
   Iterable<Task> get templates =>
@@ -67,6 +82,9 @@ class Tree {
       (_children[t?.id] ?? [])..sort((a, b) => a.sort.compareTo(b.sort));
   List<Target> targetsOf(Task t) => _targets[t.id] ?? const [];
   List<Reminder> remindersOf(Task t) => _reminders[t.id] ?? const [];
+
+  /// What the task or activity with this id brings.
+  List<Yield> yieldsOf(String owner) => _yields[owner] ?? const [];
 
   /// Two devices can make two tasks each other's parent. All of them cut such
   /// a loop at the smallest id.

@@ -10,7 +10,9 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/dates.dart';
+import '../core/units.dart';
 import '../data/db.dart';
+import '../data/ledger.dart';
 import '../data/providers.dart';
 import '../data/store.dart';
 import '../data/sync.dart';
@@ -27,6 +29,7 @@ class SettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider).value ?? {};
     final dayStart = ref.watch(dayStartProvider);
+    final curve = ref.watch(curveProvider);
     void save(String key, String value) => ref.read(storeProvider).write([
       SettingsCompanion(id: Value(key), value: Value(value)),
     ]);
@@ -128,6 +131,56 @@ class SettingsPage extends ConsumerWidget {
                         onChanged: (h) => save('longSession', '$h'),
                       ),
                     ),
+                  ],
+                ),
+              ),
+              const SectionTitle('Belohnungen'),
+              Card(
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      secondary: const Icon(Icons.account_circle_outlined),
+                      title: const Text('Level und Guthaben in „Heute“'),
+                      value: ref.watch(showCharacterProvider),
+                      onChanged: (on) => save('character', on ? '1' : '0'),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.star_outline),
+                      title: const Text('XP für neue Tasks'),
+                      trailing: DropdownButton<int>(
+                        value: ref.watch(defaultXpProvider),
+                        underline: const SizedBox(),
+                        items: [
+                          for (var xp = 0; xp <= 100; xp += 5)
+                            DropdownMenuItem(value: xp, child: Text('$xp')),
+                        ],
+                        onChanged: (xp) => save('defaultXp', '$xp'),
+                      ),
+                    ),
+                    for (final (key, title, value) in [
+                      ('levelBase', 'XP für das zweite Level', curve.base),
+                      ('levelFactor', 'Faktor je weiteres Level', curve.factor),
+                    ])
+                      ListTile(
+                        leading: const Icon(Icons.trending_up),
+                        title: Text(title),
+                        trailing: Text(formatNumber(value)),
+                        onTap: () async {
+                          final text = await askText(
+                            context,
+                            title,
+                            initial: formatNumber(value),
+                            keyboard: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                          );
+                          final number = parseNumber(text ?? '');
+                          // Levels must not become cheaper and cheaper.
+                          if (number != null && number >= 1) {
+                            save(key, '$number');
+                          }
+                        },
+                      ),
                   ],
                 ),
               ),

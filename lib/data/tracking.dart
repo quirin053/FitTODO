@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/dates.dart';
 import '../core/units.dart';
 import 'db.dart';
+import 'ledger.dart';
 import 'providers.dart';
 import 'store.dart';
 import 'task_actions.dart';
@@ -259,15 +260,15 @@ class TrackingActions {
 
   /// Turns the session into an entry with the same id, so finishing it on two
   /// devices still gives one entry. [seconds] corrects the time.
-  Future<Change> finish(Session s, {double? seconds}) {
+  Future<Change> finish(Session s, {double? seconds}) async {
     final end = seconds == null ? now : s.createdAt + (seconds * 1000).round();
     seconds ??= s.counted(now);
     final timeMetric = (ref.read(measuresProvider)[s.activityId] ?? [])
         .where((m) => m.isTime)
         .firstOrNull
         ?.id;
-    return store.write([
-      ..._entry(
+    final rows = [
+      ...await _entry(
         id: s.id,
         activityId: s.activityId,
         taskId: s.taskId,
@@ -281,7 +282,9 @@ class TrackingActions {
         },
       ),
       SessionsCompanion(id: Value(s.id), deleted: const Value(true)),
-    ]);
+    ];
+    return (await store.write(rows))
+      ..gain = ref.read(ledgerProvider).describe(rows);
   }
 
   /// Adds or changes an entry by hand. Values of 0 are removed.
@@ -292,11 +295,11 @@ class TrackingActions {
     required DateTime at,
     required Map<String, double> values,
     String? note,
-  }) {
+  }) async {
     final e = old?.entry;
     final start = at.millisecondsSinceEpoch;
     return store.write(
-      _entry(
+      await _entry(
         id: e?.id ?? newId(),
         activityId: e?.activityId ?? activityId,
         taskId: e?.taskId ?? taskId,
@@ -311,11 +314,12 @@ class TrackingActions {
     );
   }
 
-  Future<Change> deleteEntry(Entry e) => store.write([
+  Future<Change> deleteEntry(Entry e) async => store.write([
+    ...await ref.read(ledgerProvider).revoke([e.id]),
     EntriesCompanion(id: Value(e.id), deleted: const Value(true)),
   ]);
 
-  List<Insertable> _entry({
+  Future<List<Insertable>> _entry({
     required String id,
     required String? activityId,
     required String? taskId,
@@ -323,7 +327,7 @@ class TrackingActions {
     required int endedAt,
     required Map<String, double> values,
     String? note,
-  }) => [
+  }) async => [
     EntriesCompanion(
       id: Value(id),
       activityId: Value(activityId),
@@ -346,6 +350,7 @@ class TrackingActions {
         value: Value(value),
         deleted: Value(value <= 0),
       ),
+    ...await ref.read(ledgerProvider).ofEntry(id, activityId, values),
   ];
 
   // Activities

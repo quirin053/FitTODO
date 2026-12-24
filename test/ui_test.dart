@@ -221,6 +221,76 @@ void main() {
     expect(find.text('Fällig: 1 Tag vorher'), findsOneWidget);
   });
 
+  appTest('earning, buying and redeeming', (tester) async {
+    Future<void> create(String kind, String name) async {
+      await tester.tap(find.byTooltip('Neu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(kind).last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, name);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.text('Belohnung'));
+    await tester.pumpAndSettle();
+    await create('Währung', 'Münzen');
+    await create('Skill', 'Fitness');
+    expect(find.text('Fitness · Level 1'), findsOneWidget);
+    await tester.tap(find.byTooltip('Neu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reward').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Kino');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Grundpreis in Münzen'),
+      '20',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Nächste Preise in Münzen: 20, 22, 24, 27, 29'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.text('Kino'), const Offset(300, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Nicht genug Münzen'), findsOneWidget);
+
+    await tester.tap(find.text('Heute').last);
+    await tester.pumpAndSettle();
+    await quickAdd(tester, 'Laufen');
+    await tester.tap(find.text('Laufen').first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Fitness'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fitness'));
+    await tester.tap(find.text('Münzen').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '30');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('30 Münzen'), findsOneWidget);
+    Navigator.of(tester.element(find.text('30 Münzen'))).pop();
+    await tester.pumpAndSettle();
+    ScaffoldMessenger.of(tester.element(find.byType(NavigationBar)))
+        .clearSnackBars();
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('Laufen').first, const Offset(300, 0));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('+10 XP · +30 Münzen'), findsOneWidget);
+
+    await tester.tap(find.text('Belohnung'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('Kino'), const Offset(300, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Einlösen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Inventar'), findsNothing);
+    expect(find.text('22'), findsOneWidget, reason: 'the next one costs more');
+  });
+
   appTest('settings are stored', (tester) async {
     await tester.tap(find.text('Mehr'));
     await tester.pumpAndSettle();

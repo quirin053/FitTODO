@@ -11,6 +11,7 @@ import '../data/task_actions.dart';
 import '../data/tracking.dart';
 import 'common.dart';
 import 'fields.dart';
+import 'gains.dart';
 import 'icons.dart';
 import 'tracking_sheet.dart';
 
@@ -116,6 +117,7 @@ class ActivityPage extends ConsumerWidget {
                   ],
                 ),
               ),
+              ActivityGains(id, measures),
               const SectionTitle('Verlauf'),
               EntryList(entries, measures),
             ],

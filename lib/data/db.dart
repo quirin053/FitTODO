@@ -83,6 +83,9 @@ class Tasks extends Table with Synced {
   BoolColumn get countExternal =>
       boolean().withDefault(const Constant(false))();
 
+  /// Experience for closing the task, shared equally by its skills.
+  IntColumn get xp => integer().withDefault(const Constant(0))();
+
   // Templates only.
   BoolColumn get isTemplate => boolean().withDefault(const Constant(false))();
   TextColumn get rrule => text().nullable()();
@@ -171,6 +174,78 @@ class Reminders extends Table with Synced {
   IntColumn get snoozed => integer().nullable()();
 }
 
+enum AccountKind { currency, skill }
+
+/// Something that can be earned: a currency or the experience of a skill.
+class Accounts extends Table with Synced {
+  TextColumn get kind =>
+      textEnum<AccountKind>().withDefault(const Constant('currency'))();
+  TextColumn get name => text().withDefault(const Constant(''))();
+  TextColumn get icon => text().withDefault(const Constant('star'))();
+  IntColumn get color => integer().withDefault(const Constant(0xFFD97706))();
+  RealColumn get sort => real().withDefault(const Constant(0))();
+}
+
+/// What a task or an activity brings, id is "owner:account:metric".
+/// Skills of a task have no amount, they share its [Tasks.xp].
+@TableIndex(name: 'yields_owner', columns: {#owner})
+class Yields extends Table with Synced {
+  TextColumn get owner => text().withDefault(const Constant(''))();
+  TextColumn get account => text().withDefault(const Constant(''))();
+  RealColumn get amount => real().withDefault(const Constant(0))();
+
+  // Activities only: the amount is per unit of the metric.
+  TextColumn get metricId => text().nullable()();
+  TextColumn get unit => text().withDefault(const Constant(''))();
+  RealColumn get exponent => real().withDefault(const Constant(1))();
+}
+
+/// Every gain and expense, id is "source:account". Balances and levels are
+/// sums, so corrections on any device always add up.
+@TableIndex(name: 'bookings_account', columns: {#account})
+@TableIndex(name: 'bookings_source', columns: {#source})
+class Bookings extends Table with Synced {
+  TextColumn get account => text().withDefault(const Constant(''))();
+  RealColumn get amount => real().withDefault(const Constant(0))();
+  IntColumn get at => integer().withDefault(const Constant(0))();
+
+  /// Task, entry or purchase.
+  TextColumn get source => text().withDefault(const Constant(''))();
+  TextColumn get note => text().withDefault(const Constant(''))();
+}
+
+/// Can be bought in the shop.
+class Rewards extends Table with Synced {
+  TextColumn get name => text().withDefault(const Constant(''))();
+  TextColumn get icon => text().withDefault(const Constant('gift'))();
+  IntColumn get color => integer().withDefault(const Constant(0xFF7C3AED))();
+  RealColumn get sort => real().withDefault(const Constant(0))();
+
+  /// Each purchase multiplies the price and adds a fixed amount.
+  RealColumn get factor => real().withDefault(const Constant(1))();
+  RealColumn get surcharge => real().withDefault(const Constant(0))();
+
+  /// Days in which the price forgets one purchase, null for never.
+  RealColumn get coolDays => real().nullable()();
+
+  /// How often it can be bought at all, null for no limit.
+  IntColumn get stock => integer().nullable()();
+}
+
+/// Id is "reward:account".
+class Prices extends Table with Synced {
+  TextColumn get rewardId => text().withDefault(const Constant(''))();
+  TextColumn get account => text().withDefault(const Constant(''))();
+  RealColumn get amount => real().withDefault(const Constant(0))();
+}
+
+/// In the inventory until used.
+class Purchases extends Table with Synced {
+  TextColumn get rewardId => text().withDefault(const Constant(''))();
+  IntColumn get at => integer().withDefault(const Constant(0))();
+  IntColumn get usedAt => integer().nullable()();
+}
+
 @DataClassName('Entry')
 @TableIndex(name: 'entries_activity', columns: {#activityId, #startedAt})
 @TableIndex(name: 'entries_task', columns: {#taskId})
@@ -256,6 +331,7 @@ class Logs extends Table {
   tables: [
     Tasks, TaskLists, ListEntries, Activities, Metrics, ActivityMetrics, //
     Targets, Entries, EntryValues, Sessions, Settings, Reminders, //
+    Accounts, Yields, Bookings, Rewards, Prices, Purchases, //
     Locals, Outbox, Imported, Logs,
   ],
 )
@@ -273,7 +349,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

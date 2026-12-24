@@ -28,6 +28,17 @@ final reminderTimeProvider = Provider(
   (ref) => ref.watch(settingsProvider).value?['reminderTime'] ?? '09:00',
 );
 
+/// Whether "Heute" shows level and balances.
+final showCharacterProvider = Provider(
+  (ref) => ref.watch(settingsProvider).value?['character'] != '0',
+);
+
+/// Experience of new tasks.
+final defaultXpProvider = Provider(
+  (ref) =>
+      int.tryParse(ref.watch(settingsProvider).value?['defaultXp'] ?? '') ?? 10,
+);
+
 /// Whether a quickly added task with a time of day gets a reminder.
 final autoRemindProvider = Provider(
   (ref) => ref.watch(settingsProvider).value?['autoRemind'] != '0',
@@ -93,6 +104,12 @@ final rowsProvider = StreamProvider((ref) {
       reminders: await (db.select(
         db.reminders,
       )..where((r) => r.deleted.not())).get(),
+      yields: await (db.select(db.yields)..where((y) => y.deleted.not())).get(),
+      accounts:
+          await (db.select(db.accounts)
+                ..where((a) => a.deleted.not())
+                ..orderBy([(a) => OrderingTerm(expression: a.sort)]))
+              .get(),
       tracked: {
         for (final r in await db.customSelect(_trackedSql).get())
           r.read<String>('id'): r.read<double>('amount'),
@@ -101,10 +118,10 @@ final rowsProvider = StreamProvider((ref) {
   );
   return db
       .customSelect(
-        'SELECT 1',
+        "SELECT 'tree'",
         readsFrom: {
           db.tasks, db.listEntries, db.targets, db.reminders, //
-          db.metrics, db.entries, db.entryValues,
+          db.metrics, db.entries, db.entryValues, db.yields, db.accounts,
         },
       )
       .watch()
