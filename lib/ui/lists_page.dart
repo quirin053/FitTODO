@@ -27,6 +27,7 @@ class ListsPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Listen')),
       floatingActionButton: FloatingActionButton(
+        heroTag: null,
         tooltip: 'Neue Liste',
         onPressed: () => _create(context, ref, null),
         child: const Icon(Icons.create_new_folder_outlined),

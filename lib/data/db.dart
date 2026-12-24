@@ -122,6 +122,9 @@ class ActivityMetrics extends Table with Synced {
   TextColumn get mode =>
       textEnum<TimeMode>().withDefault(const Constant('stopwatch'))();
 
+  /// Display unit if it differs from the metric, such as m for swimming.
+  TextColumn get unit => text().nullable()();
+
   /// Quick buttons in the display unit, separated by spaces.
   TextColumn get steps => text().withDefault(const Constant('1 10'))();
   BoolColumn get overflow => boolean().withDefault(const Constant(true))();

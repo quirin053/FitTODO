@@ -3341,6 +3341,15 @@ class $ActivityMetricsTable extends ActivityMetrics
         requiredDuringInsert: false,
         defaultValue: const Constant('stopwatch'),
       ).withConverter<TimeMode>($ActivityMetricsTable.$convertermode);
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _stepsMeta = const VerificationMeta('steps');
   @override
   late final GeneratedColumn<String> steps = GeneratedColumn<String>(
@@ -3384,6 +3393,7 @@ class $ActivityMetricsTable extends ActivityMetrics
     activityId,
     metricId,
     mode,
+    unit,
     steps,
     overflow,
     sort,
@@ -3427,6 +3437,12 @@ class $ActivityMetricsTable extends ActivityMetrics
       context.handle(
         _metricIdMeta,
         metricId.isAcceptableOrUnknown(data['metric_id']!, _metricIdMeta),
+      );
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
       );
     }
     if (data.containsKey('steps')) {
@@ -3482,6 +3498,10 @@ class $ActivityMetricsTable extends ActivityMetrics
           data['${effectivePrefix}mode'],
         )!,
       ),
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      ),
       steps: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}steps'],
@@ -3514,6 +3534,9 @@ class ActivityMetric extends DataClass implements Insertable<ActivityMetric> {
   final String metricId;
   final TimeMode mode;
 
+  /// Display unit if it differs from the metric, such as m for swimming.
+  final String? unit;
+
   /// Quick buttons in the display unit, separated by spaces.
   final String steps;
   final bool overflow;
@@ -3525,6 +3548,7 @@ class ActivityMetric extends DataClass implements Insertable<ActivityMetric> {
     required this.activityId,
     required this.metricId,
     required this.mode,
+    this.unit,
     required this.steps,
     required this.overflow,
     required this.sort,
@@ -3542,6 +3566,9 @@ class ActivityMetric extends DataClass implements Insertable<ActivityMetric> {
         $ActivityMetricsTable.$convertermode.toSql(mode),
       );
     }
+    if (!nullToAbsent || unit != null) {
+      map['unit'] = Variable<String>(unit);
+    }
     map['steps'] = Variable<String>(steps);
     map['overflow'] = Variable<bool>(overflow);
     map['sort'] = Variable<double>(sort);
@@ -3556,6 +3583,7 @@ class ActivityMetric extends DataClass implements Insertable<ActivityMetric> {
       activityId: Value(activityId),
       metricId: Value(metricId),
       mode: Value(mode),
+      unit: unit == null && nullToAbsent ? const Value.absent() : Value(unit),
       steps: Value(steps),
       overflow: Value(overflow),
       sort: Value(sort),
@@ -3576,6 +3604,7 @@ class ActivityMetric extends DataClass implements Insertable<ActivityMetric> {
       mode: $ActivityMetricsTable.$convertermode.fromJson(
         serializer.fromJson<String>(json['mode']),
       ),
+      unit: serializer.fromJson<String?>(json['unit']),
       steps: serializer.fromJson<String>(json['steps']),
       overflow: serializer.fromJson<bool>(json['overflow']),
       sort: serializer.fromJson<double>(json['sort']),
@@ -3593,6 +3622,7 @@ class ActivityMetric extends DataClass implements Insertable<ActivityMetric> {
       'mode': serializer.toJson<String>(
         $ActivityMetricsTable.$convertermode.toJson(mode),
       ),
+      'unit': serializer.toJson<String?>(unit),
       'steps': serializer.toJson<String>(steps),
       'overflow': serializer.toJson<bool>(overflow),
       'sort': serializer.toJson<double>(sort),
@@ -3606,6 +3636,7 @@ class ActivityMetric extends DataClass implements Insertable<ActivityMetric> {
     String? activityId,
     String? metricId,
     TimeMode? mode,
+    Value<String?> unit = const Value.absent(),
     String? steps,
     bool? overflow,
     double? sort,
@@ -3616,6 +3647,7 @@ class ActivityMetric extends DataClass implements Insertable<ActivityMetric> {
     activityId: activityId ?? this.activityId,
     metricId: metricId ?? this.metricId,
     mode: mode ?? this.mode,
+    unit: unit.present ? unit.value : this.unit,
     steps: steps ?? this.steps,
     overflow: overflow ?? this.overflow,
     sort: sort ?? this.sort,
@@ -3630,6 +3662,7 @@ class ActivityMetric extends DataClass implements Insertable<ActivityMetric> {
           : this.activityId,
       metricId: data.metricId.present ? data.metricId.value : this.metricId,
       mode: data.mode.present ? data.mode.value : this.mode,
+      unit: data.unit.present ? data.unit.value : this.unit,
       steps: data.steps.present ? data.steps.value : this.steps,
       overflow: data.overflow.present ? data.overflow.value : this.overflow,
       sort: data.sort.present ? data.sort.value : this.sort,
@@ -3645,6 +3678,7 @@ class ActivityMetric extends DataClass implements Insertable<ActivityMetric> {
           ..write('activityId: $activityId, ')
           ..write('metricId: $metricId, ')
           ..write('mode: $mode, ')
+          ..write('unit: $unit, ')
           ..write('steps: $steps, ')
           ..write('overflow: $overflow, ')
           ..write('sort: $sort')
@@ -3660,6 +3694,7 @@ class ActivityMetric extends DataClass implements Insertable<ActivityMetric> {
     activityId,
     metricId,
     mode,
+    unit,
     steps,
     overflow,
     sort,
@@ -3674,6 +3709,7 @@ class ActivityMetric extends DataClass implements Insertable<ActivityMetric> {
           other.activityId == this.activityId &&
           other.metricId == this.metricId &&
           other.mode == this.mode &&
+          other.unit == this.unit &&
           other.steps == this.steps &&
           other.overflow == this.overflow &&
           other.sort == this.sort);
@@ -3686,6 +3722,7 @@ class ActivityMetricsCompanion extends UpdateCompanion<ActivityMetric> {
   final Value<String> activityId;
   final Value<String> metricId;
   final Value<TimeMode> mode;
+  final Value<String?> unit;
   final Value<String> steps;
   final Value<bool> overflow;
   final Value<double> sort;
@@ -3697,6 +3734,7 @@ class ActivityMetricsCompanion extends UpdateCompanion<ActivityMetric> {
     this.activityId = const Value.absent(),
     this.metricId = const Value.absent(),
     this.mode = const Value.absent(),
+    this.unit = const Value.absent(),
     this.steps = const Value.absent(),
     this.overflow = const Value.absent(),
     this.sort = const Value.absent(),
@@ -3709,6 +3747,7 @@ class ActivityMetricsCompanion extends UpdateCompanion<ActivityMetric> {
     this.activityId = const Value.absent(),
     this.metricId = const Value.absent(),
     this.mode = const Value.absent(),
+    this.unit = const Value.absent(),
     this.steps = const Value.absent(),
     this.overflow = const Value.absent(),
     this.sort = const Value.absent(),
@@ -3721,6 +3760,7 @@ class ActivityMetricsCompanion extends UpdateCompanion<ActivityMetric> {
     Expression<String>? activityId,
     Expression<String>? metricId,
     Expression<String>? mode,
+    Expression<String>? unit,
     Expression<String>? steps,
     Expression<bool>? overflow,
     Expression<double>? sort,
@@ -3733,6 +3773,7 @@ class ActivityMetricsCompanion extends UpdateCompanion<ActivityMetric> {
       if (activityId != null) 'activity_id': activityId,
       if (metricId != null) 'metric_id': metricId,
       if (mode != null) 'mode': mode,
+      if (unit != null) 'unit': unit,
       if (steps != null) 'steps': steps,
       if (overflow != null) 'overflow': overflow,
       if (sort != null) 'sort': sort,
@@ -3747,6 +3788,7 @@ class ActivityMetricsCompanion extends UpdateCompanion<ActivityMetric> {
     Value<String>? activityId,
     Value<String>? metricId,
     Value<TimeMode>? mode,
+    Value<String?>? unit,
     Value<String>? steps,
     Value<bool>? overflow,
     Value<double>? sort,
@@ -3759,6 +3801,7 @@ class ActivityMetricsCompanion extends UpdateCompanion<ActivityMetric> {
       activityId: activityId ?? this.activityId,
       metricId: metricId ?? this.metricId,
       mode: mode ?? this.mode,
+      unit: unit ?? this.unit,
       steps: steps ?? this.steps,
       overflow: overflow ?? this.overflow,
       sort: sort ?? this.sort,
@@ -3789,6 +3832,9 @@ class ActivityMetricsCompanion extends UpdateCompanion<ActivityMetric> {
         $ActivityMetricsTable.$convertermode.toSql(mode.value),
       );
     }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
     if (steps.present) {
       map['steps'] = Variable<String>(steps.value);
     }
@@ -3813,6 +3859,7 @@ class ActivityMetricsCompanion extends UpdateCompanion<ActivityMetric> {
           ..write('activityId: $activityId, ')
           ..write('metricId: $metricId, ')
           ..write('mode: $mode, ')
+          ..write('unit: $unit, ')
           ..write('steps: $steps, ')
           ..write('overflow: $overflow, ')
           ..write('sort: $sort, ')
@@ -8552,6 +8599,7 @@ typedef $$ActivityMetricsTableCreateCompanionBuilder =
       Value<String> activityId,
       Value<String> metricId,
       Value<TimeMode> mode,
+      Value<String?> unit,
       Value<String> steps,
       Value<bool> overflow,
       Value<double> sort,
@@ -8565,6 +8613,7 @@ typedef $$ActivityMetricsTableUpdateCompanionBuilder =
       Value<String> activityId,
       Value<String> metricId,
       Value<TimeMode> mode,
+      Value<String?> unit,
       Value<String> steps,
       Value<bool> overflow,
       Value<double> sort,
@@ -8610,6 +8659,11 @@ class $$ActivityMetricsTableFilterComposer
         column: $table.mode,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnFilters<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get steps => $composableBuilder(
     column: $table.steps,
@@ -8666,6 +8720,11 @@ class $$ActivityMetricsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get steps => $composableBuilder(
     column: $table.steps,
     builder: (column) => ColumnOrderings(column),
@@ -8710,6 +8769,9 @@ class $$ActivityMetricsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<TimeMode, String> get mode =>
       $composableBuilder(column: $table.mode, builder: (column) => column);
+
+  GeneratedColumn<String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
 
   GeneratedColumn<String> get steps =>
       $composableBuilder(column: $table.steps, builder: (column) => column);
@@ -8758,6 +8820,7 @@ class $$ActivityMetricsTableTableManager
                 Value<String> activityId = const Value.absent(),
                 Value<String> metricId = const Value.absent(),
                 Value<TimeMode> mode = const Value.absent(),
+                Value<String?> unit = const Value.absent(),
                 Value<String> steps = const Value.absent(),
                 Value<bool> overflow = const Value.absent(),
                 Value<double> sort = const Value.absent(),
@@ -8769,6 +8832,7 @@ class $$ActivityMetricsTableTableManager
                 activityId: activityId,
                 metricId: metricId,
                 mode: mode,
+                unit: unit,
                 steps: steps,
                 overflow: overflow,
                 sort: sort,
@@ -8782,6 +8846,7 @@ class $$ActivityMetricsTableTableManager
                 Value<String> activityId = const Value.absent(),
                 Value<String> metricId = const Value.absent(),
                 Value<TimeMode> mode = const Value.absent(),
+                Value<String?> unit = const Value.absent(),
                 Value<String> steps = const Value.absent(),
                 Value<bool> overflow = const Value.absent(),
                 Value<double> sort = const Value.absent(),
@@ -8793,6 +8858,7 @@ class $$ActivityMetricsTableTableManager
                 activityId: activityId,
                 metricId: metricId,
                 mode: mode,
+                unit: unit,
                 steps: steps,
                 overflow: overflow,
                 sort: sort,
