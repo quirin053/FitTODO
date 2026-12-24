@@ -91,36 +91,36 @@ Stand: 24.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 **Features:** DAT-06, DAT-07, PLT-03, PLT-04, PLT-09, INP-05, INP-10, TRK-11, TRK-18, ACT-11, SYN-15
 
-- [ ] Erinnerungen kommen auch nach einem Neustart, „Erledigt“ und „Schlummern“ wirken ohne App-Start.
-- [ ] Ein geteilter Link landet in „Nicht zugeordnet“, ohne dass die App in den Vordergrund kommt.
-- [ ] Das Widget zeigt „Heute“ und öffnet Quick Add.
-- [ ] Ein Task vom PC erinnert auf dem Handy, ohne dass die App dort geöffnet war.
+- [x] Erinnerungen kommen auch nach einem Neustart, „Erledigt“ und „Schlummern“ wirken ohne App-Start.
+- [x] Ein geteilter Link landet in „Nicht zugeordnet“, ohne dass die App in den Vordergrund kommt.
+- [x] Das Widget zeigt „Heute“ und öffnet Quick Add.
+- [x] Ein Task vom PC erinnert auf dem Handy, ohne dass die App dort geöffnet war. Den Lauf im Hintergrund habe ich am Emulator von Hand angestoßen, im Alltag bestimmt Android den Zeitpunkt.
 
 ### M7: Belohnungen und Skills
 
 **Features:** RPG-01, RPG-02, RPG-03, RPG-04, RPG-05, RPG-06, RPG-07, RPG-08, RPG-09, RPG-10, RPG-11, RPG-12
 
-- [ ] Ein einzelner Slider pro Task bestimmt die XP.
-- [ ] Wieder geöffnete Tasks buchen alles zurück.
-- [ ] Mit 10 pro km und Exponent 1,2 bringen 5 km 68 und 10 km 158.
-- [ ] Mit Grundpreis 100 und Faktor 1,1 kosten vier Käufe 100, 110, 121 und 133.
-- [ ] Käufe landen im Inventar und werden dort eingelöst.
+- [x] Ein einzelner Slider pro Task bestimmt die XP.
+- [x] Wieder geöffnete Tasks buchen alles zurück.
+- [x] Mit 10 pro km und Exponent 1,2 bringen 5 km 68 und 10 km 158.
+- [x] Mit Grundpreis 100 und Faktor 1,1 kosten vier Käufe 100, 110, 121 und 133.
+- [x] Käufe landen im Inventar und werden dort eingelöst.
 
 ### M8: Mächtige Bedienung
 
 **Features:** INP-03, INP-04, INP-08, INP-14, UIX-04, UIX-06, TSK-08, TSK-09, TSK-11, TSK-14, LST-08, LST-09, LST-10, LST-15, TRK-07, TPL-09, TPL-14
 
-- [ ] „Laufen 30min 5km“ legt einen Task mit beiden Zielen an.
-- [ ] Filter lassen sich als Ansicht speichern, die Suche findet Titel und Beschreibung.
-- [ ] Markdown ist beim Schreiben formatiert.
+- [x] „Laufen 30min 5km“ legt einen Task mit beiden Zielen an.
+- [x] Filter lassen sich als Ansicht speichern, die Suche findet Titel und Beschreibung.
+- [x] Markdown ist beim Schreiben formatiert.
 
 ### M9: Goals und Statistik
 
 **Features:** ACT-07, ACT-08, STA-01, STA-02, STA-03, SYN-04, SYN-12
 
-- [ ] Ein Lauf zählt zugleich für ein Wochen- und ein Monats-Goal.
-- [ ] 3 × 12 mit 20 kg ist ein Eintrag mit drei Sätzen.
-- [ ] Summen im Verlauf stimmen mit den Einträgen überein.
+- [x] Ein Lauf zählt zugleich für ein Wochen- und ein Monats-Goal.
+- [x] 3 × 12 mit 20 kg ist ein Eintrag mit drei Sätzen.
+- [x] Summen im Verlauf stimmen mit den Einträgen überein.
 
 ### M10: Geofence, NFC, Sensor
 

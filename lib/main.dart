@@ -62,6 +62,8 @@ class _AppState extends ConsumerState<App> {
       ref.invalidate(todayProvider);
       ref.read(syncProvider.notifier).run();
       takeInbox(ref.read(storeProvider));
+      // A permission may have been granted in the meantime.
+      ref.read(publisher).run();
     },
     onHide: () => ref.read(syncProvider.notifier).run(),
   );

@@ -131,7 +131,12 @@ void main() {
     await tester.tap(find.byTooltip('Checkliste'));
     await tester.pumpAndSettle(const Duration(seconds: 1));
     expect((await tasks()).single.notes, '- [ ] Viel **Milch**');
-    FocusManager.instance.primaryFocus!.unfocus();
+
+    // Closing the keyboard is enough to leave the source.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pump();
+    expect(find.byTooltip('Checkliste'), findsOneWidget);
+    tester.view.viewInsets = FakeViewPadding.zero;
     await tester.pumpAndSettle();
     expect(find.byTooltip('Checkliste'), findsNothing);
     await tester.tap(find.byIcon(Icons.check_box_outline_blank));

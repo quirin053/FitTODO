@@ -444,7 +444,8 @@ Future<void> askForLocation(BuildContext context) async {
       title: const Text('Standort immer erlauben'),
       content: const Text(
         'Android meldet einen Ort nur bei geschlossener App, wenn der '
-        'Standort „Immer“ erlaubt ist. Der Standort verlässt das Gerät nicht.',
+        'Standort „Immer“ erlaubt ist. FitTODO speichert nur die Orte, die du '
+        'anlegst, nicht wo du bist.',
       ),
       actions: [
         TextButton(

@@ -23,11 +23,27 @@ class MarkdownField extends StatefulWidget {
   State<MarkdownField> createState() => _MarkdownFieldState();
 }
 
-class _MarkdownFieldState extends State<MarkdownField> {
+class _MarkdownFieldState extends State<MarkdownField>
+    with WidgetsBindingObserver {
   late final _focus = FocusNode()..addListener(_focusChanged);
   late final _controller = _Controller(text: widget.value);
   final _toolbar = OverlayPortalController();
   var _editing = false;
+  var _keyboard = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Closing the keyboard ends editing, the toolbar would cover hints.
+  @override
+  void didChangeMetrics() {
+    final height = View.of(context).viewInsets.bottom;
+    if (_keyboard > 0 && height == 0) _focus.unfocus();
+    _keyboard = height;
+  }
 
   void _focusChanged() {
     setState(() => _editing = _focus.hasFocus);
@@ -41,6 +57,7 @@ class _MarkdownFieldState extends State<MarkdownField> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _focus.dispose();
     _controller.dispose();
     super.dispose();
