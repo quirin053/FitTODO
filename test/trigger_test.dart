@@ -63,21 +63,44 @@ void main() {
     await runAlone(h.container, 'place:enter');
     expect(open(), isEmpty, reason: 'the border was crossed again');
 
-    // Later it counts again.
-    final entry = (await log()).single;
-    await h.store.write([
-      TriggersCompanion(id: Value(entry.id), at: Value(entry.at - 16 * 60000)),
-      // Ids of instances contain the minute, this one is from an earlier one.
-      TasksCompanion(
-        id: Value(entry.taskId),
-        occurrence: const Value('2020-01-01T10:00'),
-      ),
-    ]);
-    await h.settled();
+    final later = DateTime.now().add(const Duration(minutes: 16));
     final task = await h.container
         .read(recurrence)
-        .fire(h.task(template), Source.place);
+        .fire(h.task(template), Source.place, later);
     expect(task?.created, true);
+    await h.settled();
+    expect(open().length, 1);
+  });
+
+  test('two phones that arrive together make one task', () async {
+    await place(Crossing.enter);
+    final other = await Harness.create();
+    await other.store.apply(await h.store.snapshot());
+    await other.settled();
+    Future<void> arrive(Harness h, int minute) => h.container
+        .read(recurrence)
+        .fire(
+          h.task(template),
+          Source.place,
+          DateTime(2026, 12, 24, 10, minute),
+        );
+
+    await arrive(h, 1);
+    await h.settled();
+    await h.tasks.close(open().single);
+    await arrive(other, 9);
+    await other.store.apply(await h.store.snapshot());
+    await h.store.apply(await other.store.snapshot());
+    await h.settled();
+    await other.settled();
+    for (final device in [h, other]) {
+      final made = device.tree.tasks.where((t) => t.templateId == template);
+      expect(
+        made.where((t) => t.occurrence == '2026-12-24T10:00').single.status,
+        Status.done,
+        reason: 'the later arrival must not open it again',
+      );
+    }
   });
 
   test('a tag starts a template at once, or finds the open one', () async {
@@ -86,7 +109,7 @@ void main() {
     expect((await log()).single.source, Source.tag);
     final again = await h.container
         .read(recurrence)
-        .fire(h.task(template), Source.tag);
+        .fire(h.task(template), Source.tag, DateTime.now());
     expect(again, (id: first.id, created: false));
     await runAlone(h.container, 'tag:unknown');
     await runAlone(h.container, 'tag:${first.id}');

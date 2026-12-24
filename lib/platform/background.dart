@@ -217,7 +217,9 @@ final commands = Provider(
 Future<void> _fire(Ref ref, String? id, Source source, String why) async {
   final template = ref.read(treeProvider).byId[id];
   if (template == null || !template.isTemplate) return;
-  final task = await ref.read(recurrence).fire(template, source);
+  final task = await ref
+      .read(recurrence)
+      .fire(template, source, DateTime.now());
   // Nobody has to hear of a second arrival.
   if (task == null || !task.created && source == Source.place) return;
   await ref

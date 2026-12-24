@@ -135,7 +135,8 @@ erDiagram
 
 **Auslöser**
 - Ein Ort legt nichts an, solange eine Instanz offen ist (außer bei „stapeln“) oder der Ort in den letzten 15 Minuten schon ausgelöst hat. An der Grenze eines Umkreises springt die Position hin und her.
-- Ein NFC-Tag zeigt in diesem Fall die offene Instanz.
+- Kommen zwei Handys gemeinsam an, entsteht trotzdem ein Task: Seine ID hängt an der angefangenen Viertelstunde, und er wird als automatische Änderung geschrieben. Nur wenn beide knapp vor und nach einer Viertelstunde auslösen, ohne sich abzugleichen, werden es zwei.
+- Ein NFC-Tag zeigt bei offener Instanz diese an.
 
 **Belohnungen**
 - Jede Gutschrift und Ausgabe ist eine Buchung. Ihre ID besteht aus Quelle und Konto, doppeltes Abschließen auf zwei Geräten bucht also einmal.
