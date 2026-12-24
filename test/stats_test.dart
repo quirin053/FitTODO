@@ -236,17 +236,20 @@ void main() {
           {'reps': 10, 'weight': 22500},
         ],
         note: 'Gut; "locker"',
+        tags: {
+          await h.tasks.tagNamed('Kraft', colors: [1]),
+        },
       );
       final lines = (await exportCsv(h.store.db)).split('\r\n');
       expect(
         lines.first,
         '\uFEFFTag;Beginn;Ende;Activity;Task;Satz;Zeit in min;Distanz in km;'
-        'Wiederholungen in Wdh.;Gewicht in kg;Notiz',
+        'Wiederholungen in Wdh.;Gewicht in kg;Tags;Notiz',
       );
-      expect(lines[1], '2026-12-22;12:00;12:00;Laufen;;1;30;5,25;;;');
+      expect(lines[1], '2026-12-22;12:00;12:00;Laufen;;1;30;5,25;;;;');
       expect(
         lines[3],
-        '2026-12-23;07:05;07:05;Bankdrücken;;2;;;10;22,5;"Gut; ""locker"""',
+        '2026-12-23;07:05;07:05;Bankdrücken;;2;;;10;22,5;Kraft;"Gut; ""locker"""',
       );
       final json = jsonDecode(await exportJson(h.store.db)) as Map;
       expect((json['entries'] as List).last['sets'], [

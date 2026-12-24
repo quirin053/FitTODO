@@ -13449,6 +13449,694 @@ class LinksCompanion extends UpdateCompanion<Link> {
   }
 }
 
+class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TagsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<int> color = GeneratedColumn<int>(
+    'color',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0xFF64748B),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, deleted, meta, name, color];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'tags';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Tag> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Tag map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Tag(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color'],
+      )!,
+    );
+  }
+
+  @override
+  $TagsTable createAlias(String alias) {
+    return $TagsTable(attachedDatabase, alias);
+  }
+}
+
+class Tag extends DataClass implements Insertable<Tag> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String name;
+  final int color;
+  const Tag({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.name,
+    required this.color,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['name'] = Variable<String>(name);
+    map['color'] = Variable<int>(color);
+    return map;
+  }
+
+  TagsCompanion toCompanion(bool nullToAbsent) {
+    return TagsCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      name: Value(name),
+      color: Value(color),
+    );
+  }
+
+  factory Tag.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Tag(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      name: serializer.fromJson<String>(json['name']),
+      color: serializer.fromJson<int>(json['color']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'name': serializer.toJson<String>(name),
+      'color': serializer.toJson<int>(color),
+    };
+  }
+
+  Tag copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? name,
+    int? color,
+  }) => Tag(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    name: name ?? this.name,
+    color: color ?? this.color,
+  );
+  Tag copyWithCompanion(TagsCompanion data) {
+    return Tag(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      name: data.name.present ? data.name.value : this.name,
+      color: data.color.present ? data.color.value : this.color,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Tag(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('name: $name, ')
+          ..write('color: $color')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, deleted, meta, name, color);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Tag &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.name == this.name &&
+          other.color == this.color);
+}
+
+class TagsCompanion extends UpdateCompanion<Tag> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> name;
+  final Value<int> color;
+  final Value<int> rowid;
+  const TagsCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.name = const Value.absent(),
+    this.color = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TagsCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.name = const Value.absent(),
+    this.color = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<Tag> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? name,
+    Expression<int>? color,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (name != null) 'name': name,
+      if (color != null) 'color': color,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TagsCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? name,
+    Value<int>? color,
+    Value<int>? rowid,
+  }) {
+    return TagsCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      name: name ?? this.name,
+      color: color ?? this.color,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<int>(color.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TagsCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('name: $name, ')
+          ..write('color: $color, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TaggingsTable extends Taggings with TableInfo<$TaggingsTable, Tagging> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TaggingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _ownerMeta = const VerificationMeta('owner');
+  @override
+  late final GeneratedColumn<String> owner = GeneratedColumn<String>(
+    'owner',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _tagIdMeta = const VerificationMeta('tagId');
+  @override
+  late final GeneratedColumn<String> tagId = GeneratedColumn<String>(
+    'tag_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, deleted, meta, owner, tagId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'taggings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Tagging> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('owner')) {
+      context.handle(
+        _ownerMeta,
+        owner.isAcceptableOrUnknown(data['owner']!, _ownerMeta),
+      );
+    }
+    if (data.containsKey('tag_id')) {
+      context.handle(
+        _tagIdMeta,
+        tagId.isAcceptableOrUnknown(data['tag_id']!, _tagIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Tagging map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Tagging(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      owner: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner'],
+      )!,
+      tagId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tag_id'],
+      )!,
+    );
+  }
+
+  @override
+  $TaggingsTable createAlias(String alias) {
+    return $TaggingsTable(attachedDatabase, alias);
+  }
+}
+
+class Tagging extends DataClass implements Insertable<Tagging> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String owner;
+  final String tagId;
+  const Tagging({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.owner,
+    required this.tagId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['owner'] = Variable<String>(owner);
+    map['tag_id'] = Variable<String>(tagId);
+    return map;
+  }
+
+  TaggingsCompanion toCompanion(bool nullToAbsent) {
+    return TaggingsCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      owner: Value(owner),
+      tagId: Value(tagId),
+    );
+  }
+
+  factory Tagging.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Tagging(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      owner: serializer.fromJson<String>(json['owner']),
+      tagId: serializer.fromJson<String>(json['tagId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'owner': serializer.toJson<String>(owner),
+      'tagId': serializer.toJson<String>(tagId),
+    };
+  }
+
+  Tagging copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? owner,
+    String? tagId,
+  }) => Tagging(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    owner: owner ?? this.owner,
+    tagId: tagId ?? this.tagId,
+  );
+  Tagging copyWithCompanion(TaggingsCompanion data) {
+    return Tagging(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      owner: data.owner.present ? data.owner.value : this.owner,
+      tagId: data.tagId.present ? data.tagId.value : this.tagId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Tagging(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('owner: $owner, ')
+          ..write('tagId: $tagId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, deleted, meta, owner, tagId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Tagging &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.owner == this.owner &&
+          other.tagId == this.tagId);
+}
+
+class TaggingsCompanion extends UpdateCompanion<Tagging> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> owner;
+  final Value<String> tagId;
+  final Value<int> rowid;
+  const TaggingsCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.owner = const Value.absent(),
+    this.tagId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TaggingsCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.owner = const Value.absent(),
+    this.tagId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<Tagging> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? owner,
+    Expression<String>? tagId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (owner != null) 'owner': owner,
+      if (tagId != null) 'tag_id': tagId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TaggingsCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? owner,
+    Value<String>? tagId,
+    Value<int>? rowid,
+  }) {
+    return TaggingsCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      owner: owner ?? this.owner,
+      tagId: tagId ?? this.tagId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (owner.present) {
+      map['owner'] = Variable<String>(owner.value);
+    }
+    if (tagId.present) {
+      map['tag_id'] = Variable<String>(tagId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaggingsCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('owner: $owner, ')
+          ..write('tagId: $tagId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $LocalsTable extends Locals with TableInfo<$LocalsTable, Local> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -14324,6 +15012,8 @@ abstract class _$Db extends GeneratedDatabase {
   late final $PlaceTriggersTable placeTriggers = $PlaceTriggersTable(this);
   late final $ProfilesTable profiles = $ProfilesTable(this);
   late final $LinksTable links = $LinksTable(this);
+  late final $TagsTable tags = $TagsTable(this);
+  late final $TaggingsTable taggings = $TaggingsTable(this);
   late final $LocalsTable locals = $LocalsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $ImportedTable imported = $ImportedTable(this);
@@ -14388,6 +15078,10 @@ abstract class _$Db extends GeneratedDatabase {
     'goals_activity',
     'CREATE INDEX goals_activity ON goals (activity_id)',
   );
+  late final Index taggingsOwner = Index(
+    'taggings_owner',
+    'CREATE INDEX taggings_owner ON taggings (owner)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -14418,6 +15112,8 @@ abstract class _$Db extends GeneratedDatabase {
     placeTriggers,
     profiles,
     links,
+    tags,
+    taggings,
     locals,
     outbox,
     imported,
@@ -14437,6 +15133,7 @@ abstract class _$Db extends GeneratedDatabase {
     bookingsAccount,
     bookingsSource,
     goalsActivity,
+    taggingsOwner,
   ];
 }
 
@@ -21243,6 +21940,394 @@ typedef $$LinksTableProcessedTableManager =
       Link,
       PrefetchHooks Function()
     >;
+typedef $$TagsTableCreateCompanionBuilder = TagsCompanion Function({
+  required String id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> name,
+  Value<int> color,
+  Value<int> rowid,
+});
+typedef $$TagsTableUpdateCompanionBuilder = TagsCompanion Function({
+  Value<String> id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> name,
+  Value<int> color,
+  Value<int> rowid,
+});
+
+class $$TagsTableFilterComposer extends Composer<_$Db, $TagsTable> {
+  $$TagsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TagsTableOrderingComposer extends Composer<_$Db, $TagsTable> {
+  $$TagsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TagsTableAnnotationComposer extends Composer<_$Db, $TagsTable> {
+  $$TagsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+}
+
+class $$TagsTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $TagsTable,
+          Tag,
+          $$TagsTableFilterComposer,
+          $$TagsTableOrderingComposer,
+          $$TagsTableAnnotationComposer,
+          $$TagsTableCreateCompanionBuilder,
+          $$TagsTableUpdateCompanionBuilder,
+          (Tag, BaseReferences<_$Db, $TagsTable, Tag>),
+          Tag,
+          PrefetchHooks Function()
+        > {
+  $$TagsTableTableManager(_$Db db, $TagsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TagsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TagsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TagsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> color = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TagsCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                name: name,
+                color: color,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> color = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TagsCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                name: name,
+                color: color,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TagsTable, Tag>(table),
+                  BaseReferences<_$Db, $TagsTable, Tag>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TagsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $TagsTable,
+      Tag,
+      $$TagsTableFilterComposer,
+      $$TagsTableOrderingComposer,
+      $$TagsTableAnnotationComposer,
+      $$TagsTableCreateCompanionBuilder,
+      $$TagsTableUpdateCompanionBuilder,
+      (Tag, BaseReferences<_$Db, $TagsTable, Tag>),
+      Tag,
+      PrefetchHooks Function()
+    >;
+typedef $$TaggingsTableCreateCompanionBuilder = TaggingsCompanion Function({
+  required String id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> owner,
+  Value<String> tagId,
+  Value<int> rowid,
+});
+typedef $$TaggingsTableUpdateCompanionBuilder = TaggingsCompanion Function({
+  Value<String> id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> owner,
+  Value<String> tagId,
+  Value<int> rowid,
+});
+
+class $$TaggingsTableFilterComposer extends Composer<_$Db, $TaggingsTable> {
+  $$TaggingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get owner => $composableBuilder(
+    column: $table.owner,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tagId => $composableBuilder(
+    column: $table.tagId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TaggingsTableOrderingComposer extends Composer<_$Db, $TaggingsTable> {
+  $$TaggingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get owner => $composableBuilder(
+    column: $table.owner,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tagId => $composableBuilder(
+    column: $table.tagId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TaggingsTableAnnotationComposer extends Composer<_$Db, $TaggingsTable> {
+  $$TaggingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get owner =>
+      $composableBuilder(column: $table.owner, builder: (column) => column);
+
+  GeneratedColumn<String> get tagId =>
+      $composableBuilder(column: $table.tagId, builder: (column) => column);
+}
+
+class $$TaggingsTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $TaggingsTable,
+          Tagging,
+          $$TaggingsTableFilterComposer,
+          $$TaggingsTableOrderingComposer,
+          $$TaggingsTableAnnotationComposer,
+          $$TaggingsTableCreateCompanionBuilder,
+          $$TaggingsTableUpdateCompanionBuilder,
+          (Tagging, BaseReferences<_$Db, $TaggingsTable, Tagging>),
+          Tagging,
+          PrefetchHooks Function()
+        > {
+  $$TaggingsTableTableManager(_$Db db, $TaggingsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TaggingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TaggingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TaggingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> owner = const Value.absent(),
+                Value<String> tagId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TaggingsCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                owner: owner,
+                tagId: tagId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> owner = const Value.absent(),
+                Value<String> tagId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TaggingsCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                owner: owner,
+                tagId: tagId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TaggingsTable, Tagging>(table),
+                  BaseReferences<_$Db, $TaggingsTable, Tagging>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TaggingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $TaggingsTable,
+      Tagging,
+      $$TaggingsTableFilterComposer,
+      $$TaggingsTableOrderingComposer,
+      $$TaggingsTableAnnotationComposer,
+      $$TaggingsTableCreateCompanionBuilder,
+      $$TaggingsTableUpdateCompanionBuilder,
+      (Tagging, BaseReferences<_$Db, $TaggingsTable, Tagging>),
+      Tagging,
+      PrefetchHooks Function()
+    >;
 typedef $$LocalsTableCreateCompanionBuilder = LocalsCompanion Function({
   required String key,
   required String value,
@@ -21823,6 +22908,9 @@ class $DbManager {
       $$ProfilesTableTableManager(_db, _db.profiles);
   $$LinksTableTableManager get links =>
       $$LinksTableTableManager(_db, _db.links);
+  $$TagsTableTableManager get tags => $$TagsTableTableManager(_db, _db.tags);
+  $$TaggingsTableTableManager get taggings =>
+      $$TaggingsTableTableManager(_db, _db.taggings);
   $$LocalsTableTableManager get locals =>
       $$LocalsTableTableManager(_db, _db.locals);
   $$OutboxTableTableManager get outbox =>

@@ -267,6 +267,20 @@ class PlaceTriggers extends Table with Synced {
 
 enum AccountKind { currency, skill }
 
+/// A free label for tasks, activities and entries, such as a school subject.
+class Tags extends Table with Synced {
+  TextColumn get name => text().withDefault(const Constant(''))();
+  IntColumn get color => integer().withDefault(const Constant(0xFF64748B))();
+}
+
+/// Id is "owner:tag". Tags of an activity are offered while tracking, those of
+/// a session stay with the entry that it becomes.
+@TableIndex(name: 'taggings_owner', columns: {#owner})
+class Taggings extends Table with Synced {
+  TextColumn get owner => text().withDefault(const Constant(''))();
+  TextColumn get tagId => text().withDefault(const Constant(''))();
+}
+
 /// Something that can be earned: a currency or the experience of a skill.
 class Accounts extends Table with Synced, InProfiles {
   TextColumn get kind =>
@@ -447,6 +461,8 @@ class Logs extends Table {
     PlaceTriggers,
     Profiles,
     Links,
+    Tags,
+    Taggings,
     Locals,
     Outbox,
     Imported,
@@ -467,7 +483,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

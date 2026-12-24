@@ -20,6 +20,7 @@ import 'markdown.dart';
 import 'places.dart';
 import 'reminders.dart';
 import 'repeat_sheet.dart';
+import 'tags.dart';
 import 'targets.dart';
 import 'task_menu.dart';
 import 'task_tile.dart';
@@ -290,6 +291,7 @@ class _Details extends ConsumerWidget {
                     label: const Text('Liste'),
                     onPressed: () => pickLists(context, ref, task),
                   ),
+                ...tagChips(context, ref, task.id),
               ],
             ),
           ],

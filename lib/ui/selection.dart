@@ -8,6 +8,7 @@ import '../data/store.dart';
 import '../data/task_actions.dart';
 import 'common.dart';
 import 'profiles.dart';
+import 'tags.dart';
 import 'task_menu.dart';
 import 'task_tile.dart';
 import 'when_picker.dart';
@@ -148,6 +149,19 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
                   await run(
                     'Verschoben',
                     () => each((t) => actions.setLists(t, lists)),
+                  );
+                }),
+                SheetAction(Icons.sell_outlined, 'Tags hinzufügen …', () async {
+                  final tags = await pickTags(context, const {});
+                  if (tags == null || tags.isEmpty) return;
+                  await run(
+                    'Tags ergänzt',
+                    () => each(
+                      (t) => actions.setTags(t.id, {
+                        ...actions.tree.tagsOn(t.id),
+                        ...tags,
+                      }),
+                    ),
                   );
                 }),
                 SheetAction(

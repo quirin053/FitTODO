@@ -20,6 +20,7 @@ import 'history.dart';
 import 'icons.dart';
 import 'markdown.dart';
 import 'nfc.dart';
+import 'tags.dart';
 import 'tracking_sheet.dart';
 
 /// Setup and history of an activity.
@@ -139,6 +140,20 @@ class ActivityPage extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SectionTitle('Tags'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: tagChips(context, ref, id),
+              ),
+              if (ref.watch(treeProvider).tagsOn(id).isEmpty)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
+                  child: Text(
+                    'Zum Beispiel Fächer. Beim Tracken wählst du eines aus, '
+                    'und der Verlauf zeigt sie einzeln.',
+                  ),
+                ),
               ActivityGains(id, measures),
               GoalSection(id, measures),
               const SectionTitle('Verlauf'),
@@ -285,6 +300,7 @@ class EntryList extends ConsumerWidget {
         a.id: a.name,
     };
     final all = ref.watch(measuresProvider);
+    final tags = ref.watch(treeProvider).tags;
     return Column(
       children: [
         for (final t in entries)
@@ -317,6 +333,7 @@ class EntryList extends ConsumerWidget {
                         '${DateFormat.Hm('de').format(DateTime.fromMillisecondsSinceEpoch(t.entry.startedAt))}',
                   ?connectorNames[t.entry.source.split(':').first],
                   if (measures.isEmpty) ?names[t.entry.activityId],
+                  for (final id in t.tags) ?tags[id]?.name,
                   if (t.entry.note.isNotEmpty) t.entry.note,
                 ].join(' · '),
               ),
@@ -375,6 +392,8 @@ Future<void> editEntry(
       if (parseNumber(c.text) case final v?) m.id: m.toBase(v),
   };
   final note = TextEditingController(text: old?.entry.note);
+  final tree = ref.read(treeProvider), task = tree.byId[taskId];
+  var tags = old?.tags ?? (task == null ? const <String>{} : tree.tagsOf(task));
   final saved = await showSheet<bool>(
     context,
     title: old == null ? 'Eintrag nachtragen' : 'Eintrag ändern',
@@ -455,6 +474,11 @@ Future<void> editEntry(
               onPressed: () =>
                   setState(() => sets.add(fields(others, read(sets.last)))),
             ),
+          TagChoice(
+            old?.entry.activityId ?? activityId,
+            tags,
+            (v) => setState(() => tags = v),
+          ),
           TextField(
             controller: note,
             decoration: const InputDecoration(labelText: 'Notiz'),
@@ -476,6 +500,7 @@ Future<void> editEntry(
         taskId: taskId,
         at: at,
         note: note.text.trim(),
+        tags: tags,
         sets: [
           for (final (i, s) in sets.indexed)
             {if (i == 0) ...read(time), ...read(s)},

@@ -257,6 +257,8 @@ class Store {
     PlacesCompanion() => db.places,
     PlaceTriggersCompanion() => db.placeTriggers,
     LinksCompanion() => db.links,
+    TagsCompanion() => db.tags,
+    TaggingsCompanion() => db.taggings,
     AccountsCompanion() => db.accounts,
     YieldsCompanion() => db.yields,
     BookingsCompanion() => db.bookings,

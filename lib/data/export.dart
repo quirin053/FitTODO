@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:intl/intl.dart';
 
@@ -15,6 +16,7 @@ Future<
     List<Metric> metrics,
     Map<String, String> activities,
     List<Task> tasks,
+    Map<String, List<String>> tags,
   })
 >
 _load(Db db) async => (
@@ -24,6 +26,15 @@ _load(Db db) async => (
     for (final a in await db.select(db.activities).get()) a.id: a.name,
   },
   tasks: await (db.select(db.tasks)..where((t) => t.deleted.not())).get(),
+  tags: {
+    for (final MapEntry(:key, :value) in groupBy(
+      await (db.select(db.taggings).join([
+        innerJoin(db.tags, db.tags.id.equalsExp(db.taggings.tagId)),
+      ])..where(db.taggings.deleted.not() & db.tags.deleted.not())).get(),
+      (r) => r.readTable(db.taggings).owner,
+    ).entries)
+      key: [for (final r in value) r.readTable(db.tags).name]..sort(),
+  },
 );
 
 String _time(int at) =>
@@ -49,7 +60,7 @@ Future<String> exportCsv(Db db) async {
       c.contains(RegExp('[;"\r\n]')) ? '"${c.replaceAll('"', '""')}"' : c,
   ].join(';');
   return [
-    '\uFEFF${line(['Tag', 'Beginn', 'Ende', 'Activity', 'Task', 'Satz', for (final m in metrics) '${m.name} in ${m.unit}', 'Notiz'])}',
+    '\uFEFF${line(['Tag', 'Beginn', 'Ende', 'Activity', 'Task', 'Satz', for (final m in metrics) '${m.name} in ${m.unit}', 'Tags', 'Notiz'])}',
     for (final t in data.entries.reversed)
       for (final (i, set) in t.sets.indexed)
         line([
@@ -64,6 +75,7 @@ Future<String> exportCsv(Db db) async {
               final v? => '${_clean(m.toShown(v))}'.replaceFirst('.', ','),
               null => '',
             },
+          (data.tags[t.entry.id] ?? const []).join(', '),
           t.entry.note,
         ]),
     '',
@@ -88,6 +100,7 @@ Future<String> exportJson(Db db) async {
           'end': iso(t.entry.endedAt),
           'activity': data.activities[t.entry.activityId],
           'task': titles[t.entry.taskId],
+          'tags': data.tags[t.entry.id] ?? const [],
           'note': t.entry.note,
           'sets': [
             for (final s in t.sets)
@@ -109,6 +122,7 @@ Future<String> exportJson(Db db) async {
           'status': t.status.name,
           'closed': iso(t.closedAt),
           'priority': t.priority,
+          'tags': data.tags[t.id] ?? const [],
           'start': t.start,
           'plannedStart': t.plannedStart,
           'plannedEnd': t.plannedEnd,

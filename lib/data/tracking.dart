@@ -121,8 +121,11 @@ bool usesSets(Activity? activity, List<Measure> measures) =>
 
 /// An entry with its values by metric id.
 class Tracked {
-  Tracked(this.entry, [this.task]);
+  Tracked(this.entry, {this.task, this.tags = const {}});
   final Entry entry;
+
+  /// Ids, some may have been deleted since.
+  final Set<String> tags;
 
   /// The task it was tracked from.
   final Task? task;
@@ -235,12 +238,20 @@ final spanProvider = StreamProvider.autoDispose.family<List<Tracked>, Span>((
 /// Entries with their values, latest first.
 Stream<List<Tracked>> watchTracked(Db db, Expression<bool> where) {
   final e = db.entries, v = db.entryValues, m = db.metrics, t = db.tasks;
+  final x = db.taggings;
+  // Joining them would repeat every value.
+  final tags = subqueryExpression<String>(
+    db.selectOnly(x)
+      ..addColumns([x.tagId.groupConcat(separator: ' ')])
+      ..where(x.owner.equalsExp(e.id) & x.deleted.not()),
+  );
   final query =
       db.select(e).join([
           leftOuterJoin(v, v.entryId.equalsExp(e.id) & v.deleted.not()),
           leftOuterJoin(m, m.id.equalsExp(v.metricId)),
           leftOuterJoin(t, t.id.equalsExp(e.taskId)),
         ])
+        ..addColumns([tags])
         ..where(e.deleted.not() & where)
         ..orderBy([
           OrderingTerm.desc(e.startedAt),
@@ -252,7 +263,8 @@ Stream<List<Tracked>> watchTracked(Db db, Expression<bool> where) {
       final entry = row.readTable(e), value = row.readTableOrNull(v);
       final tracked = result[entry.id] ??= Tracked(
         entry,
-        row.readTableOrNull(t),
+        task: row.readTableOrNull(t),
+        tags: {...?row.read(tags)?.split(' ')},
       );
       if (value != null) {
         tracked._add(
@@ -357,13 +369,19 @@ class TrackingActions {
   Store get store => ref.read(storeProvider);
   int get now => DateTime.now().millisecondsSinceEpoch;
 
-  String titleOf(Session s) =>
-      (ref.read(activitiesProvider).value ?? <Activity>[])
-          .where((a) => a.id == s.activityId)
-          .firstOrNull
-          ?.name ??
-      ref.read(treeProvider).byId[s.taskId]?.title ??
-      'Sitzung';
+  /// "Lernen · Mathe", or the task if there is no activity.
+  String titleOf(Session s) {
+    final tree = ref.read(treeProvider), tags = tree.tagsOn(s.id);
+    final activity = (ref.read(activitiesProvider).value ?? <Activity>[])
+        .where((a) => a.id == s.activityId)
+        .firstOrNull;
+    if (activity == null) return tree.byId[s.taskId]?.title ?? 'Sitzung';
+    return [
+      activity.name,
+      for (final t in tree.tags.values)
+        if (tags.contains(t.id)) t.name,
+    ].join(' · ');
+  }
 
   /// What a single button can count.
   Measure? counterOf(Session s) =>
@@ -374,9 +392,15 @@ class TrackingActions {
   Future<Change> save(Session s, SessionsCompanion changes) =>
       store.write([changes.copyWith(id: Value(s.id))]);
 
-  Future<String> open(SessionsCompanion session) async {
+  Future<String> open(
+    SessionsCompanion session, {
+    Set<String> tags = const {},
+  }) async {
     final id = newId();
-    await store.write([session.copyWith(id: Value(id), createdAt: Value(now))]);
+    await store.write([
+      session.copyWith(id: Value(id), createdAt: Value(now)),
+      for (final t in tags) TaskActions.tag(id, t),
+    ]);
     return id;
   }
 
@@ -524,12 +548,14 @@ class TrackingActions {
     required DateTime at,
     required List<Values> sets,
     String? note,
+    Set<String>? tags,
   }) async {
-    final e = old?.entry;
+    final e = old?.entry, id = e?.id ?? newId();
     final start = at.millisecondsSinceEpoch;
-    final change = await store.write(
-      await _entry(
-        id: e?.id ?? newId(),
+    final change = await store.write([
+      if (tags != null) ...TaskActions.retag(id, old?.tags ?? const {}, tags),
+      ...await _entry(
+        id: id,
         activityId: e?.activityId ?? activityId,
         taskId: e?.taskId ?? taskId,
         startedAt: start,
@@ -544,7 +570,7 @@ class TrackingActions {
             },
         ],
       ),
-    );
+    ]);
     return change.then(await ref.read(importer).settle(start, start));
   }
 

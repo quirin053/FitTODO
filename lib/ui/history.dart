@@ -11,6 +11,7 @@ import '../data/providers.dart';
 import '../data/tracking.dart';
 import 'activity_page.dart';
 import 'icons.dart';
+import 'tags.dart';
 
 /// Everything that was tracked, over all activities.
 class HistoryPage extends StatelessWidget {
@@ -47,6 +48,9 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
   var _period = Period.week;
   String? _metric;
 
+  /// Only entries with this tag, null for all.
+  String? _tag;
+
   /// Chosen span, counted back from the present one.
   int _ago = 0;
 
@@ -69,7 +73,7 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
     ];
     final here = ref.watch(hereProvider);
     final own = {for (final a in ref.watch(ownActivitiesProvider)) a.id};
-    final entries = [
+    final all = [
       for (final t
           in ref
                   .watch(
@@ -87,15 +91,19 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
                 here.home(t.task?.profile ?? mainProfile) == here.profile)
           t,
     ];
+    final tag = here.tags[_tag];
+    final entries = [
+      for (final t in all)
+        if (tag == null || t.tags.contains(tag.id)) t,
+    ];
     final totals = totalsBy(_period, [
       for (final t in entries)
         if (t.values[measure.id] case final v?) (t.entry.day, v),
     ], measure.metric.aggregation);
     final chosen = _period.shift(present, -_ago);
-    final inside = [
-      for (final t in entries)
-        if (_period.startOf(t.entry.day) == chosen) t,
-    ];
+    bool isInside(Tracked t) => _period.startOf(t.entry.day) == chosen;
+    final inside = entries.where(isInside).toList();
+    final byTags = _byTags(all.where(isInside).toList(), measure);
     final goal = (ref.watch(goalsProvider).value?[widget.activityId] ?? [])
         .where((g) => g.metricId == measure.id && g.period == _period)
         .firstOrNull;
@@ -142,9 +150,21 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 8,
               children: [
-                Text(
-                  '${measure.name} in $unit ${_period.per}',
-                  style: theme.textTheme.titleSmall,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${measure.name} in $unit ${_period.per}',
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ),
+                    if (tag != null)
+                      TagChip(
+                        tag,
+                        selected: true,
+                        onDeleted: () => setState(() => _tag = null),
+                      ),
+                  ],
                 ),
                 GestureDetector(
                   onHorizontalDragEnd: (d) {
@@ -200,6 +220,16 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
             ),
           ],
         ),
+        if (byTags.isNotEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: byTags,
+              ),
+            ),
+          ),
         if (inside.isNotEmpty)
           Card(
             child: Column(
@@ -227,6 +257,62 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
   double? _total(Iterable<Tracked> entries, Measure m) {
     final all = [for (final t in entries) ?t.values[m.id]];
     return all.isEmpty ? null : all.reduce(m.metric.aggregation.combine);
+  }
+
+  /// How the chosen span is made up. An entry with two tags counts for both. A
+  /// tap shows one tag alone.
+  List<Widget> _byTags(List<Tracked> inside, Measure measure) {
+    final theme = Theme.of(context), tags = ref.watch(treeProvider).tags;
+    List<Tracked> of(bool Function(Tracked) test) =>
+        inside.where(test).toList();
+    final parts = [
+      for (final t in tags.values)
+        if (_total(of((e) => e.tags.contains(t.id)), measure) case final v?)
+          (tag: t as Tag?, value: v),
+    ]..sort((a, b) => b.value.compareTo(a.value));
+    if (parts.isEmpty) return const [];
+    final rest = _total(of((e) => !e.tags.any(tags.containsKey)), measure);
+    if (rest != null) parts.add((tag: null, value: rest));
+    final highest = parts.map((p) => p.value).reduce(max);
+    final sum = measure.metric.aggregation == Aggregation.sum
+        ? _total(inside, measure)!
+        : null;
+    return [
+      for (final (:tag, :value) in parts)
+        InkWell(
+          onTap: tag == null
+              ? null
+              : () => setState(() => _tag = _tag == tag.id ? null : tag.id),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Column(
+              spacing: 4,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text(tag?.name ?? 'Ohne Tags')),
+                    Text(
+                      [
+                        measure.show(value),
+                        if (sum != null && sum > 0)
+                          '${(value / sum * 100).round()} %',
+                      ].join(' · '),
+                    ),
+                  ],
+                ),
+                LinearProgressIndicator(
+                  value: highest == 0 ? 0 : value / highest,
+                  minHeight: 8,
+                  borderRadius: BorderRadius.circular(4),
+                  color: tag == null
+                      ? theme.colorScheme.outline
+                      : Color(tag.color),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ];
   }
 
   List<Widget> _byActivity(List<Tracked> inside) {

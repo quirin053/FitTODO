@@ -9,6 +9,7 @@ import '../data/task_actions.dart';
 import '../data/tree.dart';
 import 'common.dart';
 import 'selection.dart';
+import 'tags.dart';
 import 'task_menu.dart';
 import 'task_tile.dart';
 
@@ -178,6 +179,21 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                             f.lists,
                           );
                           if (picked != null) _set(f.copyWith(lists: picked));
+                        },
+                      ),
+                      FilterChip(
+                        label: Text(
+                          f.tags.isEmpty
+                              ? 'Tags'
+                              : f.tags
+                                    .map((id) => tree.tags[id]?.name ?? '?')
+                                    .join(', '),
+                        ),
+                        showCheckmark: false,
+                        selected: f.tags.isNotEmpty,
+                        onSelected: (_) async {
+                          final picked = await pickTags(context, f.tags);
+                          if (picked != null) _set(f.copyWith(tags: picked));
                         },
                       ),
                       FilterChip(

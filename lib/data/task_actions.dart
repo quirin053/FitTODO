@@ -85,6 +85,27 @@ class TaskActions {
     deleted: const Value(false),
   );
 
+  static TaggingsCompanion tag(
+    String owner,
+    String tagId, {
+    bool deleted = false,
+  }) => TaggingsCompanion(
+    id: Value('$owner:$tagId'),
+    owner: Value(owner),
+    tagId: Value(tagId),
+    deleted: Value(deleted),
+  );
+
+  /// Makes [next] the only tags of a task, activity, session or entry.
+  static List<TaggingsCompanion> retag(
+    String owner,
+    Set<String> old,
+    Set<String> next,
+  ) => [
+    for (final t in next.difference(old)) tag(owner, t),
+    for (final t in old.difference(next)) tag(owner, t, deleted: true),
+  ];
+
   /// Rows for a copy of [root] with everything below and attached to it.
   static List<Insertable> copy(
     Tree tree,
@@ -126,6 +147,7 @@ class TaskActions {
         ),
       for (final y in tree.yieldsOf(t.id))
         Ledger.gives(idOf(t), y.account, amount: y.amount),
+      for (final x in tree.tagsOn(t.id)) tag(idOf(t), x),
     ],
   ];
 
@@ -322,6 +344,29 @@ class TaskActions {
       for (final l in lists.difference(old)) entry(t.id, l, sort: _last),
       for (final l in old.difference(lists)) entry(t.id, l, deleted: true),
     ]);
+  }
+
+  Future<Change> setTags(String owner, Set<String> tags) =>
+      store.write(retag(owner, tree.tagsOn(owner), tags));
+
+  /// Finds a tag by its name or creates it.
+  Future<String> tagNamed(String name, {required List<int> colors}) async {
+    for (final t in tree.tags.values) {
+      if (t.name.toLowerCase() == name.toLowerCase()) return t.id;
+    }
+    final used = {for (final t in tree.tags.values) t.color};
+    final id = newId();
+    await store.write([
+      TagsCompanion(
+        id: Value(id),
+        name: Value(name),
+        color: Value(
+          colors.where((c) => !used.contains(c)).firstOrNull ??
+              colors[tree.tags.length % colors.length],
+        ),
+      ),
+    ]);
+    return id;
   }
 
   /// Puts [t] between two neighbours, within a list or among its siblings.

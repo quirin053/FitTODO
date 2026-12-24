@@ -17,9 +17,10 @@ class Names {
     this.quantities = const {},
     this.currencies = const {},
     this.skills = const {},
+    this.tags = const {},
   });
 
-  final Map<String, String> lists, tasks, activities, currencies, skills;
+  final Map<String, String> lists, tasks, activities, currencies, skills, tags;
 
   /// By activity id.
   final Map<String, List<Quantity>> quantities;
@@ -64,7 +65,7 @@ List<MapEntry<String, String>> _longestFirst(Map<String, String> names) =>
 final _number = RegExp(r'^\d+(?:[.,]\d+)?');
 
 /// Title with short syntax:
-/// `@morgen 18:00` planned, `!fr` due, `p1` priority, `#Liste` list,
+/// `@morgen 18:00` planned, `!fr` due, `p1` priority, `#Liste` list or tag,
 /// `*mo,mi` or `*3t` repeats, `*3t!` repeats after completion,
 /// `>Projekt` parent, `~30min` duration, `+20xp`, `+5 Münzen` or `+Fitness`
 /// reward, `30min 5km` targets next to the name of an activity.
@@ -85,6 +86,8 @@ class QuickAdd {
 
   /// Per currency, null for skills.
   final rewards = <String, double?>{};
+
+  final tags = <String>{};
 
   /// Per metric of the activity, in the base unit.
   final targets = <String, double>{};
@@ -155,9 +158,22 @@ class QuickAdd {
             (q) => q.priority = priority,
           );
         case '#':
-          if (_nameAt(after, names.lists) case final l?) {
-            final end = w.start + 1 + l.length;
-            add('list', w.start, end, '# ${l.name}', (q) => q.listId = l.id);
+          final list = _nameAt(after, names.lists);
+          final tag = _nameAt(after, names.tags);
+          // Lists come first, unless there is one or only the tag fits exactly.
+          final exact = tag != null && tag.length == tag.name.length;
+          if (list != null &&
+              !seen.contains('list') &&
+              !(exact && list.length < list.name.length)) {
+            final end = w.start + 1 + list.length;
+            add('list', w.start, end, '# ${list.name}', (q) {
+              q.listId = list.id;
+            });
+          } else if (tag != null) {
+            final end = w.start + 1 + tag.length;
+            add('tag:${tag.id}', w.start, end, 'Tag: ${tag.name}', (q) {
+              q.tags.add(tag.id);
+            });
           }
         // Repeated tasks stand on their own.
         case '>' when !seen.contains('repeat'):
@@ -288,7 +304,7 @@ List<String> suggest(String text, Names names) {
       );
   final number = _number.stringMatch(rest);
   final result = switch (word[0]) {
-    '#' => from(names.lists.values),
+    '#' => from({...names.lists.values, ...names.tags.values}),
     '>' => from(names.tasks.values),
     '@' || '!' => from(const [
       'heute', 'morgen', 'übermorgen', 'mo', 'di', 'mi', 'do', 'fr', 'sa', //

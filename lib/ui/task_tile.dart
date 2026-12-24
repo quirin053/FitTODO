@@ -120,6 +120,10 @@ class TaskTile extends ConsumerWidget {
               lists[e.listId]!.name,
               iconColor: Color(lists[e.listId]!.color),
             ),
+      if (options.shows(Field.tags))
+        for (final t in tree.tags.values)
+          if (tree.tagsOn(task.id).contains(t.id))
+            _Meta(Icons.sell_outlined, t.name, iconColor: Color(t.color)),
     ];
     final swipe = ref.watch(swipeProvider);
     Widget hint(SwipeAction a, Alignment alignment) => switch (a) {

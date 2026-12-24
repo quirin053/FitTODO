@@ -21,6 +21,7 @@ class Filter {
   const Filter({
     this.text = '',
     this.lists = const {},
+    this.tags = const {},
     this.priority = 0,
     this.when = When.any,
     this.targets = false,
@@ -31,6 +32,9 @@ class Filter {
 
   /// Any of these, including their sublists.
   final Set<String> lists;
+
+  /// Any of these.
+  final Set<String> tags;
 
   /// At least.
   final int priority;
@@ -47,6 +51,7 @@ class Filter {
     return Filter(
       text: m['text'] as String? ?? '',
       lists: {...(m['lists'] as List? ?? const []).cast<String>()},
+      tags: {...(m['tags'] as List? ?? const []).cast<String>()},
       priority: m['priority'] as int? ?? 0,
       when: When.values.asNameMap()[m['when']] ?? When.any,
       targets: m['targets'] == true,
@@ -57,6 +62,7 @@ class Filter {
   String encode() => jsonEncode({
     if (text.isNotEmpty) 'text': text,
     if (lists.isNotEmpty) 'lists': [...lists],
+    if (tags.isNotEmpty) 'tags': [...tags],
     if (priority > 0) 'priority': priority,
     if (when != When.any) 'when': when.name,
     if (targets) 'targets': true,
@@ -66,6 +72,7 @@ class Filter {
   Filter copyWith({
     String? text,
     Set<String>? lists,
+    Set<String>? tags,
     int? priority,
     When? when,
     bool? targets,
@@ -73,6 +80,7 @@ class Filter {
   }) => Filter(
     text: text ?? this.text,
     lists: lists ?? this.lists,
+    tags: tags ?? this.tags,
     priority: priority ?? this.priority,
     when: when ?? this.when,
     targets: targets ?? this.targets,
@@ -89,6 +97,7 @@ class Filter {
       final inside = {for (final l in lists) ...tree.inside(l)};
       if (!tree.listsOf(t).any(inside.contains)) return false;
     }
+    if (tags.isNotEmpty && !tree.tagsOf(t).any(tags.contains)) return false;
     if (!_matchesWhen(tree, t)) return false;
     return rank(t) != null;
   }

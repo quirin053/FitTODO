@@ -12,7 +12,8 @@ enum Field {
   children('Subtasks'),
   repeat('Wiederholung'),
   marks('Erinnerung, Notiz'),
-  lists('Listen');
+  lists('Listen'),
+  tags('Tags');
 
   const Field(this.label);
   final String label;
@@ -73,6 +74,8 @@ class Tree {
     List<Yield> yields = const [],
     List<Account> accounts = const [],
     List<TaskList> lists = const [],
+    List<Tag> tags = const [],
+    List<Tagging> taggings = const [],
     this.profiles = const [],
     this.tracked = const {},
   }) : profile = null,
@@ -83,6 +86,8 @@ class Tree {
        _targets = {},
        _reminders = {},
        _yields = {},
+       _tags = {},
+       tags = {for (final t in tags) t.id: t},
        accounts = {for (final a in accounts) a.id: a} {
     for (final t in tasks) {
       (_children[parentOf(t)?.id] ??= []).add(t);
@@ -107,6 +112,11 @@ class Tree {
         (_yields[y.owner] ??= []).add(y);
       }
     }
+    for (final t in taggings) {
+      if (this.tags.containsKey(t.tagId)) {
+        (_tags[t.owner] ??= {}).add(t.tagId);
+      }
+    }
   }
 
   Tree._(Tree other, this.today, this.profile)
@@ -117,6 +127,8 @@ class Tree {
       _targets = other._targets,
       _reminders = other._reminders,
       _yields = other._yields,
+      _tags = other._tags,
+      tags = other.tags,
       accounts = other.accounts,
       profiles = other.profiles,
       _lists = other._lists;
@@ -139,6 +151,10 @@ class Tree {
   final Map<String, List<Target>> _targets;
   final Map<String, List<Reminder>> _reminders;
   final Map<String, List<Yield>> _yields;
+  final Map<String, Set<String>> _tags;
+
+  /// By id, in the order of their names.
+  final Map<String, Tag> tags;
 
   /// Currencies and skills by id.
   final Map<String, Account> accounts;
@@ -201,6 +217,16 @@ class Tree {
 
   /// What the task or activity with this id brings.
   List<Yield> yieldsOf(String owner) => _yields[owner] ?? const [];
+
+  /// Tags of the task, activity or session with this id. Entries bring their
+  /// own, see `Tracked`.
+  Set<String> tagsOn(String owner) => _tags[owner] ?? const {};
+
+  /// Subtasks also have the tags of what they belong to.
+  Set<String> tagsOf(Task t) => {
+    ...tagsOn(t.id),
+    for (final p in ancestorsOf(t)) ...tagsOn(p.id),
+  };
 
   /// Two devices can make two tasks each other's parent. All of them cut such
   /// a loop at the smallest id.

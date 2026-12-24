@@ -12,6 +12,7 @@ import '../core/rep_counter.dart';
 import '../core/units.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
+import '../data/task_actions.dart';
 import '../data/tracking.dart';
 import '../data/tree.dart';
 import '../main.dart';
@@ -19,9 +20,11 @@ import '../platform/notifications.dart';
 import '../platform/publisher.dart';
 import 'common.dart';
 import 'icons.dart';
+import 'tags.dart';
 
 /// Parts of the tracking window.
 enum TrackArea {
+  tags('Tags'),
   mode('Stoppuhr oder Timer'),
   clock('Zeit'),
   records('Letzter Wert und Rekord'),
@@ -98,6 +101,7 @@ class TrackingSheet extends ConsumerStatefulWidget {
 class _TrackingSheetState extends ConsumerState<TrackingSheet> {
   /// Applies until the first action creates a session.
   late SessionsCompanion _initial;
+  late Set<String> _tags;
   Session? _session;
 
   /// Metric that the proximity sensor counts at the moment.
@@ -113,7 +117,9 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
   void initState() {
     super.initState();
     // A time target always opens the timer with the remaining time.
-    final target = _left(ref.read(treeProvider), _time?.id);
+    final tree = ref.read(treeProvider), task = tree.byId[widget.taskId];
+    final target = _left(tree, _time?.id);
+    _tags = task == null ? const {} : tree.tagsOf(task);
     _initial = SessionsCompanion(
       activityId: Value(widget.activityId),
       taskId: Value(widget.taskId),
@@ -142,7 +148,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
 
   Future<Session> _open() async {
     if (_session case final s?) return s;
-    final id = await _actions.open(_initial);
+    final id = await _actions.open(_initial, tags: _tags);
     final db = ref.read(storeProvider).db;
     return _session = await (db.select(
       db.sessions,
@@ -305,10 +311,24 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
         _sets(measures),
       );
     }
-    // The clock is one card, so the other values come before or after it.
-    final valuesFirst =
-        layout.order.indexOf(TrackArea.others) <
-        layout.order.indexOf(TrackArea.clock);
+    // The clock is one card, so the other values come before or after it. Tags
+    // stand above or below both.
+    final [tagsAt, clockAt, othersAt] = [
+      TrackArea.tags,
+      TrackArea.clock,
+      TrackArea.others,
+    ].map(layout.order.indexOf).toList();
+    final tagsFirst = tagsAt < clockAt || tagsAt < othersAt;
+    final tags = [
+      if (shown.contains(TrackArea.tags))
+        TagChoice(
+          widget.activityId,
+          _session == null ? _tags : tree.tagsOn(_session!.id),
+          (tags) => _session == null
+              ? setState(() => _tags = tags)
+              : ref.read(taskActions).setTags(_session!.id, tags),
+        ),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -342,7 +362,15 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
             ),
           ],
         ),
-        if (valuesFirst) ...[...cards, ...clock] else ...[...clock, ...cards],
+        if (tagsFirst) ...tags,
+        if (othersAt < clockAt) ...[
+          ...cards,
+          ...clock,
+        ] else ...[
+          ...clock,
+          ...cards,
+        ],
+        if (!tagsFirst) ...tags,
         Row(
           spacing: 12,
           children: [
@@ -527,7 +555,9 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                     _change(SessionsCompanion(overflow: Value(v))),
               ),
           ],
-          TrackArea.others || TrackArea.sets => const <Widget>[],
+          TrackArea.tags ||
+          TrackArea.others ||
+          TrackArea.sets => const <Widget>[],
         },
     ];
   }
@@ -816,6 +846,7 @@ class SessionBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sessions = ref.watch(sessionsProvider).value ?? [];
     if (sessions.isEmpty) return child;
+    ref.watch(treeProvider); // titles
     final scheme = Theme.of(context).colorScheme;
     return Column(
       children: [

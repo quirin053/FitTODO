@@ -99,6 +99,33 @@ class IconBadge extends StatelessWidget {
   }
 }
 
+class ColorChoice extends StatelessWidget {
+  const ColorChoice(this.color, this.onChanged, {super.key});
+
+  final int color;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 10,
+    runSpacing: 10,
+    children: [
+      for (final c in appColors)
+        InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => onChanged(c),
+          child: CircleAvatar(
+            radius: 16,
+            backgroundColor: Color(c),
+            child: c == color
+                ? const Icon(Icons.check, size: 18, color: Colors.white)
+                : null,
+          ),
+        ),
+    ],
+  );
+}
+
 Future<(String, int)?> _pickIcon(
   BuildContext context,
   String icon,
@@ -110,24 +137,7 @@ Future<(String, int)?> _pickIcon(
     builder: (context, setState) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final c in appColors)
-              InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () => setState(() => color = c),
-                child: CircleAvatar(
-                  radius: 16,
-                  backgroundColor: Color(c),
-                  child: c == color
-                      ? const Icon(Icons.check, size: 18, color: Colors.white)
-                      : null,
-                ),
-              ),
-          ],
-        ),
+        ColorChoice(color, (c) => setState(() => color = c)),
         const SizedBox(height: 16),
         Wrap(
           children: [

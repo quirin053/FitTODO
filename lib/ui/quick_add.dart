@@ -44,6 +44,7 @@ final namesProvider = Provider((ref) {
       for (final a in accounts)
         if (a.kind == AccountKind.currency) a.id: a.name,
     },
+    tags: {for (final t in tree.tags.values) t.id: t.name},
     skills: {
       for (final a in accounts)
         if (a.kind == AccountKind.skill) a.id: a.name,
@@ -190,6 +191,7 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
               TaskActions.target(id, q.activityId!, key, value),
             for (final MapEntry(:key, :value) in q.rewards.entries)
               Ledger.gives(id, key, amount: value ?? 0),
+            for (final t in q.tags) TaskActions.tag(id, t),
           ],
         );
     if (ref.read(autoRemindProvider) &&
@@ -291,7 +293,7 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
         _Help('@morgen 18:00', 'Geplant. Auch @fr, @3t, @2w, @24.12.'),
         _Help('!fr', 'Fällig, gleiche Schreibweise'),
         _Help('p1  p2  p3', 'Priorität hoch, mittel, niedrig'),
-        _Help('#Liste', 'In Liste ablegen'),
+        _Help('#Name', 'In Liste ablegen oder mit Tag versehen'),
         _Help('*täglich', 'Wiederholen. Auch *werktags, *mo,mi, *2w, *6m'),
         _Help('*3t!', 'Mit ! zählt der Abstand ab Erledigung'),
         _Help(
