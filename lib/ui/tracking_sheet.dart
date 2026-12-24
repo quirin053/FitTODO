@@ -10,6 +10,8 @@ import '../data/providers.dart';
 import '../data/tracking.dart';
 import '../data/tree.dart';
 import '../main.dart';
+import '../platform/notifications.dart';
+import '../platform/publisher.dart';
 import 'common.dart';
 import 'icons.dart';
 
@@ -108,13 +110,29 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
     final s = await _open();
     if (s.running) return _actions.pause(s);
     await _actions.start(s.id);
-    await ref.read(notificationsProvider)?.askPermission();
+    if (await ref.read(notificationsProvider)?.askPermission() ?? false) {
+      await ref.read(publisher).run();
+    }
   }
 
   Future<void> _finish() async {
     final s = _session;
     if (s == null) return;
-    final change = await _actions.finish(s, timeMetric: _time?.id);
+    double? seconds;
+    final elapsed = s.counted(_actions.now);
+    if (_time case final time?
+        when elapsed > ref.read(longSessionProvider) * 3600) {
+      final text = await askText(
+        context,
+        'Lange Sitzung: Wie viele ${time.unit} zählen?',
+        initial: formatNumber(time.toShown(elapsed)),
+        keyboard: const TextInputType.numberWithOptions(decimal: true),
+      );
+      if (text == null) return;
+      final value = parseNumber(text);
+      if (value != null) seconds = time.toBase(value);
+    }
+    final change = await _actions.finish(s, seconds: seconds);
     if (!mounted) return;
     Navigator.pop(context);
     showUndo(navigatorKey.currentContext!, 'Gespeichert', change);
@@ -142,6 +160,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
         .firstOrNull;
     final tree = ref.watch(treeProvider), task = tree.byId[widget.taskId];
     final values = _session?.values ?? const {};
+    final records = ref.watch(recordsProvider(widget.activityId));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -166,13 +185,14 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
             ),
           ],
         ),
-        if (_time case final time?) _clock(context, time),
+        if (_time case final time?) _clock(context, time, records[time.id]),
         for (final m in measures)
           if (m != _time)
             _ValueCard(
               measure: m,
               value: values[m.id] ?? 0,
               left: _left(tree, m.id),
+              record: records[m.id],
               onChanged: (v) async => _actions.setValue(await _open(), m.id, v),
             ),
         Row(
@@ -197,7 +217,11 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
     );
   }
 
-  Widget _clock(BuildContext context, Measure time) {
+  Widget _clock(
+    BuildContext context,
+    Measure time,
+    ({double last, double best})? record,
+  ) {
     final theme = Theme.of(context);
     final s = _session;
     final mode = s?.mode ?? _initial.mode.value;
@@ -283,6 +307,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                 },
               ),
             ),
+            if (record != null) _Record(time, record),
             FilledButton.tonalIcon(
               onPressed: _toggle,
               icon: Icon(s?.running ?? false ? Icons.pause : Icons.play_arrow),
@@ -371,12 +396,14 @@ class _ValueCard extends StatelessWidget {
     required this.measure,
     required this.value,
     required this.left,
+    required this.record,
     required this.onChanged,
   });
 
   final Measure measure;
   final double value;
   final double? left;
+  final ({double last, double best})? record;
   final ValueChanged<double> onChanged;
 
   @override
@@ -415,6 +442,7 @@ class _ValueCard extends StatelessWidget {
                             'Ziel: noch ${measure.format((left - value).clamp(0, left))}',
                             style: theme.textTheme.bodySmall,
                           ),
+                        if (record case final record?) _Record(measure, record),
                       ],
                     ),
                   ),
@@ -432,6 +460,24 @@ class _ValueCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// What was reached last time and at best.
+class _Record extends StatelessWidget {
+  const _Record(this.measure, this.record);
+
+  final Measure measure;
+  final ({double last, double best}) record;
+
+  @override
+  Widget build(BuildContext context) {
+    String show(double v) =>
+        measure.isTime ? formatDuration(v) : measure.format(v);
+    return Text(
+      'Zuletzt ${show(record.last)} · Rekord ${show(record.best)}',
+      style: Theme.of(context).textTheme.bodySmall,
     );
   }
 }
@@ -492,7 +538,7 @@ class SessionBar extends ConsumerWidget {
                           ? ref.read(trackingActions).pause(s)
                           : ref.read(trackingActions).start(s.id),
                     ),
-                    title: Text(sessionTitle(ref, s)),
+                    title: Text(ref.read(trackingActions).titleOf(s)),
                     trailing: SessionClock(
                       session: s,
                       builder: (seconds) => Text(
@@ -534,13 +580,4 @@ class SessionBar extends ConsumerWidget {
       ],
     );
   }
-}
-
-String sessionTitle(WidgetRef ref, Session s) {
-  final activity = (ref.read(activitiesProvider).value ?? [])
-      .where((a) => a.id == s.activityId)
-      .firstOrNull;
-  return activity?.name ??
-      ref.read(treeProvider).byId[s.taskId]?.title ??
-      'Sitzung';
 }

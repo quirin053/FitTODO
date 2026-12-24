@@ -6313,6 +6313,506 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
   }
 }
 
+class $RemindersTable extends Reminders
+    with TableInfo<$RemindersTable, Reminder> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RemindersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _taskIdMeta = const VerificationMeta('taskId');
+  @override
+  late final GeneratedColumn<String> taskId = GeneratedColumn<String>(
+    'task_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<String> at = GeneratedColumn<String>(
+    'at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Anchor?, String> anchor =
+      GeneratedColumn<String>(
+        'anchor',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Anchor?>($RemindersTable.$converteranchorn);
+  static const VerificationMeta _minutesMeta = const VerificationMeta(
+    'minutes',
+  );
+  @override
+  late final GeneratedColumn<int> minutes = GeneratedColumn<int>(
+    'minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _snoozedMeta = const VerificationMeta(
+    'snoozed',
+  );
+  @override
+  late final GeneratedColumn<int> snoozed = GeneratedColumn<int>(
+    'snoozed',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    taskId,
+    at,
+    anchor,
+    minutes,
+    snoozed,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reminders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Reminder> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('task_id')) {
+      context.handle(
+        _taskIdMeta,
+        taskId.isAcceptableOrUnknown(data['task_id']!, _taskIdMeta),
+      );
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    }
+    if (data.containsKey('minutes')) {
+      context.handle(
+        _minutesMeta,
+        minutes.isAcceptableOrUnknown(data['minutes']!, _minutesMeta),
+      );
+    }
+    if (data.containsKey('snoozed')) {
+      context.handle(
+        _snoozedMeta,
+        snoozed.isAcceptableOrUnknown(data['snoozed']!, _snoozedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Reminder map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Reminder(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      taskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_id'],
+      )!,
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}at'],
+      ),
+      anchor: $RemindersTable.$converteranchorn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}anchor'],
+        ),
+      ),
+      minutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}minutes'],
+      )!,
+      snoozed: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}snoozed'],
+      ),
+    );
+  }
+
+  @override
+  $RemindersTable createAlias(String alias) {
+    return $RemindersTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<Anchor, String, String> $converteranchor =
+      const EnumNameConverter<Anchor>(Anchor.values);
+  static JsonTypeConverter2<Anchor?, String?, String?> $converteranchorn =
+      JsonTypeConverter2.asNullable($converteranchor);
+}
+
+class Reminder extends DataClass implements Insertable<Reminder> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String taskId;
+  final String? at;
+  final Anchor? anchor;
+  final int minutes;
+
+  /// Rings again at this time (UTC milliseconds).
+  final int? snoozed;
+  const Reminder({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.taskId,
+    this.at,
+    this.anchor,
+    required this.minutes,
+    this.snoozed,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['task_id'] = Variable<String>(taskId);
+    if (!nullToAbsent || at != null) {
+      map['at'] = Variable<String>(at);
+    }
+    if (!nullToAbsent || anchor != null) {
+      map['anchor'] = Variable<String>(
+        $RemindersTable.$converteranchorn.toSql(anchor),
+      );
+    }
+    map['minutes'] = Variable<int>(minutes);
+    if (!nullToAbsent || snoozed != null) {
+      map['snoozed'] = Variable<int>(snoozed);
+    }
+    return map;
+  }
+
+  RemindersCompanion toCompanion(bool nullToAbsent) {
+    return RemindersCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      taskId: Value(taskId),
+      at: at == null && nullToAbsent ? const Value.absent() : Value(at),
+      anchor: anchor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(anchor),
+      minutes: Value(minutes),
+      snoozed: snoozed == null && nullToAbsent
+          ? const Value.absent()
+          : Value(snoozed),
+    );
+  }
+
+  factory Reminder.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Reminder(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      taskId: serializer.fromJson<String>(json['taskId']),
+      at: serializer.fromJson<String?>(json['at']),
+      anchor: $RemindersTable.$converteranchorn.fromJson(
+        serializer.fromJson<String?>(json['anchor']),
+      ),
+      minutes: serializer.fromJson<int>(json['minutes']),
+      snoozed: serializer.fromJson<int?>(json['snoozed']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'taskId': serializer.toJson<String>(taskId),
+      'at': serializer.toJson<String?>(at),
+      'anchor': serializer.toJson<String?>(
+        $RemindersTable.$converteranchorn.toJson(anchor),
+      ),
+      'minutes': serializer.toJson<int>(minutes),
+      'snoozed': serializer.toJson<int?>(snoozed),
+    };
+  }
+
+  Reminder copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? taskId,
+    Value<String?> at = const Value.absent(),
+    Value<Anchor?> anchor = const Value.absent(),
+    int? minutes,
+    Value<int?> snoozed = const Value.absent(),
+  }) => Reminder(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    taskId: taskId ?? this.taskId,
+    at: at.present ? at.value : this.at,
+    anchor: anchor.present ? anchor.value : this.anchor,
+    minutes: minutes ?? this.minutes,
+    snoozed: snoozed.present ? snoozed.value : this.snoozed,
+  );
+  Reminder copyWithCompanion(RemindersCompanion data) {
+    return Reminder(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      taskId: data.taskId.present ? data.taskId.value : this.taskId,
+      at: data.at.present ? data.at.value : this.at,
+      anchor: data.anchor.present ? data.anchor.value : this.anchor,
+      minutes: data.minutes.present ? data.minutes.value : this.minutes,
+      snoozed: data.snoozed.present ? data.snoozed.value : this.snoozed,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Reminder(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('taskId: $taskId, ')
+          ..write('at: $at, ')
+          ..write('anchor: $anchor, ')
+          ..write('minutes: $minutes, ')
+          ..write('snoozed: $snoozed')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, deleted, meta, taskId, at, anchor, minutes, snoozed);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Reminder &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.taskId == this.taskId &&
+          other.at == this.at &&
+          other.anchor == this.anchor &&
+          other.minutes == this.minutes &&
+          other.snoozed == this.snoozed);
+}
+
+class RemindersCompanion extends UpdateCompanion<Reminder> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> taskId;
+  final Value<String?> at;
+  final Value<Anchor?> anchor;
+  final Value<int> minutes;
+  final Value<int?> snoozed;
+  final Value<int> rowid;
+  const RemindersCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.at = const Value.absent(),
+    this.anchor = const Value.absent(),
+    this.minutes = const Value.absent(),
+    this.snoozed = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RemindersCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.at = const Value.absent(),
+    this.anchor = const Value.absent(),
+    this.minutes = const Value.absent(),
+    this.snoozed = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<Reminder> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? taskId,
+    Expression<String>? at,
+    Expression<String>? anchor,
+    Expression<int>? minutes,
+    Expression<int>? snoozed,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (taskId != null) 'task_id': taskId,
+      if (at != null) 'at': at,
+      if (anchor != null) 'anchor': anchor,
+      if (minutes != null) 'minutes': minutes,
+      if (snoozed != null) 'snoozed': snoozed,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RemindersCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? taskId,
+    Value<String?>? at,
+    Value<Anchor?>? anchor,
+    Value<int>? minutes,
+    Value<int?>? snoozed,
+    Value<int>? rowid,
+  }) {
+    return RemindersCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      taskId: taskId ?? this.taskId,
+      at: at ?? this.at,
+      anchor: anchor ?? this.anchor,
+      minutes: minutes ?? this.minutes,
+      snoozed: snoozed ?? this.snoozed,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (taskId.present) {
+      map['task_id'] = Variable<String>(taskId.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<String>(at.value);
+    }
+    if (anchor.present) {
+      map['anchor'] = Variable<String>(
+        $RemindersTable.$converteranchorn.toSql(anchor.value),
+      );
+    }
+    if (minutes.present) {
+      map['minutes'] = Variable<int>(minutes.value);
+    }
+    if (snoozed.present) {
+      map['snoozed'] = Variable<int>(snoozed.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RemindersCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('taskId: $taskId, ')
+          ..write('at: $at, ')
+          ..write('anchor: $anchor, ')
+          ..write('minutes: $minutes, ')
+          ..write('snoozed: $snoozed, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $LocalsTable extends Locals with TableInfo<$LocalsTable, Local> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -6915,6 +7415,249 @@ class ImportedCompanion extends UpdateCompanion<ImportedData> {
   }
 }
 
+class $LogsTable extends Logs with TableInfo<$LogsTable, Log> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _seqMeta = const VerificationMeta('seq');
+  @override
+  late final GeneratedColumn<int> seq = GeneratedColumn<int>(
+    'seq',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<int> at = GeneratedColumn<int>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _messageMeta = const VerificationMeta(
+    'message',
+  );
+  @override
+  late final GeneratedColumn<String> message = GeneratedColumn<String>(
+    'message',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [seq, at, message];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Log> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('seq')) {
+      context.handle(
+        _seqMeta,
+        seq.isAcceptableOrUnknown(data['seq']!, _seqMeta),
+      );
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    if (data.containsKey('message')) {
+      context.handle(
+        _messageMeta,
+        message.isAcceptableOrUnknown(data['message']!, _messageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_messageMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {seq};
+  @override
+  Log map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Log(
+      seq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq'],
+      )!,
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}at'],
+      )!,
+      message: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}message'],
+      )!,
+    );
+  }
+
+  @override
+  $LogsTable createAlias(String alias) {
+    return $LogsTable(attachedDatabase, alias);
+  }
+}
+
+class Log extends DataClass implements Insertable<Log> {
+  final int seq;
+  final int at;
+  final String message;
+  const Log({required this.seq, required this.at, required this.message});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['seq'] = Variable<int>(seq);
+    map['at'] = Variable<int>(at);
+    map['message'] = Variable<String>(message);
+    return map;
+  }
+
+  LogsCompanion toCompanion(bool nullToAbsent) {
+    return LogsCompanion(
+      seq: Value(seq),
+      at: Value(at),
+      message: Value(message),
+    );
+  }
+
+  factory Log.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Log(
+      seq: serializer.fromJson<int>(json['seq']),
+      at: serializer.fromJson<int>(json['at']),
+      message: serializer.fromJson<String>(json['message']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'seq': serializer.toJson<int>(seq),
+      'at': serializer.toJson<int>(at),
+      'message': serializer.toJson<String>(message),
+    };
+  }
+
+  Log copyWith({int? seq, int? at, String? message}) => Log(
+    seq: seq ?? this.seq,
+    at: at ?? this.at,
+    message: message ?? this.message,
+  );
+  Log copyWithCompanion(LogsCompanion data) {
+    return Log(
+      seq: data.seq.present ? data.seq.value : this.seq,
+      at: data.at.present ? data.at.value : this.at,
+      message: data.message.present ? data.message.value : this.message,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Log(')
+          ..write('seq: $seq, ')
+          ..write('at: $at, ')
+          ..write('message: $message')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(seq, at, message);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Log &&
+          other.seq == this.seq &&
+          other.at == this.at &&
+          other.message == this.message);
+}
+
+class LogsCompanion extends UpdateCompanion<Log> {
+  final Value<int> seq;
+  final Value<int> at;
+  final Value<String> message;
+  const LogsCompanion({
+    this.seq = const Value.absent(),
+    this.at = const Value.absent(),
+    this.message = const Value.absent(),
+  });
+  LogsCompanion.insert({
+    this.seq = const Value.absent(),
+    required int at,
+    required String message,
+  }) : at = Value(at),
+       message = Value(message);
+  static Insertable<Log> custom({
+    Expression<int>? seq,
+    Expression<int>? at,
+    Expression<String>? message,
+  }) {
+    return RawValuesInsertable({
+      if (seq != null) 'seq': seq,
+      if (at != null) 'at': at,
+      if (message != null) 'message': message,
+    });
+  }
+
+  LogsCompanion copyWith({
+    Value<int>? seq,
+    Value<int>? at,
+    Value<String>? message,
+  }) {
+    return LogsCompanion(
+      seq: seq ?? this.seq,
+      at: at ?? this.at,
+      message: message ?? this.message,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (seq.present) {
+      map['seq'] = Variable<int>(seq.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<int>(at.value);
+    }
+    if (message.present) {
+      map['message'] = Variable<String>(message.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LogsCompanion(')
+          ..write('seq: $seq, ')
+          ..write('at: $at, ')
+          ..write('message: $message')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$Db extends GeneratedDatabase {
   _$Db(QueryExecutor e) : super(e);
   $DbManager get managers => $DbManager(this);
@@ -6931,9 +7674,11 @@ abstract class _$Db extends GeneratedDatabase {
   late final $EntryValuesTable entryValues = $EntryValuesTable(this);
   late final $SessionsTable sessions = $SessionsTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
+  late final $RemindersTable reminders = $RemindersTable(this);
   late final $LocalsTable locals = $LocalsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $ImportedTable imported = $ImportedTable(this);
+  late final $LogsTable logs = $LogsTable(this);
   late final Index tasksParent = Index(
     'tasks_parent',
     'CREATE INDEX tasks_parent ON tasks (parent_id)',
@@ -6962,6 +7707,10 @@ abstract class _$Db extends GeneratedDatabase {
     'entry_values_entry',
     'CREATE INDEX entry_values_entry ON entry_values (entry_id)',
   );
+  late final Index remindersTask = Index(
+    'reminders_task',
+    'CREATE INDEX reminders_task ON reminders (task_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6978,9 +7727,11 @@ abstract class _$Db extends GeneratedDatabase {
     entryValues,
     sessions,
     settings,
+    reminders,
     locals,
     outbox,
     imported,
+    logs,
     tasksParent,
     tasksTemplate,
     listEntriesTask,
@@ -6988,6 +7739,7 @@ abstract class _$Db extends GeneratedDatabase {
     entriesActivity,
     entriesTask,
     entryValuesEntry,
+    remindersTask,
   ];
 }
 
@@ -10152,6 +10904,259 @@ typedef $$SettingsTableProcessedTableManager =
       Setting,
       PrefetchHooks Function()
     >;
+typedef $$RemindersTableCreateCompanionBuilder = RemindersCompanion Function({
+  required String id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> taskId,
+  Value<String?> at,
+  Value<Anchor?> anchor,
+  Value<int> minutes,
+  Value<int?> snoozed,
+  Value<int> rowid,
+});
+typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
+  Value<String> id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> taskId,
+  Value<String?> at,
+  Value<Anchor?> anchor,
+  Value<int> minutes,
+  Value<int?> snoozed,
+  Value<int> rowid,
+});
+
+class $$RemindersTableFilterComposer extends Composer<_$Db, $RemindersTable> {
+  $$RemindersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get taskId => $composableBuilder(
+    column: $table.taskId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<Anchor?, Anchor, String> get anchor =>
+      $composableBuilder(
+        column: $table.anchor,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get minutes => $composableBuilder(
+    column: $table.minutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get snoozed => $composableBuilder(
+    column: $table.snoozed,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RemindersTableOrderingComposer extends Composer<_$Db, $RemindersTable> {
+  $$RemindersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get taskId => $composableBuilder(
+    column: $table.taskId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get anchor => $composableBuilder(
+    column: $table.anchor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get minutes => $composableBuilder(
+    column: $table.minutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get snoozed => $composableBuilder(
+    column: $table.snoozed,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RemindersTableAnnotationComposer
+    extends Composer<_$Db, $RemindersTable> {
+  $$RemindersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get taskId =>
+      $composableBuilder(column: $table.taskId, builder: (column) => column);
+
+  GeneratedColumn<String> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Anchor?, String> get anchor =>
+      $composableBuilder(column: $table.anchor, builder: (column) => column);
+
+  GeneratedColumn<int> get minutes =>
+      $composableBuilder(column: $table.minutes, builder: (column) => column);
+
+  GeneratedColumn<int> get snoozed =>
+      $composableBuilder(column: $table.snoozed, builder: (column) => column);
+}
+
+class $$RemindersTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $RemindersTable,
+          Reminder,
+          $$RemindersTableFilterComposer,
+          $$RemindersTableOrderingComposer,
+          $$RemindersTableAnnotationComposer,
+          $$RemindersTableCreateCompanionBuilder,
+          $$RemindersTableUpdateCompanionBuilder,
+          (Reminder, BaseReferences<_$Db, $RemindersTable, Reminder>),
+          Reminder,
+          PrefetchHooks Function()
+        > {
+  $$RemindersTableTableManager(_$Db db, $RemindersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RemindersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RemindersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RemindersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> taskId = const Value.absent(),
+                Value<String?> at = const Value.absent(),
+                Value<Anchor?> anchor = const Value.absent(),
+                Value<int> minutes = const Value.absent(),
+                Value<int?> snoozed = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RemindersCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                taskId: taskId,
+                at: at,
+                anchor: anchor,
+                minutes: minutes,
+                snoozed: snoozed,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> taskId = const Value.absent(),
+                Value<String?> at = const Value.absent(),
+                Value<Anchor?> anchor = const Value.absent(),
+                Value<int> minutes = const Value.absent(),
+                Value<int?> snoozed = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RemindersCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                taskId: taskId,
+                at: at,
+                anchor: anchor,
+                minutes: minutes,
+                snoozed: snoozed,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RemindersTable, Reminder>(table),
+                  BaseReferences<_$Db, $RemindersTable, Reminder>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RemindersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $RemindersTable,
+      Reminder,
+      $$RemindersTableFilterComposer,
+      $$RemindersTableOrderingComposer,
+      $$RemindersTableAnnotationComposer,
+      $$RemindersTableCreateCompanionBuilder,
+      $$RemindersTableUpdateCompanionBuilder,
+      (Reminder, BaseReferences<_$Db, $RemindersTable, Reminder>),
+      Reminder,
+      PrefetchHooks Function()
+    >;
 typedef $$LocalsTableCreateCompanionBuilder = LocalsCompanion Function({
   required String key,
   required String value,
@@ -10538,6 +11543,146 @@ typedef $$ImportedTableProcessedTableManager =
       ImportedData,
       PrefetchHooks Function()
     >;
+typedef $$LogsTableCreateCompanionBuilder = LogsCompanion Function({
+  Value<int> seq,
+  required int at,
+  required String message,
+});
+typedef $$LogsTableUpdateCompanionBuilder = LogsCompanion Function({
+  Value<int> seq,
+  Value<int> at,
+  Value<String> message,
+});
+
+class $$LogsTableFilterComposer extends Composer<_$Db, $LogsTable> {
+  $$LogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get message => $composableBuilder(
+    column: $table.message,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LogsTableOrderingComposer extends Composer<_$Db, $LogsTable> {
+  $$LogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get message => $composableBuilder(
+    column: $table.message,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LogsTableAnnotationComposer extends Composer<_$Db, $LogsTable> {
+  $$LogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get seq =>
+      $composableBuilder(column: $table.seq, builder: (column) => column);
+
+  GeneratedColumn<int> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<String> get message =>
+      $composableBuilder(column: $table.message, builder: (column) => column);
+}
+
+class $$LogsTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $LogsTable,
+          Log,
+          $$LogsTableFilterComposer,
+          $$LogsTableOrderingComposer,
+          $$LogsTableAnnotationComposer,
+          $$LogsTableCreateCompanionBuilder,
+          $$LogsTableUpdateCompanionBuilder,
+          (Log, BaseReferences<_$Db, $LogsTable, Log>),
+          Log,
+          PrefetchHooks Function()
+        > {
+  $$LogsTableTableManager(_$Db db, $LogsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> seq = const Value.absent(),
+            Value<int> at = const Value.absent(),
+            Value<String> message = const Value.absent(),
+          }) => LogsCompanion(seq: seq, at: at, message: message),
+          createCompanionCallback: ({
+            Value<int> seq = const Value.absent(),
+            required int at,
+            required String message,
+          }) => LogsCompanion.insert(seq: seq, at: at, message: message),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LogsTable, Log>(table),
+                  BaseReferences<_$Db, $LogsTable, Log>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $LogsTable,
+      Log,
+      $$LogsTableFilterComposer,
+      $$LogsTableOrderingComposer,
+      $$LogsTableAnnotationComposer,
+      $$LogsTableCreateCompanionBuilder,
+      $$LogsTableUpdateCompanionBuilder,
+      (Log, BaseReferences<_$Db, $LogsTable, Log>),
+      Log,
+      PrefetchHooks Function()
+    >;
 
 class $DbManager {
   final _$Db _db;
@@ -10564,10 +11709,13 @@ class $DbManager {
       $$SessionsTableTableManager(_db, _db.sessions);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
+  $$RemindersTableTableManager get reminders =>
+      $$RemindersTableTableManager(_db, _db.reminders);
   $$LocalsTableTableManager get locals =>
       $$LocalsTableTableManager(_db, _db.locals);
   $$OutboxTableTableManager get outbox =>
       $$OutboxTableTableManager(_db, _db.outbox);
   $$ImportedTableTableManager get imported =>
       $$ImportedTableTableManager(_db, _db.imported);
+  $$LogsTableTableManager get logs => $$LogsTableTableManager(_db, _db.logs);
 }

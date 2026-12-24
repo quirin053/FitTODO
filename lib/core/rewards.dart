@@ -1,0 +1,41 @@
+import 'dart:math';
+
+/// What [units] bring at [amount] per unit. With an exponent above 1 long
+/// distances bring more than several short ones.
+double earn(double units, double amount, double exponent) => units <= 0
+    ? 0
+    // The epsilon hides binary rounding such as 2.9999999.
+    : (amount * pow(units, exponent) + 1e-9).floorToDouble();
+
+/// How far purchases have driven up a price. Each adds 1, and without any it
+/// falls by 1 every [coolDays]. [times] and [now] are milliseconds.
+double heat(Iterable<int> times, int now, double? coolDays) {
+  var heat = 0.0, last = 0;
+  double cooled(int at) => coolDays == null || coolDays <= 0
+      ? heat
+      : max(0, heat - (at - last) / (coolDays * Duration.millisecondsPerDay));
+  for (final t in times.toList()..sort()) {
+    heat = cooled(t) + 1;
+    last = t;
+  }
+  return cooled(now);
+}
+
+/// Price after [heat] purchases: a factor per purchase, a fixed surcharge per
+/// purchase, or both.
+double priceAt(double base, double heat, double factor, double surcharge) =>
+    (base * pow(factor, heat) + surcharge * heat).roundToDouble();
+
+typedef Level = ({int level, double xp, double needed});
+
+/// The first level takes [base] experience, each further one [factor] times
+/// as much.
+Level levelOf(double xp, double base, double factor) {
+  var level = 1, needed = base;
+  while (xp >= needed && level < 1000) {
+    xp -= needed;
+    needed *= factor;
+    level++;
+  }
+  return (level: level, xp: max(0, xp), needed: needed);
+}

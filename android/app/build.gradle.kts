@@ -46,5 +46,7 @@ flutter {
 }
 
 dependencies {
+    implementation("androidx.core:core-remoteviews:1.1.0")
+    implementation("androidx.work:work-runtime:2.11.2")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }

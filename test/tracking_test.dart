@@ -71,8 +71,8 @@ void main() {
     await track().setValue(sessions().single, 'distance', 5000);
     await h.settled();
     final s = sessions().single;
-    await track().finish(s, timeMetric: 'time');
-    await track().finish(s, timeMetric: 'time');
+    await track().finish(s);
+    await track().finish(s);
     final entries = await history();
     expect(entries.single.entry.id, id);
     expect(entries.single.values, {'time': 1800, 'distance': 5000});

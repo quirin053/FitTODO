@@ -13,6 +13,7 @@ import '../data/tracking.dart';
 import 'activity_page.dart';
 import 'common.dart';
 import 'fields.dart';
+import 'reminders.dart';
 import 'repeat_sheet.dart';
 import 'targets.dart';
 import 'task_menu.dart';
@@ -217,6 +218,29 @@ class _Details extends ConsumerWidget {
                     showCheckmark: false,
                     onPressed: () => editRepeat(context, ref, task),
                   ),
+                for (final r in tree.remindersOf(task))
+                  InputChip(
+                    avatar: const Icon(Icons.notifications_outlined, size: 18),
+                    label: Text(reminderLabel(r, tree.today)),
+                    selected: true,
+                    showCheckmark: false,
+                    onDeleted: () async {
+                      final change = await ref.read(storeProvider).write([
+                        RemindersCompanion(
+                          id: Value(r.id),
+                          deleted: const Value(true),
+                        ),
+                      ]);
+                      if (context.mounted) {
+                        showUndo(context, 'Erinnerung entfernt', change);
+                      }
+                    },
+                  ),
+                ActionChip(
+                  avatar: const Icon(Icons.add_alert_outlined, size: 18),
+                  label: const Text('Erinnern'),
+                  onPressed: () => addReminder(context, ref, task),
+                ),
                 if (own.isEmpty)
                   ActionChip(
                     avatar: const Icon(Icons.folder_outlined, size: 18),

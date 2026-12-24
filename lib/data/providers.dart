@@ -23,6 +23,16 @@ final dayStartProvider = Provider(
       int.tryParse(ref.watch(settingsProvider).value?['dayStart'] ?? '') ?? 0,
 );
 
+/// Time of day at which reminders for a whole day ring.
+final reminderTimeProvider = Provider(
+  (ref) => ref.watch(settingsProvider).value?['reminderTime'] ?? '09:00',
+);
+
+/// Whether a quickly added task with a time of day gets a reminder.
+final autoRemindProvider = Provider(
+  (ref) => ref.watch(settingsProvider).value?['autoRemind'] != '0',
+);
+
 final todayProvider = Provider<String>((ref) {
   final hour = ref.watch(dayStartProvider);
   String current() => todayAt(DateTime.now(), hour);
@@ -53,7 +63,7 @@ final listsProvider = StreamProvider((ref) {
 
 /// Reads everything a [Tree] needs at once. Rows from different moments would
 /// make a template look as if it had lost its targets.
-final _rowsProvider = StreamProvider((ref) {
+final rowsProvider = StreamProvider((ref) {
   final db = ref.watch(storeProvider).db;
   final recent = DateTime.now()
       .subtract(Duration(days: ref.watch(historyProvider)))
@@ -80,6 +90,9 @@ final _rowsProvider = StreamProvider((ref) {
       targets: await (db.select(
         db.targets,
       )..where((t) => t.deleted.not())).get(),
+      reminders: await (db.select(
+        db.reminders,
+      )..where((r) => r.deleted.not())).get(),
       tracked: {
         for (final r in await db.customSelect(_trackedSql).get())
           r.read<String>('id'): r.read<double>('amount'),
@@ -90,7 +103,7 @@ final _rowsProvider = StreamProvider((ref) {
       .customSelect(
         'SELECT 1',
         readsFrom: {
-          db.tasks, db.listEntries, db.targets, //
+          db.tasks, db.listEntries, db.targets, db.reminders, //
           db.metrics, db.entries, db.entryValues,
         },
       )
@@ -122,5 +135,5 @@ GROUP BY h.id''';
 
 final treeProvider = Provider(
   (ref) =>
-      (ref.watch(_rowsProvider).value ?? Tree()).on(ref.watch(todayProvider)),
+      (ref.watch(rowsProvider).value ?? Tree()).on(ref.watch(todayProvider)),
 );

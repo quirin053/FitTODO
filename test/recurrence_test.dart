@@ -121,7 +121,10 @@ void main() {
     );
     await h.goTo('2027-03-09');
     expect(found().keys, ['03-01', '03-03']);
-    expect(await h.container.read(recurrence).next(h.task(id)), '2027-03-10');
+    expect(
+      (await h.container.read(recurrence).ahead(h.task(id))).first,
+      '2027-03-10',
+    );
     await h.goTo('2027-03-11');
     expect(found().keys, ['03-01', '03-03', '03-10', '03-11']);
   });

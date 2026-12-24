@@ -11,12 +11,8 @@ import 'task_menu.dart';
 import 'targets.dart';
 import 'task_page.dart';
 import 'templates_page.dart';
+import 'theme.dart';
 import 'tracking_sheet.dart';
-
-/// Green through yellow to red, faint without any urgency.
-Color urgencyColor(double score, ColorScheme scheme) => score < 1
-    ? scheme.outlineVariant.withValues(alpha: .4)
-    : HSVColor.fromAHSV(1, 120 * (1 - score / 100), .75, .85).toColor();
 
 const priorityLabels = ['Keine', 'Niedrig', 'Mittel', 'Hoch'];
 
@@ -96,6 +92,8 @@ class TaskTile extends ConsumerWidget {
                     '/${children.length}',
         ),
       if (task.templateId != null) const _Meta(Icons.repeat, null),
+      if (tree.remindersOf(task).isNotEmpty)
+        const _Meta(Icons.notifications_outlined, null),
       if (task.notes.isNotEmpty) const _Meta(Icons.notes, null),
       for (final e in tree.entriesOf(task))
         if (e.listId != listId && lists[e.listId] != null)
