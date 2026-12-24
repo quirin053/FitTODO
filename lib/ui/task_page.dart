@@ -1,0 +1,297 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/dates.dart';
+import '../data/db.dart';
+import '../data/providers.dart';
+import '../data/task_actions.dart';
+import 'common.dart';
+import 'fields.dart';
+import 'task_menu.dart';
+import 'task_tile.dart';
+import 'when_picker.dart';
+
+class TaskPage extends ConsumerWidget {
+  const TaskPage(this.id, {super.key});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tree = ref.watch(treeProvider);
+    final task = tree.byId[id];
+    if (task == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: const EmptyHint(
+          Icons.search_off,
+          'Diesen Task gibt es nicht mehr.',
+        ),
+      );
+    }
+    final actions = ref.watch(taskActions);
+    final theme = Theme.of(context);
+    Future<void> save(TasksCompanion c) => actions.update(task, c);
+    final path = tree.ancestorsOf(task).toList().reversed;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: path.isEmpty
+            ? null
+            : InkWell(
+                onTap: () => openTask(context, path.last.id),
+                child: Text(
+                  path.map((p) => p.title).join(' › '),
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+        actions: [
+          IconButton(
+            tooltip: 'Aktionen',
+            icon: const Icon(Icons.more_vert),
+            onPressed: () => showTaskMenu(context, ref, task),
+          ),
+        ],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+            children: [
+              Row(
+                children: [
+                  if (!task.isTemplate) TaskCheck(task),
+                  Expanded(
+                    child: AutoSaveField(
+                      key: ValueKey('title-$id'),
+                      value: task.title,
+                      hint: 'Titel',
+                      style: theme.textTheme.headlineSmall,
+                      onSave: (v) =>
+                          save(TasksCompanion(title: Value(v.trim()))),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: MarkdownField(
+                    key: ValueKey('notes-$id'),
+                    value: task.notes,
+                    hint: 'Beschreibung (Markdown)',
+                    onSave: (v) => save(TasksCompanion(notes: Value(v))),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _Details(task),
+              _Subtasks(task),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Details extends ConsumerWidget {
+  const _Details(this.task);
+
+  final Task task;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tree = ref.watch(treeProvider);
+    final actions = ref.watch(taskActions);
+    final lists = ref.watch(listsProvider).value ?? [];
+    final own = {for (final e in tree.entriesOf(task)) e.listId};
+    final dates = [
+      (
+        Icons.play_arrow_outlined,
+        'Beginn',
+        task.start,
+        (String? w) => TasksCompanion(start: Value(w)),
+      ),
+      (
+        Icons.event_outlined,
+        'Geplant ab',
+        task.plannedStart,
+        (String? w) => TasksCompanion(plannedStart: Value(w)),
+      ),
+      (
+        Icons.event_available_outlined,
+        'Geplant bis',
+        task.plannedEnd,
+        (String? w) => TasksCompanion(plannedEnd: Value(w)),
+      ),
+      (
+        Icons.flag_outlined,
+        'Fällig',
+        task.due,
+        (String? w) => TasksCompanion(due: Value(w)),
+      ),
+    ];
+    Future<void> pick(
+      String label,
+      String? value,
+      TasksCompanion Function(String?) set,
+    ) async {
+      final picked = await pickWhen(
+        context,
+        title: label,
+        today: tree.today,
+        value: value,
+        relative: task.isTemplate,
+      );
+      if (picked != null) await actions.update(task, set(picked.when));
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            SegmentedButton<int>(
+              showSelectedIcon: false,
+              segments: [
+                for (final (i, label) in priorityLabels.indexed)
+                  ButtonSegment(value: i, label: Text(label)),
+              ],
+              selected: {task.priority},
+              onSelectionChanged: (s) => actions.update(
+                task,
+                TasksCompanion(priority: Value(s.single)),
+              ),
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final (icon, label, value, set) in dates)
+                  InputChip(
+                    avatar: Icon(icon, size: 18),
+                    label: Text(
+                      value == null
+                          ? label
+                          : '$label: ${whenLabel(value, tree.today)}',
+                    ),
+                    selected: value != null,
+                    showCheckmark: false,
+                    onPressed: () => pick(label, value, set),
+                    onDeleted: value == null
+                        ? null
+                        : () => actions.update(task, set(null)),
+                  ),
+                for (final l in lists.where((l) => own.contains(l.id)))
+                  InputChip(
+                    avatar: Icon(Icons.circle, size: 12, color: Color(l.color)),
+                    label: Text(l.name),
+                    onPressed: () => pickLists(context, ref, task),
+                  ),
+                if (own.isEmpty)
+                  ActionChip(
+                    avatar: const Icon(Icons.folder_outlined, size: 18),
+                    label: const Text('Liste'),
+                    onPressed: () => pickLists(context, ref, task),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Subtasks extends ConsumerStatefulWidget {
+  const _Subtasks(this.task);
+
+  final Task task;
+
+  @override
+  ConsumerState<_Subtasks> createState() => _SubtasksState();
+}
+
+class _SubtasksState extends ConsumerState<_Subtasks> {
+  final _controller = TextEditingController(), _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _add(String title) async {
+    _controller.clear();
+    _focus.requestFocus();
+    if (title.trim().isEmpty) return;
+    await ref
+        .read(taskActions)
+        .add(
+          TasksCompanion(
+            title: Value(title.trim()),
+            parentId: Value(widget.task.id),
+            isTemplate: Value(widget.task.isTemplate),
+          ),
+        );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final task = widget.task;
+    final children = ref.watch(treeProvider).childrenOf(task);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionTitle('Subtasks'),
+        ReorderableListView(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          buildDefaultDragHandles: false,
+          onReorderItem: (from, to) {
+            final rest = [...children]..removeAt(from);
+            ref
+                .read(taskActions)
+                .reorder(
+                  children[from],
+                  before: to == 0 ? null : rest[to - 1].sort,
+                  after: to == rest.length ? null : rest[to].sort,
+                );
+          },
+          children: [
+            for (final (i, c) in children.indexed)
+              Padding(
+                key: ValueKey(c.id),
+                padding: const EdgeInsets.only(bottom: 6),
+                child: TaskTile(
+                  c,
+                  inParent: true,
+                  handle: ReorderableDragStartListener(
+                    index: i,
+                    child: const Icon(Icons.drag_indicator, size: 20),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        TextField(
+          controller: _controller,
+          focusNode: _focus,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            hintText: 'Subtask hinzufügen',
+            prefixIcon: Icon(Icons.add),
+          ),
+          onSubmitted: _add,
+        ),
+      ],
+    );
+  }
+}

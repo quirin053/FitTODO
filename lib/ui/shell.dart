@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'lists_page.dart';
+import 'task_view.dart';
+
 /// Bottom navigation on phones, side navigation on wide windows.
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -11,11 +14,11 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   var _index = 0;
 
-  static const _tabs = [
-    ('Heute', Icons.today_outlined, Icons.today, Placeholder()),
-    ('Listen', Icons.folder_outlined, Icons.folder, Placeholder()),
-    ('Activities', Icons.bolt_outlined, Icons.bolt, Placeholder()),
-    ('Mehr', Icons.tune_outlined, Icons.tune, Placeholder()),
+  static final _tabs = [
+    ('Heute', Icons.today_outlined, Icons.today, TaskViewPage(TaskView.today)),
+    ('Listen', Icons.folder_outlined, Icons.folder, const ListsPage()),
+    ('Activities', Icons.bolt_outlined, Icons.bolt, const Placeholder()),
+    ('Mehr', Icons.tune_outlined, Icons.tune, const Placeholder()),
   ];
 
   void _select(int i) => setState(() => _index = i);

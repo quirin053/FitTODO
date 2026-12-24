@@ -1,0 +1,177 @@
+import '../core/dates.dart';
+import 'db.dart';
+
+enum SortMode {
+  urgency('Dringlichkeit'),
+  date('Termin'),
+  manual('Manuell');
+
+  const SortMode(this.label);
+  final String label;
+}
+
+/// All loaded tasks with everything that is derived from their relations.
+class Tree {
+  Tree({
+    this.today = '1970-01-01',
+    List<Task> tasks = const [],
+    List<ListEntry> entries = const [],
+    List<Target> targets = const [],
+    this.tracked = const {},
+  }) : byId = {for (final t in tasks) t.id: t} {
+    for (final t in tasks) {
+      (_children[parentOf(t)?.id] ??= []).add(t);
+    }
+    for (final e in entries) {
+      (_entries[e.taskId] ??= []).add(e);
+    }
+    for (final t in targets) {
+      (_targets[t.taskId] ??= []).add(t);
+    }
+  }
+
+  final String today;
+  final Map<String, Task> byId;
+
+  /// Tracked amount per target id, in the base unit.
+  final Map<String, double> tracked;
+  final _children = <String?, List<Task>>{};
+  final _entries = <String, List<ListEntry>>{};
+  final _targets = <String, List<Target>>{};
+
+  Iterable<Task> get tasks => byId.values.where((t) => !t.isTemplate);
+  Iterable<Task> get templates =>
+      childrenOf(null).where((t) => t.isTemplate).toList();
+
+  List<Task> childrenOf(Task? t) =>
+      (_children[t?.id] ?? [])..sort((a, b) => a.sort.compareTo(b.sort));
+  List<Target> targetsOf(Task t) => _targets[t.id] ?? const [];
+
+  /// Two devices can make two tasks each other's parent. All of them cut such
+  /// a loop at the smallest id.
+  Task? parentOf(Task t) {
+    final path = {t.id};
+    var up = byId[t.parentId];
+    while (up != null && path.add(up.id)) {
+      up = byId[up.parentId];
+    }
+    final loop = up?.id == t.id;
+    if (loop && path.every((id) => t.id.compareTo(id) <= 0)) return null;
+    return byId[t.parentId];
+  }
+
+  Iterable<Task> ancestorsOf(Task t) sync* {
+    for (var p = parentOf(t); p != null; p = parentOf(p)) {
+      yield p;
+    }
+  }
+
+  /// [t] and everything below it.
+  Iterable<Task> subtreeOf(Task t) sync* {
+    yield t;
+    for (final c in childrenOf(t)) {
+      yield* subtreeOf(c);
+    }
+  }
+
+  List<ListEntry> entriesOf(Task t) => _entries[t.id] ?? const [];
+
+  /// Own lists, or those of the nearest ancestor that has any.
+  Set<String> listsOf(Task t) {
+    final own = {for (final e in entriesOf(t)) e.listId};
+    if (own.isNotEmpty) return own;
+    final parent = parentOf(t);
+    return parent == null ? const {} : listsOf(parent);
+  }
+
+  double targetProgress(Target t) =>
+      t.value <= 0 ? 1 : ((tracked[t.id] ?? 0) / t.value).clamp(0, 1);
+
+  /// Share of finished subtasks and targets, null if there are none.
+  double? progressOf(Task t) {
+    final parts = [
+      for (final c in childrenOf(t))
+        if (c.status != Status.open) 1.0 else progressOf(c) ?? 0.0,
+      for (final target in targetsOf(t)) targetProgress(target),
+    ];
+    return parts.isEmpty ? null : parts.reduce((a, b) => a + b) / parts.length;
+  }
+
+  double urgencyOf(Task t) =>
+      t.status == Status.open ? urgency(t.priority, t.due, today) : 0;
+
+  bool isStarted(Task t) => t.start == null || dayPart(t.start!) <= today;
+
+  bool isToday(Task t) {
+    if (t.status != Status.open || !isStarted(t)) return false;
+    return [
+      t.plannedStart,
+      t.plannedEnd,
+      t.due,
+      t.occurrence,
+    ].any((w) => w != null && dayPart(w) <= today);
+  }
+
+  bool isUpcoming(Task t) => t.status == Status.open && nextDate(t) != null;
+
+  bool isOverdue(Task t) =>
+      t.status == Status.open && t.due != null && dayPart(t.due!) < today;
+
+  /// The first date that still matters, for sorting and display.
+  String? nextDate(Task t) {
+    final dates = [
+      t.start,
+      t.plannedStart,
+      t.plannedEnd,
+      t.due,
+    ].nonNulls.where((w) => dayPart(w) > today || w == t.due).toList()..sort();
+    return dates.firstOrNull;
+  }
+
+  /// Manual position within a list, or among all tasks.
+  double positionOf(Task t, String? listId) =>
+      entriesOf(t).where((e) => e.listId == listId).firstOrNull?.sort ?? t.sort;
+
+  int Function(Task, Task) comparator(SortMode mode, [String? listId]) {
+    int byDate(Task a, Task b) =>
+        (nextDate(a) ?? '~').compareTo(nextDate(b) ?? '~');
+    int byUrgency(Task a, Task b) => urgencyOf(b).compareTo(urgencyOf(a));
+    int byPosition(Task a, Task b) =>
+        positionOf(a, listId).compareTo(positionOf(b, listId));
+    final order = switch (mode) {
+      SortMode.urgency => [byUrgency, byDate, byPosition],
+      SortMode.date => [byDate, byUrgency, byPosition],
+      SortMode.manual => [byPosition],
+    };
+    return (a, b) => order
+        .map((compare) => compare(a, b))
+        .firstWhere((r) => r != 0, orElse: () => a.id.compareTo(b.id));
+  }
+}
+
+extension on String {
+  bool operator <=(String other) => compareTo(other) <= 0;
+  bool operator <(String other) => compareTo(other) < 0;
+  bool operator >(String other) => compareTo(other) > 0;
+}
+
+/// Lists in display order with their depth. Loops from two devices are cut at
+/// the smallest id.
+List<(TaskList, int)> flattenLists(List<TaskList> lists) {
+  final result = <(TaskList, int)>[], seen = <String>{};
+  void visit(TaskList l, int depth) {
+    if (!seen.add(l.id)) return;
+    result.add((l, depth));
+    for (final c in lists.where((c) => c.parentId == l.id)) {
+      visit(c, depth + 1);
+    }
+  }
+
+  for (final l in lists) {
+    if (!lists.any((p) => p.id == l.parentId)) visit(l, 0);
+  }
+  for (final l in [...lists]..sort((a, b) => a.id.compareTo(b.id))) {
+    visit(l, 0);
+  }
+  return result;
+}
