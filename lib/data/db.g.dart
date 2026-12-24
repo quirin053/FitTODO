@@ -11377,6 +11377,904 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
   }
 }
 
+class $PlacesTable extends Places with TableInfo<$PlacesTable, Place> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlacesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _latitudeMeta = const VerificationMeta(
+    'latitude',
+  );
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+    'latitude',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _longitudeMeta = const VerificationMeta(
+    'longitude',
+  );
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+    'longitude',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _radiusMeta = const VerificationMeta('radius');
+  @override
+  late final GeneratedColumn<double> radius = GeneratedColumn<double>(
+    'radius',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(150),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    name,
+    latitude,
+    longitude,
+    radius,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'places';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Place> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(
+        _latitudeMeta,
+        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
+      );
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(
+        _longitudeMeta,
+        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
+      );
+    }
+    if (data.containsKey('radius')) {
+      context.handle(
+        _radiusMeta,
+        radius.isAcceptableOrUnknown(data['radius']!, _radiusMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Place map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Place(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      latitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}latitude'],
+      )!,
+      longitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}longitude'],
+      )!,
+      radius: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}radius'],
+      )!,
+    );
+  }
+
+  @override
+  $PlacesTable createAlias(String alias) {
+    return $PlacesTable(attachedDatabase, alias);
+  }
+}
+
+class Place extends DataClass implements Insertable<Place> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String name;
+  final double latitude;
+  final double longitude;
+
+  /// Metres.
+  final double radius;
+  const Place({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.name,
+    required this.latitude,
+    required this.longitude,
+    required this.radius,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['name'] = Variable<String>(name);
+    map['latitude'] = Variable<double>(latitude);
+    map['longitude'] = Variable<double>(longitude);
+    map['radius'] = Variable<double>(radius);
+    return map;
+  }
+
+  PlacesCompanion toCompanion(bool nullToAbsent) {
+    return PlacesCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      name: Value(name),
+      latitude: Value(latitude),
+      longitude: Value(longitude),
+      radius: Value(radius),
+    );
+  }
+
+  factory Place.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Place(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      name: serializer.fromJson<String>(json['name']),
+      latitude: serializer.fromJson<double>(json['latitude']),
+      longitude: serializer.fromJson<double>(json['longitude']),
+      radius: serializer.fromJson<double>(json['radius']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'name': serializer.toJson<String>(name),
+      'latitude': serializer.toJson<double>(latitude),
+      'longitude': serializer.toJson<double>(longitude),
+      'radius': serializer.toJson<double>(radius),
+    };
+  }
+
+  Place copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? name,
+    double? latitude,
+    double? longitude,
+    double? radius,
+  }) => Place(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    name: name ?? this.name,
+    latitude: latitude ?? this.latitude,
+    longitude: longitude ?? this.longitude,
+    radius: radius ?? this.radius,
+  );
+  Place copyWithCompanion(PlacesCompanion data) {
+    return Place(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      name: data.name.present ? data.name.value : this.name,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
+      radius: data.radius.present ? data.radius.value : this.radius,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Place(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('name: $name, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('radius: $radius')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, deleted, meta, name, latitude, longitude, radius);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Place &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.name == this.name &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
+          other.radius == this.radius);
+}
+
+class PlacesCompanion extends UpdateCompanion<Place> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> name;
+  final Value<double> latitude;
+  final Value<double> longitude;
+  final Value<double> radius;
+  final Value<int> rowid;
+  const PlacesCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.name = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.radius = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlacesCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.name = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.radius = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<Place> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? name,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
+    Expression<double>? radius,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (name != null) 'name': name,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (radius != null) 'radius': radius,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlacesCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? name,
+    Value<double>? latitude,
+    Value<double>? longitude,
+    Value<double>? radius,
+    Value<int>? rowid,
+  }) {
+    return PlacesCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      name: name ?? this.name,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      radius: radius ?? this.radius,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
+    }
+    if (radius.present) {
+      map['radius'] = Variable<double>(radius.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlacesCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('name: $name, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('radius: $radius, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlaceTriggersTable extends PlaceTriggers
+    with TableInfo<$PlaceTriggersTable, PlaceTrigger> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlaceTriggersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _templateIdMeta = const VerificationMeta(
+    'templateId',
+  );
+  @override
+  late final GeneratedColumn<String> templateId = GeneratedColumn<String>(
+    'template_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _placeIdMeta = const VerificationMeta(
+    'placeId',
+  );
+  @override
+  late final GeneratedColumn<String> placeId = GeneratedColumn<String>(
+    'place_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Crossing, String> event =
+      GeneratedColumn<String>(
+        'event',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('enter'),
+      ).withConverter<Crossing>($PlaceTriggersTable.$converterevent);
+  static const VerificationMeta _minutesMeta = const VerificationMeta(
+    'minutes',
+  );
+  @override
+  late final GeneratedColumn<int> minutes = GeneratedColumn<int>(
+    'minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(10),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    templateId,
+    placeId,
+    event,
+    minutes,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'place_triggers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlaceTrigger> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('template_id')) {
+      context.handle(
+        _templateIdMeta,
+        templateId.isAcceptableOrUnknown(data['template_id']!, _templateIdMeta),
+      );
+    }
+    if (data.containsKey('place_id')) {
+      context.handle(
+        _placeIdMeta,
+        placeId.isAcceptableOrUnknown(data['place_id']!, _placeIdMeta),
+      );
+    }
+    if (data.containsKey('minutes')) {
+      context.handle(
+        _minutesMeta,
+        minutes.isAcceptableOrUnknown(data['minutes']!, _minutesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlaceTrigger map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlaceTrigger(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      templateId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}template_id'],
+      )!,
+      placeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}place_id'],
+      )!,
+      event: $PlaceTriggersTable.$converterevent.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}event'],
+        )!,
+      ),
+      minutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}minutes'],
+      )!,
+    );
+  }
+
+  @override
+  $PlaceTriggersTable createAlias(String alias) {
+    return $PlaceTriggersTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<Crossing, String, String> $converterevent =
+      const EnumNameConverter<Crossing>(Crossing.values);
+}
+
+class PlaceTrigger extends DataClass implements Insertable<PlaceTrigger> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String templateId;
+  final String placeId;
+  final Crossing event;
+  final int minutes;
+  const PlaceTrigger({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.templateId,
+    required this.placeId,
+    required this.event,
+    required this.minutes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['template_id'] = Variable<String>(templateId);
+    map['place_id'] = Variable<String>(placeId);
+    {
+      map['event'] = Variable<String>(
+        $PlaceTriggersTable.$converterevent.toSql(event),
+      );
+    }
+    map['minutes'] = Variable<int>(minutes);
+    return map;
+  }
+
+  PlaceTriggersCompanion toCompanion(bool nullToAbsent) {
+    return PlaceTriggersCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      templateId: Value(templateId),
+      placeId: Value(placeId),
+      event: Value(event),
+      minutes: Value(minutes),
+    );
+  }
+
+  factory PlaceTrigger.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlaceTrigger(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      templateId: serializer.fromJson<String>(json['templateId']),
+      placeId: serializer.fromJson<String>(json['placeId']),
+      event: $PlaceTriggersTable.$converterevent.fromJson(
+        serializer.fromJson<String>(json['event']),
+      ),
+      minutes: serializer.fromJson<int>(json['minutes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'templateId': serializer.toJson<String>(templateId),
+      'placeId': serializer.toJson<String>(placeId),
+      'event': serializer.toJson<String>(
+        $PlaceTriggersTable.$converterevent.toJson(event),
+      ),
+      'minutes': serializer.toJson<int>(minutes),
+    };
+  }
+
+  PlaceTrigger copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? templateId,
+    String? placeId,
+    Crossing? event,
+    int? minutes,
+  }) => PlaceTrigger(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    templateId: templateId ?? this.templateId,
+    placeId: placeId ?? this.placeId,
+    event: event ?? this.event,
+    minutes: minutes ?? this.minutes,
+  );
+  PlaceTrigger copyWithCompanion(PlaceTriggersCompanion data) {
+    return PlaceTrigger(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      templateId: data.templateId.present
+          ? data.templateId.value
+          : this.templateId,
+      placeId: data.placeId.present ? data.placeId.value : this.placeId,
+      event: data.event.present ? data.event.value : this.event,
+      minutes: data.minutes.present ? data.minutes.value : this.minutes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaceTrigger(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('templateId: $templateId, ')
+          ..write('placeId: $placeId, ')
+          ..write('event: $event, ')
+          ..write('minutes: $minutes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, deleted, meta, templateId, placeId, event, minutes);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlaceTrigger &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.templateId == this.templateId &&
+          other.placeId == this.placeId &&
+          other.event == this.event &&
+          other.minutes == this.minutes);
+}
+
+class PlaceTriggersCompanion extends UpdateCompanion<PlaceTrigger> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> templateId;
+  final Value<String> placeId;
+  final Value<Crossing> event;
+  final Value<int> minutes;
+  final Value<int> rowid;
+  const PlaceTriggersCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.templateId = const Value.absent(),
+    this.placeId = const Value.absent(),
+    this.event = const Value.absent(),
+    this.minutes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlaceTriggersCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.templateId = const Value.absent(),
+    this.placeId = const Value.absent(),
+    this.event = const Value.absent(),
+    this.minutes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<PlaceTrigger> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? templateId,
+    Expression<String>? placeId,
+    Expression<String>? event,
+    Expression<int>? minutes,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (templateId != null) 'template_id': templateId,
+      if (placeId != null) 'place_id': placeId,
+      if (event != null) 'event': event,
+      if (minutes != null) 'minutes': minutes,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlaceTriggersCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? templateId,
+    Value<String>? placeId,
+    Value<Crossing>? event,
+    Value<int>? minutes,
+    Value<int>? rowid,
+  }) {
+    return PlaceTriggersCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      templateId: templateId ?? this.templateId,
+      placeId: placeId ?? this.placeId,
+      event: event ?? this.event,
+      minutes: minutes ?? this.minutes,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (templateId.present) {
+      map['template_id'] = Variable<String>(templateId.value);
+    }
+    if (placeId.present) {
+      map['place_id'] = Variable<String>(placeId.value);
+    }
+    if (event.present) {
+      map['event'] = Variable<String>(
+        $PlaceTriggersTable.$converterevent.toSql(event.value),
+      );
+    }
+    if (minutes.present) {
+      map['minutes'] = Variable<int>(minutes.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaceTriggersCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('templateId: $templateId, ')
+          ..write('placeId: $placeId, ')
+          ..write('event: $event, ')
+          ..write('minutes: $minutes, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $LocalsTable extends Locals with TableInfo<$LocalsTable, Local> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -12248,6 +13146,8 @@ abstract class _$Db extends GeneratedDatabase {
   late final $PricesTable prices = $PricesTable(this);
   late final $PurchasesTable purchases = $PurchasesTable(this);
   late final $GoalsTable goals = $GoalsTable(this);
+  late final $PlacesTable places = $PlacesTable(this);
+  late final $PlaceTriggersTable placeTriggers = $PlaceTriggersTable(this);
   late final $LocalsTable locals = $LocalsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $ImportedTable imported = $ImportedTable(this);
@@ -12330,6 +13230,8 @@ abstract class _$Db extends GeneratedDatabase {
     prices,
     purchases,
     goals,
+    places,
+    placeTriggers,
     locals,
     outbox,
     imported,
@@ -18092,6 +18994,485 @@ typedef $$GoalsTableProcessedTableManager =
       Goal,
       PrefetchHooks Function()
     >;
+typedef $$PlacesTableCreateCompanionBuilder = PlacesCompanion Function({
+  required String id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> name,
+  Value<double> latitude,
+  Value<double> longitude,
+  Value<double> radius,
+  Value<int> rowid,
+});
+typedef $$PlacesTableUpdateCompanionBuilder = PlacesCompanion Function({
+  Value<String> id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> name,
+  Value<double> latitude,
+  Value<double> longitude,
+  Value<double> radius,
+  Value<int> rowid,
+});
+
+class $$PlacesTableFilterComposer extends Composer<_$Db, $PlacesTable> {
+  $$PlacesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get radius => $composableBuilder(
+    column: $table.radius,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PlacesTableOrderingComposer extends Composer<_$Db, $PlacesTable> {
+  $$PlacesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get radius => $composableBuilder(
+    column: $table.radius,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PlacesTableAnnotationComposer extends Composer<_$Db, $PlacesTable> {
+  $$PlacesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
+
+  GeneratedColumn<double> get radius =>
+      $composableBuilder(column: $table.radius, builder: (column) => column);
+}
+
+class $$PlacesTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $PlacesTable,
+          Place,
+          $$PlacesTableFilterComposer,
+          $$PlacesTableOrderingComposer,
+          $$PlacesTableAnnotationComposer,
+          $$PlacesTableCreateCompanionBuilder,
+          $$PlacesTableUpdateCompanionBuilder,
+          (Place, BaseReferences<_$Db, $PlacesTable, Place>),
+          Place,
+          PrefetchHooks Function()
+        > {
+  $$PlacesTableTableManager(_$Db db, $PlacesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlacesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlacesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlacesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<double> latitude = const Value.absent(),
+                Value<double> longitude = const Value.absent(),
+                Value<double> radius = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlacesCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                name: name,
+                latitude: latitude,
+                longitude: longitude,
+                radius: radius,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<double> latitude = const Value.absent(),
+                Value<double> longitude = const Value.absent(),
+                Value<double> radius = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlacesCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                name: name,
+                latitude: latitude,
+                longitude: longitude,
+                radius: radius,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PlacesTable, Place>(table),
+                  BaseReferences<_$Db, $PlacesTable, Place>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PlacesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $PlacesTable,
+      Place,
+      $$PlacesTableFilterComposer,
+      $$PlacesTableOrderingComposer,
+      $$PlacesTableAnnotationComposer,
+      $$PlacesTableCreateCompanionBuilder,
+      $$PlacesTableUpdateCompanionBuilder,
+      (Place, BaseReferences<_$Db, $PlacesTable, Place>),
+      Place,
+      PrefetchHooks Function()
+    >;
+typedef $$PlaceTriggersTableCreateCompanionBuilder =
+    PlaceTriggersCompanion Function({
+      required String id,
+      Value<bool> deleted,
+      Value<String> meta,
+      Value<String> templateId,
+      Value<String> placeId,
+      Value<Crossing> event,
+      Value<int> minutes,
+      Value<int> rowid,
+    });
+typedef $$PlaceTriggersTableUpdateCompanionBuilder =
+    PlaceTriggersCompanion Function({
+      Value<String> id,
+      Value<bool> deleted,
+      Value<String> meta,
+      Value<String> templateId,
+      Value<String> placeId,
+      Value<Crossing> event,
+      Value<int> minutes,
+      Value<int> rowid,
+    });
+
+class $$PlaceTriggersTableFilterComposer
+    extends Composer<_$Db, $PlaceTriggersTable> {
+  $$PlaceTriggersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get templateId => $composableBuilder(
+    column: $table.templateId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get placeId => $composableBuilder(
+    column: $table.placeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<Crossing, Crossing, String> get event =>
+      $composableBuilder(
+        column: $table.event,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get minutes => $composableBuilder(
+    column: $table.minutes,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PlaceTriggersTableOrderingComposer
+    extends Composer<_$Db, $PlaceTriggersTable> {
+  $$PlaceTriggersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get templateId => $composableBuilder(
+    column: $table.templateId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get placeId => $composableBuilder(
+    column: $table.placeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get event => $composableBuilder(
+    column: $table.event,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get minutes => $composableBuilder(
+    column: $table.minutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PlaceTriggersTableAnnotationComposer
+    extends Composer<_$Db, $PlaceTriggersTable> {
+  $$PlaceTriggersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get templateId => $composableBuilder(
+    column: $table.templateId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get placeId =>
+      $composableBuilder(column: $table.placeId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Crossing, String> get event =>
+      $composableBuilder(column: $table.event, builder: (column) => column);
+
+  GeneratedColumn<int> get minutes =>
+      $composableBuilder(column: $table.minutes, builder: (column) => column);
+}
+
+class $$PlaceTriggersTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $PlaceTriggersTable,
+          PlaceTrigger,
+          $$PlaceTriggersTableFilterComposer,
+          $$PlaceTriggersTableOrderingComposer,
+          $$PlaceTriggersTableAnnotationComposer,
+          $$PlaceTriggersTableCreateCompanionBuilder,
+          $$PlaceTriggersTableUpdateCompanionBuilder,
+          (
+            PlaceTrigger,
+            BaseReferences<_$Db, $PlaceTriggersTable, PlaceTrigger>,
+          ),
+          PlaceTrigger,
+          PrefetchHooks Function()
+        > {
+  $$PlaceTriggersTableTableManager(_$Db db, $PlaceTriggersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlaceTriggersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlaceTriggersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlaceTriggersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> templateId = const Value.absent(),
+                Value<String> placeId = const Value.absent(),
+                Value<Crossing> event = const Value.absent(),
+                Value<int> minutes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlaceTriggersCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                templateId: templateId,
+                placeId: placeId,
+                event: event,
+                minutes: minutes,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> templateId = const Value.absent(),
+                Value<String> placeId = const Value.absent(),
+                Value<Crossing> event = const Value.absent(),
+                Value<int> minutes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlaceTriggersCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                templateId: templateId,
+                placeId: placeId,
+                event: event,
+                minutes: minutes,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PlaceTriggersTable, PlaceTrigger>(table),
+                  BaseReferences<_$Db, $PlaceTriggersTable, PlaceTrigger>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PlaceTriggersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $PlaceTriggersTable,
+      PlaceTrigger,
+      $$PlaceTriggersTableFilterComposer,
+      $$PlaceTriggersTableOrderingComposer,
+      $$PlaceTriggersTableAnnotationComposer,
+      $$PlaceTriggersTableCreateCompanionBuilder,
+      $$PlaceTriggersTableUpdateCompanionBuilder,
+      (PlaceTrigger, BaseReferences<_$Db, $PlaceTriggersTable, PlaceTrigger>),
+      PlaceTrigger,
+      PrefetchHooks Function()
+    >;
 typedef $$LocalsTableCreateCompanionBuilder = LocalsCompanion Function({
   required String key,
   required String value,
@@ -18664,6 +20045,10 @@ class $DbManager {
       $$PurchasesTableTableManager(_db, _db.purchases);
   $$GoalsTableTableManager get goals =>
       $$GoalsTableTableManager(_db, _db.goals);
+  $$PlacesTableTableManager get places =>
+      $$PlacesTableTableManager(_db, _db.places);
+  $$PlaceTriggersTableTableManager get placeTriggers =>
+      $$PlaceTriggersTableTableManager(_db, _db.placeTriggers);
   $$LocalsTableTableManager get locals =>
       $$LocalsTableTableManager(_db, _db.locals);
   $$OutboxTableTableManager get outbox =>

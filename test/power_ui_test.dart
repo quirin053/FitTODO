@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:fittodo/data/db.dart';
+import 'package:fittodo/ui/diagnosis_page.dart';
+import 'package:fittodo/ui/task_tile.dart';
 import 'package:fittodo/ui/tracking_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -128,7 +132,12 @@ void main() {
     await tester.tap(find.byTooltip('Checkliste'));
     await tester.pumpAndSettle(const Duration(seconds: 1));
     expect((await tasks()).single.notes, '- [ ] Viel **Milch**');
-    FocusManager.instance.primaryFocus!.unfocus();
+
+    // Closing the keyboard is enough to leave the source.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pump();
+    expect(find.byTooltip('Checkliste'), findsOneWidget);
+    tester.view.viewInsets = FakeViewPadding.zero;
     await tester.pumpAndSettle();
     expect(find.byTooltip('Checkliste'), findsNothing);
     await tester.tap(find.byIcon(Icons.check_box_outline_blank));
@@ -175,6 +184,65 @@ void main() {
     await tester.drag(find.text('Putzen').first, const Offset(300, 0));
     await tester.pumpAndSettle();
     expect((await tasks()).single.deleted, isTrue);
+  });
+
+  final sensor = StreamController<bool>.broadcast();
+  tearDownAll(sensor.close);
+
+  appTest('the proximity sensor counts push-ups', (tester) async {
+    await store.write([
+      const ActivitiesCompanion(id: Value('push'), name: Value('Liegestütze')),
+      const ActivityMetricsCompanion(
+        id: Value('push:reps'),
+        activityId: Value('push'),
+        metricId: Value('reps'),
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    showTracking(
+      tester.element(find.byType(NavigationBar)),
+      activityId: 'push',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Per Sensor zählen'));
+    await tester.pumpAndSettle();
+    sensor.add(false);
+    await tester.pumpAndSettle();
+    sensor.add(true);
+    await tester.pumpAndSettle();
+    expect(find.text('1 Wdh.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Zählen per Sensor beenden'));
+    await tester.pumpAndSettle();
+    expect(sensor.hasListener, isFalse);
+  }, overrides: [proximityProvider.overrideWith((_) => sensor.stream)]);
+
+  appTest('a place becomes a trigger of a template', (tester) async {
+    await store.write([
+      const TasksCompanion(
+        id: Value('t'),
+        title: Value('Müll'),
+        isTemplate: Value(true),
+      ),
+      const PlacesCompanion(id: Value('home'), name: Value('Zuhause')),
+    ]);
+    await tester.pumpAndSettle();
+    openTask(tester.element(find.byType(NavigationBar)), 't');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Ort als Auslöser'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ort als Auslöser'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Verlassen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(find.text('Zuhause verlassen'), findsOneWidget);
+
+    Navigator.of(tester.element(find.text('Zuhause verlassen')))
+        .push<void>(MaterialPageRoute(builder: (_) => const DiagnosisPage()))
+        .ignore();
+    await tester.pumpAndSettle();
+    expect(find.text('Auf diesem Gerät nicht angemeldet'), findsOneWidget);
   });
 
   appTest('the tracking window can be rearranged', (tester) async {

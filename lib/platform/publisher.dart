@@ -13,6 +13,7 @@ import '../data/reminders.dart';
 import '../data/tracking.dart';
 import '../data/tree.dart';
 import '../ui/theme.dart';
+import 'geofences.dart';
 import 'notifications.dart';
 
 final publisher = Provider(Publisher.new);
@@ -42,6 +43,7 @@ class Publisher {
           late: state != AppLifecycleState.resumed,
         );
         if (Platform.isAndroid) await _updateWidget();
+        await ref.read(geofences).run();
       }
     } finally {
       _running = false;
@@ -75,10 +77,15 @@ class Publisher {
   }
 
   Iterable<Note> _session(Session s, int now) sync* {
-    final title = ref.read(trackingActions).titleOf(s);
+    final tracking = ref.read(trackingActions);
+    final title = tracking.titleOf(s);
+    final counted = describeSets([
+      ...s.doneSets,
+      if (s.doneSets.isEmpty || tracking.hasOpenSet(s)) s.values,
+    ], ref.read(measuresProvider)[s.activityId] ?? []);
     final payload = 'session:${s.id}';
     final save = {'save:${s.id}': 'Speichern'};
-    final counter = ref.read(trackingActions).counterOf(s);
+    final counter = tracking.counterOf(s);
     final plus = {
       if (counter != null)
         'plus:${s.id}': '+${formatNumber(counter.steps.first)} ${counter.unit}',
@@ -88,7 +95,10 @@ class Publisher {
         'run:${s.id}',
         Channel.running,
         title,
-        body: 'Pausiert bei ${formatDuration(s.counted(now))}',
+        body: [
+          'Pausiert bei ${formatDuration(s.counted(now))}',
+          if (counted.isNotEmpty) counted,
+        ].join(' · '),
         payload: payload,
         actions: {'resume:${s.id}': 'Weiter', ...plus, ...save},
       );
@@ -103,6 +113,7 @@ class Publisher {
         'run:${s.id}',
         Channel.running,
         title,
+        body: counted.isEmpty ? null : counted,
         payload: payload,
         clock: (
           when: end ?? zero,

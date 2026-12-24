@@ -176,7 +176,9 @@ void main() {
     final notes = await c.read(publisher).notes();
     expect(notes.first.actions.values, ['Pause', '+5 Wdh.', 'Speichern']);
     expect(notes.last.title, 'Läuft Liegestütze noch?');
+    expect(notes.first.body, null);
     await runAlone(c, 'plus:$s');
+    expect((await c.read(publisher).notes()).first.body, '5 Wdh.');
     await runAlone(c, 'pause:$s');
     expect(session().running, false);
     expect(session().values, {'reps': 5});

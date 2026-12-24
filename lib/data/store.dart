@@ -245,6 +245,8 @@ class Store {
     RemindersCompanion() => db.reminders,
     ViewsCompanion() => db.views,
     TriggersCompanion() => db.triggers,
+    PlacesCompanion() => db.places,
+    PlaceTriggersCompanion() => db.placeTriggers,
     AccountsCompanion() => db.accounts,
     YieldsCompanion() => db.yields,
     BookingsCompanion() => db.bookings,

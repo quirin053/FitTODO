@@ -65,7 +65,7 @@ class Recurrence {
         ? due.skip(max(0, due.length - maxStacked))
         : [due.last];
     for (final day in wanted) {
-      await create(tree, t, day, auto: true);
+      await create(tree, t, day, source: Source.schedule);
     }
     if (t.backlog != Backlog.replace || t.afterDone) return;
     await store.write(auto: true, [
@@ -165,15 +165,18 @@ class Recurrence {
     Tree tree,
     Task template,
     String occurrence, {
-    bool auto = false,
     Source source = Source.hand,
   }) async {
-    final day = dayPart(occurrence);
-    final begin = auto
-        ? DateTime.parse(day)
-              .copyWith(hour: ref.read(dayStartProvider))
-              .millisecondsSinceEpoch
-        : DateTime.now().millisecondsSinceEpoch;
+    // Several devices may do this on their own. They have to agree on the
+    // time, and what the user did in the meantime has to win.
+    final auto = source == Source.schedule || source == Source.place;
+    final begin = switch (source) {
+      Source.schedule => DateTime.parse(
+        dayPart(occurrence),
+      ).copyWith(hour: ref.read(dayStartProvider)),
+      Source.place => DateTime.parse(occurrence),
+      Source.hand || Source.tag => DateTime.now(),
+    }.millisecondsSinceEpoch;
     final id = _instanceId(template, occurrence), device = store.clock.device;
     final change = await store.write(auto: auto, at: begin, [
       ..._rows(tree, template, occurrence, begin),
@@ -182,11 +185,46 @@ class Recurrence {
         templateId: Value(template.id),
         taskId: Value(id),
         at: Value(DateTime.now().millisecondsSinceEpoch),
-        source: Value(auto ? Source.schedule : source),
+        source: Value(source),
         device: Value(device),
       ),
     ]);
     return (id, change);
+  }
+
+  /// Starts [t] from outside, by a place or a tag. While an instance is open
+  /// there will be no second one, unless they may pile up. Returns the task.
+  Future<({String id, bool created})?> fire(
+    Task t,
+    Source source,
+    DateTime now,
+  ) async {
+    final db = store.db, tree = ref.read(treeProvider);
+    final open = tree.tasks
+        .where((x) => x.templateId == t.id && x.status == Status.open)
+        .firstOrNull;
+    if (open != null && t.backlog != Backlog.stack) {
+      return (id: open.id, created: false);
+    }
+    var when = now;
+    if (source == Source.place) {
+      // Two phones that arrive together should make the same task.
+      when = now.subtract(Duration(minutes: now.minute % 15));
+      // At the border of a place the position jumps back and forth.
+      final recent =
+          await (db.select(db.triggers)..where(
+                (x) =>
+                    x.templateId.equals(t.id) &
+                    x.source.equalsValue(Source.place) &
+                    x.at.isBiggerThanValue(
+                      now.millisecondsSinceEpoch - 15 * 60000,
+                    ),
+              ))
+              .get();
+      if (recent.isNotEmpty) return null;
+    }
+    final (id, _) = await create(tree, t, whenOf(when), source: source);
+    return (id: id, created: true);
   }
 
   static List<Insertable> _rows(

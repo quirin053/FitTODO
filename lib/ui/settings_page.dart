@@ -23,6 +23,7 @@ import '../data/tracking.dart';
 import 'activity_page.dart';
 import 'common.dart';
 import 'diagnosis_page.dart';
+import 'places.dart';
 import 'task_menu.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -89,6 +90,16 @@ class SettingsPage extends ConsumerWidget {
                       leading: const Icon(Icons.settings_backup_restore),
                       title: const Text('Backup einspielen …'),
                       onTap: () => _import(context, ref),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.place_outlined),
+                      title: const Text('Orte'),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const PlacesPage(),
+                        ),
+                      ),
                     ),
                     ListTile(
                       leading: const Icon(Icons.straighten),
@@ -606,6 +617,7 @@ class _PermissionsState extends State<_Permissions> {
       'Akku nicht einschränken',
       'Sonst kommen Abgleich und Erinnerungen verspätet',
     ),
+    (Permission.locationAlways, 'Standort immer', 'Nur für Orte als Auslöser'),
   ];
   final _granted = <Permission>{};
   late final _lifecycle = AppLifecycleListener(onResume: _check);
@@ -652,7 +664,9 @@ class _PermissionsState extends State<_Permissions> {
             title: Text(name),
             subtitle: Text(hint),
             onTap: () async {
-              if ((await p.request()).isPermanentlyDenied) {
+              if (p == Permission.locationAlways) {
+                await askForLocation(context);
+              } else if ((await p.request()).isPermanentlyDenied) {
                 await openAppSettings();
               }
               await _check();

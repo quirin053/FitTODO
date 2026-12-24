@@ -18,9 +18,14 @@ Stand: 24.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf
 | Activity | Etwas Ausführbares wie Laufen, auch ohne Task trackbar | `Activity` |
 | Metrik | Messbare Größe wie Zeit oder Distanz | `Metric` |
 | Ziel | Zielwert einer Activity in einem Task | `Target` |
-| Goal | Zielwert einer Activity ohne Task, mit Zeitraum | folgt mit ACT-07 |
+| Goal | Zielwert einer Activity ohne Task, mit Zeitraum | `Goal`, `Period` |
 | Eintrag | Eine getrackte Ausführung mit einem oder mehreren Werten | `Entry`, `EntryValue` |
+| Satz | Teil eines Eintrags mit eigenen Werten, etwa 12 Wdh. mit 20 kg | `EntryValue.setIndex` |
 | Sitzung | Laufendes Tracking, wird beim Speichern zum Eintrag | `Session` |
+| Konto | Währung oder Skill, auf dem Buchungen landen | `Account`, `Booking` |
+| Ertrag | Was ein Task oder eine Activity einbringt | `Yield` |
+| Ansicht | Gespeicherter Filter | `SavedView`, `Filter` |
+| Auslöser | Ort, NFC-Tag, Zeitplan oder Hand, startet ein Template | `Source`, `PlaceTrigger` |
 | Verbindung | Fest eingebaute Datenquelle, abschaltbar | `Connector` |
 
 ## 2. Datenmodell
@@ -86,13 +91,22 @@ erDiagram
     }
 ```
 
-Weitere synchronisierte Tabellen: `session` (laufendes Tracking) und `setting`. Nur lokal: `local` (Geräte-ID, Ordnerpfad), `outbox` (noch nicht geschriebene Änderungen), `imported` (gelesene Dateien).
+| Weitere Tabellen | Inhalt |
+|---|---|
+| `sessions`, `settings` | Laufendes Tracking, gemeinsame Einstellungen |
+| `reminders` | Eigener Zeitpunkt oder Minuten vor einem Termin des Tasks |
+| `views`, `triggers` | Gespeicherte Filter, Auslöse-Protokoll je Gerät |
+| `accounts`, `yields`, `bookings` | Währungen und Skills, Erträge, Buchungen |
+| `rewards`, `prices`, `purchases` | Shop und Inventar |
+| `goals` | Zielwert je Activity, Metrik und Zeitraum |
+| `places`, `place_triggers` | Orte und welche Templates sie auslösen |
+| Nur lokal: `locals`, `outbox`, `imported`, `logs` | Geräte-ID und Ordner, noch nicht geschriebene Änderungen, gelesene Dateien, Diagnose |
 
-Belohnungen, Goals und Profile kommen als neue Tabellen hinzu, vorhandene Daten bleiben unverändert.
+**Schema erweitern.** Tabellen wachsen nur. Beim Update legt die App alles an, was in der Datei noch fehlt. Es genügt, die Tabelle zu ändern und `schemaVersion` zu erhöhen.
 
 ## 3. Regeln für die Daten
 
-**Ableiten statt speichern.** Fortschritt, Dringlichkeit und später Guthaben und Level werden berechnet.
+**Ableiten statt speichern.** Fortschritt, Dringlichkeit, Guthaben, Level, Preise, Goals und Serien werden berechnet.
 
 **Welche Einträge für ein Ziel zählen**
 - Immer: Einträge, die aus diesem Task getrackt wurden.
@@ -117,6 +131,25 @@ Belohnungen, Goals und Profile kommen als neue Tabellen hinzu, vorhandene Daten 
 - Von Hand ausgelöste Instanzen ändern den Rhythmus nicht. Übersprungene Vorkommen werden als gelöschte Instanz gespeichert, damit alle Geräte sie kennen.
 - Kurze Monate nehmen ihren letzten Tag: „am 31.“ wird im Februar zum 28. oder 29. Das RRULE-Paket ließe den Monat aus, deshalb die eigene Klasse.
 
+- Ändert sich ein Template, bietet es an, offene Instanzen anzupassen. Felder, die danach an der Instanz geändert wurden, bleiben.
+
+**Auslöser**
+- Ein Ort legt nichts an, solange eine Instanz offen ist (außer bei „stapeln“) oder der Ort in den letzten 15 Minuten schon ausgelöst hat. An der Grenze eines Umkreises springt die Position hin und her.
+- Kommen zwei Handys gemeinsam an, entsteht trotzdem ein Task: Seine ID hängt an der angefangenen Viertelstunde, und er wird als automatische Änderung geschrieben. Nur wenn beide knapp vor und nach einer Viertelstunde auslösen, ohne sich abzugleichen, werden es zwei.
+- Ein NFC-Tag zeigt bei offener Instanz diese an.
+
+**Belohnungen**
+- Jede Gutschrift und Ausgabe ist eine Buchung. Ihre ID besteht aus Quelle und Konto, doppeltes Abschließen auf zwei Geräten bucht also einmal.
+- Wieder öffnen, Eintrag löschen oder ändern nimmt die Buchung zurück oder ersetzt sie.
+- Activities: `Menge × Einheiten ^ Exponent`. Preise: Grundpreis mal Faktor je Kauf plus Aufschlag, mit Abkühlung über Tage.
+- Die XP eines Tasks teilen sich seine Skills gleichmäßig. Ohne Skill zählen sie nur für das Gesamtlevel.
+
+**Sätze, Goals und Verlauf**
+- Jeder Satz hat eigene Werte. Die Zeit gilt für alle zusammen und steht beim ersten.
+- Mehrere Werte einer Metrik werden je nach Metrik addiert, oder der höchste zählt (Gewicht). Das gilt für Ziele, Goals und Verlauf gleich.
+- Wochen beginnen am Montag. Ein Eintrag zählt für jedes passende Goal.
+- Eine Serie reißt erst, wenn der laufende Zeitraum vorbei ist. Bei Templates beendet eine verpasste Instanz die Serie, übersprungene zählen nicht.
+
 **Löschen** setzt nur eine Markierung. Rückgängig schreibt die vorherigen Werte zurück.
 
 ## 4. Aufbau
@@ -125,7 +158,7 @@ Belohnungen, Goals und Profile kommen als neue Tabellen hinzu, vorhandene Daten 
 lib/
 ├─ core/       Reines Dart: Uhr, Einheiten, Termine, Wiederholung, Quick Add
 ├─ data/       Datenbank, Schreibweg, Sync, Anwendungsfälle
-├─ platform/   Benachrichtigungen, Berechtigungen
+├─ platform/   Benachrichtigungen, Widget, Orte, Arbeit im Hintergrund
 └─ ui/         Theme, Seiten, Widgets
 ```
 
@@ -138,6 +171,9 @@ lib/
 | Datenbank | drift auf SQLite | `sqlite_async` mit eigenem SQL |
 | Wiederholung | Eigene Klasse, gespeichert als RRULE-Text | Paket `rrule` |
 | Benachrichtigung | flutter_local_notifications | Eigener Kotlin-Code |
+| Hintergrund | workmanager, home_widget, native_geofence | Eigener Kotlin-Code |
+| Karte | flutter_map mit OpenStreetMap | Google Maps, braucht einen Schlüssel |
+| Diagramme | Eigener Painter, rund 200 Zeilen | fl_chart |
 
 ## 5. Synchronisation
 
@@ -165,15 +201,22 @@ Syncthing überträgt nur Dateien. Die App sorgt dafür, dass nie zwei Geräte d
 | Sitzung auf dem Handy gestartet, am PC beendet | Sitzungen werden synchronisiert. Der Eintrag übernimmt die ID der Sitzung, doppeltes Speichern ergibt einen Eintrag |
 | Zwei Tasks werden gegenseitig zum Elternteil | Der Kreis wird beim Lesen auf allen Geräten gleich aufgetrennt |
 
-**Android.** Die App greift direkt auf den Ordner zu (Berechtigung „Zugriff auf alle Dateien“). Im Hintergrund liest sie noch nicht mit, das folgt mit SYN-15.
+**Android.** Die App greift direkt auf den Ordner zu (Berechtigung „Zugriff auf alle Dateien“). Bei geschlossener App liest sie ihn etwa alle 15 Minuten. Im Energiesparen fasst Android solche Läufe zusammen, dann dauert es länger. Ein Task vom PC sollte deshalb nicht erst Minuten vor seiner Erinnerung entstehen.
 
-**Backup.** Eine Datei mit dem Gesamtstand im selben Format. Beim Wiederherstellen werden ihre Werte als neue Änderungen geschrieben, damit alle Geräte dem folgen.
+**Backup.** Eine Datei mit dem Gesamtstand im selben Format, von Hand oder regelmäßig in einen Ordner des Geräts. Automatisch gelöscht werden nur eigene, ältere Backups. Beim Wiederherstellen werden ihre Werte als neue Änderungen geschrieben, damit alle Geräte dem folgen.
 
 ## 6. Android
 
 - Eine laufende Sitzung ist ein Startzeitpunkt plus gesammelte Zeit. Es läuft kein Zähler. Android zeigt die Zeit in der Benachrichtigung selbst weiter, das Timer-Ende ist ein exakter Alarm.
 - Exakte Alarme laufen über `USE_EXACT_ALARM`, ohne Nachfrage beim Nutzer.
-- Geofences (TPL-06) lösen im Hintergrund typischerweise erst nach 2 bis 6 Minuten aus und brauchen Google-Play-Dienste.
+- **Kommandos.** Knöpfe in Benachrichtigungen, Widget, Teilen-Menü, Orte und NFC-Tags schicken alle ein kurzes Kommando wie `done:<id>` an `runCommand`. Läuft die App, erledigt sie es selbst. Sonst öffnet ein eigener Isolate die Datenbank, damit nie zwei zugleich daran arbeiten.
+- **Benachrichtigungen.** `Publisher` berechnet, was sichtbar oder geplant sein soll. `Notifications` überträgt nur die Unterschiede. Nach einem Neustart stellt Android die Alarme wieder her.
+- `RelayActivity` ist unsichtbar und nimmt geteilte Texte, Tipps auf das Widget und NFC-Tags an.
+- **Orte** überwachen die Google-Play-Dienste, auch bei beendeter App. Sie lösen typischerweise erst nach 2 bis 6 Minuten aus. Android vergisst sie bei Neustart und App-Update, dann meldet ein Empfänger sie sofort neu an. Zusätzlich erneuert die App sie täglich.
+- Die **Karte** lädt Kacheln von OpenStreetMap, der Server sieht also den gezeigten Ausschnitt. Sonst geht nichts ins Netz.
+- **NFC-Tags** tragen eine Adresse: `fittodo://start/<template>` oder `fittodo://track/<activity>`. Sie gelten damit auf allen Geräten.
+- Release-Builds laufen ohne Verkleinerung (`isMinifyEnabled = false`), sonst fehlen Klassen der Hintergrunddienste.
+- **Windows** erinnert nur, solange die App offen ist. Widget, Orte, NFC und Sensor gibt es dort nicht.
 
 ## 7. Verbindungen
 

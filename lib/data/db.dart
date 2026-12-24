@@ -215,6 +215,35 @@ class Triggers extends Table with Synced {
   TextColumn get device => text().withDefault(const Constant(''))();
 }
 
+/// Used by [PlaceTriggers].
+class Places extends Table with Synced {
+  TextColumn get name => text().withDefault(const Constant(''))();
+  RealColumn get latitude => real().withDefault(const Constant(0))();
+  RealColumn get longitude => real().withDefault(const Constant(0))();
+
+  /// Metres.
+  RealColumn get radius => real().withDefault(const Constant(150))();
+}
+
+enum Crossing {
+  enter('Betreten'),
+  exit('Verlassen'),
+  dwell('Verweilen');
+
+  const Crossing(this.label);
+  final String label;
+}
+
+/// Starts a template on arriving at a place, leaving it, or after staying
+/// there for some [minutes].
+class PlaceTriggers extends Table with Synced {
+  TextColumn get templateId => text().withDefault(const Constant(''))();
+  TextColumn get placeId => text().withDefault(const Constant(''))();
+  TextColumn get event =>
+      textEnum<Crossing>().withDefault(const Constant('enter'))();
+  IntColumn get minutes => integer().withDefault(const Constant(10))();
+}
+
 enum AccountKind { currency, skill }
 
 /// Something that can be earned: a currency or the experience of a skill.
@@ -376,7 +405,7 @@ class Logs extends Table {
     Tasks, TaskLists, ListEntries, Activities, Metrics, ActivityMetrics, //
     Targets, Entries, EntryValues, Sessions, Settings, Reminders, //
     Views, Triggers, Accounts, Yields, Bookings, Rewards, Prices, Purchases, //
-    Goals, Locals, Outbox, Imported, Logs,
+    Goals, Places, PlaceTriggers, Locals, Outbox, Imported, Logs,
   ],
 )
 class Db extends _$Db {
@@ -393,7 +422,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
