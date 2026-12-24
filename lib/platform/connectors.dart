@@ -1,0 +1,467 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:collection/collection.dart';
+import 'package:flutter/widgets.dart';
+import 'package:health/health.dart';
+import 'package:http/http.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../core/dates.dart';
+import '../core/readings.dart';
+import '../data/importer.dart';
+import '../data/store.dart';
+
+List<Connector> allConnectors(Store store) {
+  final http = Client();
+  return [
+    if (Platform.isAndroid) HealthConnect(),
+    Garmin(store, http),
+    Strava(store, http),
+  ];
+}
+
+Object? _decode(Response r) => switch (r.statusCode) {
+  200 => r.body.isEmpty ? null : jsonDecode(utf8.decode(r.bodyBytes)),
+  204 => null,
+  401 || 403 => throw const ConnectorException('Zugang abgelehnt'),
+  429 => throw const ConnectorException('Zu viele Abrufe, bitte später'),
+  final code => throw ConnectorException('Fehler $code'),
+};
+
+const _patience = Duration(seconds: 30);
+
+/// The user's own data through Garmin's Personal API. The key is exchanged for
+/// a token that lasts a day.
+class Garmin implements Connector {
+  Garmin(this.store, this.http);
+  final Store store;
+  final Client http;
+
+  static const _host = String.fromEnvironment(
+    'GARMIN',
+    defaultValue: 'https://personal.connectapi.garmin.com',
+  );
+  static final keyPage = Uri.parse(
+    'https://connect.garmin.com/app/settings/personalApiToken',
+  );
+
+  @override
+  String get id => 'garmin';
+  @override
+  String get name => 'Garmin';
+  @override
+  List<Stat> get daily => const [
+    Stat.steps, Stat.distance, Stat.floors, Stat.energy, Stat.restPulse, //
+    Stat.intensity, Stat.sleep, Stat.weight, Stat.water,
+  ];
+
+  @override
+  Future<List<Reading>> read(String from, String to) async {
+    final result = <Reading>[];
+    const page = 100;
+    for (var start = 0; ; start += page) {
+      final part =
+          await _get('activitylist-service/activities/search/activities', {
+            'start': '$start',
+            'limit': '$page',
+            'startDate': from,
+            'endDate': to,
+          }) as List? ??
+          const [];
+      result.addAll(garminWorkouts(part));
+      if (part.length < page) break;
+    }
+    // Sleep comes in parts of at most 31 days.
+    for (final (a, b) in dayRanges(from, to, 30)) {
+      final range = {'startDate': a, 'endDate': b};
+      final [days, sleep, weights] = await Future.wait([
+        _get('usersummary-service/v2/dailysummaries', range),
+        _get('sleep-service/sleep/dailySleepSummariesByDate', range),
+        _get('weight-service/weight/range/$a/$b', {'includeAll': 'true'}),
+      ]);
+      if (days is Map<String, dynamic>) result.addAll(garminDays(days));
+      if (sleep is List) result.addAll(garminSleep(sleep));
+      if (weights is Map<String, dynamic>) {
+        result.addAll(garminWeights(weights));
+      }
+    }
+    return joinDays(result);
+  }
+
+  Future<Object?> _get(String path, Map<String, String> query) async {
+    Future<Response> ask() async => http
+        .get(
+          Uri.parse('$_host/$path').replace(queryParameters: query),
+          headers: {
+            'Accept': 'application/json',
+            'Authorization': 'Bearer ${await _token()}',
+          },
+        )
+        .timeout(_patience);
+    var response = await ask();
+    if (response.statusCode == 401) {
+      await store.setLocal('garmin.token', null);
+      response = await ask();
+    }
+    return _decode(response);
+  }
+
+  Future<String>? _exchange;
+
+  /// Several requests start at once, one of them gets the token for all.
+  Future<String> _token() =>
+      _exchange ??= _newToken().whenComplete(() => _exchange = null);
+
+  Future<String> _newToken() async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (await store.local('garmin.token') case final kept?) {
+      final [until, token] = kept.split('|');
+      if (now < int.parse(until)) return token;
+    }
+    final response = await http
+        .post(
+          Uri.parse(
+            '$_host/personalapitoken-service/personal-api/personal-api-key/token',
+          ),
+          headers: {
+            'Accept': '*/*',
+            'Authorization': 'ApiKey ${await store.local('garmin.key')}',
+          },
+        )
+        .timeout(_patience);
+    if (response.statusCode case 400 || 401 || 403) {
+      throw const ConnectorException(
+        'Der Schlüssel ist falsch oder abgelaufen',
+      );
+    }
+    if (response.statusCode != 200) _decode(response);
+    final token = response.body.trim();
+    await store.setLocal('garmin.token', '${now + 23 * 3600000}|$token');
+    return token;
+  }
+}
+
+/// Totals of one day from different requests become one reading.
+List<Reading> joinDays(List<Reading> all) => [
+  ...all.where((r) => !r.isDay),
+  for (final MapEntry(key: day, value: parts) in groupBy(
+    all.where((r) => r.isDay),
+    (r) => r.id,
+  ).entries)
+    Reading.day(day, {for (final p in parts) ...p.values}),
+];
+
+/// Workouts through an API application of the user's own.
+class Strava implements Connector {
+  Strava(this.store, this.http);
+  final Store store;
+  final Client http;
+
+  static const _host = String.fromEnvironment(
+    'STRAVA',
+    defaultValue: 'https://www.strava.com',
+  );
+  static final keyPage = Uri.parse('https://www.strava.com/settings/api');
+
+  @override
+  String get id => 'strava';
+  @override
+  String get name => 'Strava';
+  @override
+  List<Stat> get daily => const [];
+
+  @override
+  Future<List<Reading>> read(String from, String to) async {
+    final result = <Reading>[];
+    const page = 200;
+    int seconds(String day) =>
+        DateTime.parse(day).millisecondsSinceEpoch ~/ 1000;
+    for (var number = 1; ; number++) {
+      final part =
+          _decode(
+            await http
+                .get(
+                  Uri.parse('$_host/api/v3/athlete/activities').replace(
+                    queryParameters: {
+                      'after': '${seconds(from) - 1}',
+                      'before': '${seconds(addDays(to, 1))}',
+                      'page': '$number',
+                      'per_page': '$page',
+                    },
+                  ),
+                  headers: {'Authorization': 'Bearer ${await _token()}'},
+                )
+                .timeout(_patience),
+          ) as List? ??
+          const [];
+      result.addAll(stravaWorkouts(part));
+      if (part.length < page) return result;
+    }
+  }
+
+  Future<String> _token() async {
+    final key = jsonDecode((await store.local('strava.key'))!) as Map;
+    final left =
+        (key['expires'] as int) * 1000 - DateTime.now().millisecondsSinceEpoch;
+    if (left > 60000) return key['access'] as String;
+    final next = await _authorize('${key['client']}', '${key['secret']}', {
+      'grant_type': 'refresh_token',
+      'refresh_token': '${key['refresh']}',
+    });
+    // The old refresh token is worthless from now on.
+    await store.setLocal('strava.key', jsonEncode(next));
+    return next['access']! as String;
+  }
+
+  Future<Map<String, Object?>> _authorize(
+    String client,
+    String secret,
+    Map<String, String> grant,
+  ) async {
+    final response = await http
+        .post(
+          Uri.parse('$_host/oauth/token'),
+          body: {'client_id': client, 'client_secret': secret, ...grant},
+        )
+        .timeout(_patience);
+    if (response.statusCode case 400 || 401 || 403) {
+      throw const ConnectorException(
+        'Anmeldung abgelehnt, bitte neu verbinden',
+      );
+    }
+    final json = _decode(response)! as Map;
+    return {
+      'client': client,
+      'secret': secret,
+      'access': json['access_token'],
+      'refresh': json['refresh_token'],
+      'expires': json['expires_at'],
+    };
+  }
+
+  /// Opens the browser to ask for access. Android brings the answer back with
+  /// a link to the app, see [finishLogin]. Elsewhere a server on this computer
+  /// waits for it, which is what this returns.
+  Future<Uri?> login(String client, String secret) async {
+    final random = Random.secure();
+    final state = [
+      for (var i = 0; i < 16; i++)
+        random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ].join();
+    // Android may close the app while the browser is open.
+    await store.setLocal('strava.login', jsonEncode([client, secret, state]));
+    final server = Platform.isAndroid
+        ? null
+        : await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    try {
+      await launchUrl(
+        mode: LaunchMode.externalApplication,
+        Uri.parse('$_host/oauth/${server == null ? 'mobile/' : ''}authorize')
+            .replace(
+              queryParameters: {
+                'client_id': client,
+                'redirect_uri': server == null
+                    ? 'fittodo://localhost/strava'
+                    : 'http://localhost:${server.port}/strava',
+                'response_type': 'code',
+                'approval_prompt': 'auto',
+                'scope': 'activity:read_all',
+                'state': state,
+              },
+            ),
+      );
+      if (server == null) return null;
+      await for (final request in server.timeout(const Duration(minutes: 5))) {
+        request.response.headers.contentType = ContentType.html;
+        request.response.write('Fertig, zurück zu FitTODO.');
+        await request.response.close();
+        // Browsers also ask for an icon.
+        if (request.uri.path == '/strava') return request.uri;
+      }
+    } on TimeoutException {
+      // Nobody answered.
+    } finally {
+      await server?.close(force: true);
+    }
+    return null;
+  }
+
+  /// Turns the answer of the browser into the key to keep.
+  Future<String> finishLogin(Uri answer) async {
+    final login = await store.local('strava.login');
+    if (login == null) throw const ConnectorException('Anmeldung abgelaufen');
+    final [client, secret, state] = (jsonDecode(login) as List).cast<String>();
+    final query = answer.queryParameters, code = query['code'];
+    if (query['state'] != state) {
+      throw const ConnectorException('Diese Anmeldung hat nicht hier begonnen');
+    }
+    if (code == null || !'${query['scope']}'.contains('activity:')) {
+      throw const ConnectorException('Zugriff auf Aktivitäten nicht erlaubt');
+    }
+    await store.setLocal('strava.login', null);
+    return jsonEncode(
+      await _authorize(client, secret, {
+        'grant_type': 'authorization_code',
+        'code': code,
+      }),
+    );
+  }
+}
+
+/// What other apps on this phone share. Android only.
+class HealthConnect implements Connector {
+  final _health = Health();
+
+  /// What Health Connect sums up itself, without counting the steps of phone
+  /// and watch twice. In the units it uses.
+  static const _sums = {
+    HealthDataType.STEPS: (Stat.steps, 1),
+    HealthDataType.DISTANCE_DELTA: (Stat.distance, 1),
+    HealthDataType.ACTIVE_ENERGY_BURNED: (Stat.energy, kcal),
+    HealthDataType.WATER: (Stat.water, 1000),
+  };
+
+  /// What is measured once, so the last one of the day counts.
+  static const _latest = {
+    HealthDataType.RESTING_HEART_RATE: (Stat.restPulse, 1),
+    HealthDataType.WEIGHT: (Stat.weight, 1000),
+  };
+
+  static final _types = [
+    HealthDataType.WORKOUT,
+    HealthDataType.HEART_RATE,
+    HealthDataType.SLEEP_SESSION,
+    // Needed for the energy of a workout.
+    HealthDataType.TOTAL_CALORIES_BURNED,
+    ..._sums.keys,
+    ..._latest.keys,
+  ];
+
+  @override
+  String get id => 'health';
+  @override
+  String get name => 'Health Connect';
+  @override
+  List<Stat> get daily => const [
+    Stat.steps, Stat.distance, Stat.energy, Stat.restPulse, //
+    Stat.sleep, Stat.weight, Stat.water,
+  ];
+
+  /// Asks for access to the values, to older ones and in the background.
+  Future<bool> connect() async {
+    if (!await _health.isHealthConnectAvailable()) {
+      await _health.installHealthConnect();
+      return false;
+    }
+    if (!await _health.requestAuthorization(_types)) return false;
+    if (await _health.isHealthDataHistoryAvailable()) {
+      await _health.requestHealthDataHistoryAuthorization();
+    }
+    if (await _health.isHealthDataInBackgroundAvailable()) {
+      await _health.requestHealthDataInBackgroundAuthorization();
+    }
+    return true;
+  }
+
+  @override
+  Future<List<Reading>?> read(String from, String to) async {
+    final open =
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    if (!open && !await _health.isHealthDataInBackgroundAuthorized()) {
+      return null;
+    }
+    try {
+      await _health.configure();
+      return await _read(DateTime.parse(from), DateTime.parse(addDays(to, 1)));
+    } on HealthException catch (e) {
+      throw ConnectorException(switch (e.errorCode) {
+        HealthErrorCode.permissionDenied => 'Kein Zugriff erlaubt',
+        HealthErrorCode.rateLimitExceeded => 'Zu viele Abrufe, bitte später',
+        _ => 'Health Connect antwortet nicht',
+      });
+    }
+  }
+
+  Future<List<Reading>> _read(DateTime start, DateTime end) async {
+    final now = DateTime.now();
+    final until = end.isAfter(now) ? now : end;
+    final points = await _health.getHealthDataFromTypes(
+      types: [
+        HealthDataType.WORKOUT,
+        HealthDataType.SLEEP_SESSION,
+        ..._latest.keys,
+      ],
+      startTime: start,
+      endTime: until,
+    );
+    final result = <Reading>[];
+    final days = <String, Map<Stat, num?>>{};
+    // Several apps may have recorded the same night.
+    final nights = <(String, String), double>{};
+    for (final p in points.sortedBy((p) => p.dateTo)) {
+      final day = days[dayOf(p.dateTo)] ??= {};
+      switch (p.value) {
+        case final WorkoutHealthValue w:
+          final pulse = await _health.getHealthIntervalDataFromTypes(
+            startDate: p.dateFrom,
+            endDate: p.dateTo,
+            types: const [HealthDataType.HEART_RATE],
+            interval: max(1, p.dateTo.difference(p.dateFrom).inSeconds + 1),
+          );
+          result.add(
+            Reading(
+              p.uuid,
+              w.workoutActivityType.name.toLowerCase(),
+              p.dateFrom.millisecondsSinceEpoch,
+              p.dateTo.millisecondsSinceEpoch,
+              {
+                Stat.time: p.dateTo.difference(p.dateFrom).inSeconds,
+                Stat.distance: w.totalDistance,
+                Stat.energy: (w.totalEnergyBurned ?? 0) * kcal,
+                Stat.steps: w.totalSteps,
+                Stat.pulse: pulse.firstOrNull?.number,
+              },
+            ),
+          );
+        case _ when p.type == HealthDataType.SLEEP_SESSION:
+          final night = (dayOf(p.dateTo), p.sourceName);
+          nights[night] =
+              (nights[night] ?? 0) + p.dateTo.difference(p.dateFrom).inSeconds;
+          day[Stat.sleep] = max(day[Stat.sleep] ?? 0, nights[night]!);
+        case _:
+          if (_latest[p.type] case (final stat, final factor)) {
+            day[stat] = p.number * factor;
+          }
+      }
+    }
+    // Days are longer or shorter when the clocks change.
+    final starts = [for (var d = start; d.isBefore(until); d = _next(d)) d];
+    for (final part in starts.splitBetween((a, b) => _hours(a) != _hours(b))) {
+      final sums = await _health.getHealthIntervalDataFromTypes(
+        startDate: part.first,
+        endDate: _next(part.last),
+        types: [..._sums.keys],
+        interval: _hours(part.first) * 3600,
+      );
+      for (final p in sums) {
+        final (stat, factor) = _sums[p.type]!;
+        (days[dayOf(p.dateFrom)] ??= {})[stat] = p.number * factor;
+      }
+    }
+    return [
+      ...result,
+      for (final MapEntry(key: day, value: values) in days.entries)
+        Reading.day(day, values),
+    ];
+  }
+
+  static DateTime _next(DateTime d) => DateTime(d.year, d.month, d.day + 1);
+  static int _hours(DateTime d) => _next(d).difference(d).inHours;
+}
+
+extension on HealthDataPoint {
+  num get number => (value as NumericHealthValue).numericValue;
+}

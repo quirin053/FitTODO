@@ -340,6 +340,8 @@ class Purchases extends Table with Synced {
 @DataClassName('Entry')
 @TableIndex(name: 'entries_activity', columns: {#activityId, #startedAt})
 @TableIndex(name: 'entries_task', columns: {#taskId})
+@TableIndex(name: 'entries_source', columns: {#source})
+@TableIndex(name: 'entries_merged', columns: {#mergedInto})
 class Entries extends Table with Synced {
   TextColumn get activityId => text().nullable()();
   TextColumn get taskId => text().nullable()();
@@ -349,6 +351,20 @@ class Entries extends Table with Synced {
   /// Local day the entry belongs to.
   TextColumn get day => text().withDefault(const Constant(''))();
   TextColumn get note => text().withDefault(const Constant(''))();
+
+  /// Where it was imported from, such as "garmin:123". Empty if it was
+  /// entered here.
+  TextColumn get source => text().withDefault(const Constant(''))();
+
+  /// The entry of the same time that took over the values of this one.
+  TextColumn get mergedInto => text().nullable()();
+}
+
+/// Which metric a value of a connector counts for. Id is
+/// "garmin:running.distance".
+class Links extends Table with Synced {
+  TextColumn get activityId => text().withDefault(const Constant(''))();
+  TextColumn get metricId => text().withDefault(const Constant(''))();
 }
 
 /// Id is "entry:metric:set".
@@ -426,7 +442,15 @@ class Logs extends Table {
     Tasks, TaskLists, ListEntries, Activities, Metrics, ActivityMetrics, //
     Targets, Entries, EntryValues, Sessions, Settings, Reminders, //
     Views, Triggers, Accounts, Yields, Bookings, Rewards, Prices, Purchases, //
-    Goals, Places, PlaceTriggers, Profiles, Locals, Outbox, Imported, Logs,
+    Goals,
+    Places,
+    PlaceTriggers,
+    Profiles,
+    Links,
+    Locals,
+    Outbox,
+    Imported,
+    Logs,
   ],
 )
 class Db extends _$Db {
@@ -443,7 +467,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -525,4 +549,8 @@ final _metrics = [
   _seed('reps', 'Wiederholungen', Dimension.count, 'Wdh.', 2),
   _seed('weight', 'Gewicht', Dimension.mass, 'kg', 3, Aggregation.max),
   _seed('count', 'Anzahl', Dimension.count, '×', 4),
+  _seed('steps', 'Schritte', Dimension.count, 'Schritte', 5),
+  _seed('energy', 'Kalorien', Dimension.energy, 'kcal', 6),
+  _seed('climb', 'Höhenmeter', Dimension.distance, 'm', 7),
+  _seed('pulse', 'Puls', Dimension.count, 'bpm', 8, Aggregation.max),
 ];

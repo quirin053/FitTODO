@@ -254,13 +254,14 @@ void main() {
     await tester.tap(find.text('Mehr'));
     await tester.pumpAndSettle();
     expect(find.text('Ordner wählen …'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Garmin'), 200);
-    await tester.ensureVisible(find.text('Garmin'));
+    const title = 'Bei Uhrzeit erinnern';
+    await tester.scrollUntilVisible(find.text(title), 200);
+    await tester.ensureVisible(find.text(title));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Garmin'));
+    await tester.tap(find.text(title));
     await tester.pumpAndSettle();
     final all = await store.db.select(store.db.settings).get();
-    expect({for (final s in all) s.id: s.value}['connector:garmin'], '1');
+    expect({for (final s in all) s.id: s.value}['autoRemind'], '0');
   });
 
   appTest('stacking together with foreign entries shows a warning', (

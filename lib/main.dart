@@ -7,6 +7,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data/db.dart';
+import 'data/importer.dart';
 import 'data/places.dart';
 import 'data/providers.dart';
 import 'data/recurrence.dart';
@@ -15,8 +16,10 @@ import 'data/sync_runner.dart';
 import 'data/task_actions.dart';
 import 'data/tracking.dart';
 import 'platform/background.dart';
+import 'platform/connectors.dart';
 import 'platform/notifications.dart';
 import 'platform/publisher.dart';
+import 'ui/connections.dart';
 import 'ui/quick_add.dart';
 import 'ui/shell.dart';
 import 'ui/task_tile.dart';
@@ -42,6 +45,7 @@ Future<void> main() async {
       overrides: [
         storeProvider.overrideWithValue(store),
         notificationsProvider.overrideWithValue(Notifications(store)),
+        connectorsProvider.overrideWithValue(allConnectors(store)),
       ],
       child: const App(),
     ),
@@ -64,6 +68,7 @@ class _AppState extends ConsumerState<App> {
       takeInbox(ref.read(storeProvider));
       // A permission may have been granted in the meantime.
       ref.read(publisher).run();
+      ref.read(importer).run();
     },
     onHide: () => ref.read(syncProvider.notifier).run(),
   );
@@ -93,6 +98,7 @@ class _AppState extends ConsumerState<App> {
       ..listenManual(longSessionProvider, (_, _) => publish())
       ..listenManual(watchedPlacesProvider, (_, _) => publish())
       ..listenManual(syncProvider, (_, _) {})
+      ..listenManual(linksProvider, (_, _) => ref.read(importer).run())
       ..listenManual(activitiesProvider, (_, _) => publish());
     if (ref.read(notificationsProvider) case final n?) _connect(n);
   }
@@ -105,12 +111,16 @@ class _AppState extends ConsumerState<App> {
       await ref.read(publisher).run();
     });
     if (Platform.isAndroid) {
-      HomeWidget.launches((uri) => uri)
-          .listen((uri) => _open([uri.host, ...uri.pathSegments].join(':')));
+      HomeWidget.launches((uri) => uri).listen(
+        (uri) => uri.host == 'localhost'
+            ? finishStrava(ref, uri)
+            : _open([uri.host, ...uri.pathSegments].join(':')),
+      );
     }
     await notifications.init(_open);
     await startBackgroundWork();
     await takeInbox(ref.read(storeProvider));
+    await ref.read(importer).run();
   }
 
   /// Opens "task:id", "session:id", "track:activity" or "add".

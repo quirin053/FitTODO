@@ -4718,6 +4718,27 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _mergedIntoMeta = const VerificationMeta(
+    'mergedInto',
+  );
+  @override
+  late final GeneratedColumn<String> mergedInto = GeneratedColumn<String>(
+    'merged_into',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4729,6 +4750,8 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     endedAt,
     day,
     note,
+    source,
+    mergedInto,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4795,6 +4818,18 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
+    if (data.containsKey('merged_into')) {
+      context.handle(
+        _mergedIntoMeta,
+        mergedInto.isAcceptableOrUnknown(data['merged_into']!, _mergedIntoMeta),
+      );
+    }
     return context;
   }
 
@@ -4840,6 +4875,14 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      mergedInto: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}merged_into'],
+      ),
     );
   }
 
@@ -4861,6 +4904,13 @@ class Entry extends DataClass implements Insertable<Entry> {
   /// Local day the entry belongs to.
   final String day;
   final String note;
+
+  /// Where it was imported from, such as "garmin:123". Empty if it was
+  /// entered here.
+  final String source;
+
+  /// The entry of the same time that took over the values of this one.
+  final String? mergedInto;
   const Entry({
     required this.id,
     required this.deleted,
@@ -4871,6 +4921,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     required this.endedAt,
     required this.day,
     required this.note,
+    required this.source,
+    this.mergedInto,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4888,6 +4940,10 @@ class Entry extends DataClass implements Insertable<Entry> {
     map['ended_at'] = Variable<int>(endedAt);
     map['day'] = Variable<String>(day);
     map['note'] = Variable<String>(note);
+    map['source'] = Variable<String>(source);
+    if (!nullToAbsent || mergedInto != null) {
+      map['merged_into'] = Variable<String>(mergedInto);
+    }
     return map;
   }
 
@@ -4906,6 +4962,10 @@ class Entry extends DataClass implements Insertable<Entry> {
       endedAt: Value(endedAt),
       day: Value(day),
       note: Value(note),
+      source: Value(source),
+      mergedInto: mergedInto == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mergedInto),
     );
   }
 
@@ -4924,6 +4984,8 @@ class Entry extends DataClass implements Insertable<Entry> {
       endedAt: serializer.fromJson<int>(json['endedAt']),
       day: serializer.fromJson<String>(json['day']),
       note: serializer.fromJson<String>(json['note']),
+      source: serializer.fromJson<String>(json['source']),
+      mergedInto: serializer.fromJson<String?>(json['mergedInto']),
     );
   }
   @override
@@ -4939,6 +5001,8 @@ class Entry extends DataClass implements Insertable<Entry> {
       'endedAt': serializer.toJson<int>(endedAt),
       'day': serializer.toJson<String>(day),
       'note': serializer.toJson<String>(note),
+      'source': serializer.toJson<String>(source),
+      'mergedInto': serializer.toJson<String?>(mergedInto),
     };
   }
 
@@ -4952,6 +5016,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     int? endedAt,
     String? day,
     String? note,
+    String? source,
+    Value<String?> mergedInto = const Value.absent(),
   }) => Entry(
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
@@ -4962,6 +5028,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     endedAt: endedAt ?? this.endedAt,
     day: day ?? this.day,
     note: note ?? this.note,
+    source: source ?? this.source,
+    mergedInto: mergedInto.present ? mergedInto.value : this.mergedInto,
   );
   Entry copyWithCompanion(EntriesCompanion data) {
     return Entry(
@@ -4976,6 +5044,10 @@ class Entry extends DataClass implements Insertable<Entry> {
       endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
       day: data.day.present ? data.day.value : this.day,
       note: data.note.present ? data.note.value : this.note,
+      source: data.source.present ? data.source.value : this.source,
+      mergedInto: data.mergedInto.present
+          ? data.mergedInto.value
+          : this.mergedInto,
     );
   }
 
@@ -4990,7 +5062,9 @@ class Entry extends DataClass implements Insertable<Entry> {
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('day: $day, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('source: $source, ')
+          ..write('mergedInto: $mergedInto')
           ..write(')'))
         .toString();
   }
@@ -5006,6 +5080,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     endedAt,
     day,
     note,
+    source,
+    mergedInto,
   );
   @override
   bool operator ==(Object other) =>
@@ -5019,7 +5095,9 @@ class Entry extends DataClass implements Insertable<Entry> {
           other.startedAt == this.startedAt &&
           other.endedAt == this.endedAt &&
           other.day == this.day &&
-          other.note == this.note);
+          other.note == this.note &&
+          other.source == this.source &&
+          other.mergedInto == this.mergedInto);
 }
 
 class EntriesCompanion extends UpdateCompanion<Entry> {
@@ -5032,6 +5110,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<int> endedAt;
   final Value<String> day;
   final Value<String> note;
+  final Value<String> source;
+  final Value<String?> mergedInto;
   final Value<int> rowid;
   const EntriesCompanion({
     this.id = const Value.absent(),
@@ -5043,6 +5123,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.endedAt = const Value.absent(),
     this.day = const Value.absent(),
     this.note = const Value.absent(),
+    this.source = const Value.absent(),
+    this.mergedInto = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   EntriesCompanion.insert({
@@ -5055,6 +5137,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.endedAt = const Value.absent(),
     this.day = const Value.absent(),
     this.note = const Value.absent(),
+    this.source = const Value.absent(),
+    this.mergedInto = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<Entry> custom({
@@ -5067,6 +5151,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Expression<int>? endedAt,
     Expression<String>? day,
     Expression<String>? note,
+    Expression<String>? source,
+    Expression<String>? mergedInto,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5079,6 +5165,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       if (endedAt != null) 'ended_at': endedAt,
       if (day != null) 'day': day,
       if (note != null) 'note': note,
+      if (source != null) 'source': source,
+      if (mergedInto != null) 'merged_into': mergedInto,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5093,6 +5181,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Value<int>? endedAt,
     Value<String>? day,
     Value<String>? note,
+    Value<String>? source,
+    Value<String?>? mergedInto,
     Value<int>? rowid,
   }) {
     return EntriesCompanion(
@@ -5105,6 +5195,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       endedAt: endedAt ?? this.endedAt,
       day: day ?? this.day,
       note: note ?? this.note,
+      source: source ?? this.source,
+      mergedInto: mergedInto ?? this.mergedInto,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5139,6 +5231,12 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (mergedInto.present) {
+      map['merged_into'] = Variable<String>(mergedInto.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5157,6 +5255,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
           ..write('endedAt: $endedAt, ')
           ..write('day: $day, ')
           ..write('note: $note, ')
+          ..write('source: $source, ')
+          ..write('mergedInto: $mergedInto, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -12993,6 +13093,362 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
   }
 }
 
+class $LinksTable extends Links with TableInfo<$LinksTable, Link> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LinksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _activityIdMeta = const VerificationMeta(
+    'activityId',
+  );
+  @override
+  late final GeneratedColumn<String> activityId = GeneratedColumn<String>(
+    'activity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _metricIdMeta = const VerificationMeta(
+    'metricId',
+  );
+  @override
+  late final GeneratedColumn<String> metricId = GeneratedColumn<String>(
+    'metric_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    activityId,
+    metricId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'links';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Link> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('activity_id')) {
+      context.handle(
+        _activityIdMeta,
+        activityId.isAcceptableOrUnknown(data['activity_id']!, _activityIdMeta),
+      );
+    }
+    if (data.containsKey('metric_id')) {
+      context.handle(
+        _metricIdMeta,
+        metricId.isAcceptableOrUnknown(data['metric_id']!, _metricIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Link map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Link(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      activityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}activity_id'],
+      )!,
+      metricId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}metric_id'],
+      )!,
+    );
+  }
+
+  @override
+  $LinksTable createAlias(String alias) {
+    return $LinksTable(attachedDatabase, alias);
+  }
+}
+
+class Link extends DataClass implements Insertable<Link> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String activityId;
+  final String metricId;
+  const Link({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.activityId,
+    required this.metricId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['activity_id'] = Variable<String>(activityId);
+    map['metric_id'] = Variable<String>(metricId);
+    return map;
+  }
+
+  LinksCompanion toCompanion(bool nullToAbsent) {
+    return LinksCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      activityId: Value(activityId),
+      metricId: Value(metricId),
+    );
+  }
+
+  factory Link.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Link(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      activityId: serializer.fromJson<String>(json['activityId']),
+      metricId: serializer.fromJson<String>(json['metricId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'activityId': serializer.toJson<String>(activityId),
+      'metricId': serializer.toJson<String>(metricId),
+    };
+  }
+
+  Link copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? activityId,
+    String? metricId,
+  }) => Link(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    activityId: activityId ?? this.activityId,
+    metricId: metricId ?? this.metricId,
+  );
+  Link copyWithCompanion(LinksCompanion data) {
+    return Link(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      activityId: data.activityId.present
+          ? data.activityId.value
+          : this.activityId,
+      metricId: data.metricId.present ? data.metricId.value : this.metricId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Link(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('activityId: $activityId, ')
+          ..write('metricId: $metricId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, deleted, meta, activityId, metricId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Link &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.activityId == this.activityId &&
+          other.metricId == this.metricId);
+}
+
+class LinksCompanion extends UpdateCompanion<Link> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> activityId;
+  final Value<String> metricId;
+  final Value<int> rowid;
+  const LinksCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.activityId = const Value.absent(),
+    this.metricId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LinksCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.activityId = const Value.absent(),
+    this.metricId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<Link> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? activityId,
+    Expression<String>? metricId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (activityId != null) 'activity_id': activityId,
+      if (metricId != null) 'metric_id': metricId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LinksCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? activityId,
+    Value<String>? metricId,
+    Value<int>? rowid,
+  }) {
+    return LinksCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      activityId: activityId ?? this.activityId,
+      metricId: metricId ?? this.metricId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (activityId.present) {
+      map['activity_id'] = Variable<String>(activityId.value);
+    }
+    if (metricId.present) {
+      map['metric_id'] = Variable<String>(metricId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LinksCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('activityId: $activityId, ')
+          ..write('metricId: $metricId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $LocalsTable extends Locals with TableInfo<$LocalsTable, Local> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -13867,6 +14323,7 @@ abstract class _$Db extends GeneratedDatabase {
   late final $PlacesTable places = $PlacesTable(this);
   late final $PlaceTriggersTable placeTriggers = $PlaceTriggersTable(this);
   late final $ProfilesTable profiles = $ProfilesTable(this);
+  late final $LinksTable links = $LinksTable(this);
   late final $LocalsTable locals = $LocalsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $ImportedTable imported = $ImportedTable(this);
@@ -13894,6 +14351,14 @@ abstract class _$Db extends GeneratedDatabase {
   late final Index entriesTask = Index(
     'entries_task',
     'CREATE INDEX entries_task ON entries (task_id)',
+  );
+  late final Index entriesSource = Index(
+    'entries_source',
+    'CREATE INDEX entries_source ON entries (source)',
+  );
+  late final Index entriesMerged = Index(
+    'entries_merged',
+    'CREATE INDEX entries_merged ON entries (merged_into)',
   );
   late final Index entryValuesEntry = Index(
     'entry_values_entry',
@@ -13952,6 +14417,7 @@ abstract class _$Db extends GeneratedDatabase {
     places,
     placeTriggers,
     profiles,
+    links,
     locals,
     outbox,
     imported,
@@ -13962,6 +14428,8 @@ abstract class _$Db extends GeneratedDatabase {
     targetsTask,
     entriesActivity,
     entriesTask,
+    entriesSource,
+    entriesMerged,
     entryValuesEntry,
     remindersTask,
     triggersTemplate,
@@ -16237,6 +16705,8 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   Value<int> endedAt,
   Value<String> day,
   Value<String> note,
+  Value<String> source,
+  Value<String?> mergedInto,
   Value<int> rowid,
 });
 typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
@@ -16249,6 +16719,8 @@ typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<int> endedAt,
   Value<String> day,
   Value<String> note,
+  Value<String> source,
+  Value<String?> mergedInto,
   Value<int> rowid,
 });
 
@@ -16302,6 +16774,16 @@ class $$EntriesTableFilterComposer extends Composer<_$Db, $EntriesTable> {
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mergedInto => $composableBuilder(
+    column: $table.mergedInto,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -16358,6 +16840,16 @@ class $$EntriesTableOrderingComposer extends Composer<_$Db, $EntriesTable> {
     column: $table.note,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mergedInto => $composableBuilder(
+    column: $table.mergedInto,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$EntriesTableAnnotationComposer extends Composer<_$Db, $EntriesTable> {
@@ -16396,6 +16888,14 @@ class $$EntriesTableAnnotationComposer extends Composer<_$Db, $EntriesTable> {
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get mergedInto => $composableBuilder(
+    column: $table.mergedInto,
+    builder: (column) => column,
+  );
 }
 
 class $$EntriesTableTableManager
@@ -16435,6 +16935,8 @@ class $$EntriesTableTableManager
                 Value<int> endedAt = const Value.absent(),
                 Value<String> day = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String?> mergedInto = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntriesCompanion(
                 id: id,
@@ -16446,6 +16948,8 @@ class $$EntriesTableTableManager
                 endedAt: endedAt,
                 day: day,
                 note: note,
+                source: source,
+                mergedInto: mergedInto,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -16459,6 +16963,8 @@ class $$EntriesTableTableManager
                 Value<int> endedAt = const Value.absent(),
                 Value<String> day = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String?> mergedInto = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntriesCompanion.insert(
                 id: id,
@@ -16470,6 +16976,8 @@ class $$EntriesTableTableManager
                 endedAt: endedAt,
                 day: day,
                 note: note,
+                source: source,
+                mergedInto: mergedInto,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -20539,6 +21047,202 @@ typedef $$ProfilesTableProcessedTableManager =
       Profile,
       PrefetchHooks Function()
     >;
+typedef $$LinksTableCreateCompanionBuilder = LinksCompanion Function({
+  required String id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> activityId,
+  Value<String> metricId,
+  Value<int> rowid,
+});
+typedef $$LinksTableUpdateCompanionBuilder = LinksCompanion Function({
+  Value<String> id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> activityId,
+  Value<String> metricId,
+  Value<int> rowid,
+});
+
+class $$LinksTableFilterComposer extends Composer<_$Db, $LinksTable> {
+  $$LinksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get metricId => $composableBuilder(
+    column: $table.metricId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LinksTableOrderingComposer extends Composer<_$Db, $LinksTable> {
+  $$LinksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get metricId => $composableBuilder(
+    column: $table.metricId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LinksTableAnnotationComposer extends Composer<_$Db, $LinksTable> {
+  $$LinksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get metricId =>
+      $composableBuilder(column: $table.metricId, builder: (column) => column);
+}
+
+class $$LinksTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $LinksTable,
+          Link,
+          $$LinksTableFilterComposer,
+          $$LinksTableOrderingComposer,
+          $$LinksTableAnnotationComposer,
+          $$LinksTableCreateCompanionBuilder,
+          $$LinksTableUpdateCompanionBuilder,
+          (Link, BaseReferences<_$Db, $LinksTable, Link>),
+          Link,
+          PrefetchHooks Function()
+        > {
+  $$LinksTableTableManager(_$Db db, $LinksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LinksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LinksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LinksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> activityId = const Value.absent(),
+                Value<String> metricId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LinksCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                activityId: activityId,
+                metricId: metricId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> activityId = const Value.absent(),
+                Value<String> metricId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LinksCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                activityId: activityId,
+                metricId: metricId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LinksTable, Link>(table),
+                  BaseReferences<_$Db, $LinksTable, Link>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LinksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $LinksTable,
+      Link,
+      $$LinksTableFilterComposer,
+      $$LinksTableOrderingComposer,
+      $$LinksTableAnnotationComposer,
+      $$LinksTableCreateCompanionBuilder,
+      $$LinksTableUpdateCompanionBuilder,
+      (Link, BaseReferences<_$Db, $LinksTable, Link>),
+      Link,
+      PrefetchHooks Function()
+    >;
 typedef $$LocalsTableCreateCompanionBuilder = LocalsCompanion Function({
   required String key,
   required String value,
@@ -21117,6 +21821,8 @@ class $DbManager {
       $$PlaceTriggersTableTableManager(_db, _db.placeTriggers);
   $$ProfilesTableTableManager get profiles =>
       $$ProfilesTableTableManager(_db, _db.profiles);
+  $$LinksTableTableManager get links =>
+      $$LinksTableTableManager(_db, _db.links);
   $$LocalsTableTableManager get locals =>
       $$LocalsTableTableManager(_db, _db.locals);
   $$OutboxTableTableManager get outbox =>

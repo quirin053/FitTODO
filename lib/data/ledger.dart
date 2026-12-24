@@ -251,8 +251,9 @@ class Ledger {
   Future<List<BookingsCompanion>> ofEntry(
     String id,
     String? activityId,
-    Map<String, double> values,
-  ) async {
+    Map<String, double> values, {
+    int? at,
+  }) async {
     final metrics = {
       for (final m in ref.read(metricsProvider).value ?? <Metric>[]) m.id: m,
     };
@@ -270,7 +271,7 @@ class Ledger {
         ?.name;
     final rows = [
       for (final MapEntry(:key, :value) in gains.entries)
-        if (value > 0) _book(id, key, value, at: now, note: name ?? ''),
+        if (value > 0) _book(id, key, value, at: at ?? now, note: name ?? ''),
     ];
     final ids = {for (final r in rows) r.id};
     return [

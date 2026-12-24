@@ -7,6 +7,7 @@ import 'package:fittodo/data/store.dart';
 import 'package:fittodo/data/task_actions.dart';
 import 'package:fittodo/data/tree.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 export 'package:drift/drift.dart' show Value;
@@ -25,11 +26,15 @@ class Harness {
   final Store store;
   final ProviderContainer container;
 
-  static Future<Harness> create({String? today}) async {
+  static Future<Harness> create({
+    String? today,
+    List<Override> overrides = const [],
+  }) async {
     final store = await Store.open(Db(NativeDatabase.memory()));
     final container = ProviderContainer(
       overrides: [
         storeProvider.overrideWithValue(store),
+        ...overrides,
         if (today != null) ...[
           testDay.overrideWithBuild((_, _) => today),
           todayProvider.overrideWith((ref) => ref.watch(testDay)),
