@@ -1,0 +1,77 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'providers.dart';
+import 'store.dart';
+import 'sync.dart';
+
+typedef SyncState = ({String? folder, DateTime? last, String? error});
+
+final syncProvider = NotifierProvider(SyncRunner.new);
+
+/// Keeps the chosen folder and the database equal while the app is open.
+class SyncRunner extends Notifier<SyncState> {
+  Store get _store => ref.read(storeProvider);
+  Future<void>? _run;
+  Timer? _soon;
+
+  @override
+  SyncState build() {
+    final db = ref.watch(storeProvider).db;
+    final outbox = (db.selectOnly(db.outbox)..addColumns([db.outbox.seq.max()]))
+        .map((r) => r.read(db.outbox.seq.max()))
+        .watchSingle()
+        .listen((last) {
+          if (last == null) return;
+          _soon?.cancel();
+          _soon = Timer(const Duration(seconds: 2), run);
+        });
+    final regular = Timer.periodic(const Duration(seconds: 15), (_) => run());
+    ref.onDispose(() {
+      outbox.cancel();
+      regular.cancel();
+      _soon?.cancel();
+    });
+    unawaited(_load());
+    return (folder: null, last: null, error: null);
+  }
+
+  Future<void> _load() async {
+    state = (folder: await _store.local('syncDir'), last: null, error: null);
+    await run();
+  }
+
+  Future<void> setFolder(String? path) async {
+    await _store.setLocal('syncDir', path);
+    state = (folder: path, last: null, error: null);
+    await run();
+  }
+
+  Future<void> run() => _run ??= _sync().whenComplete(() => _run = null);
+
+  Future<void> _sync() async {
+    final folder = state.folder;
+    if (folder == null) return;
+    String? error;
+    try {
+      // Creating a missing folder would hide that it was moved.
+      if (!await Directory(folder).exists()) {
+        throw const FileSystemException();
+      }
+      await FolderSync(_store, folder).run();
+    } on FileSystemException {
+      error = 'Kein Zugriff auf den Ordner';
+    } on NewerVersionException catch (e) {
+      error = '$e';
+    }
+    if (!ref.mounted || state.folder != folder) return;
+    state = (
+      folder: folder,
+      last: error == null ? DateTime.now() : state.last,
+      error: error,
+    );
+  }
+}

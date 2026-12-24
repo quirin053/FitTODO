@@ -6,6 +6,7 @@ import 'data/db.dart';
 import 'data/providers.dart';
 import 'data/recurrence.dart';
 import 'data/store.dart';
+import 'data/sync_runner.dart';
 import 'data/task_actions.dart';
 import 'data/tracking.dart';
 import 'platform/notifications.dart';
@@ -45,9 +46,25 @@ class _AppState extends ConsumerState<App> {
       .read(notificationsProvider)
       ?.init(_openSession);
 
+  /// Changes should be in the folder before the system stops the app.
+  late final _lifecycle = AppLifecycleListener(
+    onResume: () {
+      ref.invalidate(todayProvider);
+      ref.read(syncProvider.notifier).run();
+    },
+    onHide: () => ref.read(syncProvider.notifier).run(),
+  );
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    _lifecycle;
     // Reactions to data, whether it was changed here or on another device.
     ref
       ..listenManual(treeProvider, (_, _) async {
@@ -61,6 +78,7 @@ class _AppState extends ConsumerState<App> {
             .read(notificationsProvider)!
             .update(sessions.value ?? [], (s) => sessionTitle(ref, s));
       }, fireImmediately: true)
+      ..listenManual(syncProvider, (_, _) {})
       ..listenManual(activitiesProvider, (_, _) {});
   }
 

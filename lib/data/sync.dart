@@ -55,29 +55,39 @@ class FolderSync {
   }
 
   Future<void> pull() async {
-    final db = store.db;
     if (!await root.exists()) return;
+    NewerVersionException? newer;
     await for (final dir in root.list()) {
-      final device = p.basename(dir.path);
-      if (dir is! Directory || device == store.clock.device) continue;
-      final known = {
-        for (final i in await (db.select(
-          db.imported,
-        )..where((i) => i.device.equals(device))).get())
-          i.file,
-      };
-      for (final file in await _files(dir)) {
-        final name = p.basename(file.path);
-        if (known.contains(name)) continue;
-        final lines = await read(file);
-        if (lines == null) continue; // incomplete, try again later
-        await db.transaction(() async {
-          await store.apply(lines);
-          await db
-              .into(db.imported)
-              .insert(ImportedCompanion.insert(device: device, file: name));
-        });
+      if (dir is! Directory) continue;
+      if (p.basename(dir.path) == store.clock.device) continue;
+      try {
+        await _pullFrom(dir);
+      } on NewerVersionException catch (e) {
+        newer = e; // the other devices still count
       }
+    }
+    if (newer != null) throw newer;
+  }
+
+  Future<void> _pullFrom(Directory dir) async {
+    final db = store.db, device = p.basename(dir.path);
+    final known = {
+      for (final i in await (db.select(
+        db.imported,
+      )..where((i) => i.device.equals(device))).get())
+        i.file,
+    };
+    for (final file in await _files(dir)) {
+      final name = p.basename(file.path);
+      if (known.contains(name)) continue;
+      final lines = await read(file);
+      if (lines == null) continue; // incomplete, try again later
+      await db.transaction(() async {
+        await store.apply(lines);
+        await db
+            .into(db.imported)
+            .insert(ImportedCompanion.insert(device: device, file: name));
+      });
     }
   }
 

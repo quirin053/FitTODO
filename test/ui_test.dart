@@ -194,4 +194,15 @@ void main() {
     expect(t.rrule, startsWith('FREQ=WEEKLY;INTERVAL=2;BYDAY='));
     expect(t.backlog, Backlog.stack);
   });
+
+  appTest('settings are stored', (tester) async {
+    await tester.tap(find.text('Mehr'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ordner wählen …'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Garmin'), 200);
+    await tester.tap(find.text('Garmin'));
+    await tester.pumpAndSettle();
+    final all = await store.db.select(store.db.settings).get();
+    expect({for (final s in all) s.id: s.value}['connector:garmin'], '1');
+  });
 }

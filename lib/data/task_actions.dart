@@ -115,22 +115,33 @@ class TaskActions {
         targets.every((x) => tree.targetProgress(x) >= 1);
   }
 
+  /// What [settle] closed since the app was started.
+  final _settled = <String, Change>{};
+
   /// Closes tasks whose last condition was met by tracking or by another
-  /// device.
+  /// device. Taking back that entry opens them again.
   Future<void> settle() async {
+    for (final id in _settled.keys.toList()) {
+      final t = tree.byId[id];
+      if (t?.status != Status.done) {
+        _settled.remove(id);
+      } else if (!fulfilled(t!, const {}, reopening: true)) {
+        await _settled.remove(id)!.undo();
+      }
+    }
     final done = [
       for (final t in tree.tasks)
         if (fulfilled(t, const {})) t.id,
     ];
-    if (done.isEmpty) return;
-    await store.write(auto: true, [
-      for (final id in done)
+    for (final id in done) {
+      _settled[id] = await store.write(auto: true, [
         TasksCompanion(
           id: Value(id),
           status: const Value(Status.done),
           closedAt: Value(now),
         ),
-    ]);
+      ]);
+    }
   }
 
   Future<Change> delete(Task t) => store.write([

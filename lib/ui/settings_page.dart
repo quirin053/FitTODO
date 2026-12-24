@@ -1,0 +1,380 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart';
+
+import '../core/dates.dart';
+import '../data/db.dart';
+import '../data/providers.dart';
+import '../data/store.dart';
+import '../data/sync.dart';
+import '../data/sync_runner.dart';
+import '../data/tracking.dart';
+import 'activity_page.dart';
+import 'common.dart';
+
+class SettingsPage extends ConsumerWidget {
+  const SettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider).value ?? {};
+    final dayStart = ref.watch(dayStartProvider);
+    void save(String key, String value) => ref.read(storeProvider).write([
+      SettingsCompanion(id: Value(key), value: Value(value)),
+    ]);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Mehr')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 32),
+            children: [
+              const SectionTitle('Abgleich'),
+              const _SyncCard(),
+              const SectionTitle('Daten'),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.save_alt),
+                      title: const Text('Backup speichern …'),
+                      onTap: () => _export(context, ref),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.settings_backup_restore),
+                      title: const Text('Backup einspielen …'),
+                      onTap: () => _import(context, ref),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.straighten),
+                      title: const Text('Metriken'),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const _MetricsPage(),
+                        ),
+                      ),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.bedtime_outlined),
+                      title: const Text('Neuer Tag beginnt um'),
+                      trailing: DropdownButton<int>(
+                        value: dayStart,
+                        underline: const SizedBox(),
+                        items: [
+                          for (var h = 0; h <= 6; h++)
+                            DropdownMenuItem(value: h, child: Text('$h:00')),
+                        ],
+                        onChanged: (h) => save('dayStart', '$h'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SectionTitle('Verbindungen'),
+              Card(
+                child: Column(
+                  children: [
+                    for (final (key, name) in const [
+                      ('health', 'Health Connect'),
+                      ('garmin', 'Garmin'),
+                      ('strava', 'Strava'),
+                    ])
+                      SwitchListTile(
+                        title: Text(name),
+                        subtitle: const Text(
+                          'Platzhalter, liefert noch keine Daten',
+                        ),
+                        value: settings['connector:$key'] == '1',
+                        onChanged: (on) =>
+                            save('connector:$key', on ? '1' : '0'),
+                      ),
+                  ],
+                ),
+              ),
+              if (Platform.isAndroid) ...[
+                const SectionTitle('Berechtigungen'),
+                const _Permissions(),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _export(BuildContext context, WidgetRef ref) async {
+    final lines = await ref.read(storeProvider).snapshot();
+    final target = await FilePicker.saveFile(
+      dialogTitle: 'Backup speichern',
+      fileName: 'fittodo-${dayOf(DateTime.now())}.jsonl',
+      bytes: utf8.encode(FolderSync.encode(lines.map(jsonEncode))),
+    );
+    if (target != null && context.mounted) {
+      _message(context, 'Backup mit ${lines.length} Datensätzen gespeichert');
+    }
+  }
+
+  Future<void> _import(BuildContext context, WidgetRef ref) async {
+    final file = await FilePicker.pickFile(dialogTitle: 'Backup auswählen');
+    if (file == null) return;
+    List<Json>? lines;
+    try {
+      lines = FolderSync.decode(utf8.decode(await file.readAsBytes()));
+    } on FormatException {
+      lines = null;
+    }
+    if (!context.mounted) return;
+    if (lines == null || lines.isEmpty) {
+      return _message(context, 'Die Datei ist beschädigt oder kein Backup');
+    }
+    final count = lines.length;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Backup einspielen?'),
+        content: Text(
+          'Alle Geräte erhalten den Stand aus dem Backup mit $count '
+          'Datensätzen. Spätere Änderungen gehen verloren.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Abbrechen'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Einspielen'),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    try {
+      final change = await ref.read(storeProvider).restore(lines);
+      if (context.mounted) showUndo(context, 'Backup eingespielt', change);
+    } on NewerVersionException {
+      if (context.mounted) {
+        _message(context, 'Das Backup stammt aus einer neueren App-Version');
+      }
+    }
+  }
+}
+
+void _message(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+class _SyncCard extends ConsumerWidget {
+  const _SyncCard();
+
+  Future<void> _choose(BuildContext context, WidgetRef ref) async {
+    if (Platform.isAndroid &&
+        !await Permission.manageExternalStorage.request().isGranted) {
+      if (context.mounted) {
+        _message(context, 'Ohne Dateizugriff ist kein Abgleich möglich');
+      }
+      return;
+    }
+    // Syncthing needs plain files, a content:// address would not do.
+    // ignore: deprecated_member_use
+    final path = await FilePicker.getDirectoryPath(
+      dialogTitle: 'Ordner, den Syncthing abgleicht',
+    );
+    if (path != null) await ref.read(syncProvider.notifier).setFolder(path);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sync = ref.watch(syncProvider);
+    final scheme = Theme.of(context).colorScheme;
+    if (sync.folder == null) {
+      return Card(
+        child: ListTile(
+          leading: const Icon(Icons.sync_disabled),
+          title: const Text('Ordner wählen …'),
+          subtitle: const Text(
+            'Derselbe Syncthing-Ordner auf allen Geräten hält sie gleich',
+          ),
+          onTap: () => _choose(context, ref),
+        ),
+      );
+    }
+    return Card(
+      child: Column(
+        children: [
+          ListTile(
+            leading: Icon(
+              sync.error == null ? Icons.sync : Icons.sync_problem,
+              color: sync.error == null ? scheme.primary : scheme.error,
+            ),
+            title: Text(
+              sync.error ??
+                  (sync.last == null
+                      ? 'Gleicht ab …'
+                      : 'Abgeglichen um ${DateFormat.Hms('de').format(sync.last!)}'),
+            ),
+            subtitle: Text(sync.folder!),
+            trailing: IconButton(
+              tooltip: 'Jetzt abgleichen',
+              icon: const Icon(Icons.refresh),
+              onPressed: ref.read(syncProvider.notifier).run,
+            ),
+            onTap: () => _choose(context, ref),
+          ),
+          ListTile(
+            leading: const Icon(Icons.link_off),
+            title: const Text('Abgleich beenden'),
+            subtitle: const Text('Daten und Ordner bleiben erhalten'),
+            onTap: () => ref.read(syncProvider.notifier).setFolder(null),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Permissions extends StatefulWidget {
+  const _Permissions();
+
+  @override
+  State<_Permissions> createState() => _PermissionsState();
+}
+
+class _PermissionsState extends State<_Permissions> {
+  static const _all = [
+    (Permission.notification, 'Benachrichtigungen', 'Timer und Sitzungen'),
+    (
+      Permission.manageExternalStorage,
+      'Zugriff auf alle Dateien',
+      'Nur für den Sync-Ordner',
+    ),
+  ];
+  final _granted = <Permission>{};
+  late final _lifecycle = AppLifecycleListener(onResume: _check);
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle;
+    _check();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _check() async {
+    final granted = {
+      for (final (p, _, _) in _all)
+        if (await p.isGranted) p,
+    };
+    if (mounted) {
+      setState(
+        () => _granted
+          ..clear()
+          ..addAll(granted),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Column(
+      children: [
+        for (final (p, name, hint) in _all)
+          ListTile(
+            leading: Icon(
+              _granted.contains(p) ? Icons.check_circle : Icons.cancel_outlined,
+              color: _granted.contains(p)
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.error,
+            ),
+            title: Text(name),
+            subtitle: Text(hint),
+            onTap: () async {
+              if ((await p.request()).isPermanentlyDenied) {
+                await openAppSettings();
+              }
+              await _check();
+            },
+          ),
+      ],
+    ),
+  );
+}
+
+class _MetricsPage extends ConsumerWidget {
+  const _MetricsPage();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activities = {
+      for (final a in ref.watch(activitiesProvider).value ?? <Activity>[])
+        a.id: a.name,
+    };
+    final uses = <String, List<String>>{};
+    ref.watch(measuresProvider).forEach((activity, measures) {
+      for (final m in measures) {
+        if (activities[activity] case final name?) {
+          (uses[m.id] ??= []).add(name);
+        }
+      }
+    });
+    return Scaffold(
+      appBar: AppBar(title: const Text('Metriken')),
+      floatingActionButton: FloatingActionButton(
+        heroTag: null,
+        tooltip: 'Eigene Metrik',
+        onPressed: () => editMetric(context, ref),
+        child: const Icon(Icons.add),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 96),
+            children: [
+              for (final m in ref.watch(metricsProvider).value ?? <Metric>[])
+                ListTile(
+                  title: Text(
+                    m.unit.isEmpty ? m.name : '${m.name} in ${m.unit}',
+                  ),
+                  subtitle: Text(
+                    uses[m.id]?.join(', ') ?? 'Noch nicht verwendet',
+                  ),
+                  trailing: uses.containsKey(m.id) || m.id.length < 20
+                      ? null
+                      : IconButton(
+                          tooltip: 'Löschen',
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () async {
+                            final change = await ref.read(storeProvider).write([
+                              MetricsCompanion(
+                                id: Value(m.id),
+                                deleted: const Value(true),
+                              ),
+                            ]);
+                            if (context.mounted) {
+                              showUndo(context, 'Metrik gelöscht', change);
+                            }
+                          },
+                        ),
+                  onTap: () => editMetric(context, ref, m),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
