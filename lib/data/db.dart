@@ -141,7 +141,7 @@ class Targets extends Table with Synced {
 }
 
 @DataClassName('Entry')
-@TableIndex(name: 'entries_activity', columns: {#activityId})
+@TableIndex(name: 'entries_activity', columns: {#activityId, #startedAt})
 @TableIndex(name: 'entries_task', columns: {#taskId})
 class Entries extends Table with Synced {
   TextColumn get activityId => text().nullable()();

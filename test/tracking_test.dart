@@ -172,4 +172,33 @@ void main() {
     await h.settled();
     expect(h.task(task).status, Status.done);
   });
+
+  test('entries from elsewhere count only if the task allows it', () async {
+    final mine = await h.add('mit Schalter');
+    final other = await h.add('ohne Schalter');
+    await h.tasks.update(
+      h.task(mine),
+      const TasksCompanion(countExternal: Value(true)),
+    );
+    await h.store.write([
+      TaskActions.target(mine, run, 'distance', 10000),
+      TaskActions.target(other, run, 'distance', 10000),
+    ]);
+    final now = DateTime.now().add(const Duration(minutes: 1));
+    Future<void> add(double value, {String? task, DateTime? at}) =>
+        track().saveEntry(
+          activityId: run,
+          taskId: task,
+          at: at ?? now,
+          values: {'distance': value},
+        );
+    await add(1000); // free
+    await add(2000, task: other);
+    await add(4000, task: mine);
+    await add(500, at: DateTime(2020)); // before the tasks existed
+    await h.settled();
+    double? tracked(String task) => h.tree.tracked['$task:$run:distance'];
+    expect(tracked(mine), 7000);
+    expect(tracked(other), 2000);
+  });
 }

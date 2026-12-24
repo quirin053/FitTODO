@@ -152,9 +152,12 @@ class Tree {
       entriesOf(t).where((e) => e.listId == listId).firstOrNull?.sort ?? t.sort;
 
   int Function(Task, Task) comparator(SortMode mode, [String? listId]) {
-    int byDate(Task a, Task b) =>
-        (nextDate(a) ?? '~').compareTo(nextDate(b) ?? '~');
-    int byUrgency(Task a, Task b) => urgencyOf(b).compareTo(urgencyOf(a));
+    // Sorting compares every task many times.
+    final dates = <String, String>{}, scores = <String, double>{};
+    String date(Task t) => dates[t.id] ??= nextDate(t) ?? '~';
+    double score(Task t) => scores[t.id] ??= urgencyOf(t);
+    int byDate(Task a, Task b) => date(a).compareTo(date(b));
+    int byUrgency(Task a, Task b) => score(b).compareTo(score(a));
     int byPosition(Task a, Task b) =>
         positionOf(a, listId).compareTo(positionOf(b, listId));
     final order = switch (mode) {

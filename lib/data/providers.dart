@@ -99,17 +99,26 @@ final _rowsProvider = StreamProvider((ref) {
 });
 
 /// Tracked amount per target. Entries count if they were tracked from the
-/// task, or from anywhere since it began if the task allows that.
+/// task, or from anywhere since it began if the task allows that. Two separate
+/// joins let each part use its index.
 const _trackedSql = '''
-SELECT x.id, CASE m.aggregation WHEN 'max' THEN MAX(v.value) ELSE SUM(v.value) END amount
-FROM targets x
-JOIN tasks t ON t.id = x.task_id AND t.deleted = 0 AND t.is_template = 0
-JOIN metrics m ON m.id = x.metric_id
-JOIN entries e ON e.activity_id = x.activity_id AND e.deleted = 0 AND (
-  e.task_id = t.id OR t.count_external = 1 AND e.started_at >= t.since
-    AND (t.closed_at IS NULL OR e.started_at <= t.closed_at))
-JOIN entry_values v ON v.entry_id = e.id AND v.metric_id = x.metric_id AND v.deleted = 0
-WHERE x.deleted = 0 GROUP BY x.id''';
+WITH hits AS (
+  SELECT x.id, x.metric_id, e.id entry FROM targets x
+  JOIN entries e ON e.task_id = x.task_id AND e.activity_id = x.activity_id
+  WHERE x.deleted = 0 AND e.deleted = 0
+  UNION ALL
+  SELECT x.id, x.metric_id, e.id FROM tasks t
+  JOIN targets x ON x.task_id = t.id AND x.deleted = 0
+  JOIN entries e ON e.activity_id = x.activity_id AND e.started_at >= t.since
+  WHERE t.count_external = 1 AND t.deleted = 0 AND e.deleted = 0
+    AND e.task_id IS NOT t.id
+    AND (t.closed_at IS NULL OR e.started_at <= t.closed_at)
+)
+SELECT h.id, CASE m.aggregation WHEN 'max' THEN MAX(v.value) ELSE SUM(v.value) END amount
+FROM hits h
+JOIN metrics m ON m.id = h.metric_id
+JOIN entry_values v ON v.entry_id = h.entry AND v.metric_id = h.metric_id AND v.deleted = 0
+GROUP BY h.id''';
 
 final treeProvider = Provider(
   (ref) =>
