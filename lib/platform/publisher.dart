@@ -13,6 +13,7 @@ import '../data/reminders.dart';
 import '../data/tracking.dart';
 import '../data/tree.dart';
 import '../ui/theme.dart';
+import 'geofences.dart';
 import 'notifications.dart';
 
 final publisher = Provider(Publisher.new);
@@ -42,6 +43,7 @@ class Publisher {
           late: state != AppLifecycleState.resumed,
         );
         if (Platform.isAndroid) await _updateWidget();
+        await ref.read(geofences).run();
       }
     } finally {
       _running = false;

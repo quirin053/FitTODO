@@ -16,6 +16,7 @@ import 'package:workmanager/workmanager.dart';
 
 import '../data/backup.dart';
 import '../data/db.dart';
+import '../data/places.dart';
 import '../data/providers.dart';
 import '../data/recurrence.dart';
 import '../data/store.dart';
@@ -156,6 +157,7 @@ Future<void> reload(ProviderContainer c) async {
     ..listen(sessionsProvider, (_, _) {})
     ..listen(activitiesProvider, (_, _) {})
     ..listen(dayStartProvider, (_, _) {})
+    ..listen(watchedPlacesProvider, (_, _) {})
     ..invalidate(rowsProvider)
     ..invalidate(sessionsProvider);
   await Future.wait([
@@ -165,6 +167,8 @@ Future<void> reload(ProviderContainer c) async {
     c.read(metricsProvider.future),
     c.read(activityMetricsProvider.future),
     c.read(settingsProvider.future),
+    c.read(placesProvider.future),
+    c.read(placeTriggersProvider.future),
   ]);
 }
 
@@ -197,15 +201,38 @@ final commands = Provider(
         await tracking.finish(session);
       case 'plus' when session != null:
         if (tracking.counterOf(session) case final m?) {
-          await tracking.setValue(
-            session,
-            m.id,
-            (session.values[m.id] ?? 0) + m.toBase(m.steps.first),
-          );
+          await tracking.count(session.id, m.id, m.toBase(m.steps.first));
+        }
+      case 'tag':
+        await _fire(ref, id, Source.tag, 'NFC-Tag');
+      case 'place':
+        final watched = ref.read(watchedPlacesProvider);
+        for (final (t, place) in watched.where((w) => w.$1.id == id)) {
+          await _fire(ref, t.templateId, Source.place, t.describe(place));
         }
     }
   },
 );
+
+Future<void> _fire(Ref ref, String? id, Source source, String why) async {
+  final template = ref.read(treeProvider).byId[id];
+  if (template == null || !template.isTemplate) return;
+  final task = await ref.read(recurrence).fire(template, source);
+  // Nobody has to hear of a second arrival.
+  if (task == null || !task.created && source == Source.place) return;
+  await ref
+      .read(notificationsProvider)
+      ?.post(
+        Note(
+          'fired:${task.id}',
+          Channel.reminder,
+          template.title,
+          body: task.created ? why : '$why · ist schon offen',
+          payload: 'task:${task.id}',
+          actions: {'done:${task.id}': 'Erledigt'},
+        ),
+      );
+}
 
 /// Turns shared texts into tasks. Android stored them without starting Dart,
 /// see RelayActivity.

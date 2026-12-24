@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -16,6 +18,7 @@ import 'goals.dart';
 import 'history.dart';
 import 'icons.dart';
 import 'markdown.dart';
+import 'nfc.dart';
 import 'tracking_sheet.dart';
 
 /// Setup and history of an activity.
@@ -38,6 +41,16 @@ class ActivityPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         actions: [
+          if (Platform.isAndroid)
+            IconButton(
+              tooltip: 'NFC-Tag beschreiben',
+              icon: const Icon(Icons.nfc),
+              onPressed: () => writeTag(
+                context,
+                'fittodo://track/$id',
+                'öffnet er „${activity.name}“ im Tracking-Fenster',
+              ),
+            ),
           IconButton(
             tooltip: 'Nachtragen',
             icon: const Icon(Icons.edit_calendar_outlined),

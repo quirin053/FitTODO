@@ -5,7 +5,8 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 ## Legende
 
 **Rang**
-- **Base:** für die erste nutzbare Version nötig
+- **Base:** für die erste nutzbare Version nötig, umgesetzt
+- **Fertig:** nach Base umgesetzt
 - **Geplant:** kommt sicher, aber später
 - **Optional:** sinnvoll, noch offen
 - **Nicht geplant:** derzeit kein Bedarf
@@ -17,7 +18,7 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 
 **Abhängigkeiten** nennt nur direkte Voraussetzungen. PLT-01 und SYN-01 gelten für alles und stehen nicht überall.
 
-**Zuschnitt von Base:** Tasks mit Subtasks, Listen mit Unterlisten, Termine mit Dringlichkeit, Quick Add, Templates und Wiederholung, Activities mit Tracking-Fenster und Zielen in Tasks, Abgleich über Syncthing für Android und Windows. Belohnungen, Goals, Profile, Geofence und echte Verbindungen folgen danach.
+**Zuschnitt von Base:** Tasks mit Subtasks, Listen mit Unterlisten, Termine mit Dringlichkeit, Quick Add, Templates und Wiederholung, Activities mit Tracking-Fenster und Zielen in Tasks, Abgleich über Syncthing für Android und Windows. Belohnungen, Goals und Auslöser kamen danach, Profile und echte Verbindungen folgen noch.
 
 ## 1. Tasks und Subtasks
 
@@ -30,13 +31,13 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | TSK-05 | Subtasks ausblenden | In Übersichten standardmäßig aus, pro Ansicht umschaltbar | N, S | Base | S | TSK-02 | Ausdrücklich gefordert |
 | TSK-06 | Fortschrittsring | Anteil erledigter Subtasks und Ziele am Haken | P | Base | S | TSK-02, ACT-05 | Macht den automatischen Abschluss nachvollziehbar |
 | TSK-07 | Rückgängig | Nach Abhaken, Löschen und Verschieben | M, S | Base | S | TSK-01 | Voraussetzung für gefahrloses Swipen |
-| TSK-08 | Verhalten bei offenen Kindern | Beim Abhaken des Elternteils: fragen, mit abschließen oder offen lassen | E | Geplant | S | TSK-02 | Base fragt immer, später einstellbar |
-| TSK-09 | Task duplizieren | Mit Subtasks, Zielen und Belohnungen | S | Geplant | S | TSK-02 | Spart Tipparbeit |
+| TSK-08 | Verhalten bei offenen Kindern | Beim Abhaken des Elternteils: fragen, mit abschließen oder offen lassen | E | Fertig | S | TSK-02 | Base fragt immer, später einstellbar |
+| TSK-09 | Task duplizieren | Mit Subtasks, Zielen und Belohnungen | S | Fertig | S | TSK-02 | Spart Tipparbeit |
 | TSK-10 | Weitere Endzustände | „Wird nicht erledigt“ und „Verpasst“ neben „Erledigt“ | S | Base | S | TSK-01 | Nötig für TPL-04 und ehrliche Statistik |
-| TSK-11 | Mehrfachauswahl | Mehrere Tasks verschieben, planen, abhaken | S | Geplant | M | UIX-02 | Häufige Aktion von Power-Usern |
+| TSK-11 | Mehrfachauswahl | Mehrere Tasks verschieben, planen, abhaken | S | Fertig | M | UIX-02 | Häufige Aktion von Power-Usern |
 | TSK-12 | Anhänge | Bilder, Dateien und Links am Task | M, S | Optional | M | TSK-01 | Dateien machen den Ordner-Sync deutlich schwerer |
 | TSK-13 | Abhängigkeiten | Task ist blockiert, bis ein anderer fertig ist | S | Optional | M | TSK-01 | Reihenfolge und Subtasks decken viel ab |
-| TSK-14 | Zeitschätzung | Erwartete Dauer, Vergleich mit getrackter Zeit | S, L | Geplant | S | TRK-08 | Kleine Ergänzung mit Planungsnutzen, kein Zielwert |
+| TSK-14 | Zeitschätzung | Erwartete Dauer, Vergleich mit getrackter Zeit | S, L | Fertig | S | TRK-08 | Kleine Ergänzung mit Planungsnutzen, kein Zielwert |
 | TSK-15 | Zusammenarbeit | Geteilte Listen, Zuweisung an Personen | M | Aktiv dagegen | L | – | Bräuchte Konten, Rechte und Server. Ordner-Sync kennt keine Personen |
 
 ## 2. Templates, Auslöser und Wiederholung
@@ -48,15 +49,15 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | TPL-03 | Zeitliche Wiederholung | Täglich bis jährlich, Intervalle, Wochentage, n-ter Wochentag, letzter Tag | N, P, S | Base | L | TPL-01, DAT-08 | Von dir als Base festgelegt |
 | TPL-04 | Verhalten bei Rückstand | Pro Template: eine aktive Instanz (alte ersetzen oder behalten) oder stapeln | N, S | Base | M | TPL-03, TSK-10 | Ausdrücklich gefordert. „Eine aktive“ hat zwei Lesarten |
 | TPL-05 | Ab Erledigung | Nächster Termin zählt ab Abschluss statt nach Kalender | S | Base | S | TPL-03 | Typisch für Haushalt und Pflege |
-| TPL-06 | Geofence-Auslöser | Beim Betreten, Verlassen oder Verweilen | N, P, L | Geplant | L | TPL-01, TPL-07, PLT-02, PLT-03 | Ausdrücklich gefordert, größtes Android-Risiko |
-| TPL-07 | Orte verwalten | Name, Punkt, Radius ab 100 m, Karte | P, L | Geplant | M | – | Orte werden mehrfach verwendet |
+| TPL-06 | Geofence-Auslöser | Beim Betreten, Verlassen oder Verweilen | N, P, L | Fertig | L | TPL-01, TPL-07, PLT-02, PLT-03 | Ausdrücklich gefordert, größtes Android-Risiko |
+| TPL-07 | Orte verwalten | Name, Punkt, Radius ab 100 m, Karte | P, L | Fertig | M | – | Orte werden mehrfach verwendet |
 | TPL-08 | Aussetzen und pausieren | Einzelnes Vorkommen überspringen, Serie bis Datum pausieren | S | Base | S | TPL-03 | Urlaub und Krankheit kommen immer |
-| TPL-09 | Template-Änderung übertragen | Frage, ob offene Instanzen angepasst werden | S | Geplant | S | TPL-01 | Sonst wirkt eine Änderung scheinbar nicht |
+| TPL-09 | Template-Änderung übertragen | Frage, ob offene Instanzen angepasst werden | S | Fertig | S | TPL-01 | Sonst wirkt eine Änderung scheinbar nicht |
 | TPL-10 | Umwandeln | Task zu Template und zurück | E | Base | S | TPL-01 | So entstehen Templates in der Praxis |
 | TPL-11 | Vorschau | Kommende Instanzen in Ansichten zeigen | S | Optional | M | TPL-03 | Lohnt erst mit Zeitplan (DAT-11) |
-| TPL-12 | NFC-Auslöser | NFC-Tag löst Template aus oder öffnet ein Tracking-Fenster | E | Geplant | M | TPL-01, TRK-01 | Auf deinen Wunsch aufgenommen. Training startet mit einer Berührung |
+| TPL-12 | NFC-Auslöser | NFC-Tag löst Template aus oder öffnet ein Tracking-Fenster | E | Fertig | M | TPL-01, TRK-01 | Auf deinen Wunsch aufgenommen. Training startet mit einer Berührung |
 | TPL-13 | Verkettung | Abschluss eines Tasks löst ein Template aus | P | Optional | S | TPL-01 | Mächtig, braucht Schutz vor Schleifen |
-| TPL-14 | Auslöse-Protokoll | Wann, wodurch und auf welchem Gerät ausgelöst wurde | P | Geplant | S | TPL-01 | Nötig, um Hintergrundprobleme zu verstehen |
+| TPL-14 | Auslöse-Protokoll | Wann, wodurch und auf welchem Gerät ausgelöst wurde | P | Fertig | S | TPL-01 | Nötig, um Hintergrundprobleme zu verstehen |
 | TPL-15 | Instanz unter festem Elternteil | Neue Instanz wird Subtask eines laufenden Projekts | E | Optional | S | TPL-01, TSK-03 | Nützlich, aber selten |
 
 ## 3. Termine, Priorität und Erinnerung
@@ -68,8 +69,8 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | DAT-03 | Beginn | Ab wann ein Task aktiv ist. Davor bleibt er aus „Heute“ heraus | N | Base | S | DAT-02 | Dein Beispiel „Beginn Montag“ braucht dieses vierte Feld |
 | DAT-04 | Relative Termine | Versatz zum Vorkommen, z. B. geplant +1 Tag, fällig +4 Tage | N, S | Base | M | TPL-03, DAT-01, DAT-02, DAT-03 | Ausdrücklich gefordert |
 | DAT-05 | Priorität | Vier Stufen: keine, niedrig, mittel, hoch | N, P, S | Base | S | TSK-01 | Ausdrücklich gefordert |
-| DAT-06 | Erinnerungen | Mehrere pro Task, absolut oder relativ zu einem Termin | M, S, L | Geplant | M | DAT-01, DAT-02, PLT-02, PLT-03 | Wichtig, braucht aber verlässliche Alarme |
-| DAT-07 | Aktionen in der Erinnerung | Erledigt und Schlummern ohne App-Start | S | Geplant | S | DAT-06 | Häufige Aktion muss schnell gehen |
+| DAT-06 | Erinnerungen | Mehrere pro Task, absolut oder relativ zu einem Termin | M, S, L | Fertig | M | DAT-01, DAT-02, PLT-02, PLT-03 | Wichtig, braucht aber verlässliche Alarme |
+| DAT-07 | Aktionen in der Erinnerung | Erledigt und Schlummern ohne App-Start | S | Fertig | S | DAT-06 | Häufige Aktion muss schnell gehen |
 | DAT-08 | Tageswechsel einstellen | Neuer Tag beginnt z. B. um 4 Uhr | S | Base | S | – | Verhindert falsche Serien nach Mitternacht |
 | DAT-09 | Dringlichkeit | Score aus Priorität und Fälligkeit. Farbige Leiste am rechten Rand jeder Zeile, auch als Sortierung | N, L | Base | S | DAT-01, DAT-05 | Von dir festgelegt |
 | DAT-10 | Gerätekalender anzeigen | Termine lesend in „Heute“ | S | Optional | M | LST-06 | Weitere Berechtigung, kein Kernnutzen |
@@ -87,14 +88,14 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | LST-05 | Bereich für Templates | Eigener Bereich für inaktive Tasks, nach Auslöser gruppiert | N | Base | S | TPL-01 | Ausdrücklich gefordert |
 | LST-06 | Feste Ansichten | Heute (inkl. überfällig), Demnächst, Alle, Erledigt | L, S, M | Base | M | DAT-01, DAT-02 | Ohne „Heute“ ist die App im Alltag nicht nutzbar |
 | LST-07 | Sortieren | Manuell per Ziehen, nach Termin, nach Priorität | M, S | Base | M | LST-01, DAT-01, DAT-05 | Manuelle Ordnung gehört zu Listen |
-| LST-08 | Filter und eigene Ansichten | Filter kombinieren und als Ansicht speichern | S, P | Geplant | M | LST-06 | Hoher Nutzen für Power-User |
-| LST-09 | Volltextsuche | Titel und Beschreibung | P, S, M | Geplant | M | TSK-01, INP-07 | Wird mit wachsendem Bestand wichtig |
-| LST-10 | Unterlisten einbeziehen | Elternliste zeigt auf Wunsch die Tasks aller Unterlisten | E | Geplant | S | LST-02 | Folgefrage aus LST-02 |
+| LST-08 | Filter und eigene Ansichten | Filter kombinieren und als Ansicht speichern | S, P | Fertig | M | LST-06 | Hoher Nutzen für Power-User |
+| LST-09 | Volltextsuche | Titel und Beschreibung | P, S, M | Fertig | M | TSK-01, INP-07 | Wird mit wachsendem Bestand wichtig |
+| LST-10 | Unterlisten einbeziehen | Elternliste zeigt auf Wunsch die Tasks aller Unterlisten | E | Fertig | S | LST-02 | Folgefrage aus LST-02 |
 | LST-11 | Tags | Freie Schlagworte quer zu Listen | S, M | Optional | M | TSK-01 | Mehrere Listen pro Task (LST-03) decken das meiste ab |
 | LST-12 | Vorgaben pro Liste | Neue Tasks erben Priorität, Belohnung und Ähnliches | E | Optional | S | LST-01 | Spart Eingaben, aber nicht dringend |
 | LST-13 | Boards | Kanban oder Eisenhower-Matrix | S | Optional | L | LST-08 | Auf dem Handy wenig Platz |
 | LST-14 | „Mein Tag“ | Täglich geleerte, von Hand gefüllte Liste | M | Nicht geplant | M | – | „Heute“ plus schnelles Planen auf heute leistet dasselbe ohne zweites Konzept |
-| LST-15 | Erledigte archivieren | Alte erledigte Tasks aus Listen ausblenden, durchsuchbar lassen | S | Geplant | S | LST-06 | Hält Listen klein, reine Filterregel |
+| LST-15 | Erledigte archivieren | Alte erledigte Tasks aus Listen ausblenden, durchsuchbar lassen | S | Fertig | S | LST-06 | Hält Listen klein, reine Filterregel |
 | LST-16 | Abschnitte | Überschriften innerhalb einer Liste | S | Optional | S | LST-01 | Unterlisten erfüllen den Zweck meist |
 
 ## 5. Activities, Metriken und Goals
@@ -106,10 +107,10 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | ACT-03 | Eigene Metriken und Einheiten | Feste metrische Größen (Zeit, Distanz, Masse, Volumen, Energie, Anzahl), Anzeige in wählbarer Größenordnung wie m oder km. Eigene Metriken frei anlegbar | N | Base | S | ACT-02 | Ausdrücklich gefordert, kein imperiales System |
 | ACT-05 | Activity-Ziele im Task | Ein oder mehrere Zielwerte, z. B. 30 min und 5 km | N, P | Base | M | ACT-01, TSK-01 | Verbindet beide Welten |
 | ACT-06 | Einträge | Verlauf je Activity, nachtragen, korrigieren, löschen | N, P | Base | M | ACT-01 | Ohne Korrektur sind Daten nach dem ersten Fehler wertlos |
-| ACT-07 | Goals | Zielwert je Activity ohne Task, pro Tag, Woche, Monat oder insgesamt | N | Geplant | M | ACT-06, DAT-08 | Ausdrücklich gefordert. Braucht einen Zeitraum, der in den Notizen fehlt |
-| ACT-08 | Sätze | Mehrere Sätze je Eintrag, z. B. 3 × 12 mit 20 kg | E | Geplant | M | TRK-01, ACT-06 | Für Krafttraining nötig. Datenmodell ab Base vorbereitet |
+| ACT-07 | Goals | Zielwert je Activity ohne Task, pro Tag, Woche, Monat oder insgesamt | N | Fertig | M | ACT-06, DAT-08 | Ausdrücklich gefordert. Braucht einen Zeitraum, der in den Notizen fehlt |
+| ACT-08 | Sätze | Mehrere Sätze je Eintrag, z. B. 3 × 12 mit 20 kg | E | Fertig | M | TRK-01, ACT-06 | Für Krafttraining nötig. Datenmodell ab Base vorbereitet |
 | ACT-09 | Fremde Einträge zählen | Schalter pro Task: passende Einträge zählen mit, auch wenn sie frei oder aus einem anderen Task getrackt wurden. Warnung, wenn zugleich gestapelt wird | N | Base | S | ACT-05, ACT-06, TPL-04 | Von dir festgelegt |
-| ACT-11 | Letztes Mal und Bestwert | Im Tracking-Fenster den vorigen Wert und den Rekord zeigen | E | Geplant | S | TRK-01, ACT-06 | Auf deinen Wunsch aufgenommen. Motiviert im richtigen Moment |
+| ACT-11 | Letztes Mal und Bestwert | Im Tracking-Fenster den vorigen Wert und den Rekord zeigen | E | Fertig | S | TRK-01, ACT-06 | Auf deinen Wunsch aufgenommen. Motiviert im richtigen Moment |
 | ACT-13 | Berechnete Metriken | Pace aus Zeit und Distanz, Volumen aus Sätzen | E | Optional | M | ACT-03, ACT-08 | Nützlich, aber erst mit Statistik |
 
 ## 6. Tracking
@@ -122,21 +123,21 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | TRK-04 | Überlauf | Timer läuft auf Wunsch über null hinaus | N, P | Base | S | TRK-03 | Ausdrücklich gefordert |
 | TRK-05 | Automatischer Timer | Zeitvorgabe im Task öffnet den Timer mit der Restzeit | N, P | Base | S | TRK-03, ACT-05 | Ausdrücklich gefordert |
 | TRK-06 | Schnelltasten | +1, +10 und eigene Schritte, Standardmodus je Metrik | N, P | Base | S | TRK-01 | Ausdrücklich gefordert |
-| TRK-07 | Fensteraufbau anpassen | Bereiche ordnen, ausblenden, Größe wählen | N | Geplant | M | TRK-06 | Base deckt Modus und Tasten ab, der Aufbau folgt |
+| TRK-07 | Fensteraufbau anpassen | Bereiche ordnen, ausblenden, Größe wählen | N | Fertig | M | TRK-06 | Base deckt Modus und Tasten ab, der Aufbau folgt |
 | TRK-08 | Zeit auf Tasks | Start und Stopp direkt am Task, auch ohne Activity | N, P, S | Base | S | TRK-02, TSK-01 | Ausdrücklich gefordert |
 | TRK-09 | Sitzungsleiste | Laufende Sitzung ist überall in der App sichtbar | P, S | Base | S | TRK-02 | Verhindert vergessene Sitzungen |
 | TRK-10 | Laufende Benachrichtigung | Zeigt die laufende Zeit, Tipp öffnet das Fenster | S | Base | M | TRK-02, PLT-02 | Ohne sie ist der Stand außerhalb der App unsichtbar |
-| TRK-11 | Aktionen in der Benachrichtigung | Pause, Stopp, +1 | S | Geplant | M | TRK-10 | Schneller, braucht Code im Hintergrund |
+| TRK-11 | Aktionen in der Benachrichtigung | Pause, Stopp, +1 | S | Fertig | M | TRK-10 | Schneller, braucht Code im Hintergrund |
 | TRK-12 | Live Update | Laufzeit als Chip in der Statusleiste ab Android 16 | E | Optional | S | TRK-10 | Komfort auf neuen Geräten |
 | TRK-13 | Parallele Sitzungen | Mehrere Stoppuhren gleichzeitig | E | Optional | M | TRK-02 | Standard ist eine Sitzung. Das Modell erlaubt mehr |
 | TRK-14 | Intervalle | Pomodoro und Intervalltraining mit Runden | S | Optional | M | TRK-03 | Ein gemeinsamer Baustein für Fokus und Sport |
 | TRK-15 | Satzpause | Pausen-Timer startet nach jedem Satz | E | Optional | S | ACT-08, TRK-03 | Sinnvoll, sobald Sätze da sind |
 | TRK-16 | Pausenerinnerung | Hinweis nach langer Arbeitszeit | S | Nicht geplant | S | TRK-08 | Für Schreibtischarbeit gedacht |
 | TRK-17 | Leerlauferkennung | Untätige Zeit herausrechnen | S | Nicht geplant | M | TRK-08 | Beruht auf Maus und Tastatur, am Handy ohne Aussage |
-| TRK-18 | Vergessene Sitzung | Ungewöhnlich lange Sitzung erkennen und kürzen lassen | E | Geplant | S | TRK-02 | Häufigster Fehler bei Zeiterfassung |
+| TRK-18 | Vergessene Sitzung | Ungewöhnlich lange Sitzung erkennen und kürzen lassen | E | Fertig | S | TRK-02 | Häufigster Fehler bei Zeiterfassung |
 | TRK-19 | Eigene GPS-Aufzeichnung | Strecke selbst messen | L | Aktiv dagegen | L | – | Von dir bestätigt: FitTODO ist kein GPS-Tracker |
 | TRK-20 | Trainingsmodus | Große Tasten, Display bleibt an, Lautstärketaste zählt | E | Optional | S | TRK-06 | Bedienbar mit verschwitzten Händen |
-| TRK-21 | Zählen per Sensor | Näherungssensor zählt Liegestütze, wenn das Handy unter der Brust liegt | E | Geplant | M | TRK-06 | Auf deinen Wunsch aufgenommen. Freihändiges Zählen ohne Uhr |
+| TRK-21 | Zählen per Sensor | Näherungssensor zählt Liegestütze, wenn das Handy unter der Brust liegt | E | Fertig | M | TRK-06 | Auf deinen Wunsch aufgenommen. Freihändiges Zählen ohne Uhr |
 
 ## 7. Eingabe
 
@@ -144,18 +145,18 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 |---|---|---|---|---|---|---|---|
 | INP-01 | Quick Add | Eingabezeile, bleibt für weitere Tasks offen | N, S | Base | S | TSK-01 | Häufigste Aktion |
 | INP-02 | Kurzsyntax, Kern | Termin, Fälligkeit, Priorität, Liste und Wiederholung im Titel, mit Hervorhebung und Abwahl | N, S | Base | M | INP-01, DAT-01, DAT-02, DAT-05, LST-01, TPL-03 | Ausdrücklich gefordert. Feste Zeichen (`@ ! # * p1`) verhindern falsche Erkennung |
-| INP-03 | Kurzsyntax, erweitert | Activity-Ziel („Laufen 30min 5km“), Elternteil, Belohnung | N, E | Geplant | M | INP-02, ACT-05, RPG-03 | Größter Unterschied zu anderen Apps |
-| INP-04 | Vorschläge beim Tippen | Listen, Termine und Activities vervollständigen | S | Geplant | S | INP-02 | Macht die Syntax erlernbar |
-| INP-05 | Teilen-Menü | Text und Links übernehmen, ohne die App zu öffnen | N, S | Geplant | M | INP-01 | Ausdrücklich gefordert, unabhängig von Base |
+| INP-03 | Kurzsyntax, erweitert | Activity-Ziel („Laufen 30min 5km“), Elternteil, Belohnung | N, E | Fertig | M | INP-02, ACT-05, RPG-03 | Größter Unterschied zu anderen Apps |
+| INP-04 | Vorschläge beim Tippen | Listen, Termine und Activities vervollständigen | S | Fertig | S | INP-02 | Macht die Syntax erlernbar |
+| INP-05 | Teilen-Menü | Text und Links übernehmen, ohne die App zu öffnen | N, S | Fertig | M | INP-01 | Ausdrücklich gefordert, unabhängig von Base |
 | INP-06 | Bilder und Dateien teilen | Als Anhang übernehmen | M | Optional | S | INP-05, TSK-12 | Hängt an der Entscheidung zu Anhängen |
 | INP-07 | Beschreibung in Markdown | Direkt bearbeitbares Feld, formatiert angezeigt, speichert automatisch | N, M | Base | S | TSK-01 | Text ist von Anfang an Markdown |
-| INP-08 | Formatierung beim Schreiben | Formatierung sichtbar während der Eingabe, antippbare Checklisten, Werkzeugleiste | N, M, S | Geplant | L | INP-07 | Volles Bediengefühl. Kein Paket passt ohne Kompromiss |
+| INP-08 | Formatierung beim Schreiben | Formatierung sichtbar während der Eingabe, antippbare Checklisten, Werkzeugleiste | N, M, S | Fertig | L | INP-07 | Volles Bediengefühl. Kein Paket passt ohne Kompromiss |
 | INP-09 | Checkliste zu Subtasks | Zeilen einer Checkliste umwandeln | E | Optional | S | INP-08, TSK-02 | Aus Notiz wird Plan |
-| INP-10 | Widgets | Quick Add und „Heute“ auf dem Startbildschirm | M, L, S | Geplant | M | INP-01, LST-06 | Schnellster Zugang auf Android |
+| INP-10 | Widgets | Quick Add und „Heute“ auf dem Startbildschirm | M, L, S | Fertig | M | INP-01, LST-06 | Schnellster Zugang auf Android |
 | INP-11 | Schnellzugriffe | Kachel in den Schnelleinstellungen, App-Verknüpfungen | S | Optional | S | INP-01 | Netter Zusatz zum Widget |
 | INP-12 | Spracheingabe | Eigene Spracherkennung | E | Nicht geplant | L | – | Die Tastatur bringt ein Mikrofon mit |
 | INP-13 | KI-Erfassung | Tasks aus freiem Text erzeugen | S | Nicht geplant | L | – | Widerspricht Offline-First, solange sie einen Dienst braucht |
-| INP-14 | Mehrzeilig einfügen | Eingefügte Zeilen werden einzelne Tasks | E | Geplant | S | INP-01 | Klein und oft nützlich |
+| INP-14 | Mehrzeilig einfügen | Eingefügte Zeilen werden einzelne Tasks | E | Fertig | S | INP-01 | Klein und oft nützlich |
 
 ## 8. Bedienung und Darstellung
 
@@ -164,9 +165,9 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | UIX-01 | Navigation | Heute, Listen, Activities, Mehr. Weitere Bereiche kommen mit ihren Features | P, L | Base | S | PLT-01 | Grundgerüst |
 | UIX-02 | Langes Tippen | Öffnet überall das Aktionsmenü des Elements | N | Base | S | TSK-01 | Durchgängiges Prinzip, muss von Anfang an gelten |
 | UIX-03 | Swipe-Aktionen | Rechts erledigen, links planen und weitere Aktionen | N, M | Base | S | TSK-01, TSK-07 | Durchgängiges Prinzip |
-| UIX-04 | Swipe anpassen | Aktionen je Richtung wählbar | E | Geplant | S | UIX-03 | Power-User-Wunsch, Vorgabe reicht zuerst |
+| UIX-04 | Swipe anpassen | Aktionen je Richtung wählbar | E | Fertig | S | UIX-03 | Power-User-Wunsch, Vorgabe reicht zuerst |
 | UIX-05 | Gestaltung | Hell und dunkel, angelehnt an den Prototyp | P | Base | S | PLT-01 | Gefällt dir bereits |
-| UIX-06 | Dichte und Felder | Pro Ansicht wählen, welche Angaben eine Zeile zeigt | P, L | Geplant | M | LST-06 | Mächtigkeit ohne überladene Vorgabe |
+| UIX-06 | Dichte und Felder | Pro Ansicht wählen, welche Angaben eine Zeile zeigt | P, L | Fertig | M | LST-06 | Mächtigkeit ohne überladene Vorgabe |
 | UIX-07 | Übersetzbare Texte | Deutsch zuerst, alle Texte ausgelagert, Englisch später ohne Umbau | E | Nicht geplant | S | PLT-01 | Private App auf Deutsch. Ausgelagerte Texte würden den Code nur aufblähen |
 | UIX-08 | Klänge und Haptik | Eigene Töne für Abschluss, Level und Timer | L | Optional | S | TRK-03 | Geschmackssache |
 | UIX-09 | Symbolauswahl | Langes Tippen auf ein Symbol öffnet die Auswahl | N, L | Base | S | LST-01 | Von dir als Beispiel für Gesten genannt |
@@ -178,18 +179,18 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 
 | ID | Feature | Kurzbeschreibung | Quelle | Rang | Aufwand | Abhängigkeiten | Begründung |
 |---|---|---|---|---|---|---|---|
-| RPG-01 | Mehrere Währungen | Name, Symbol, Farbe | N, P | Geplant | S | RPG-02 | Ausdrücklich gefordert |
-| RPG-02 | Buchungsjournal | Jede Gutschrift und Ausgabe ist eine Buchung. Guthaben und Level werden berechnet | E | Geplant | M | SYN-02 | Nur so stimmen Stände nach Korrektur und Sync |
-| RPG-03 | Ertrag für Tasks | Währung und Skill-Erfahrung beim Abschluss, Rücknahme beim Öffnen | N, P, L | Geplant | S | RPG-01, RPG-04, TSK-04 | Kern des Systems |
-| RPG-04 | Skills | Erfahrung, Level, einstellbare Levelkurve | N, P, L | Geplant | M | RPG-02 | Ausdrücklich gefordert |
-| RPG-05 | Ertrag für Activities | Pro Metrik und Einheit, mit Skalierung. Lange Strecken bringen überproportional mehr | N | Geplant | M | RPG-01, RPG-04, ACT-06 | Ausdrücklich gefordert |
-| RPG-06 | Reward-Shop | Rewards anlegen und kaufen, Preis in einer oder mehreren Währungen | N, P, L | Geplant | M | RPG-01 | Ausdrücklich gefordert |
-| RPG-07 | Inventar | Käufe landen dort und werden von dort eingelöst | N, L | Geplant | S | RPG-06 | Ausdrücklich gefordert |
-| RPG-08 | Steigende Preise | Faktor pro Kauf, wahlweise fester Aufschlag | N, L | Geplant | S | RPG-06 | Ausdrücklich gefordert |
-| RPG-09 | Preis-Abkühlung | Ohne Kauf sinkt der Preis langsam zum Grundpreis zurück | E | Geplant | S | RPG-08 | Auf deinen Wunsch aufgenommen. Mit Faktor wird sonst jeder Reward irgendwann unbezahlbar |
-| RPG-10 | Stückzahl | Begrenzt oder unbegrenzt kaufbar | L, P | Geplant | S | RPG-06 | Kleine Ergänzung |
-| RPG-11 | XP-Slider | Ein einzelner Regler pro Task bestimmt die XP, keine getrennten Faktoren | N, L | Geplant | S | RPG-03 | Von dir festgelegt, statt Schwierigkeit, Dringlichkeit und Angst |
-| RPG-12 | Charakterkopf | Gesamtlevel, XP-Balken und Guthaben kompakt oben | L, P | Geplant | S | RPG-01, RPG-04 | Macht Fortschritt sichtbar, ausblendbar |
+| RPG-01 | Mehrere Währungen | Name, Symbol, Farbe | N, P | Fertig | S | RPG-02 | Ausdrücklich gefordert |
+| RPG-02 | Buchungsjournal | Jede Gutschrift und Ausgabe ist eine Buchung. Guthaben und Level werden berechnet | E | Fertig | M | SYN-02 | Nur so stimmen Stände nach Korrektur und Sync |
+| RPG-03 | Ertrag für Tasks | Währung und Skill-Erfahrung beim Abschluss, Rücknahme beim Öffnen | N, P, L | Fertig | S | RPG-01, RPG-04, TSK-04 | Kern des Systems |
+| RPG-04 | Skills | Erfahrung, Level, einstellbare Levelkurve | N, P, L | Fertig | M | RPG-02 | Ausdrücklich gefordert |
+| RPG-05 | Ertrag für Activities | Pro Metrik und Einheit, mit Skalierung. Lange Strecken bringen überproportional mehr | N | Fertig | M | RPG-01, RPG-04, ACT-06 | Ausdrücklich gefordert |
+| RPG-06 | Reward-Shop | Rewards anlegen und kaufen, Preis in einer oder mehreren Währungen | N, P, L | Fertig | M | RPG-01 | Ausdrücklich gefordert |
+| RPG-07 | Inventar | Käufe landen dort und werden von dort eingelöst | N, L | Fertig | S | RPG-06 | Ausdrücklich gefordert |
+| RPG-08 | Steigende Preise | Faktor pro Kauf, wahlweise fester Aufschlag | N, L | Fertig | S | RPG-06 | Ausdrücklich gefordert |
+| RPG-09 | Preis-Abkühlung | Ohne Kauf sinkt der Preis langsam zum Grundpreis zurück | E | Fertig | S | RPG-08 | Auf deinen Wunsch aufgenommen. Mit Faktor wird sonst jeder Reward irgendwann unbezahlbar |
+| RPG-10 | Stückzahl | Begrenzt oder unbegrenzt kaufbar | L, P | Fertig | S | RPG-06 | Kleine Ergänzung |
+| RPG-11 | XP-Slider | Ein einzelner Regler pro Task bestimmt die XP, keine getrennten Faktoren | N, L | Fertig | S | RPG-03 | Von dir festgelegt, statt Schwierigkeit, Dringlichkeit und Angst |
+| RPG-12 | Charakterkopf | Gesamtlevel, XP-Balken und Guthaben kompakt oben | L, P | Fertig | S | RPG-01, RPG-04 | Macht Fortschritt sichtbar, ausblendbar |
 | RPG-15 | Strafen | Abzug für verpasste Tasks | E | Nicht geplant | S | RPG-02, TPL-04 | Bestraft Krankheit und Urlaub. Belohnen passt besser zu deinen Notizen |
 | RPG-16 | Erfolge | Abzeichen für Meilensteine | E | Optional | M | STA-02 | Nett, trägt aber nicht |
 | RPG-17 | Echtgeld-Käufe | Inhalte gegen Geld | E | Aktiv dagegen | L | – | Verfälscht ein System, das eigene Leistung belohnt |
@@ -234,7 +235,7 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | SYN-01 | Lokale Datenbank | SQLite über drift, geprüfte Migrationen | N | Base | M | PLT-01 | Offline-First |
 | SYN-02 | Änderungsprotokoll | Jede Änderung wird in derselben Transaktion protokolliert | N, P, S | Base | M | SYN-01 | Hält den Sync offen. Nachrüsten beträfe jeden Schreibweg |
 | SYN-03 | Backup und Wiederherstellung | Eine Datei exportieren und einspielen | L, S | Base | S | SYN-01 | Ohne Sicherung keine ernsthafte Nutzung |
-| SYN-04 | Automatisches Backup | Zeitgesteuert, mit begrenzter Anzahl | S | Geplant | S | SYN-03 | Menschen vergessen Backups |
+| SYN-04 | Automatisches Backup | Zeitgesteuert, mit begrenzter Anzahl | S | Fertig | S | SYN-03 | Menschen vergessen Backups |
 | SYN-05 | Ordner-Sync | Jedes Gerät schreibt eigene Dateien in einen Ordner, Syncthing überträgt | N, P, S | Base | L | SYN-02 | Von dir festgelegt: alle Geräte haben immer den gleichen Stand |
 | SYN-06 | Konflikte | Zusammenführen pro Feld, die jüngere Änderung gewinnt | P, S | Base | S | SYN-02 | Folgt aus Ordner-Sync |
 | SYN-07 | Verdichten | Viele eigene Dateien durch einen Gesamtstand ersetzen | P, S | Base | S | SYN-05 | Sonst wächst der Ordner endlos |
@@ -242,18 +243,18 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | SYN-09 | WebDAV, Cloud-APIs, IPFS | Weitere Transportwege | P, S | Nicht geplant | L | SYN-05 | Syncthing ist gesetzt. Das Dateiformat lässt es offen |
 | SYN-10 | Datenbankdatei synchronisieren | SQLite-Datei direkt in den Sync-Ordner legen | P | Aktiv dagegen | S | – | Gefahr beschädigter Daten |
 | SYN-11 | Eigener Server und Konto | Zentraler Dienst | S, M | Aktiv dagegen | L | – | Widerspricht Offline-First und verursacht Kosten |
-| SYN-12 | Export | CSV und JSON zur Auswertung | S | Geplant | S | ACT-06 | Deine Daten bleiben nutzbar |
+| SYN-12 | Export | CSV und JSON zur Auswertung | S | Fertig | S | ACT-06 | Deine Daten bleiben nutzbar |
 | SYN-13 | Änderungsverlauf | Frühere Stände eines Tasks ansehen | E | Optional | S | SYN-02 | Fällt fast nebenbei ab |
 | SYN-14 | Nutzungsdaten sammeln | Telemetrie oder Werbung | E | Aktiv dagegen | S | – | Gesundheits- und Standortdaten bleiben auf deinen Geräten |
-| SYN-15 | Abgleich im Hintergrund | Android liest den Ordner auch bei geschlossener App ein | E | Geplant | M | SYN-05 | Base gleicht beim Öffnen und im Vordergrund ab. Für Erinnerungen auf mehreren Geräten reicht das nicht |
+| SYN-15 | Abgleich im Hintergrund | Android liest den Ordner auch bei geschlossener App ein | E | Fertig | M | SYN-05 | Base gleicht beim Öffnen und im Vordergrund ab. Für Erinnerungen auf mehreren Geräten reicht das nicht |
 
 ## 14. Statistik und Rückblick
 
 | ID | Feature | Kurzbeschreibung | Quelle | Rang | Aufwand | Abhängigkeiten | Begründung |
 |---|---|---|---|---|---|---|---|
-| STA-01 | Verlauf | Einträge und Zeiten nach Tag, Woche und Monat | S | Geplant | M | ACT-06, TRK-08 | Ohne Rückblick ist Tracking zwecklos |
-| STA-02 | Diagramme | Verlauf je Activity und Metrik | L, S | Geplant | M | STA-01 | Fortschritt erkennen |
-| STA-03 | Serien | Aufeinanderfolgende Erfüllung bei Templates und Goals | S, E | Geplant | S | TPL-04, ACT-07 | Starke Motivation bei wenig Aufwand |
+| STA-01 | Verlauf | Einträge und Zeiten nach Tag, Woche und Monat | S | Fertig | M | ACT-06, TRK-08 | Ohne Rückblick ist Tracking zwecklos |
+| STA-02 | Diagramme | Verlauf je Activity und Metrik | L, S | Fertig | M | STA-01 | Fortschritt erkennen |
+| STA-03 | Serien | Aufeinanderfolgende Erfüllung bei Templates und Goals | S, E | Fertig | S | TPL-04, ACT-07 | Starke Motivation bei wenig Aufwand |
 | STA-04 | Skill-Radar | Netzdiagramm der Skills | L | Optional | S | RPG-04 | Schön, wenig Aussage |
 | STA-05 | Tagesabschluss | Kurzer Rückblick mit Notiz | S, M | Optional | M | STA-01 | Braucht eine feste Gewohnheit |
 | STA-06 | Jahresübersicht | Kalenderraster nach Intensität | E | Optional | S | STA-01 | Netter Zusatz |
@@ -264,10 +265,10 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 |---|---|---|---|---|---|---|---|
 | PLT-01 | Projektgerüst | Ein Flutter-Paket, Prüfregeln, Tests, ein Prüfbefehl | N | Base | S | – | Voraussetzung für alles |
 | PLT-02 | Berechtigungen | Erst bei Bedarf fragen, mit Erklärung, Ersatzverhalten und Statusseite | E | Base | S | PLT-01 | Android verweigert exakte Alarme standardmäßig |
-| PLT-03 | Neustart und Update | Alarme und Geofences wiederherstellen | S | Geplant | S | PLT-02 | Android löscht beide beim Neustart |
-| PLT-04 | Hinweis zur Akkuoptimierung | Anleitung je Hersteller | E | Geplant | S | PLT-02 | Häufige Ursache ausbleibender Alarme |
+| PLT-03 | Neustart und Update | Alarme und Geofences wiederherstellen | S | Fertig | S | PLT-02 | Android löscht beide beim Neustart |
+| PLT-04 | Hinweis zur Akkuoptimierung | Anleitung je Hersteller | E | Fertig | S | PLT-02 | Häufige Ursache ausbleibender Alarme |
 | PLT-05 | Windows-Version | Desktop als zweites Gerät | N, P | Base | M | SYN-05, UIX-12 | Von dir festgelegt: mehrere Android-Geräte und Windows |
 | PLT-06 | iOS, Web, macOS, Linux | Weitere Plattformen | P, S | Nicht geplant | L | – | Android und Windows reichen |
 | PLT-07 | Uhren-App | Eigene App für Wear OS oder Garmin | E | Nicht geplant | L | – | Health Connect liefert die Uhrdaten |
 | PLT-08 | Play-Store-Tauglichkeit | Erklärungen, Videos und Datenschutzseite für die Prüfung | E | Aktiv dagegen | M | – | Nur für den Privatgebrauch, Store-Regeln spielen keine Rolle |
-| PLT-09 | Diagnoseseite | Anstehende Alarme, Geofences, letzte Importe, Fehler | E | Geplant | S | PLT-03 | Macht Hintergrundverhalten sichtbar und testbar |
+| PLT-09 | Diagnoseseite | Anstehende Alarme, Geofences, letzte Importe, Fehler | E | Fertig | S | PLT-03 | Macht Hintergrundverhalten sichtbar und testbar |

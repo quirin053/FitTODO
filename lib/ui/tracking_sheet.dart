@@ -1,9 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:proximity_sensor/proximity_sensor.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../core/rep_counter.dart';
 import '../core/units.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
@@ -73,6 +78,14 @@ Future<void> showTracking(
   _open.remove(origin);
 }
 
+/// True while something is near the phone, null without such a sensor.
+final proximityProvider = FutureProvider<Stream<bool>?>(
+  (_) async =>
+      Platform.isAndroid && await ProximitySensor.isProximitySensorAvailable()
+      ? ProximitySensor.events.map((e) => e > 0)
+      : null,
+);
+
 class TrackingSheet extends ConsumerStatefulWidget {
   const TrackingSheet(this.activityId, this.taskId, {super.key});
 
@@ -86,6 +99,10 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
   /// Applies until the first action creates a session.
   late SessionsCompanion _initial;
   Session? _session;
+
+  /// Metric that the proximity sensor counts at the moment.
+  String? _sensing;
+  StreamSubscription<bool>? _sensor;
 
   List<Measure> get _measures =>
       ref.read(measuresProvider)[widget.activityId] ?? const [];
@@ -146,6 +163,42 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
     }
   }
 
+  /// Counts whenever something comes near the phone, such as the chest during
+  /// push-ups. The screen has to stay on, the sensor sleeps with it.
+  Future<void> _sense(String metricId, Stream<bool> proximity) async {
+    await _sensor?.cancel();
+    if (_sensing == metricId) return _stopSensing();
+    final session = await _open(), counter = RepCounter();
+    if (!mounted) return;
+    setState(() => _sensing = metricId);
+    _sensor = proximity.listen((near) {
+      final at = DateTime.now().millisecondsSinceEpoch;
+      if (!counter.add(near: near, at: at)) return;
+      _actions.count(session.id, metricId, 1);
+      HapticFeedback.mediumImpact();
+      SystemSound.play(SystemSoundType.click);
+    });
+    await _keepScreenOn(true);
+  }
+
+  Future<void> _stopSensing() async {
+    if (mounted) setState(() => _sensing = null);
+    await _keepScreenOn(false);
+  }
+
+  static Future<void> _keepScreenOn(bool on) async {
+    if (Platform.isAndroid) await WakelockPlus.toggle(enable: on);
+  }
+
+  @override
+  void dispose() {
+    if (_sensing != null) {
+      _sensor?.cancel();
+      _keepScreenOn(false);
+    }
+    super.dispose();
+  }
+
   Future<void> _toggle() async {
     final s = await _open();
     if (s.running) return _actions.pause(s);
@@ -200,6 +253,8 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
         .firstOrNull;
     final tree = ref.watch(treeProvider), task = tree.byId[widget.taskId];
     final values = _session?.values ?? const {};
+    final done = _session?.doneSets ?? const <Values>[];
+    final proximity = ref.watch(proximityProvider).value;
     final layout = ref.watch(trackLayoutProvider);
     final shown = [
       for (final a in layout.order)
@@ -226,11 +281,19 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
             _ValueCard(
               measure: m,
               value: values[m.id] ?? 0,
-              left: _left(tree, m.id),
+              left: switch (_left(tree, m.id)) {
+                final left? when m.metric.aggregation == Aggregation.sum =>
+                  left - done.fold(0, (sum, s) => sum + (s[m.id] ?? 0)),
+                final left => left,
+              },
               record: records[m.id],
               scale: layout.scale,
               steps: shown.contains(TrackArea.steps),
               onChanged: (v) async => _actions.setValue(await _open(), m.id, v),
+              sensing: _sensing == m.id,
+              onSense: m.dimension == Dimension.count && proximity != null
+                  ? () => _sense(m.id, proximity)
+                  : null,
             ),
     ];
     if (shown.contains(TrackArea.sets) && usesSets(activity, measures)) {
@@ -603,6 +666,8 @@ class _ValueCard extends StatelessWidget {
     required this.scale,
     required this.steps,
     required this.onChanged,
+    required this.sensing,
+    required this.onSense,
   });
 
   final Measure measure;
@@ -612,6 +677,10 @@ class _ValueCard extends StatelessWidget {
   final double scale;
   final bool steps;
   final ValueChanged<double> onChanged;
+
+  /// Whether the sensor counts, and what switches it. Null if it cannot.
+  final bool sensing;
+  final VoidCallback? onSense;
 
   @override
   Widget build(BuildContext context) {
@@ -653,6 +722,19 @@ class _ValueCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (onSense != null)
+                    IconButton(
+                      tooltip: sensing
+                          ? 'Zählen per Sensor beenden'
+                          : 'Per Sensor zählen',
+                      isSelected: sensing,
+                      icon: const Icon(Icons.sensors_off),
+                      selectedIcon: Icon(
+                        Icons.sensors,
+                        color: theme.colorScheme.primary,
+                      ),
+                      onPressed: onSense,
+                    ),
                   Text(
                     measure.format(value),
                     style: theme.textTheme.headlineMedium?.copyWith(

@@ -359,16 +359,24 @@ class _ChartPainter extends CustomPainter {
     required this.surface,
   }) {
     final highest = [...chart.values, ?chart.goal?.$1].reduce(max);
-    step = highest > 0 ? niceStep(highest) : 1;
-    lines = highest > 0 ? (highest / step).ceil() : 1;
-    ticks = [for (var i = 0; i <= lines; i++) _label(formatNumber(i * step))];
+    // Columns need a base of zero, a line shows changes better close up.
+    final present = chart.values.where((v) => v > 0);
+    final lowest = chart.line && present.isNotEmpty ? present.reduce(min) : 0.0;
+    step = highest > lowest ? niceStep(highest - lowest) : highest / 2;
+    if (step == 0) step = 1;
+    low = lowest == highest ? 0 : (lowest / step).floor() * step;
+    lines = max(1, ((highest - low) / step).ceil());
+    ticks = [
+      for (var i = 0; i <= lines; i++) _label(formatNumber(low + i * step)),
+    ];
     left = ticks.map((t) => t.width).reduce(max) + 8;
   }
 
   final HistoryChart chart;
   final Color ink, grid, band, surface;
   final TextStyle text;
-  late final double step, left;
+  late double step;
+  late final double low, left;
   late final int lines;
   late final List<TextPainter> ticks;
 
@@ -385,7 +393,7 @@ class _ChartPainter extends CustomPainter {
     final base = size.height - _bottom,
         slot = (size.width - left) / values.length;
     double x(int i) => left + slot * (i + .5);
-    double y(double v) => base - (base - _top) * v / (step * lines);
+    double y(double v) => base - (base - _top) * (v - low) / (step * lines);
 
     canvas.drawRRect(
       RRect.fromLTRBR(
@@ -401,7 +409,7 @@ class _ChartPainter extends CustomPainter {
       ..color = grid
       ..strokeWidth = 1;
     for (final (i, tick) in ticks.indexed) {
-      final at = y(i * step);
+      final at = y(low + i * step);
       canvas.drawLine(Offset(left, at), Offset(size.width, at), hairline);
       tick.paint(canvas, Offset(left - 8 - tick.width, at - tick.height / 2));
     }
@@ -472,7 +480,7 @@ class _ChartPainter extends CustomPainter {
     // Only the chosen value is written out, the others follow on demand.
     if (values[chart.chosen] case final v when v > 0) {
       final label = _label(
-        formatNumber(v),
+        formatNumber(v >= 10 ? (v * 10).round() / 10 : v),
         text.copyWith(fontWeight: FontWeight.w700),
       );
       label.paint(

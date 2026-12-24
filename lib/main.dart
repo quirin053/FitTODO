@@ -7,6 +7,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data/db.dart';
+import 'data/places.dart';
 import 'data/providers.dart';
 import 'data/recurrence.dart';
 import 'data/store.dart';
@@ -87,6 +88,7 @@ class _AppState extends ConsumerState<App> {
       ..listenManual(measuresProvider, (_, _) => publish())
       ..listenManual(reminderTimeProvider, (_, _) => publish())
       ..listenManual(longSessionProvider, (_, _) => publish())
+      ..listenManual(watchedPlacesProvider, (_, _) => publish())
       ..listenManual(syncProvider, (_, _) {})
       ..listenManual(activitiesProvider, (_, _) => publish());
     if (ref.read(notificationsProvider) case final n?) _connect(n);
@@ -108,7 +110,7 @@ class _AppState extends ConsumerState<App> {
     await takeInbox(ref.read(storeProvider));
   }
 
-  /// Opens "task:id", "session:id" or "add".
+  /// Opens "task:id", "session:id", "track:activity" or "add".
   Future<void> _open(String target) async {
     final [kind, ...rest] = target.split(':');
     final id = rest.firstOrNull;
@@ -126,6 +128,9 @@ class _AppState extends ConsumerState<App> {
         ref.read(quickAddRequests.notifier).send();
       case 'task' when id != null:
         openTask(context, id);
+      case 'track' when id != null:
+        await ref.read(activitiesProvider.future);
+        if (context.mounted) showTracking(context, activityId: id);
       case 'session':
         for (final s in sessions.where((s) => s.id == id)) {
           showTracking(context, activityId: s.activityId, taskId: s.taskId);

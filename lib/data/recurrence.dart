@@ -189,6 +189,34 @@ class Recurrence {
     return (id, change);
   }
 
+  /// Starts [t] from outside, by a place or a tag. While an instance is open
+  /// there will be no second one, unless they may pile up. Returns the task.
+  Future<({String id, bool created})?> fire(Task t, Source source) async {
+    final db = store.db, tree = ref.read(treeProvider), now = DateTime.now();
+    final open = tree.tasks
+        .where((x) => x.templateId == t.id && x.status == Status.open)
+        .firstOrNull;
+    if (open != null && t.backlog != Backlog.stack) {
+      return (id: open.id, created: false);
+    }
+    if (source == Source.place) {
+      // At the border of a place the position jumps back and forth.
+      final recent =
+          await (db.select(db.triggers)..where(
+                (x) =>
+                    x.templateId.equals(t.id) &
+                    x.source.equalsValue(Source.place) &
+                    x.at.isBiggerThanValue(
+                      now.millisecondsSinceEpoch - 15 * 60000,
+                    ),
+              ))
+              .get();
+      if (recent.isNotEmpty) return null;
+    }
+    final (id, _) = await create(tree, t, whenOf(now), source: source);
+    return (id: id, created: true);
+  }
+
   static List<Insertable> _rows(
     Tree tree,
     Task template,

@@ -399,6 +399,17 @@ class TrackingActions {
     ),
   );
 
+  /// Adds to what is stored, however quickly the calls follow each other.
+  Future<void> count(String sessionId, String metricId, double by) async {
+    final db = store.db;
+    await db.transaction(() async {
+      final s = await (db.select(
+        db.sessions,
+      )..where((s) => s.id.equals(sessionId))).getSingle();
+      await setValue(s, metricId, (s.values[metricId] ?? 0) + by);
+    });
+  }
+
   Future<void> setValue(Session s, String metricId, double value) => save(
     s,
     SessionsCompanion(

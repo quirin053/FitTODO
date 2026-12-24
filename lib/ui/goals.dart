@@ -187,7 +187,10 @@ class GoalBar extends ConsumerWidget {
           backgroundColor: theme.colorScheme.surfaceContainerHighest,
         ),
         if (streak && p.streak.best > 0 && goal.period != Period.total)
-          StreakLabel(p.streak, goal.period.many),
+          StreakLabel(
+            p.streak,
+            p.streak.best == 1 ? goal.period.label : goal.period.many,
+          ),
       ],
     );
   }

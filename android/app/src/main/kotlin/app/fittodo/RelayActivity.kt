@@ -15,7 +15,7 @@ import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import java.io.File
 import org.json.JSONObject
 
-/** Never visible. Takes shared texts and taps on the widget and passes them on. */
+/** Never visible. Passes on shared texts, taps on the widget and NFC tags. */
 class RelayActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -38,11 +38,17 @@ class RelayActivity : Activity() {
     }
 
     private fun tapped(uri: Uri) {
-        if (uri.host == "done") {
-            work(this, "done:${uri.lastPathSegment}")
-            toast("Erledigt")
-        } else {
-            startActivity(
+        when (uri.host) {
+            "done" -> {
+                work(this, "done:${uri.lastPathSegment}")
+                toast("Erledigt")
+            }
+            // A template, from an NFC tag.
+            "start" -> {
+                work(this, "tag:${uri.lastPathSegment}")
+                toast("Vorlage ausgelöst")
+            }
+            else -> startActivity(
                 Intent(this, MainActivity::class.java)
                     .setAction(HomeWidgetLaunchIntent.HOME_WIDGET_LAUNCH_ACTION)
                     .setData(uri)
