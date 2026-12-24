@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,6 +40,40 @@ final defaultXpProvider = Provider(
       int.tryParse(ref.watch(settingsProvider).value?['defaultXp'] ?? '') ?? 10,
 );
 
+/// Names are given in the settings, until then the id has to do.
+final deviceNameProvider = Provider.family<String, String>(
+  (ref, id) =>
+      ref.watch(settingsProvider).value?['device:$id'] ??
+      'Gerät ${id.substring(0, 4)}',
+);
+
+/// Days until closed tasks disappear from lists that show them.
+final archiveDaysProvider = Provider(
+  (ref) =>
+      int.tryParse(ref.watch(settingsProvider).value?['archiveDays'] ?? '') ??
+      7,
+);
+
+final viewOptionsProvider = Provider.family<String?, String>(
+  (ref, id) => ref.watch(settingsProvider).value?['view:$id'],
+);
+
+final viewsProvider = StreamProvider((ref) {
+  final db = ref.watch(storeProvider).db;
+  return (db.select(db.views)
+        ..where((v) => v.deleted.not())
+        ..orderBy([(v) => OrderingTerm(expression: v.sort)]))
+      .watch();
+});
+
+/// Every task, for searching what is no longer loaded.
+final allTasksProvider = StreamProvider.autoDispose((ref) {
+  final db = ref.watch(storeProvider).db;
+  return (db.select(
+    db.tasks,
+  )..where((t) => t.deleted.not() & t.isTemplate.not())).watch();
+});
+
 /// Whether a quickly added task with a time of day gets a reminder.
 final autoRemindProvider = Provider(
   (ref) => ref.watch(settingsProvider).value?['autoRemind'] != '0',
@@ -62,6 +97,14 @@ class History extends Notifier<int> {
   @override
   int build() => 14;
   void more() => state *= 5;
+
+  /// Loads tasks that were closed [at] or later.
+  void reach(int at) {
+    final days = DateTime.now()
+        .difference(DateTime.fromMillisecondsSinceEpoch(at))
+        .inDays;
+    state = max(state, days + 1);
+  }
 }
 
 final listsProvider = StreamProvider((ref) {
@@ -110,6 +153,9 @@ final rowsProvider = StreamProvider((ref) {
                 ..where((a) => a.deleted.not())
                 ..orderBy([(a) => OrderingTerm(expression: a.sort)]))
               .get(),
+      lists: await (db.select(
+        db.taskLists,
+      )..where((l) => l.deleted.not())).get(),
       tracked: {
         for (final r in await db.customSelect(_trackedSql).get())
           r.read<String>('id'): r.read<double>('amount'),
@@ -122,6 +168,7 @@ final rowsProvider = StreamProvider((ref) {
         readsFrom: {
           db.tasks, db.listEntries, db.targets, db.reminders, //
           db.metrics, db.entries, db.entryValues, db.yields, db.accounts,
+          db.taskLists,
         },
       )
       .watch()

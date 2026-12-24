@@ -21,6 +21,7 @@ import '../data/tracking.dart';
 import 'activity_page.dart';
 import 'common.dart';
 import 'diagnosis_page.dart';
+import 'task_menu.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -30,6 +31,8 @@ class SettingsPage extends ConsumerWidget {
     final settings = ref.watch(settingsProvider).value ?? {};
     final dayStart = ref.watch(dayStartProvider);
     final curve = ref.watch(curveProvider);
+    final swipe = ref.watch(swipeProvider);
+    final device = ref.watch(storeProvider).clock.device;
     void save(String key, String value) => ref.read(storeProvider).write([
       SettingsCompanion(id: Value(key), value: Value(value)),
     ]);
@@ -80,6 +83,94 @@ class SettingsPage extends ConsumerWidget {
                         ],
                         onChanged: (h) => save('dayStart', '$h'),
                       ),
+                    ),
+                  ],
+                ),
+              ),
+              const SectionTitle('Bedienung'),
+              Card(
+                child: Column(
+                  children: [
+                    for (final (key, title, icon, value) in [
+                      (
+                        'swipeRight',
+                        'Nach rechts wischen',
+                        Icons.swipe_right_alt,
+                        swipe.right,
+                      ),
+                      (
+                        'swipeLeft',
+                        'Nach links wischen',
+                        Icons.swipe_left_alt,
+                        swipe.left,
+                      ),
+                    ])
+                      ListTile(
+                        leading: Icon(icon),
+                        title: Text(title),
+                        trailing: DropdownButton<SwipeAction>(
+                          value: value,
+                          underline: const SizedBox(),
+                          items: [
+                            for (final a in SwipeAction.values)
+                              DropdownMenuItem(value: a, child: Text(a.label)),
+                          ],
+                          onChanged: (a) => save(key, a!.name),
+                        ),
+                      ),
+                    ListTile(
+                      leading: const Icon(Icons.account_tree_outlined),
+                      title: const Text('Offene Subtasks beim Abhaken'),
+                      trailing: DropdownButton<String>(
+                        value: settings['openChildren'] ?? 'ask',
+                        underline: const SizedBox(),
+                        items: const [
+                          DropdownMenuItem(value: 'ask', child: Text('Fragen')),
+                          DropdownMenuItem(
+                            value: 'with',
+                            child: Text('Mit abhaken'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'leave',
+                            child: Text('Offen lassen'),
+                          ),
+                        ],
+                        onChanged: (v) => save('openChildren', v!),
+                      ),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.archive_outlined),
+                      title: const Text('Erledigte archivieren nach'),
+                      subtitle: const Text(
+                        'Danach nur noch in „Erledigt“ und der Suche',
+                      ),
+                      trailing: DropdownButton<int>(
+                        value: ref.watch(archiveDaysProvider),
+                        underline: const SizedBox(),
+                        items: [
+                          for (final d in const [1, 3, 7, 14])
+                            DropdownMenuItem(
+                              value: d,
+                              child: Text(d == 1 ? '1 Tag' : '$d Tagen'),
+                            ),
+                        ],
+                        onChanged: (d) => save('archiveDays', '$d'),
+                      ),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.devices),
+                      title: const Text('Name dieses Geräts'),
+                      trailing: Text(ref.watch(deviceNameProvider(device))),
+                      onTap: () async {
+                        final name = await askText(
+                          context,
+                          'Name dieses Geräts',
+                          initial: settings['device:$device'] ?? '',
+                        );
+                        if (name != null && name.trim().isNotEmpty) {
+                          save('device:$device', name.trim());
+                        }
+                      },
                     ),
                   ],
                 ),

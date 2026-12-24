@@ -86,6 +86,9 @@ class Store {
         : null,
   );
 
+  /// The same for raw columns by table.
+  Future<Change> writeRows(List<(String, Json)> rows) => _write(rows);
+
   Future<Change> _write(
     List<(String, Json)> rows, {
     String Function(String old)? stamp,
@@ -239,6 +242,8 @@ class Store {
     SessionsCompanion() => db.sessions,
     SettingsCompanion() => db.settings,
     RemindersCompanion() => db.reminders,
+    ViewsCompanion() => db.views,
+    TriggersCompanion() => db.triggers,
     AccountsCompanion() => db.accounts,
     YieldsCompanion() => db.yields,
     BookingsCompanion() => db.bookings,
@@ -247,6 +252,10 @@ class Store {
     PurchasesCompanion() => db.purchases,
     _ => throw ArgumentError(row),
   } as TableInfo).actualTableName;
+
+  /// Stamp of one column of a row with this [meta].
+  static String stampIn(String meta, String field) =>
+      _stampOf((jsonDecode(meta) as Map).cast(), field);
 
   static String _stampOf(Map<String, String> stamps, String field) =>
       stamps[field] ?? stamps['*'] ?? '';
@@ -288,7 +297,8 @@ class Change {
   Future<Change> undo() => _store._write(_before);
 
   /// Both changes as one step.
-  Change then(Change next) => Change._(_store, [...next._before, ..._before]);
+  Change then(Change next) =>
+      Change._(_store, [...next._before, ..._before])..gain = gain;
 }
 
 /// Another device uses columns this version does not know yet.

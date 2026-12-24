@@ -1,6 +1,54 @@
 import '../core/dates.dart';
 import 'db.dart';
 
+/// What a task shows besides its title.
+enum Field {
+  parent('Übergeordneter Task'),
+  start('Beginn'),
+  planned('Geplant'),
+  due('Fällig'),
+  estimate('Dauer'),
+  targets('Ziele'),
+  children('Subtasks'),
+  repeat('Wiederholung'),
+  marks('Erinnerung, Notiz'),
+  lists('Listen');
+
+  const Field(this.label);
+  final String label;
+}
+
+/// How a view shows its tasks, stored as "urgency,sub,-due".
+class ViewOptions {
+  const ViewOptions([this.sort = SortMode.urgency, this.flags = const {}]);
+
+  factory ViewOptions.decode(String? text, SortMode sort) {
+    final [first, ...rest] = (text ?? '').split(',');
+    return ViewOptions(SortMode.values.asNameMap()[first] ?? sort, {
+      ...rest.where((f) => f.isNotEmpty),
+    });
+  }
+
+  final SortMode sort;
+  final Set<String> flags;
+
+  bool get subtasks => flags.contains('sub');
+  bool get sublists => flags.contains('lists');
+  bool get dense => flags.contains('dense');
+
+  /// Closed tasks stay visible for a while.
+  bool get closed => flags.contains('closed');
+  bool shows(Field f) => !flags.contains('-${f.name}');
+
+  ViewOptions sorted(SortMode sort) => ViewOptions(sort, flags);
+  ViewOptions toggle(String flag) => ViewOptions(
+    sort,
+    flags.contains(flag) ? ({...flags}..remove(flag)) : {...flags, flag},
+  );
+
+  String encode() => [sort.name, ...flags].join(',');
+}
+
 enum SortMode {
   urgency('Dringlichkeit'),
   date('Termin'),
@@ -20,6 +68,7 @@ class Tree {
     List<Reminder> reminders = const [],
     List<Yield> yields = const [],
     List<Account> accounts = const [],
+    this.lists = const [],
     this.tracked = const {},
   }) : byId = {for (final t in tasks) t.id: t},
        _children = {},
@@ -55,7 +104,8 @@ class Tree {
       _targets = other._targets,
       _reminders = other._reminders,
       _yields = other._yields,
-      accounts = other.accounts;
+      accounts = other.accounts,
+      lists = other.lists;
 
   /// The same tasks seen on another day.
   Tree on(String today) => Tree._(this, today);
@@ -73,6 +123,22 @@ class Tree {
 
   /// Currencies and skills by id.
   final Map<String, Account> accounts;
+
+  final List<TaskList> lists;
+
+  /// The list and everything below it.
+  Set<String> inside(String listId) {
+    final result = {listId};
+    var size = 0;
+    while (size < result.length) {
+      size = result.length;
+      result.addAll([
+        for (final l in lists)
+          if (result.contains(l.parentId)) l.id,
+      ]);
+    }
+    return result;
+  }
 
   Iterable<Task> get tasks => byId.values.where((t) => !t.isTemplate);
   Iterable<Task> get templates =>

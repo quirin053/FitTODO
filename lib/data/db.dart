@@ -83,6 +83,9 @@ class Tasks extends Table with Synced {
   BoolColumn get countExternal =>
       boolean().withDefault(const Constant(false))();
 
+  /// Expected seconds.
+  IntColumn get estimate => integer().nullable()();
+
   /// Experience for closing the task, shared equally by its skills.
   IntColumn get xp => integer().withDefault(const Constant(0))();
 
@@ -172,6 +175,38 @@ class Reminders extends Table with Synced {
 
   /// Rings again at this time (UTC milliseconds).
   IntColumn get snoozed => integer().nullable()();
+}
+
+/// A saved filter, see `Filter`.
+@DataClassName('SavedView')
+class Views extends Table with Synced {
+  TextColumn get name => text().withDefault(const Constant(''))();
+  TextColumn get icon => text().withDefault(const Constant('filter'))();
+  IntColumn get color => integer().withDefault(const Constant(0xFF0F766E))();
+  TextColumn get filter => text().withDefault(const Constant('{}'))();
+  RealColumn get sort => real().withDefault(const Constant(0))();
+}
+
+enum Source {
+  schedule('Zeitplan'),
+  hand('Von Hand'),
+  place('Ort'),
+  tag('NFC-Tag');
+
+  const Source(this.label);
+  final String label;
+}
+
+/// When and where a template was triggered, id is "instance:device".
+@DataClassName('TriggerLog')
+@TableIndex(name: 'triggers_template', columns: {#templateId})
+class Triggers extends Table with Synced {
+  TextColumn get templateId => text().withDefault(const Constant(''))();
+  TextColumn get taskId => text().withDefault(const Constant(''))();
+  IntColumn get at => integer().withDefault(const Constant(0))();
+  TextColumn get source =>
+      textEnum<Source>().withDefault(const Constant('schedule'))();
+  TextColumn get device => text().withDefault(const Constant(''))();
 }
 
 enum AccountKind { currency, skill }
@@ -331,7 +366,7 @@ class Logs extends Table {
   tables: [
     Tasks, TaskLists, ListEntries, Activities, Metrics, ActivityMetrics, //
     Targets, Entries, EntryValues, Sessions, Settings, Reminders, //
-    Accounts, Yields, Bookings, Rewards, Prices, Purchases, //
+    Views, Triggers, Accounts, Yields, Bookings, Rewards, Prices, Purchases, //
     Locals, Outbox, Imported, Logs,
   ],
 )
@@ -349,7 +384,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

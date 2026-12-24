@@ -1,4 +1,5 @@
 import 'package:fittodo/core/quick_add.dart';
+import 'package:fittodo/core/units.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -8,8 +9,23 @@ void main() {
   // A Thursday.
   const today = '2026-12-24';
   const lists = {'h': 'Haushalt', 'hg': 'Haus und Garten', 'a': 'Arbeit'};
+  const names = Names(
+    lists: lists,
+    tasks: {'u': 'Umzug planen', 'g': 'Garten'},
+    activities: {'run': 'Laufen', 'push': 'Liegestütze', 'read': 'Lesen'},
+    quantities: {
+      'run': [
+        (id: 'time', dimension: Dimension.time, unit: 'min'),
+        (id: 'distance', dimension: Dimension.distance, unit: 'km'),
+      ],
+      'push': [(id: 'reps', dimension: Dimension.count, unit: 'Wdh.')],
+      'read': [(id: 'pages', dimension: Dimension.count, unit: 'Seiten')],
+    },
+    currencies: {'coin': 'Münzen', 'gem': 'Blaue Steine'},
+    skills: {'fit': 'Fitness'},
+  );
   QuickAdd parse(String s, {Set<String> ignored = const {}}) =>
-      QuickAdd.parse(s, today: today, lists: lists, ignored: ignored);
+      QuickAdd.parse(s, today: today, names: names, ignored: ignored);
 
   test('dates', () {
     const cases = {
@@ -117,5 +133,56 @@ void main() {
     expect(q.planned, '2026-12-25');
     final twice = parse('a p1 p2');
     expect((twice.title, twice.priority), ('a p2', 3));
+  });
+
+  test('targets of an activity', () {
+    final run = parse('Laufen 30min 5km @morgen');
+    expect((run.title, run.activityId), ('Laufen', 'run'));
+    expect(run.targets, {'time': 1800, 'distance': 5000});
+    expect(run.planned, '2026-12-25');
+    expect(parse('laufen im Wald 1h 30 min 2,5 km').targets, {
+      'time': 5400,
+      'distance': 2500,
+    });
+    for (final s in [
+      '20 Liegestütze',
+      'Liegestütze 20x',
+      '20 Wdh. Liegestütze',
+    ]) {
+      final q = parse(s);
+      expect((q.title, q.targets['reps']), ('Liegestütze', 20), reason: s);
+    }
+    for (final s in ['Kapitel 3 lesen', 'Kochen 30min', 'Laufen 3 Leute']) {
+      expect(parse(s).title, s);
+      expect(parse(s).activityId, isNull, reason: s);
+    }
+    expect(parse('Laufen 5km', ignored: {'5km'}).title, 'Laufen 5km');
+  });
+
+  test('parent, duration and reward', () {
+    final q = parse('Kartons >Umzug planen ~1,5h +20xp +5 Münzen +2blaue +fit');
+    expect((q.title, q.parentId, q.estimate, q.xp), ('Kartons', 'u', 5400, 20));
+    expect(q.rewards, {'coin': 5, 'gem': 2, 'fit': null});
+    expect(parse('Kartons >gar').parentId, 'g');
+    expect(parse('x ~45').estimate, 2700);
+    expect(parse('x >Garten *täglich').parentId, isNull);
+    expect(
+      parse('a > b + c ~ d +7 +unbekannt').title,
+      'a > b + c ~ d +7 +unbekannt',
+    );
+  });
+
+  test('suggestions', () {
+    expect(suggest('Putzen #hau', names), ['#Haushalt', '#Haus und Garten']);
+    expect(suggest('x @m', names), ['@morgen', '@mo', '@mi']);
+    expect(suggest('x >', names), ['>Umzug planen', '>Garten']);
+    expect(suggest('x *wer', names), ['*werktags']);
+    expect(suggest('x +5', names), ['+5xp', '+5 Münzen', '+5 Blaue Steine']);
+    expect(suggest('x +f', names), ['+Fitness']);
+    expect(suggest('la', names), ['Laufen']);
+    expect(suggest('Laufen 30', names), ['30min', '30km']);
+    expect(suggest('Laufen 30m', names), ['30min']);
+    expect(suggest('Kochen 30', names), isEmpty);
+    expect(suggest('Laufen ', names), isEmpty);
   });
 }

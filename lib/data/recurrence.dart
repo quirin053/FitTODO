@@ -165,6 +165,7 @@ class Recurrence {
     Task template,
     String occurrence, {
     bool auto = false,
+    Source source = Source.hand,
   }) async {
     final day = dayPart(occurrence);
     final begin = auto
@@ -172,23 +173,150 @@ class Recurrence {
               .copyWith(hour: ref.read(dayStartProvider))
               .millisecondsSinceEpoch
         : DateTime.now().millisecondsSinceEpoch;
-    final change = await store.write(
-      auto: auto,
-      at: begin,
-      TaskActions.copy(
-        tree,
-        template,
-        idOf: (t) => idIn(template, occurrence, t),
-        when: (w) => resolveWhen(w, day),
-        sort: begin.toDouble(),
-        more: (t) => TasksCompanion(
-          since: Value(begin),
-          templateId: Value(t.id),
-          occurrence: Value(t.id == template.id ? occurrence : null),
-        ),
+    final id = _instanceId(template, occurrence), device = store.clock.device;
+    final change = await store.write(auto: auto, at: begin, [
+      ..._rows(tree, template, occurrence, begin),
+      TriggersCompanion(
+        id: Value('$id:$device'),
+        templateId: Value(template.id),
+        taskId: Value(id),
+        at: Value(DateTime.now().millisecondsSinceEpoch),
+        source: Value(auto ? Source.schedule : source),
+        device: Value(device),
       ),
-    );
-    return (_instanceId(template, occurrence), change);
+    ]);
+    return (id, change);
+  }
+
+  static List<Insertable> _rows(
+    Tree tree,
+    Task template,
+    String occurrence,
+    int begin,
+  ) => TaskActions.copy(
+    tree,
+    template,
+    idOf: (t) => idIn(template, occurrence, t),
+    when: (w) => resolveWhen(w, dayPart(occurrence)),
+    sort: begin.toDouble(),
+    more: (t) => TasksCompanion(
+      since: Value(begin),
+      templateId: Value(t.id),
+      occurrence: Value(t.id == template.id ? occurrence : null),
+    ),
+  );
+
+  /// Tables a template consists of, each with the column naming its owner.
+  static const _parts = {
+    'tasks': 'id',
+    'list_entries': 'task_id',
+    'targets': 'task_id',
+    'reminders': 'task_id',
+    'yields': 'owner',
+  };
+
+  /// These belong to the instance alone.
+  static const _own = {
+    'sort', 'since', 'status', 'closed_at', 'parent_id', 'snoozed', //
+  };
+
+  /// What the open instances of [template] still have from an older version of
+  /// it. Whatever was changed on an instance after that is left alone.
+  Future<List<(String, Json)>> outdated(Tree tree, Task template) async {
+    final db = store.db;
+    final sources = <(String, Json)>[
+      for (final MapEntry(key: table, value: owner) in _parts.entries)
+        for (final r
+            in await db
+                .customSelect(
+                  'WITH RECURSIVE part(id) AS (SELECT ? UNION '
+                  'SELECT t.id FROM tasks t JOIN part ON t.parent_id = part.id) '
+                  'SELECT * FROM $table WHERE $owner IN part',
+                  variables: [Variable(template.id)],
+                )
+                .get())
+          (table, r.data),
+    ];
+    final result = <(String, Json)>[];
+    for (final x in tree.tasks) {
+      final occurrence = x.occurrence;
+      if (x.templateId != template.id ||
+          x.status != Status.open ||
+          occurrence == null) {
+        continue;
+      }
+      // The first instance is the task the template was made from.
+      final ids = {for (final p in tree.subtreeOf(x)) p.templateId: p.id};
+      final first = x.id != _instanceId(template, occurrence);
+      String copyOf(String id) => ids[id] ?? TaskActions.copyId(x.id, id);
+
+      for (final (table, source) in sources) {
+        final owner = source[_parts[table]] as String,
+            id = source['id']! as String;
+        final wanted =
+            {
+              ...source,
+              _parts[table]!: copyOf(owner),
+              'id': switch (table) {
+                'tasks' => copyOf(id),
+                'reminders' => TaskActions.copyId(copyOf(owner), id),
+                _ => copyOf(owner) + id.substring(owner.length),
+              },
+              if (table == 'tasks') ...{
+                'parent_id': id == template.id
+                    ? null
+                    : copyOf(source['parent_id']! as String),
+                'is_template': 0,
+                'template_id': id,
+                'occurrence': id == template.id ? occurrence : null,
+                'since': x.since,
+              },
+              for (final c in [
+                'at',
+                'start',
+                'planned_start',
+                'planned_end',
+                'due',
+              ])
+                if (source[c] case final String date)
+                  c: resolveWhen(date, dayPart(occurrence)),
+            }..removeWhere(
+              (c, _) => const {
+                'meta', 'rrule', 'repeat_from', 'after_done', 'backlog', //
+                'paused_until',
+              }.contains(c),
+            );
+        final own =
+            (await db
+                    .customSelect(
+                      'SELECT * FROM $table WHERE id = ?',
+                      variables: [Variable(wanted['id']! as String)],
+                    )
+                    .getSingleOrNull())
+                ?.data;
+        if (own == null) {
+          if (source['deleted'] == 0 && !(first && table == 'reminders')) {
+            result.add((table, wanted));
+          }
+          continue;
+        }
+        final changed = {
+          for (final MapEntry(key: c, :value) in wanted.entries)
+            if (value != own[c] &&
+                !_own.contains(c) &&
+                Store.stampIn(
+                      source['meta']! as String,
+                      c,
+                    ).compareTo(Store.stampIn(own['meta']! as String, c)) >
+                    0)
+              c: value,
+        };
+        if (changed.isNotEmpty) {
+          result.add((table, {'id': wanted['id'], ...changed}));
+        }
+      }
+    }
+    return result;
   }
 
   /// The first day a task touches, its other dates are relative to it.
@@ -235,6 +363,25 @@ class Recurrence {
     return (ids[task.id]!, change);
   }
 }
+
+/// See [Recurrence.outdated].
+final outdatedProvider = FutureProvider.autoDispose
+    .family<List<(String, Json)>, String>((ref, id) async {
+      final tree = ref.watch(treeProvider), template = tree.byId[id];
+      return template == null || !template.isTemplate
+          ? const []
+          : ref.watch(recurrence).outdated(tree, template);
+    });
+
+final triggersProvider = StreamProvider.autoDispose
+    .family<List<TriggerLog>, String>((ref, templateId) {
+      final db = ref.watch(storeProvider).db;
+      return (db.select(db.triggers)
+            ..where((t) => t.templateId.equals(templateId) & t.deleted.not())
+            ..orderBy([(t) => OrderingTerm.desc(t.at)])
+            ..limit(30))
+          .watch();
+    });
 
 /// Next day of a repeating template, for display.
 final nextProvider = FutureProvider.autoDispose.family<String?, String>((

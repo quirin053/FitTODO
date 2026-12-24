@@ -28,6 +28,7 @@ class TaskActions {
     TasksCompanion task, {
     Set<String> lists = const {},
     bool remind = false,
+    List<Insertable> Function(String id)? attached,
   }) async {
     final id = newId();
     final anchor = [
@@ -48,6 +49,7 @@ class TaskActions {
           taskId: Value(id),
           anchor: Value(anchor.first.$1),
         ),
+      ...?attached?.call(id),
     ]);
     return (id, change);
   }
@@ -103,6 +105,7 @@ class TaskActions {
         autoComplete: Value(t.autoComplete),
         countExternal: Value(t.countExternal),
         xp: Value(t.xp),
+        estimate: Value(t.estimate),
       ),
       for (final e in tree.entriesOf(t))
         entry(idOf(t), e.listId, sort: sort ?? e.sort),
@@ -130,6 +133,31 @@ class TaskActions {
   Future<Change> update(Task t, TasksCompanion changes) =>
       store.write([changes.copyWith(id: Value(t.id))]);
 
+  /// A second task next to [t] with everything below and attached to it.
+  Future<(String, Change)> duplicate(Task t) async {
+    final ids = {for (final x in tree.subtreeOf(t)) x.id: newId()};
+    final rows = copy(
+      tree,
+      t,
+      idOf: (x) => ids[x.id]!,
+      sort: _last,
+      more: (x) => TasksCompanion(
+        since: Value(now),
+        isTemplate: Value(x.isTemplate),
+        rrule: Value(x.rrule),
+        repeatFrom: Value(x.rrule == null ? null : tree.today),
+        afterDone: Value(x.afterDone),
+        backlog: Value(x.backlog),
+      ),
+    );
+    final change = await store.write([
+      ...rows,
+      if (tree.parentOf(t) case final p?)
+        TasksCompanion(id: Value(ids[t.id]!), parentId: Value(p.id)),
+    ]);
+    return (ids[t.id]!, change);
+  }
+
   /// Open tasks below [t], which would be left behind when closing it.
   List<Task> openBelow(Task t) =>
       tree.subtreeOf(t).skip(1).where((c) => c.status == Status.open).toList();
@@ -138,12 +166,25 @@ class TaskActions {
     Task t, {
     Status status = Status.done,
     bool withSubtasks = false,
+  }) => closeAll([t], status: status, withSubtasks: withSubtasks);
+
+  Future<Change> closeAll(
+    List<Task> tasks, {
+    Status status = Status.done,
+    bool withSubtasks = false,
   }) async {
-    final closing = {t.id, if (withSubtasks) ...openBelow(t).map((c) => c.id)};
+    final closing = {
+      for (final t in tasks) ...[
+        t.id,
+        if (withSubtasks) ...openBelow(t).map((c) => c.id),
+      ],
+    };
     // Parents that close automatically belong to the same undo step.
-    for (final p in tree.ancestorsOf(t)) {
-      if (!fulfilled(p, closing)) break;
-      closing.add(p.id);
+    for (final t in tasks) {
+      for (final p in tree.ancestorsOf(t)) {
+        if (!fulfilled(p, closing)) break;
+        closing.add(p.id);
+      }
     }
     final gains = [
       if (status == Status.done)

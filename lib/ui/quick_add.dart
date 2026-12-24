@@ -1,15 +1,55 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/dates.dart';
 import '../core/quick_add.dart';
 import '../data/db.dart';
+import '../data/ledger.dart';
 import '../data/providers.dart';
+import '../data/store.dart';
 import '../data/task_actions.dart';
+import '../data/tracking.dart';
 import '../platform/notifications.dart';
 import 'common.dart';
 import 'task_view.dart';
+
+/// Everything the short syntax can refer to.
+final namesProvider = Provider((ref) {
+  final tree = ref.watch(treeProvider);
+  final accounts = tree.accounts.values;
+  final activities = [
+    for (final a in ref.watch(activitiesProvider).value ?? <Activity>[])
+      if (!a.archived) a,
+  ];
+  final measures = ref.watch(measuresProvider);
+  return Names(
+    lists: {for (final l in tree.lists) l.id: l.name},
+    tasks: {
+      for (final t in tree.tasks)
+        if (t.status == Status.open) t.id: t.title,
+    },
+    activities: {for (final a in activities) a.id: a.name},
+    quantities: {
+      for (final a in activities)
+        a.id: [
+          for (final m in measures[a.id] ?? const <Measure>[])
+            (id: m.id, dimension: m.dimension, unit: m.unit),
+        ],
+    },
+    currencies: {
+      for (final a in accounts)
+        if (a.kind == AccountKind.currency) a.id: a.name,
+    },
+    skills: {
+      for (final a in accounts)
+        if (a.kind == AccountKind.skill) a.id: a.name,
+    },
+  );
+});
 
 /// Counts requests from outside, such as from the widget.
 final quickAddRequests = NotifierProvider(QuickAddRequests.new);
@@ -60,10 +100,7 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
   QuickAdd _parse(String text) => QuickAdd.parse(
     text,
     today: ref.read(todayProvider),
-    lists: {
-      for (final l in ref.read(listsProvider).value ?? <TaskList>[])
-        l.id: l.name,
-    },
+    names: ref.read(namesProvider),
     ignored: _ignored,
   );
 
@@ -73,6 +110,58 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     if (q.title.isEmpty) return;
     _controller.clear();
     _ignored.clear();
+    final change = await _create(q);
+    // The new task may not be part of what is on screen.
+    if (q.tokens.isNotEmpty && mounted) {
+      showUndo(
+        context,
+        [
+          q.title,
+          for (final t in q.tokens) t.label,
+          if (q.repeat != null)
+            'ab ${whenLabel(q.base!, ref.read(todayProvider))}',
+        ].join(' · '),
+        change,
+      );
+    }
+  }
+
+  /// Every line becomes a task, without its bullet.
+  Future<void> _paste(String text) async {
+    final bullet = RegExp(r'^\s*(?:(?:[-*+•]|\d+[.)])\s+)?(?:\[[ xX]\]\s+)?');
+    final lines = [
+      for (final l in text.split(RegExp(r'[\r\n]+')))
+        if (l.replaceFirst(bullet, '').trim() case final s when s.isNotEmpty) s,
+    ];
+    if (lines.length < 2) {
+      _controller.text = lines.firstOrNull ?? '';
+      return;
+    }
+    _controller.clear();
+    Change? all;
+    for (final l in lines) {
+      final q = _parse(l);
+      if (q.title.isEmpty) continue;
+      final change = await _create(q);
+      all = all?.then(change) ?? change;
+    }
+    if (all != null && mounted) {
+      showUndo(context, '${lines.length} Tasks angelegt', all);
+    }
+  }
+
+  void _complete(String suggestion) {
+    final text = _controller.text;
+    final start = text.length - text.split(RegExp(r'\s')).last.length;
+    final next = '${text.substring(0, start)}$suggestion ';
+    _controller.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+    _focus.requestFocus();
+  }
+
+  Future<Change> _create(QuickAdd q) async {
     final view = widget.view, today = ref.read(todayProvider);
     final base = q.base ?? today, repeats = q.repeat != null;
     String? when(String? w) => repeats ? toRelative(w, base) : w;
@@ -90,31 +179,36 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
             rrule: Value(q.repeat?.rule),
             repeatFrom: Value(repeats ? base : null),
             afterDone: Value(q.afterDone),
+            parentId: Value(q.parentId),
+            estimate: Value(q.estimate),
+            xp: Value.absentIfNull(q.xp),
           ),
-          lists: {?q.listId ?? view.listId},
+          lists: {?q.listId ?? (q.parentId == null ? view.listId : null)},
           remind: ref.read(autoRemindProvider),
+          attached: (id) => [
+            for (final MapEntry(:key, :value) in q.targets.entries)
+              TaskActions.target(id, q.activityId!, key, value),
+            for (final MapEntry(:key, :value) in q.rewards.entries)
+              Ledger.gives(id, key, amount: value ?? 0),
+          ],
         );
     if (ref.read(autoRemindProvider) &&
         [planned, q.due].any((w) => w?.contains('T') ?? false)) {
       await ref.read(notificationsProvider)?.askPermission();
     }
-    // The new task may not be part of what is on screen.
-    if (q.tokens.isNotEmpty && mounted) {
-      showUndo(
-        context,
-        [
-          q.title,
-          for (final t in q.tokens) t.label,
-          if (repeats) 'ab ${whenLabel(base, today)}',
-        ].join(' · '),
-        change,
-      );
-    }
+    return change;
   }
 
   @override
   Widget build(BuildContext context) {
+    final names = ref.watch(namesProvider);
     final tokens = _parse(_controller.text).tokens;
+    final typing =
+        _focus.hasFocus &&
+        _controller.selection.baseOffset == _controller.text.length;
+    final suggestions = typing
+        ? suggest(_controller.text, names)
+        : const <String>[];
     return Center(
       heightFactor: 1,
       child: ConstrainedBox(
@@ -136,11 +230,36 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
                       ),
                   ],
                 ),
+              if (suggestions.isNotEmpty)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      for (final s in suggestions)
+                        ActionChip(
+                          label: Text(s),
+                          onPressed: () => _complete(s),
+                        ),
+                    ],
+                  ),
+                ),
               TextField(
                 controller: _controller,
                 focusNode: _focus,
                 textCapitalization: TextCapitalization.sentences,
                 textInputAction: TextInputAction.done,
+                // Several lines only arrive by pasting.
+                keyboardType: TextInputType.text,
+                minLines: 1,
+                maxLines: 4,
+                inputFormatters: [
+                  TextInputFormatter.withFunction((old, next) {
+                    if (!next.text.contains('\n')) return next;
+                    scheduleMicrotask(() => _paste(next.text));
+                    return old;
+                  }),
+                ],
                 // Keeps the keyboard open.
                 onEditingComplete: _submit,
                 decoration: InputDecoration(
@@ -175,6 +294,13 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
         _Help('#Liste', 'In Liste ablegen'),
         _Help('*täglich', 'Wiederholen. Auch *werktags, *mo,mi, *2w, *6m'),
         _Help('*3t!', 'Mit ! zählt der Abstand ab Erledigung'),
+        _Help(
+          'Laufen 30min 5km',
+          'Ziele, sobald der Name einer Activity steht',
+        ),
+        _Help('>Projekt', 'Als Subtask anlegen'),
+        _Help('~45min', 'Erwartete Dauer. Auch ~1,5h'),
+        _Help('+20xp  +5 Münzen  +Skill', 'Belohnung'),
       ],
     ),
   );

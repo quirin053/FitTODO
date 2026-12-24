@@ -1,12 +1,73 @@
 import 'dates.dart';
 import 'repeat.dart';
+import 'units.dart';
 
 /// A recognised part of the input, at [start] to [end].
 typedef Token = ({int start, int end, String text, String label});
 
+/// Something an activity measures.
+typedef Quantity = ({String id, Dimension dimension, String unit});
+
+/// Names the short syntax can refer to, by id.
+class Names {
+  const Names({
+    this.lists = const {},
+    this.tasks = const {},
+    this.activities = const {},
+    this.quantities = const {},
+    this.currencies = const {},
+    this.skills = const {},
+  });
+
+  final Map<String, String> lists, tasks, activities, currencies, skills;
+
+  /// By activity id.
+  final Map<String, List<Quantity>> quantities;
+
+  /// The activity whose name stands in [text].
+  String? activityIn(String text) =>
+      _longestFirst(activities)
+          .where((a) => _nameIn(text, a.value) != null)
+          .firstOrNull
+          ?.key;
+
+  static Match? _nameIn(String text, String name) => name.isEmpty
+      ? null
+      : RegExp(
+          '(?<=^|\\s)${RegExp.escape(name)}(?=\\s|\$)',
+          caseSensitive: false,
+        ).firstMatch(text);
+}
+
+List<MapEntry<String, String>> _longestFirst(Map<String, String> names) =>
+    names.entries.toList()
+      ..sort((a, b) => b.value.length.compareTo(a.value.length));
+
+/// The name [text] starts with. Its first word may also be the beginning of a
+/// name.
+({String id, String name, int length})? _nameAt(
+  String text,
+  Map<String, String> names,
+) {
+  final after = text.toLowerCase(), word = after.split(RegExp(r'\s')).first;
+  if (word.isEmpty) return null;
+  for (final MapEntry(key: id, value: name) in _longestFirst(names)) {
+    final lower = name.toLowerCase();
+    final full = after == lower || after.startsWith('$lower ');
+    if (full || lower.startsWith(word)) {
+      return (id: id, name: name, length: full ? name.length : word.length);
+    }
+  }
+  return null;
+}
+
+final _number = RegExp(r'^\d+(?:[.,]\d+)?');
+
 /// Title with short syntax:
 /// `@morgen 18:00` planned, `!fr` due, `p1` priority, `#Liste` list,
-/// `*mo,mi` or `*3t` repeats, `*3t!` repeats after completion.
+/// `*mo,mi` or `*3t` repeats, `*3t!` repeats after completion,
+/// `>Projekt` parent, `~30min` duration, `+20xp`, `+5 Münzen` or `+Fitness`
+/// reward, `30min 5km` targets next to the name of an activity.
 /// Everything that is not recognised stays in the title.
 class QuickAdd {
   QuickAdd._(this.title, this.tokens);
@@ -14,9 +75,19 @@ class QuickAdd {
   final String title;
   final List<Token> tokens;
   int priority = 0;
-  String? planned, due, listId;
+  String? planned, due, listId, parentId, activityId;
   Repeat? repeat;
   bool afterDone = false;
+  int? xp;
+
+  /// Expected seconds.
+  int? estimate;
+
+  /// Per currency, null for skills.
+  final rewards = <String, double?>{};
+
+  /// Per metric of the activity, in the base unit.
+  final targets = <String, double>{};
 
   /// First occurrence, dates of a repeated task are relative to it.
   String? base;
@@ -24,20 +95,31 @@ class QuickAdd {
   factory QuickAdd.parse(
     String text, {
     required String today,
-    Map<String, String> lists = const {},
+    Names names = const Names(),
     Set<String> ignored = const {},
   }) {
     final tokens = <Token>[], apply = <void Function(QuickAdd)>[];
-    void add(int start, int end, String label, void Function(QuickAdd) set) {
+    final seen = <String>{};
+
+    /// Each [kind] counts once.
+    void add(
+      String kind,
+      int start,
+      int end,
+      String label,
+      void Function(QuickAdd) set,
+    ) {
       final part = text.substring(start, end);
-      if (ignored.contains(part) || tokens.any((t) => t.label[0] == label[0])) {
+      if (ignored.contains(part) ||
+          tokens.any((t) => start < t.end && end > t.start) ||
+          !seen.add(kind)) {
         return;
       }
       tokens.add((start: start, end: end, text: part, label: label));
       apply.add(set);
     }
 
-    final words = RegExp(r'(?<=^|\s)([@!#*]\S+|[pP][123])(?=\s|$)')
+    final words = RegExp(r'(?<=^|\s)([@!#*>+~]\S+|[pP][123])(?=\s|$)')
         .allMatches(text)
         .toList();
 
@@ -51,7 +133,7 @@ class QuickAdd {
       );
       if (repeat == null || ignored.contains(w[0])) continue;
       base = repeat.from(today).first;
-      add(w.start, w.end, '↻ ${repeat.label}', (q) {
+      add('repeat', w.start, w.end, '↻ ${repeat.label}', (q) {
         q
           ..repeat = repeat
           ..afterDone = afterDone
@@ -61,30 +143,70 @@ class QuickAdd {
 
     for (final w in words) {
       final word = w[0]!, rest = word.substring(1);
+      final after = text.substring(w.start + 1);
       switch (word[0]) {
         case 'p' || 'P':
           final priority = 4 - int.parse(rest);
           add(
+            'priority',
             w.start,
             w.end,
             'Priorität ${const ['', 'niedrig', 'mittel', 'hoch'][priority]}',
             (q) => q.priority = priority,
           );
         case '#':
-          final after = text.substring(w.start + 1).toLowerCase();
-          final names = lists.entries.toList()
-            ..sort((a, b) => b.value.length.compareTo(a.value.length));
-          for (final MapEntry(key: id, value: name) in names) {
-            final lower = name.toLowerCase();
-            final full = after == lower || after.startsWith('$lower ');
-            if (!full && !lower.startsWith(rest.toLowerCase())) continue;
+          if (_nameAt(after, names.lists) case final l?) {
+            final end = w.start + 1 + l.length;
+            add('list', w.start, end, '# ${l.name}', (q) => q.listId = l.id);
+          }
+        // Repeated tasks stand on their own.
+        case '>' when !seen.contains('repeat'):
+          if (_nameAt(after, names.tasks) case final t?) {
+            final end = w.start + 1 + t.length;
+            add('parent', w.start, end, '↳ ${t.name}', (q) {
+              q.parentId = t.id;
+            });
+          }
+        case '~':
+          final number = _number.stringMatch(rest);
+          final unit = number == null ? '' : rest.substring(number.length);
+          final factor = Dimension.time.units[unit.isEmpty ? 'min' : unit];
+          if (number == null || factor == null) continue;
+          final seconds = (parseNumber(number)! * factor).round();
+          add(
+            'estimate',
+            w.start,
+            w.end,
+            'Dauer: ${durationLabel(seconds)}',
+            (q) => q.estimate = seconds,
+          );
+        case '+':
+          final number = _number.stringMatch(rest);
+          if (number == null) {
+            if (_nameAt(after, names.skills) case final s?) {
+              add('skill:${s.id}', w.start, w.start + 1 + s.length, s.name, (
+                q,
+              ) {
+                q.rewards[s.id] = null;
+              });
+            }
+            continue;
+          }
+          final amount = parseNumber(number)!;
+          final gap = RegExp(r'\s?').matchAsPrefix(after, number.length)!;
+          final name = after.substring(gap.end);
+          final start = w.start, nameStart = w.start + 1 + gap.end;
+          if (RegExp(r'^xp(?=\s|$)', caseSensitive: false).hasMatch(name)) {
+            final xp = amount.round();
+            add('xp', start, nameStart + 2, '$xp XP', (q) => q.xp = xp);
+          } else if (_nameAt(name, names.currencies) case final c?) {
             add(
-              w.start,
-              full ? w.start + 1 + name.length : w.end,
-              '# $name',
-              (q) => q.listId = id,
+              'currency:${c.id}',
+              start,
+              nameStart + c.length,
+              '${formatNumber(amount)} ${c.name}',
+              (q) => q.rewards[c.id] = amount,
             );
-            break;
           }
         case '@' || '!':
           final time = RegExp(r'^\s+(\d{1,2}:\d\d)(?=\s|$)')
@@ -96,11 +218,45 @@ class QuickAdd {
           final when = '${day ?? base}${clock == null ? '' : 'T$clock'}';
           final planned = word[0] == '@';
           add(
+            planned ? 'planned' : 'due',
             w.start,
             own == null && clock != null ? w.end + time!.end : w.end,
             '${planned ? 'Geplant' : 'Fällig'}: ${whenLabel(when, today)}',
             (q) => planned ? q.planned = when : q.due = when,
           );
+      }
+    }
+
+    if (names.activityIn(text) case final activity?) {
+      final name = Names._nameIn(text, names.activities[activity]!)!;
+      final amounts = RegExp(
+        r'(?<=^|\s)(\d+(?:[.,]\d+)?)(?:\s?([^\s\d]+))?(?=\s|$)',
+      ).allMatches(text);
+      for (final a in amounts) {
+        final value = parseNumber(a[1]!)!, unit = a[2];
+        for (final q in names.quantities[activity] ?? const <Quantity>[]) {
+          // "20 Liegestütze" counts, "Kapitel 3 lesen" does not.
+          final counts = q.dimension == Dimension.count;
+          final bare = counts && a.start == 0 && a[1]!.length + 1 == name.start;
+          final own = counts
+              ? {'x', '×', q.unit.toLowerCase()}.contains(unit?.toLowerCase())
+              : q.dimension.units.containsKey(unit);
+          if (!own && !bare) continue;
+          final base = counts ? value : value * q.dimension.factor(unit!);
+          final end = own ? a.end : a.start + a[1]!.length;
+          add(
+            'target:${q.id}:$unit',
+            a.start,
+            end,
+            '⚡ ${text.substring(a.start, end)}',
+            (r) {
+              r.activityId = activity;
+              // "1h 30min" is one target.
+              r.targets[q.id] = (r.targets[q.id] ?? 0) + base;
+            },
+          );
+          break;
+        }
       }
     }
 
@@ -117,6 +273,60 @@ class QuickAdd {
     }
     return result;
   }
+}
+
+/// Completions for the last word of [text].
+List<String> suggest(String text, Names names) {
+  final word = text.split(RegExp(r'\s')).last;
+  if (word.isEmpty) return const [];
+  final rest = word.substring(1).toLowerCase();
+  Iterable<String> from(Iterable<String> options, [String? start]) =>
+      options.where(
+        (o) =>
+            o.toLowerCase().startsWith(start ?? rest) &&
+            o.toLowerCase() != (start ?? rest),
+      );
+  final number = _number.stringMatch(rest);
+  final result = switch (word[0]) {
+    '#' => from(names.lists.values),
+    '>' => from(names.tasks.values),
+    '@' || '!' => from(const [
+      'heute', 'morgen', 'übermorgen', 'mo', 'di', 'mi', 'do', 'fr', 'sa', //
+      'so', '1w', '2w',
+    ]),
+    '*' => from(const [
+      'täglich', 'werktags', 'wöchentlich', 'monatlich', 'jährlich', 'mo', //
+      '3t', '3t!', '2w',
+    ]),
+    '~' =>
+      number == null
+          ? from(const ['15min', '30min', '1h', '2h'])
+          : from([
+              for (final u in const ['min', 'h']) '$number$u',
+            ]),
+    '+' =>
+      number == null
+          ? from(['10xp', ...names.skills.values])
+          : from([
+              '${number}xp',
+              for (final c in names.currencies.values) '$number $c',
+            ]),
+    _ => null,
+  };
+  if (result != null) return [for (final r in result.take(8)) '${word[0]}$r'];
+
+  // An amount next to an activity gets its unit.
+  final amount = _number.stringMatch(word);
+  if (amount != null) {
+    final activity = names.activityIn(text);
+    return from([
+      for (final q in names.quantities[activity] ?? const <Quantity>[])
+        '$amount${q.dimension == Dimension.count ? 'x' : q.unit}',
+    ], word.toLowerCase()).toList();
+  }
+  return word.length < 2
+      ? const []
+      : from(names.activities.values, word.toLowerCase()).take(8).toList();
 }
 
 String? _time(String s) {

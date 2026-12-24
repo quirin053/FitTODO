@@ -15,6 +15,45 @@ import '../platform/publisher.dart';
 import 'common.dart';
 import 'icons.dart';
 
+/// Parts of the tracking window.
+enum TrackArea {
+  mode('Stoppuhr oder Timer'),
+  clock('Zeit'),
+  records('Letzter Wert und Rekord'),
+  start('Start und Pause'),
+  steps('Schnelltasten'),
+  overflow('Über null weiterlaufen'),
+  others('Weitere Metriken');
+
+  const TrackArea(this.label);
+  final String label;
+}
+
+typedef TrackLayout = ({
+  double scale,
+  List<TrackArea> order,
+  Set<TrackArea> hidden,
+});
+
+/// Stored as "1.0,mode,clock,-records", new areas are added at the end.
+final trackLayoutProvider = Provider<TrackLayout>((ref) {
+  final [scale, ...parts] =
+      (ref.watch(settingsProvider).value?['tracking'] ?? '1').split(',');
+  final names = TrackArea.values.asNameMap();
+  final order = {
+    for (final p in parts) ?names[p.replaceFirst('-', '')],
+    ...TrackArea.values,
+  };
+  return (
+    scale: double.tryParse(scale) ?? 1,
+    order: [...order],
+    hidden: {
+      for (final p in parts)
+        if (p.startsWith('-')) ?names[p.substring(1)],
+    },
+  );
+});
+
 final _open = <Origin>{};
 
 /// The one tracking window, no matter where it is opened from.
@@ -160,7 +199,43 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
         .firstOrNull;
     final tree = ref.watch(treeProvider), task = tree.byId[widget.taskId];
     final values = _session?.values ?? const {};
-    final records = ref.watch(recordsProvider(widget.activityId));
+    final layout = ref.watch(trackLayoutProvider);
+    final shown = [
+      for (final a in layout.order)
+        if (!layout.hidden.contains(a)) a,
+    ];
+    final records = shown.contains(TrackArea.records)
+        ? ref.watch(recordsProvider(widget.activityId))
+        : const <String, ({double last, double best})>{};
+    final clock = [
+      if (_time case final time?)
+        if (_clock(context, time, records[time.id], layout.scale, shown)
+            case final areas when areas.isNotEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(spacing: 12, children: areas),
+            ),
+          ),
+    ];
+    final cards = [
+      if (shown.contains(TrackArea.others))
+        for (final m in measures)
+          if (m != _time)
+            _ValueCard(
+              measure: m,
+              value: values[m.id] ?? 0,
+              left: _left(tree, m.id),
+              record: records[m.id],
+              scale: layout.scale,
+              steps: shown.contains(TrackArea.steps),
+              onChanged: (v) async => _actions.setValue(await _open(), m.id, v),
+            ),
+    ];
+    // The clock is one card, so the other values come before or after it.
+    final valuesFirst =
+        layout.order.indexOf(TrackArea.others) <
+        layout.order.indexOf(TrackArea.clock);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -183,18 +258,18 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                 ],
               ),
             ),
+            IconButton(
+              tooltip: 'Fenster anpassen',
+              icon: const Icon(Icons.tune),
+              onPressed: () => showSheet<void>(
+                context,
+                title: 'Fenster anpassen',
+                builder: (_) => const _LayoutForm(),
+              ),
+            ),
           ],
         ),
-        if (_time case final time?) _clock(context, time, records[time.id]),
-        for (final m in measures)
-          if (m != _time)
-            _ValueCard(
-              measure: m,
-              value: values[m.id] ?? 0,
-              left: _left(tree, m.id),
-              record: records[m.id],
-              onChanged: (v) async => _actions.setValue(await _open(), m.id, v),
-            ),
+        if (valuesFirst) ...[...cards, ...clock] else ...[...clock, ...cards],
         Row(
           spacing: 12,
           children: [
@@ -217,10 +292,12 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
     );
   }
 
-  Widget _clock(
+  List<Widget> _clock(
     BuildContext context,
     Measure time,
     ({double last, double best})? record,
+    double scale,
+    List<TrackArea> shown,
   ) {
     final theme = Theme.of(context);
     final s = _session;
@@ -228,12 +305,10 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
     final target = s?.target ?? _initial.target.value!;
     final overflow = s?.overflow ?? _initial.overflow.value;
     final timer = mode == TimeMode.timer;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          spacing: 12,
-          children: [
+    return [
+      for (final area in shown)
+        ...switch (area) {
+          TrackArea.mode => [
             SegmentedButton<TimeMode>(
               showSelectedIcon: false,
               segments: const [
@@ -247,6 +322,8 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
               onSelectionChanged: (m) =>
                   _change(SessionsCompanion(mode: Value(m.single))),
             ),
+          ],
+          TrackArea.clock => [
             InkWell(
               onTap: () async {
                 final text = await askText(
@@ -283,7 +360,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                     children: [
                       if (timer)
                         SizedBox.square(
-                          dimension: 180,
+                          dimension: 180 * scale,
                           child: CircularProgressIndicator(
                             value: (1 - seconds / target).clamp(0, 1),
                             strokeWidth: 10,
@@ -298,6 +375,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                           timer && shown > 0 ? shown.ceil() : shown,
                         ),
                         style: theme.textTheme.displayMedium?.copyWith(
+                          fontSize: 45 * scale,
                           fontFeatures: const [FontFeature.tabularFigures()],
                           color: shown < 0 ? theme.colorScheme.error : null,
                         ),
@@ -307,14 +385,22 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                 },
               ),
             ),
-            if (record != null) _Record(time, record),
+          ],
+          TrackArea.records => [if (record != null) _Record(time, record)],
+          TrackArea.start => [
             FilledButton.tonalIcon(
+              style: FilledButton.styleFrom(
+                minimumSize: Size(120 * scale, 44 * scale),
+              ),
               onPressed: _toggle,
               icon: Icon(s?.running ?? false ? Icons.pause : Icons.play_arrow),
               label: Text(s?.running ?? false ? 'Pause' : 'Start'),
             ),
+          ],
+          TrackArea.steps => [
             _StepButtons(
               measure: time,
+              scale: scale,
               onStep: (step) async => timer
                   ? _change(
                       SessionsCompanion(
@@ -325,6 +411,8 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                     )
                   : _actions.addTime(await _open(), step),
             ),
+          ],
+          TrackArea.overflow => [
             if (timer)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -335,8 +423,82 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                     _change(SessionsCompanion(overflow: Value(v))),
               ),
           ],
+          TrackArea.others => const <Widget>[],
+        },
+    ];
+  }
+}
+
+/// Order, visibility and size of the parts.
+class _LayoutForm extends ConsumerWidget {
+  const _LayoutForm();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = ref.watch(trackLayoutProvider);
+    void save({double? scale, List<TrackArea>? order, Set<TrackArea>? hidden}) {
+      final off = hidden ?? l.hidden;
+      ref.read(storeProvider).write([
+        SettingsCompanion(
+          id: const Value('tracking'),
+          value: Value(
+            [
+              '${scale ?? l.scale}',
+              for (final a in order ?? l.order)
+                '${off.contains(a) ? '-' : ''}${a.name}',
+            ].join(','),
+          ),
         ),
-      ),
+      ]);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SegmentedButton<double>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: .75, label: Text('Klein')),
+            ButtonSegment(value: 1, label: Text('Mittel')),
+            ButtonSegment(value: 1.4, label: Text('Groß')),
+          ],
+          selected: {l.scale},
+          onSelectionChanged: (s) => save(scale: s.single),
+        ),
+        const SizedBox(height: 8),
+        ReorderableListView(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          buildDefaultDragHandles: false,
+          onReorderItem: (from, to) => save(
+            order: [...l.order]
+              ..removeAt(from)
+              ..insert(to, l.order[from]),
+          ),
+          children: [
+            for (final (i, a) in l.order.indexed)
+              Material(
+                key: ValueKey(a),
+                type: MaterialType.transparency,
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: ReorderableDragStartListener(
+                    index: i,
+                    child: const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Icon(Icons.drag_indicator),
+                    ),
+                  ),
+                  title: Text(a.label),
+                  value: !l.hidden.contains(a),
+                  onChanged: (on) => save(
+                    hidden: on ? ({...l.hidden}..remove(a)) : {...l.hidden, a},
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -397,6 +559,8 @@ class _ValueCard extends StatelessWidget {
     required this.value,
     required this.left,
     required this.record,
+    required this.scale,
+    required this.steps,
     required this.onChanged,
   });
 
@@ -404,6 +568,8 @@ class _ValueCard extends StatelessWidget {
   final double value;
   final double? left;
   final ({double last, double best})? record;
+  final double scale;
+  final bool steps;
   final ValueChanged<double> onChanged;
 
   @override
@@ -448,15 +614,19 @@ class _ValueCard extends StatelessWidget {
                   ),
                   Text(
                     measure.format(value),
-                    style: theme.textTheme.headlineMedium,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontSize: 28 * scale,
+                    ),
                   ),
                 ],
               ),
             ),
-            _StepButtons(
-              measure: measure,
-              onStep: (step) => onChanged(value + step),
-            ),
+            if (steps)
+              _StepButtons(
+                measure: measure,
+                scale: scale,
+                onStep: (step) => onChanged(value + step),
+              ),
           ],
         ),
       ),
@@ -484,9 +654,14 @@ class _Record extends StatelessWidget {
 
 /// A tap adds, a long press takes away.
 class _StepButtons extends StatelessWidget {
-  const _StepButtons({required this.measure, required this.onStep});
+  const _StepButtons({
+    required this.measure,
+    required this.scale,
+    required this.onStep,
+  });
 
   final Measure measure;
+  final double scale;
   final ValueChanged<double> onStep;
 
   @override
@@ -497,7 +672,7 @@ class _StepButtons extends StatelessWidget {
         Expanded(
           child: OutlinedButton(
             style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: EdgeInsets.symmetric(vertical: 14 * scale),
             ),
             onPressed: () => onStep(measure.toBase(step)),
             onLongPress: () => onStep(-measure.toBase(step)),
