@@ -1,6 +1,6 @@
 # Referenzen
 
-Stand: 24.12.2026. Dieses Dokument hält fest, was wir aus den Vorbildern lernen, was wir übernehmen oder verwerfen und welche Lizenzfolgen das hat. Feature-IDs verweisen auf [FEATURES.md](FEATURES.md).
+Stand: 24.12.2026. Dieses Dokument hält fest, was wir aus den Vorbildern lernen, was wir übernehmen oder verwerfen. Feature-IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 ## Was ich lesen konnte
 
@@ -11,20 +11,7 @@ Stand: 24.12.2026. Dieses Dokument hält fest, was wir aus den Vorbildern lernen
 | LifeRPG | Deine 10 Screenshots, dazu der Store-Text über [APKPure](https://apkpure.net/liferpg/com.jayvant.liferpgmissions) | Play-Store-Seite liefert 404. Karte, Statistik, Profil, Shop und Hilfe sind auf den Screenshots nur als Menüpunkt zu sehen |
 | Microsoft To Do | [Hilfeseiten](https://support.microsoft.com/en-us/todo/create-edit-delete-and-restore-tasks) und [Play-Store-Text](https://play.google.com/store/apps/details?id=com.microsoft.todos&hl=en_US) | App nicht bedient. Das Verhalten des Beschreibungsfelds ist auf den Hilfeseiten nicht beschrieben |
 
-## Lizenzen
-
-| Quelle | Lizenz | Folge für uns |
-|---|---|---|
-| Prototyp | Keine Lizenzdatei, dein eigenes Repo | Rechtlich frei für dich. Laut Auftrag trotzdem kein direktes Kopieren |
-| Super Productivity | MIT, © 2018 Johannes Millan | Ideen und Verhalten dürfen wir nachbauen. Wer Code oder Texte überträgt, muss Copyright-Hinweis und Lizenztext mitliefern. Teile der Doku-Werkzeuge stehen unter CC BY-SA und bleiben außen vor |
-| LifeRPG | Keine offene Lizenz gefunden, als proprietär behandeln | Nur Funktionsideen. Keine Icons, Texte, Klänge oder den Namen übernehmen |
-| Microsoft To Do | Proprietär | Nur Bedienideen. Keine Grafiken, Texte oder Marken |
-
-**Pakete:** Alle vorgesehenen Pakete stehen unter MIT, BSD-3-Clause oder Apache-2.0. Hinweise dazu zeigt Flutters Lizenzseite automatisch an. `appflowy_editor` ist doppelt unter MPL-2.0 und AGPL-3.0 lizenziert und scheidet deshalb als einfache Wahl aus.
-
-**Eigenes Repo:** FitTODO hat noch keine Lizenz. Ohne Lizenzdatei gilt „alle Rechte vorbehalten“. Das ist für eine private App in Ordnung und muss erst vor einer Veröffentlichung entschieden werden.
-
-Das ist eine technische Einordnung, keine Rechtsberatung.
+Lizenzen sind für diese private App nicht relevant (deine Entscheidung vom 24.12.2026).
 
 ## Prototyp (Gemini)
 
@@ -38,7 +25,7 @@ Das ist eine technische Einordnung, keine Rechtsberatung.
 | Schnelltasten und Überlauf je Metrik einstellbar (TRK-04, TRK-06) | Passt zum Power-User-Ziel |
 | Gestaltung: Material 3, Teal als Leitfarbe, flache Karten mit feiner Kontur, Fortschrittsring, Chips für Ertrag und Listen, Leiste für die laufende Sitzung | Gefällt dir und trägt hohe Informationsdichte (UIX-05, TSK-06, TRK-09) |
 | Externe ID an importierten Werten | Grundlage gegen Doppelimporte (INT-06) |
-| Sync-Analyse: Protokoll pro Gerät, Hybrid Logical Clock, Zusammenführen pro Feld, SQLite nie direkt synchronisieren | Im Kern richtig. Verfeinerungen stehen in [ARCHITECTURE.md](ARCHITECTURE.md#9-synchronisation) |
+| Sync-Analyse: Protokoll pro Gerät, Hybrid Logical Clock, Zusammenführen pro Feld, SQLite nie direkt synchronisieren | Im Kern richtig. Verfeinerungen stehen in [ARCHITECTURE.md](ARCHITECTURE.md#5-synchronisation) |
 
 ### Verwerfen
 
@@ -51,7 +38,7 @@ Das ist eine technische Einordnung, keine Rechtsberatung.
 | Wiederholung setzt denselben Task zurück | `task.dart:282-293` | Frühere Durchläufe gehen verloren, und Stapeln ist unmöglich. Wir legen echte Instanzen an |
 | Guthaben und XP als veränderlicher Zähler | `gamification.dart:22`, `:211` | Beim Zurücknehmen wird auf 0 geklemmt. Wer ausgibt und dann den Task wieder öffnet, behält Guthaben. Wir führen ein Buchungsjournal |
 | Zielfortschritt als aufaddierter Wert | `task.dart:75`, `todo_repository.dart:346-357` | Lässt sich nach Korrektur eines Eintrags nicht zurückrechnen und summiert auch Gewicht oder Puls |
-| Ein Eintrag zählt für jedes passende Ziel | `todo_repository.dart:357` | Ein Lauf würde drei gestapelte Lauf-Tasks auf einmal schließen |
+| Ein Eintrag zählt immer für jedes passende Ziel | `todo_repository.dart:357` | Bei uns pro Task einstellbar (ACT-09), mit Warnung beim Stapeln |
 | Metriken als Kopie in jeder Activity, Provider an der Metrik | `activity_metric.dart` | Keine Auswertung über Activities hinweg. Manuelle und importierte Distanz wären zwei Metriken |
 | Monatliche Wiederholung aus dem letzten Datum | `task_trigger.dart:237` | Aus dem 31. wird nach dem Februar dauerhaft der 28. |
 | Tasks als Objektbaum mit Kind-Liste | `task.dart` | Umhängen betrifft zwei Eltern und erzeugt beim Sync Konflikte. Bei uns kennt nur das Kind seinen Elternteil |
@@ -83,7 +70,7 @@ Langes Tippen und Swipen kommen im Prototyp nicht vor. Diese Bedienprinzipien en
 - **Ordner-Sync:** Eine gemeinsame Datei hat bei Syncthing ein unvermeidbares Zeitfenster für Datenverlust. Deren eigener Zielentwurf ist „jedes Gerät schreibt nur eigene, unveränderliche Dateien“ (`multi-client-file-sync-reliability.md`, Level 3). Das ist unser Format.
 - **Seiteneffekte:** Eingespielte fremde Änderungen dürfen nie erneut Belohnungen oder Benachrichtigungen auslösen (`contributor-sync-model.md`).
 - **Leeren eines Felds:** Muss ausdrücklich als `null` übertragen werden, sonst geht es verloren.
-- **Plugins:** JavaScript-Plugins laufen dort laut eigener Doku ohne echte Sandbox im Hauptprogramm (`docs/plugin-development.md`). Das spricht für unseren gestuften Ansatz.
+- **Plugins:** JavaScript-Plugins laufen dort laut eigener Doku ohne echte Sandbox im Hauptprogramm (`docs/plugin-development.md`). FitTODO verzichtet ganz auf Plugins.
 
 ### Nicht übernehmen
 
@@ -96,7 +83,7 @@ Aus den Screenshots ablesbar:
 | Beobachtung | Bewertung |
 |---|---|
 | Kopfbereich mit Profil, Punktestand, Level, XP-Balken (0/1.000) und Energiebalken (71/100, Restzeit) | Kopfbereich ja (RPG-12), Energie nein (DAT-12) |
-| Mission mit Schwierigkeit, Dringlichkeit, Angst in Prozent, daraus 2.347 XP | Interessant als XP-Vorschlag, aber offen (RPG-11) |
+| Mission mit Schwierigkeit, Dringlichkeit, Angst in Prozent, daraus 2.347 XP | Bei uns ein einzelner XP-Slider (RPG-11). Dringlichkeit wird aus Priorität und Fälligkeit berechnet (DAT-09) |
 | Mission mit Skills, Elternmission, Fälligkeit, Wiederholung, Dauer, Ort, Belohnung in RP, Icon | Deckt sich weitgehend mit unserem Task |
 | Reiter Plan, All, Next, Overdue, Today, Tomorrow | Vorbild für Smart-Ansichten (LST-06, DAT-09) |
 | Reward: Stückzahl, „Unlimited“, „Adds to inventory“, Kosten, Kategorie | Stückzahl ja (RPG-10). Bei uns landet laut Auftrag jeder Kauf im Inventar |
@@ -120,12 +107,23 @@ Laut Store-Text kommen Radardiagramm der Skills, eigene Klänge, unbegrenzte Unt
 
 **Beschreibungsfeld:** „Bediengefühl wie in Microsoft To Do“ lege ich so aus: Das Feld steht direkt in der Detailansicht. Ein Tipp setzt den Cursor, es gibt keinen Bearbeiten-Modus und keinen Speichern-Knopf, und Formatierung ist beim Schreiben sichtbar. Falls du etwas anderes meinst, sag es bitte vor INP-08.
 
+## Garmin und Health Connect
+
+Für später (INT-02 bis INT-04). In Base gibt es nur Platzhalter.
+
+| | Health Connect | Garmin Personal API |
+|---|---|---|
+| Zugang | Freigabe am Gerät | Selbst erzeugter Schlüssel, läuft nach spätestens einem Jahr ab |
+| Plattform | Nur Android | Android und Windows |
+| Distanz, Zeit, Puls, Schritte | Ja | Ja |
+| Wiederholungen je Übung | Unklar, nicht auf der veröffentlichten Liste | Ja, laut Garmin-Forum als Summen |
+
+Das Garmin-Programm für Firmen (Starter, Enterprise) scheidet aus: Es richtet sich an Organisationen und liefert per Push an einen Server. Die Liste der Garmin-Daten in Health Connect stammt aus Presseberichten von Mitte 2025, Garmins eigene Seite war für mich gesperrt.
+
 ## Technische Quellen zu den Risiken
 
-**Flutter und Plugins**
+**Flutter**
 - [Flutter 3.50](https://flutter.dev/blog/whats-new-in-flutter-3-50) und [Umstieg auf material_ui](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui)
-- [Deferred Components](https://docs.flutter.dev/perf/deferred-components), [rfw](https://pub.dev/packages/rfw), [dart_eval](https://pub.dev/packages/dart_eval)
-- [Google Play: Device and Network Abuse](https://support.google.com/googleplay/android-developer/answer/16559646?hl=en)
 
 **Garmin und Health Connect**
 - [Garmin-Programm, Überblick](https://developer.garmin.com/gc-developer-program/overview), [Personal API FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/)
@@ -134,12 +132,10 @@ Laut Store-Text kommen Radardiagramm der Skills, eigene Klänge, unbegrenzte Unt
 - [Health Connect Datentypen](https://developer.android.com/health-and-fitness/health-connect/data-types), [ExerciseSegment](https://developer.android.com/reference/androidx/health/connect/client/records/ExerciseSegment)
 
 **Android**
-- [Geofencing](https://developer.android.com/develop/sensors-and-location/location/geofencing), [Standort im Hintergrund, Play-Regeln](https://support.google.com/googleplay/android-developer/answer/9799150)
-- [Alarme](https://developer.android.com/develop/background-work/services/alarms), [Play-Regel zu exakten Alarmen](https://support.google.com/googleplay/android-developer/answer/16558241)
-- [Typen von Vordergrunddiensten](https://developer.android.com/develop/background-work/services/fgs/service-types), [geplante Play-Änderungen](https://support.google.com/googleplay/android-developer/answer/16965181)
+- [Geofencing](https://developer.android.com/develop/sensors-and-location/location/geofencing)
+- [Alarme](https://developer.android.com/develop/background-work/services/alarms)
+- [Typen von Vordergrunddiensten](https://developer.android.com/develop/background-work/services/fgs/service-types)
 - [Entlassbare Dauerbenachrichtigungen ab Android 14](https://developer.android.com/about/versions/14/behavior-changes-all), [Live Updates](https://developer.android.com/develop/ui/views/notifications/live-update)
-- [Ordnerzugriff über SAF](https://developer.android.com/training/data-storage/shared/documents-files), [Regeln zum Zugriff auf alle Dateien](https://support.google.com/googleplay/android-developer/answer/10467955)
-- [Entwicklerverifizierung](https://developer.android.com/developer-verification)
 
 **Syncthing**
 - [Ende der offiziellen Android-App](https://github.com/syncthing/syncthing-android), [Syncthing-Fork bei F-Droid](https://f-droid.org/en/packages/com.github.catfriend1.syncthingfork)
