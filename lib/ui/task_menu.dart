@@ -1,0 +1,233 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/dates.dart';
+import '../data/db.dart';
+import '../data/providers.dart';
+import '../data/task_actions.dart';
+import '../data/tree.dart';
+import 'common.dart';
+import 'task_tile.dart';
+import 'when_picker.dart';
+
+Future<void> toggleTask(BuildContext context, WidgetRef ref, Task task) async {
+  final actions = ref.read(taskActions);
+  if (task.status != Status.open) {
+    final change = await actions.reopen(task);
+    if (context.mounted) showUndo(context, 'Wieder geöffnet', change);
+    return;
+  }
+  final open = actions.openBelow(task).length;
+  var all = false;
+  if (open > 0) {
+    final answer = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Offene Subtasks'),
+        content: Text(
+          open == 1
+              ? 'Ein Subtask ist noch offen.'
+              : '$open Subtasks sind noch offen.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Offen lassen'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Alle abschließen'),
+          ),
+        ],
+      ),
+    );
+    if (answer == null) return;
+    all = answer;
+  }
+  final change = await actions.close(task, withSubtasks: all);
+  if (context.mounted) showUndo(context, 'Erledigt', change);
+}
+
+Future<void> planTask(BuildContext context, WidgetRef ref, Task task) async {
+  final picked = await pickWhen(
+    context,
+    title: 'Geplant für',
+    today: ref.read(todayProvider),
+    value: task.plannedStart,
+    relative: task.isTemplate,
+  );
+  if (picked == null) return;
+  final change = await ref
+      .read(taskActions)
+      .update(task, TasksCompanion(plannedStart: Value(picked.when)));
+  if (context.mounted) {
+    showUndo(
+      context,
+      picked.when == null
+          ? 'Planung entfernt'
+          : 'Geplant: ${whenLabel(picked.when!, ref.read(todayProvider))}',
+      change,
+    );
+  }
+}
+
+Future<void> deleteTask(BuildContext context, WidgetRef ref, Task task) async {
+  final change = await ref.read(taskActions).delete(task);
+  if (context.mounted) showUndo(context, 'Gelöscht', change);
+}
+
+Future<void> showTaskMenu(BuildContext context, WidgetRef ref, Task task) {
+  final actions = ref.read(taskActions);
+  return showSheet<void>(
+    context,
+    title: task.title,
+    builder: (sheet) => Column(
+      children: [
+        SegmentedButton<int>(
+          showSelectedIcon: false,
+          segments: [
+            for (final (i, label) in priorityLabels.indexed)
+              ButtonSegment(value: i, label: Text(label)),
+          ],
+          selected: {task.priority},
+          onSelectionChanged: (s) async {
+            Navigator.pop(sheet);
+            final change = await actions.update(
+              task,
+              TasksCompanion(priority: Value(s.single)),
+            );
+            if (context.mounted) {
+              showUndo(context, 'Priorität geändert', change);
+            }
+          },
+        ),
+        const SizedBox(height: 8),
+        SheetAction(
+          Icons.event_outlined,
+          'Planen …',
+          () => planTask(context, ref, task),
+        ),
+        SheetAction(
+          Icons.folder_outlined,
+          'Listen …',
+          () => pickLists(context, ref, task),
+        ),
+        SheetAction(Icons.add, 'Subtask hinzufügen …', () async {
+          final title = await askText(context, 'Neuer Subtask');
+          if (title == null || title.trim().isEmpty) return;
+          final (_, change) = await actions.add(
+            TasksCompanion(
+              title: Value(title.trim()),
+              parentId: Value(task.id),
+              isTemplate: Value(task.isTemplate),
+            ),
+          );
+          if (context.mounted) showUndo(context, 'Subtask angelegt', change);
+        }),
+        SheetAction(
+          Icons.account_tree_outlined,
+          'Übergeordneter Task …',
+          () => pickParent(context, ref, task),
+        ),
+        if (task.status == Status.open && !task.isTemplate)
+          SheetAction(Icons.block, 'Wird nicht erledigt', () async {
+            final change = await actions.close(
+              task,
+              status: Status.dropped,
+              withSubtasks: true,
+            );
+            if (context.mounted) showUndo(context, 'Verworfen', change);
+          }),
+        SheetAction(
+          Icons.delete_outline,
+          'Löschen',
+          () => deleteTask(context, ref, task),
+        ),
+      ],
+    ),
+  );
+}
+
+Future<void> pickLists(BuildContext context, WidgetRef ref, Task task) async {
+  final lists = flattenLists(ref.read(listsProvider).value ?? []);
+  final chosen = {
+    for (final e in ref.read(treeProvider).entriesOf(task)) e.listId,
+  };
+  final result = await showSheet<Set<String>>(
+    context,
+    title: 'Listen',
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (lists.isEmpty)
+            const Text('Listen legst du im Bereich „Listen“ an.'),
+          for (final (list, depth) in lists)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.only(left: 4 + depth * 20),
+              secondary: Icon(Icons.circle, size: 14, color: Color(list.color)),
+              title: Text(list.name),
+              value: chosen.contains(list.id),
+              onChanged: (on) => setState(
+                () => on! ? chosen.add(list.id) : chosen.remove(list.id),
+              ),
+            ),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, chosen),
+            child: const Text('Übernehmen'),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (result == null) return;
+  final change = await ref.read(taskActions).setLists(task, result);
+  if (context.mounted) showUndo(context, 'Listen geändert', change);
+}
+
+Future<void> pickParent(BuildContext context, WidgetRef ref, Task task) async {
+  final tree = ref.read(treeProvider), actions = ref.read(taskActions);
+  final options = tree.byId.values
+      .where((t) => t.status == Status.open && actions.canMove(task, t))
+      .toList();
+  var filter = '';
+  final picked = await showSheet<({Task? parent})>(
+    context,
+    title: 'Übergeordneter Task',
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) => Column(
+        children: [
+          TextField(
+            decoration: const InputDecoration(
+              hintText: 'Suchen',
+              prefixIcon: Icon(Icons.search),
+            ),
+            onChanged: (v) => setState(() => filter = v.toLowerCase()),
+          ),
+          if (task.parentId != null)
+            ListTile(
+              leading: const Icon(Icons.vertical_align_top),
+              title: const Text('Keiner, eigenständig machen'),
+              onTap: () => Navigator.pop(context, (parent: null)),
+            ),
+          for (final t
+              in options
+                  .where((t) => t.title.toLowerCase().contains(filter))
+                  .take(30))
+            ListTile(
+              title: Text(t.title),
+              subtitle: tree.parentOf(t) == null
+                  ? null
+                  : Text(tree.ancestorsOf(t).map((a) => a.title).join(' › ')),
+              onTap: () => Navigator.pop(context, (parent: t)),
+            ),
+        ],
+      ),
+    ),
+  );
+  if (picked == null) return;
+  final change = await actions.move(task, picked.parent);
+  if (context.mounted) showUndo(context, 'Verschoben', change);
+}
