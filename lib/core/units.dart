@@ -1,0 +1,37 @@
+/// Fixed metric dimensions. Values are stored in the unit with factor 1.
+enum Dimension {
+  time('Zeit', {'s': 1, 'min': 60, 'h': 3600}),
+  distance('Distanz', {'mm': .001, 'cm': .01, 'm': 1, 'km': 1000}),
+  mass('Masse', {'g': 1, 'kg': 1000, 't': 1000000}),
+  volume('Volumen', {'ml': 1, 'l': 1000}),
+  energy('Energie', {'kJ': 1, 'kcal': 4.184}),
+
+  /// Plain numbers. The unit is a free label such as "Wdh." or "Seiten".
+  count('Anzahl', {});
+
+  const Dimension(this.label, this.units);
+  final String label;
+  final Map<String, double> units;
+
+  double factor(String unit) => units[unit] ?? 1;
+
+  /// "1,5 km" for 1500 m shown in km.
+  String format(double value, String unit) =>
+      '${formatNumber(value / factor(unit))} $unit'.trimRight();
+}
+
+String formatNumber(double v) {
+  final s = v.toStringAsFixed(2);
+  return s.replaceFirst(RegExp(r'\.?0+$'), '').replaceFirst('.', ',');
+}
+
+double? parseNumber(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
+
+/// "1:05:09" or "5:09". Negative while a timer runs past zero.
+String formatDuration(num seconds) {
+  final s = seconds.abs().floor();
+  String two(int n) => n.toString().padLeft(2, '0');
+  final h = s ~/ 3600, m = s ~/ 60 % 60;
+  final text = h > 0 ? '$h:${two(m)}:${two(s % 60)}' : '$m:${two(s % 60)}';
+  return seconds < 0 && s > 0 ? '-$text' : text;
+}
