@@ -111,8 +111,11 @@ Belohnungen, Goals und Profile kommen als neue Tabellen hinzu, vorhandene Daten 
 **Instanzen**
 - Die ID wird aus Template und Vorkommen berechnet. Erzeugen zwei Geräte dieselbe Instanz, ist es ein Task.
 - **Ersetzen** (Standard): Die neue Instanz kommt, eine noch offene gilt als verpasst.
-- **Behalten:** Keine neue, solange eine offen ist.
-- **Stapeln:** Jedes Vorkommen wird angelegt.
+- **Behalten:** Keine neue, solange eine offen ist. Danach geht es mit dem ersten Vorkommen nach dem Tag des Abschlusses weiter.
+- **Stapeln:** Jedes Vorkommen wird angelegt, nach langer Pause höchstens die letzten 30.
+- **Ab Erledigung:** Der Abstand zählt ab dem Tag des Abschlusses.
+- Von Hand ausgelöste Instanzen ändern den Rhythmus nicht. Übersprungene Vorkommen werden als gelöschte Instanz gespeichert, damit alle Geräte sie kennen.
+- Kurze Monate nehmen ihren letzten Tag: „am 31.“ wird im Februar zum 28. oder 29. Das RRULE-Paket ließe den Monat aus, deshalb die eigene Klasse.
 
 **Löschen** setzt nur eine Markierung. Rückgängig schreibt die vorherigen Werte zurück.
 
@@ -133,7 +136,7 @@ lib/
 | Flutter | Master-Kanal, `material_ui` | Stable |
 | Zustand | Riverpod 3 ohne Codegenerierung | Bloc |
 | Datenbank | drift auf SQLite | `sqlite_async` mit eigenem SQL |
-| Wiederholung | RRULE über das Paket `rrule` | Eigene Regeln |
+| Wiederholung | Eigene Klasse, gespeichert als RRULE-Text | Paket `rrule` |
 | Benachrichtigung | flutter_local_notifications | Eigener Kotlin-Code |
 
 ## 5. Synchronisation
@@ -143,13 +146,13 @@ Syncthing überträgt nur Dateien. Die App sorgt dafür, dass nie zwei Geräte d
 ```text
 <Sync-Ordner>/
 └─ <geräte-id>/
-   ├─ 00000001.jsonl
-   └─ 00000002.jsonl
+   ├─ <zeitstempel>.jsonl
+   └─ <zeitstempel>.jsonl
 ```
 
 **Schreiben.** Kurz nach einer Änderung schreibt das Gerät die neuen Änderungen in eine neue Datei: erst unter temporärem Namen, dann umbenannt. Vorhandene Dateien ändern sich nie. Die letzte Zeile nennt die Anzahl der Zeilen. Fehlt sie, wird die Datei später erneut gelesen.
 
-**Lesen.** Beim Start, beim Zurückkehren in die App und alle 15 Sekunden im Vordergrund liest das Gerät alle noch unbekannten Dateien der anderen.
+**Lesen.** Beim Start, beim Zurückkehren in die App und alle 15 Sekunden bei offener App liest das Gerät alle noch unbekannten Dateien der anderen.
 
 **Zusammenführen.** Jedes Feld hat einen Zeitstempel (Hybrid Logical Clock: Uhrzeit, Zähler, Gerät). Der jüngere gewinnt, unabhängig von der Reihenfolge des Einlesens. Unbekannte Tabellen und Felder einer neueren Version halten den Import an, bis das Gerät aktualisiert ist.
 

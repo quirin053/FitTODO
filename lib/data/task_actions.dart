@@ -47,6 +47,20 @@ class TaskActions {
     deleted: Value(deleted),
   );
 
+  static TargetsCompanion target(
+    String taskId,
+    String activityId,
+    String metricId,
+    double value,
+  ) => TargetsCompanion(
+    id: Value('$taskId:$activityId:$metricId'),
+    taskId: Value(taskId),
+    activityId: Value(activityId),
+    metricId: Value(metricId),
+    value: Value(value),
+    deleted: const Value(false),
+  );
+
   Future<Change> update(Task t, TasksCompanion changes) =>
       store.write([changes.copyWith(id: Value(t.id))]);
 

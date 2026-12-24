@@ -5,14 +5,19 @@ import 'package:material_ui/material_ui.dart';
 import '../core/dates.dart';
 import '../core/units.dart';
 import '../data/db.dart';
+import '../core/repeat.dart';
 import '../data/providers.dart';
+import '../data/recurrence.dart';
 import '../data/task_actions.dart';
 import '../data/tracking.dart';
 import 'activity_page.dart';
 import 'common.dart';
 import 'fields.dart';
+import 'repeat_sheet.dart';
+import 'targets.dart';
 import 'task_menu.dart';
 import 'task_tile.dart';
+import 'templates_page.dart';
 import 'tracking_sheet.dart';
 import 'when_picker.dart';
 
@@ -92,7 +97,9 @@ class TaskPage extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 12),
+              if (task.isTemplate && path.isEmpty) _Template(task),
               _Details(task),
+              TargetsSection(task),
               _Subtasks(task),
               if (!task.isTemplate) _Time(task),
             ],
@@ -114,6 +121,7 @@ class _Details extends ConsumerWidget {
     final actions = ref.watch(taskActions);
     final lists = ref.watch(listsProvider).value ?? [];
     final own = {for (final e in tree.entriesOf(task)) e.listId};
+    final rule = task.rrule ?? tree.byId[task.templateId]?.rrule;
     final dates = [
       (
         Icons.play_arrow_outlined,
@@ -199,6 +207,16 @@ class _Details extends ConsumerWidget {
                     label: Text(l.name),
                     onPressed: () => pickLists(context, ref, task),
                   ),
+                if (tree.parentOf(task) == null)
+                  InputChip(
+                    avatar: const Icon(Icons.repeat, size: 18),
+                    label: Text(
+                      rule == null ? 'Wiederholen' : Repeat.parse(rule).label,
+                    ),
+                    selected: rule != null,
+                    showCheckmark: false,
+                    onPressed: () => editRepeat(context, ref, task),
+                  ),
                 if (own.isEmpty)
                   ActionChip(
                     avatar: const Icon(Icons.folder_outlined, size: 18),
@@ -207,6 +225,51 @@ class _Details extends ConsumerWidget {
                   ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What the template does next.
+class _Template extends ConsumerWidget {
+  const _Template(this.task);
+
+  final Task task;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final next = ref.watch(nextProvider(task.id)).value;
+    final today = ref.watch(todayProvider);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        child: Column(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.copy_all_outlined),
+              title: const Text('Vorlage'),
+              subtitle: const Text('Termine zählen ab dem Tag des Auslösens'),
+              trailing: FilledButton.tonal(
+                onPressed: () => trigger(context, ref, task),
+                child: const Text('Auslösen'),
+              ),
+            ),
+            if (next != null)
+              ListTile(
+                leading: const Icon(Icons.arrow_forward),
+                title: Text('Nächstes Mal: ${whenLabel(next, today)}'),
+                trailing: TextButton(
+                  onPressed: () async {
+                    final change = await ref.read(recurrence).skip(task, next);
+                    if (context.mounted) {
+                      showUndo(context, 'Vorkommen übersprungen', change);
+                    }
+                  },
+                  child: const Text('Überspringen'),
+                ),
+              ),
           ],
         ),
       ),

@@ -289,8 +289,7 @@ class TrackingActions {
       day: Value(
         todayAt(
           DateTime.fromMillisecondsSinceEpoch(startedAt),
-          int.tryParse(ref.read(settingsProvider).value?['dayStart'] ?? '') ??
-              0,
+          ref.read(dayStartProvider),
         ),
       ),
       note: Value.absentIfNull(note),

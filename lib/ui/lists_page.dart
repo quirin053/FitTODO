@@ -9,6 +9,7 @@ import '../data/tree.dart';
 import 'common.dart';
 import 'icons.dart';
 import 'task_view.dart';
+import 'templates_page.dart';
 
 class ListsPage extends ConsumerWidget {
   const ListsPage({super.key});
@@ -55,6 +56,17 @@ class ListsPage extends ConsumerWidget {
                             : Text('${count(v)}'),
                         onTap: () => open(v),
                       ),
+                    ListTile(
+                      leading: const Icon(Icons.copy_all_outlined),
+                      title: const Text('Vorlagen'),
+                      trailing: Text('${tree.templates.length}'),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const TemplatesPage(),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/db.dart';
 import 'data/providers.dart';
+import 'data/recurrence.dart';
 import 'data/store.dart';
 import 'data/task_actions.dart';
 import 'data/tracking.dart';
@@ -49,7 +50,10 @@ class _AppState extends ConsumerState<App> {
     super.initState();
     // Reactions to data, whether it was changed here or on another device.
     ref
-      ..listenManual(treeProvider, (_, _) => ref.read(taskActions).settle())
+      ..listenManual(treeProvider, (_, _) async {
+        await ref.read(taskActions).settle();
+        await ref.read(recurrence).run();
+      })
       ..listenManual(sessionsProvider, (_, sessions) async {
         if (_ready == null) return;
         await _ready;

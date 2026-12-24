@@ -7,8 +7,11 @@ import '../data/db.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
 import '../data/tree.dart';
+import '../data/recurrence.dart';
 import 'common.dart';
+import 'repeat_sheet.dart';
 import 'task_tile.dart';
+import 'templates_page.dart';
 import 'when_picker.dart';
 
 Future<void> toggleTask(BuildContext context, WidgetRef ref, Task task) async {
@@ -103,6 +106,12 @@ Future<void> showTaskMenu(BuildContext context, WidgetRef ref, Task task) {
           },
         ),
         const SizedBox(height: 8),
+        if (task.isTemplate && task.parentId == null)
+          SheetAction(
+            Icons.play_arrow,
+            'Jetzt auslösen',
+            () => trigger(context, ref, task),
+          ),
         SheetAction(
           Icons.event_outlined,
           'Planen …',
@@ -113,6 +122,31 @@ Future<void> showTaskMenu(BuildContext context, WidgetRef ref, Task task) {
           'Listen …',
           () => pickLists(context, ref, task),
         ),
+        if (ref.read(treeProvider).parentOf(task) == null)
+          SheetAction(
+            Icons.repeat,
+            'Wiederholen …',
+            () => editRepeat(context, ref, task),
+          ),
+        if (ref.read(treeProvider).byId[task.templateId] case final t?)
+          SheetAction(
+            Icons.copy_all_outlined,
+            'Vorlage öffnen',
+            () => openTask(context, t.id),
+          )
+        else if (!task.isTemplate)
+          SheetAction(
+            Icons.copy_all_outlined,
+            'Als Vorlage speichern',
+            () async {
+              final (_, change) = await ref
+                  .read(recurrence)
+                  .fromTask(ref.read(treeProvider), task);
+              if (context.mounted) {
+                showUndo(context, 'Vorlage angelegt', change);
+              }
+            },
+          ),
         SheetAction(Icons.add, 'Subtask hinzufügen …', () async {
           final title = await askText(context, 'Neuer Subtask');
           if (title == null || title.trim().isEmpty) return;
@@ -139,6 +173,21 @@ Future<void> showTaskMenu(BuildContext context, WidgetRef ref, Task task) {
             );
             if (context.mounted) showUndo(context, 'Verworfen', change);
           }),
+        if (task.isTemplate && task.parentId == null)
+          SheetAction(
+            Icons.check_circle_outline,
+            'In normalen Task umwandeln',
+            () async {
+              final (id, created) = await ref
+                  .read(recurrence)
+                  .create(ref.read(treeProvider), task, whenOf(DateTime.now()));
+              final removed = await actions.delete(task);
+              if (!context.mounted) return;
+              showUndo(context, 'Umgewandelt', created.then(removed));
+              Navigator.popUntil(context, (r) => r.isFirst);
+              openTask(context, id);
+            },
+          ),
         SheetAction(
           Icons.delete_outline,
           'Löschen',
