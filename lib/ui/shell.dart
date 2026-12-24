@@ -5,6 +5,7 @@ import 'activities_page.dart';
 import 'lists_page.dart';
 import 'quick_add.dart';
 import 'rewards_page.dart';
+import 'selection.dart';
 import 'settings_page.dart';
 import 'task_view.dart';
 
@@ -27,7 +28,10 @@ class _ShellState extends ConsumerState<Shell> {
     ('Mehr', Icons.tune_outlined, Icons.tune, const SettingsPage()),
   ];
 
-  void _select(int i) => setState(() => _index = i);
+  void _select(int i) {
+    ref.read(selectionProvider.notifier).clear();
+    setState(() => _index = i);
+  }
 
   @override
   Widget build(BuildContext context) {

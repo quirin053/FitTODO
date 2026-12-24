@@ -27,6 +27,12 @@ String formatNumber(double v) {
 
 double? parseNumber(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
 
+/// "45 min", "2 h" or "1 h 30 min".
+String durationLabel(int seconds) {
+  final minutes = (seconds / 60).round(), h = minutes ~/ 60, m = minutes % 60;
+  return [if (h > 0) '$h h', if (m > 0 || h == 0) '$m min'].join(' ');
+}
+
 /// "1:05:09" or "5:09". Negative while a timer runs past zero.
 String formatDuration(num seconds) {
   final s = seconds.abs().floor();

@@ -8,6 +8,7 @@ import '../data/task_actions.dart';
 import '../data/tree.dart';
 import 'common.dart';
 import 'icons.dart';
+import 'search_page.dart';
 import 'task_view.dart';
 import 'templates_page.dart';
 
@@ -19,14 +20,34 @@ class ListsPage extends ConsumerWidget {
     final tree = ref.watch(treeProvider);
     final lists = flattenLists(ref.watch(listsProvider).value ?? []);
     final actions = ref.watch(taskActions);
-    int count(TaskView v) => v.select(tree, subtasks: false).length;
+    int count(TaskView v) => v.select(tree, v.options(ref)).length;
+    final views = ref.watch(viewsProvider).value ?? <SavedView>[];
+    Future<void> saveView(SavedView v, ViewsCompanion c, String text) async {
+      final change = await ref.read(storeProvider).write([
+        c.copyWith(id: Value(v.id)),
+      ]);
+      if (context.mounted) showUndo(context, text, change);
+    }
+
     void open(TaskView v) => Navigator.push(
       context,
       MaterialPageRoute<void>(builder: (_) => TaskViewPage(v)),
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Listen')),
+      appBar: AppBar(
+        title: const Text('Listen'),
+        actions: [
+          IconButton(
+            tooltip: 'Suchen und filtern',
+            icon: const Icon(Icons.search),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => const SearchPage()),
+            ),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         heroTag: null,
         tooltip: 'Neue Liste',
@@ -70,6 +91,81 @@ class ListsPage extends ConsumerWidget {
                   ],
                 ),
               ),
+              if (views.isNotEmpty) const SectionTitle('Ansichten'),
+              for (final v in views)
+                Padding(
+                  key: ValueKey(v.id),
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Dismissible(
+                    key: ValueKey('swipe-${v.id}'),
+                    direction: DismissDirection.endToStart,
+                    background: const _DeleteHint(),
+                    confirmDismiss: (_) async {
+                      await saveView(
+                        v,
+                        const ViewsCompanion(deleted: Value(true)),
+                        'Ansicht gelöscht',
+                      );
+                      return false;
+                    },
+                    child: Card(
+                      child: ListTile(
+                        leading: IconBadge(
+                          v.icon,
+                          v.color,
+                          onPick: (icon, color) => saveView(
+                            v,
+                            ViewsCompanion(
+                              icon: Value(icon),
+                              color: Value(color),
+                            ),
+                            'Symbol geändert',
+                          ),
+                        ),
+                        title: Text(v.name),
+                        trailing: Text('${count(TaskView.saved(v))}'),
+                        onTap: () => open(TaskView.saved(v)),
+                        onLongPress: () => showSheet<void>(
+                          context,
+                          title: v.name,
+                          builder: (_) => Column(
+                            children: [
+                              SheetAction(
+                                Icons.filter_alt_outlined,
+                                'Filter ändern …',
+                                () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => SearchPage(view: v),
+                                  ),
+                                ),
+                              ),
+                              SheetAction(
+                                Icons.edit_outlined,
+                                'Umbenennen …',
+                                () async {
+                                  final name = await askText(
+                                    context,
+                                    'Name',
+                                    initial: v.name,
+                                  );
+                                  if (name == null || name.trim().isEmpty) {
+                                    return;
+                                  }
+                                  await saveView(
+                                    v,
+                                    ViewsCompanion(name: Value(name.trim())),
+                                    'Ansicht umbenannt',
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               const SectionTitle('Meine Listen'),
               if (lists.isEmpty)
                 const EmptyHint(
@@ -83,11 +179,7 @@ class ListsPage extends ConsumerWidget {
                   child: Dismissible(
                     key: ValueKey('swipe-${list.id}'),
                     direction: DismissDirection.endToStart,
-                    background: Container(
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 20),
-                      child: const Icon(Icons.delete_outline),
-                    ),
+                    background: const _DeleteHint(),
                     confirmDismiss: (_) async {
                       final change = await actions.deleteList(list);
                       if (context.mounted) {
@@ -147,15 +239,7 @@ class ListsPage extends ConsumerWidget {
   void _menu(BuildContext context, WidgetRef ref, TaskList list) {
     final actions = ref.read(taskActions);
     final all = flattenLists(ref.read(listsProvider).value ?? []);
-    // Everything indented below the list belongs to it.
-    final start = all.indexWhere((l) => l.$1.id == list.id);
-    final inside = {
-      list.id,
-      ...all
-          .skip(start + 1)
-          .takeWhile((l) => l.$2 > all[start].$2)
-          .map((l) => l.$1.id),
-    };
+    final inside = ref.read(treeProvider).inside(list.id);
     Future<void> save(TaskListsCompanion c) async {
       final change = await actions.saveList(c.copyWith(id: Value(list.id)));
       if (context.mounted) showUndo(context, 'Liste geändert', change);
@@ -207,4 +291,15 @@ class ListsPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _DeleteHint extends StatelessWidget {
+  const _DeleteHint();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    alignment: Alignment.centerRight,
+    padding: const EdgeInsets.only(right: 20),
+    child: const Icon(Icons.delete_outline),
+  );
 }

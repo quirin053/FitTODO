@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/dates.dart';
@@ -14,6 +15,7 @@ import 'activity_page.dart';
 import 'common.dart';
 import 'fields.dart';
 import 'gains.dart';
+import 'markdown.dart';
 import 'reminders.dart';
 import 'repeat_sheet.dart';
 import 'targets.dart';
@@ -210,6 +212,44 @@ class _Details extends ConsumerWidget {
                     label: Text(l.name),
                     onPressed: () => pickLists(context, ref, task),
                   ),
+                InputChip(
+                  avatar: const Icon(Icons.timelapse, size: 18),
+                  label: Text(
+                    task.estimate == null
+                        ? 'Dauer'
+                        : 'Dauer: ${durationLabel(task.estimate!)}',
+                  ),
+                  selected: task.estimate != null,
+                  showCheckmark: false,
+                  onPressed: () async {
+                    final text = await askText(
+                      context,
+                      'Erwartete Dauer in Minuten',
+                      initial: task.estimate == null
+                          ? ''
+                          : formatNumber(task.estimate! / 60),
+                      keyboard: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                    );
+                    final minutes = parseNumber(text ?? '');
+                    if (minutes == null) return;
+                    await actions.update(
+                      task,
+                      TasksCompanion(
+                        estimate: Value(
+                          minutes <= 0 ? null : (minutes * 60).round(),
+                        ),
+                      ),
+                    );
+                  },
+                  onDeleted: task.estimate == null
+                      ? null
+                      : () => actions.update(
+                          task,
+                          const TasksCompanion(estimate: Value(null)),
+                        ),
+                ),
                 if (tree.parentOf(task) == null)
                   InputChip(
                     avatar: const Icon(Icons.repeat, size: 18),
@@ -268,6 +308,9 @@ class _Template extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final next = ref.watch(nextProvider(task.id)).value;
     final today = ref.watch(todayProvider);
+    final tree = ref.watch(treeProvider);
+    final outdated = ref.watch(outdatedProvider(task.id)).value ?? const [];
+    final log = ref.watch(triggersProvider(task.id)).value ?? <TriggerLog>[];
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Card(
@@ -295,6 +338,50 @@ class _Template extends ConsumerWidget {
                   },
                   child: const Text('Überspringen'),
                 ),
+              ),
+            if (outdated.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.published_with_changes),
+                title: const Text('Offene Tasks auch ändern?'),
+                subtitle: const Text(
+                  'Sie haben noch den alten Stand der Vorlage',
+                ),
+                trailing: FilledButton.tonal(
+                  onPressed: () async {
+                    final change = await ref
+                        .read(storeProvider)
+                        .writeRows(outdated);
+                    if (context.mounted) {
+                      showUndo(context, 'Offene Tasks angepasst', change);
+                    }
+                  },
+                  child: const Text('Anpassen'),
+                ),
+              ),
+            if (log.isNotEmpty)
+              ExpansionTile(
+                leading: const Icon(Icons.history),
+                title: const Text('Auslöse-Protokoll'),
+                shape: const Border(),
+                children: [
+                  for (final l in log)
+                    ListTile(
+                      dense: true,
+                      title: Text(
+                        DateFormat(
+                          'E, d.M.yyyy HH:mm',
+                          'de',
+                        ).format(DateTime.fromMillisecondsSinceEpoch(l.at)),
+                      ),
+                      subtitle: Text(
+                        '${l.source.label} · '
+                        '${ref.watch(deviceNameProvider(l.device))}',
+                      ),
+                      onTap: tree.byId[l.taskId] == null
+                          ? null
+                          : () => openTask(context, l.taskId),
+                    ),
+                ],
               ),
           ],
         ),
@@ -413,7 +500,10 @@ class _Time extends ConsumerWidget {
     return Column(
       children: [
         SectionTitle(
-          total == 0 ? 'Erfasst' : 'Erfasst: ${formatDuration(total)}',
+          [
+            total == 0 ? 'Erfasst' : 'Erfasst: ${formatDuration(total)}',
+            if (task.estimate case final s?) 'von ${durationLabel(s)}',
+          ].join(' '),
           trailing: TextButton.icon(
             icon: const Icon(Icons.play_arrow),
             label: const Text('Zeit erfassen'),

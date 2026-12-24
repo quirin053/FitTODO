@@ -12,7 +12,92 @@ import 'common.dart';
 import 'repeat_sheet.dart';
 import 'task_tile.dart';
 import 'templates_page.dart';
+import 'tracking_sheet.dart';
 import 'when_picker.dart';
+
+/// What a swipe over a task can do.
+enum SwipeAction {
+  done('Erledigen', Icons.check, Colors.green),
+  plan('Planen', Icons.event_outlined, Colors.indigo),
+  tomorrow('Auf morgen', Icons.redo, Colors.indigo),
+  track('Tracken', Icons.play_arrow, Colors.teal),
+  lists('Listen', Icons.folder_outlined, Colors.blue),
+  menu('Menü', Icons.more_horiz, Colors.blueGrey),
+  delete('Löschen', Icons.delete_outline, Colors.red),
+  none('Nichts', Icons.block, Colors.grey);
+
+  const SwipeAction(this.label, this.icon, this.color);
+  final String label;
+  final IconData icon;
+  final Color color;
+
+  Future<void> run(BuildContext context, WidgetRef ref, Task task) async {
+    switch (this) {
+      case done when task.isTemplate && task.parentId == null:
+        await trigger(context, ref, task);
+      case done when !task.isTemplate:
+        await toggleTask(context, ref, task);
+      case plan:
+        await planTask(context, ref, task);
+      case tomorrow when !task.isTemplate:
+        await postpone(context, ref, task);
+      case track when !task.isTemplate:
+        final tree = ref.read(treeProvider);
+        final next = tree
+            .targetsOf(task)
+            .where((t) => tree.targetProgress(t) < 1);
+        await showTracking(
+          context,
+          activityId: next.firstOrNull?.activityId,
+          taskId: task.id,
+        );
+      case lists:
+        await pickLists(context, ref, task);
+      case menu:
+        await showTaskMenu(context, ref, task);
+      case delete:
+        await deleteTask(context, ref, task);
+      case _:
+    }
+  }
+}
+
+final swipeProvider = Provider((ref) {
+  final s = ref.watch(settingsProvider).value ?? const {};
+  final actions = SwipeAction.values.asNameMap();
+  return (
+    right: actions[s['swipeRight']] ?? SwipeAction.done,
+    left: actions[s['swipeLeft']] ?? SwipeAction.plan,
+  );
+});
+
+/// Whether to close [open] subtasks as well, null to do nothing at all.
+Future<bool?> closeBelow(BuildContext context, WidgetRef ref, int open) async {
+  final setting = ref.read(settingsProvider).value?['openChildren'];
+  if (open == 0 || setting == 'leave') return false;
+  if (setting == 'with') return true;
+  return showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Offene Subtasks'),
+      content: Text(
+        open == 1
+            ? 'Ein Subtask ist noch offen.'
+            : '$open Subtasks sind noch offen.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Offen lassen'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Alle abschließen'),
+        ),
+      ],
+    ),
+  );
+}
 
 Future<void> toggleTask(BuildContext context, WidgetRef ref, Task task) async {
   final actions = ref.read(taskActions);
@@ -22,34 +107,28 @@ Future<void> toggleTask(BuildContext context, WidgetRef ref, Task task) async {
     return;
   }
   final open = actions.openBelow(task).length;
-  var all = false;
-  if (open > 0) {
-    final answer = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Offene Subtasks'),
-        content: Text(
-          open == 1
-              ? 'Ein Subtask ist noch offen.'
-              : '$open Subtasks sind noch offen.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Offen lassen'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Alle abschließen'),
-          ),
-        ],
-      ),
-    );
-    if (answer == null) return;
-    all = answer;
-  }
+  final all = await closeBelow(context, ref, open);
+  if (all == null) return;
   final change = await actions.close(task, withSubtasks: all);
   if (context.mounted) showUndo(context, 'Erledigt', change);
+}
+
+/// Moves the planned day to tomorrow and keeps the time of day.
+Future<void> postpone(BuildContext context, WidgetRef ref, Task task) async {
+  final time = switch (task.plannedStart) {
+    final w? => timePart(w),
+    _ => null,
+  };
+  final day = addDays(ref.read(todayProvider), 1);
+  final change = await ref
+      .read(taskActions)
+      .update(
+        task,
+        TasksCompanion(
+          plannedStart: Value(time == null ? day : '${day}T$time'),
+        ),
+      );
+  if (context.mounted) showUndo(context, 'Auf morgen verschoben', change);
 }
 
 Future<void> planTask(BuildContext context, WidgetRef ref, Task task) async {
@@ -80,7 +159,13 @@ Future<void> deleteTask(BuildContext context, WidgetRef ref, Task task) async {
   if (context.mounted) showUndo(context, 'Gelöscht', change);
 }
 
-Future<void> showTaskMenu(BuildContext context, WidgetRef ref, Task task) {
+/// [select] starts selecting several tasks where that is possible.
+Future<void> showTaskMenu(
+  BuildContext context,
+  WidgetRef ref,
+  Task task, {
+  VoidCallback? select,
+}) {
   final actions = ref.read(taskActions);
   return showSheet<void>(
     context,
@@ -112,11 +197,19 @@ Future<void> showTaskMenu(BuildContext context, WidgetRef ref, Task task) {
             'Jetzt auslösen',
             () => trigger(context, ref, task),
           ),
+        if (select != null)
+          SheetAction(Icons.checklist, 'Mehrere auswählen', select),
         SheetAction(
           Icons.event_outlined,
           'Planen …',
           () => planTask(context, ref, task),
         ),
+        if (task.status == Status.open && !task.isTemplate)
+          SheetAction(
+            Icons.redo,
+            'Auf morgen verschieben',
+            () => postpone(context, ref, task),
+          ),
         SheetAction(
           Icons.folder_outlined,
           'Listen …',
@@ -147,6 +240,10 @@ Future<void> showTaskMenu(BuildContext context, WidgetRef ref, Task task) {
               }
             },
           ),
+        SheetAction(Icons.content_copy, 'Duplizieren', () async {
+          final (_, change) = await actions.duplicate(task);
+          if (context.mounted) showUndo(context, 'Dupliziert', change);
+        }),
         SheetAction(Icons.add, 'Subtask hinzufügen …', () async {
           final title = await askText(context, 'Neuer Subtask');
           if (title == null || title.trim().isEmpty) return;
@@ -199,11 +296,22 @@ Future<void> showTaskMenu(BuildContext context, WidgetRef ref, Task task) {
 }
 
 Future<void> pickLists(BuildContext context, WidgetRef ref, Task task) async {
-  final lists = flattenLists(ref.read(listsProvider).value ?? []);
-  final chosen = {
+  final result = await chooseLists(context, ref, {
     for (final e in ref.read(treeProvider).entriesOf(task)) e.listId,
-  };
-  final result = await showSheet<Set<String>>(
+  });
+  if (result == null) return;
+  final change = await ref.read(taskActions).setLists(task, result);
+  if (context.mounted) showUndo(context, 'Listen geändert', change);
+}
+
+Future<Set<String>?> chooseLists(
+  BuildContext context,
+  WidgetRef ref,
+  Set<String> initial,
+) {
+  final lists = flattenLists(ref.read(listsProvider).value ?? []);
+  final chosen = {...initial};
+  return showSheet<Set<String>>(
     context,
     title: 'Listen',
     builder: (context) => StatefulBuilder(
@@ -231,18 +339,31 @@ Future<void> pickLists(BuildContext context, WidgetRef ref, Task task) async {
       ),
     ),
   );
-  if (result == null) return;
-  final change = await ref.read(taskActions).setLists(task, result);
-  if (context.mounted) showUndo(context, 'Listen geändert', change);
 }
 
 Future<void> pickParent(BuildContext context, WidgetRef ref, Task task) async {
+  final picked = await chooseParent(context, ref, [task]);
+  if (picked == null) return;
+  final change = await ref.read(taskActions).move(task, picked.parent);
+  if (context.mounted) showUndo(context, 'Verschoben', change);
+}
+
+/// A task that can be the parent of all [tasks].
+Future<({Task? parent})?> chooseParent(
+  BuildContext context,
+  WidgetRef ref,
+  List<Task> tasks,
+) {
   final tree = ref.read(treeProvider), actions = ref.read(taskActions);
   final options = tree.byId.values
-      .where((t) => t.status == Status.open && actions.canMove(task, t))
+      .where(
+        (t) =>
+            t.status == Status.open &&
+            tasks.every((task) => actions.canMove(task, t)),
+      )
       .toList();
   var filter = '';
-  final picked = await showSheet<({Task? parent})>(
+  return showSheet<({Task? parent})>(
     context,
     title: 'Übergeordneter Task',
     builder: (context) => StatefulBuilder(
@@ -255,7 +376,7 @@ Future<void> pickParent(BuildContext context, WidgetRef ref, Task task) async {
             ),
             onChanged: (v) => setState(() => filter = v.toLowerCase()),
           ),
-          if (task.parentId != null)
+          if (tasks.any((t) => t.parentId != null))
             ListTile(
               leading: const Icon(Icons.vertical_align_top),
               title: const Text('Keiner, eigenständig machen'),
@@ -276,7 +397,4 @@ Future<void> pickParent(BuildContext context, WidgetRef ref, Task task) async {
       ),
     ),
   );
-  if (picked == null) return;
-  final change = await actions.move(task, picked.parent);
-  if (context.mounted) showUndo(context, 'Verschoben', change);
 }

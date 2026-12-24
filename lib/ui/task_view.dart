@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/db.dart';
+import '../data/filter.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
 import '../data/tree.dart';
@@ -10,9 +11,11 @@ import 'common.dart';
 import 'icons.dart';
 import 'quick_add.dart';
 import 'rewards_page.dart';
+import 'search_page.dart';
+import 'selection.dart';
 import 'task_tile.dart';
 
-/// A list or a fixed selection of tasks.
+/// A list, a saved filter or a fixed selection of tasks.
 class TaskView {
   const TaskView(
     this.id,
@@ -21,6 +24,7 @@ class TaskView {
     this.test, {
     this.listId,
     this.sort = SortMode.urgency,
+    this.open = true,
   });
 
   TaskView.list(TaskList l)
@@ -28,54 +32,90 @@ class TaskView {
         'list:${l.id}',
         l.name,
         appIcons[l.icon] ?? Icons.list,
-        (tree, t) => t.status == Status.open && tree.listsOf(t).contains(l.id),
+        (tree, t, o) => tree
+            .listsOf(t)
+            .any((o.sublists ? tree.inside(l.id) : {l.id}).contains),
         listId: l.id,
         sort: SortMode.manual,
       );
 
+  factory TaskView.saved(SavedView v) {
+    final filter = Filter.decode(v.filter);
+    return TaskView(
+      'saved:${v.id}',
+      v.name,
+      appIcons[v.icon] ?? Icons.filter_alt_outlined,
+      (tree, t, _) => filter.matches(tree, t),
+      listId: filter.lists.length == 1 ? filter.lists.single : null,
+      open: filter.open,
+    );
+  }
+
   final String id, title;
   final IconData icon;
-  final bool Function(Tree tree, Task task) test;
+
+  /// Says nothing about the status, see [open].
+  final bool Function(Tree tree, Task task, ViewOptions options) test;
   final String? listId;
   final SortMode sort;
+
+  /// Shows open or closed tasks, null for both.
+  final bool? open;
 
   static final today = TaskView(
     'today',
     'Heute',
     Icons.today,
-    (tree, t) => tree.isToday(t),
+    (tree, t, _) => tree.isToday(t),
   );
   static final upcoming = TaskView(
     'upcoming',
     'Demnächst',
     Icons.date_range,
-    (tree, t) => tree.isUpcoming(t) && !tree.isToday(t),
+    (tree, t, _) => tree.isUpcoming(t) && !tree.isToday(t),
     sort: SortMode.date,
   );
   static final all = TaskView(
     'all',
     'Alle offenen',
     Icons.all_inbox,
-    (_, t) => t.status == Status.open,
+    (_, _, _) => true,
   );
   static final unassigned = TaskView(
     'unassigned',
     'Nicht zugeordnet',
     Icons.inbox_outlined,
-    (tree, t) => t.status == Status.open && tree.listsOf(t).isEmpty,
+    (tree, t, _) => tree.listsOf(t).isEmpty,
   );
   static final closed = TaskView(
     'closed',
     'Erledigt',
     Icons.done_all,
-    (_, t) => t.status != Status.open,
+    (_, _, _) => true,
+    open: false,
   );
 
+  ViewOptions options(WidgetRef ref) =>
+      ViewOptions.decode(ref.watch(viewOptionsProvider(id)), sort);
+
   /// Tasks of this view. Subtasks count only if asked for.
-  List<Task> select(Tree tree, {required bool subtasks}) => [
+  List<Task> select(Tree tree, ViewOptions o) => [
     for (final t in tree.tasks)
-      if (test(tree, t) && (subtasks || tree.parentOf(t) == null)) t,
+      if ((o.subtasks || tree.parentOf(t) == null) &&
+          (open == null || (t.status == Status.open) == open) &&
+          test(tree, t, o))
+        t,
   ];
+
+  /// Tasks closed at [since] or later that would belong here.
+  List<Task> recent(Tree tree, ViewOptions o, int since) => [
+    for (final t in tree.tasks)
+      if (t.status != Status.open &&
+          (t.closedAt ?? 0) >= since &&
+          (o.subtasks || tree.parentOf(t) == null) &&
+          (id == today.id || test(tree, t, o)))
+        t,
+  ]..sort((a, b) => b.closedAt!.compareTo(a.closedAt!));
 }
 
 class TaskViewPage extends ConsumerWidget {
@@ -86,112 +126,137 @@ class TaskViewPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tree = ref.watch(treeProvider);
-    final key = 'view:${view.id}';
-    final saved = ref.watch(
-      settingsProvider.select((s) => s.value?[key]?.split(',')),
-    );
-    final sort = SortMode.values.asNameMap()[saved?.first] ?? view.sort;
-    final subtasks = saved?.last == 'sub';
-    void save(SortMode sort, bool subtasks) => ref.read(storeProvider).write([
-      SettingsCompanion(
-        id: Value(key),
-        value: Value('${sort.name},${subtasks ? 'sub' : ''}'),
-      ),
+    final options = view.options(ref), sort = options.sort;
+    void save(ViewOptions o) => ref.read(storeProvider).write([
+      SettingsCompanion(id: Value('view:${view.id}'), value: Value(o.encode())),
     ]);
 
-    final closed = view.id == TaskView.closed.id;
-    final tasks = view.select(tree, subtasks: subtasks);
+    final closed = view.open == false;
+    final tasks = view.select(tree, options);
     closed
         ? tasks.sort((a, b) => (b.closedAt ?? 0).compareTo(a.closedAt ?? 0))
         : tasks.sort(tree.comparator(sort, view.listId));
+    final day = DateTime.parse(tree.today)
+        .copyWith(hour: ref.watch(dayStartProvider));
+    final since = view.id == TaskView.today.id
+        ? day
+        : day.subtract(Duration(days: ref.watch(archiveDaysProvider) - 1));
+    final recent = options.closed && view.open == true
+        ? view.recent(tree, options, since.millisecondsSinceEpoch)
+        : const <Task>[];
     const padding = EdgeInsets.fromLTRB(12, 4, 12, 96);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(view.title),
-        actions: [
-          IconButton(
-            tooltip: subtasks ? 'Subtasks ausblenden' : 'Subtasks einblenden',
-            isSelected: subtasks,
-            icon: const Icon(Icons.account_tree_outlined),
-            selectedIcon: const Icon(Icons.account_tree),
-            onPressed: () => save(sort, !subtasks),
-          ),
-          if (!closed)
-            PopupMenuButton<SortMode>(
-              tooltip: 'Sortierung',
-              icon: const Icon(Icons.sort),
-              initialValue: sort,
-              onSelected: (s) => save(s, subtasks),
-              itemBuilder: (_) => [
-                for (final s in SortMode.values)
-                  PopupMenuItem(value: s, child: Text(s.label)),
-              ],
-            ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (view.id == TaskView.today.id && ref.watch(showCharacterProvider))
-            Center(
-              heightFactor: 1,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: const Padding(
-                  padding: EdgeInsets.fromLTRB(12, 0, 12, 4),
-                  child: CharacterCard(),
+    Widget tile(Task t, [Widget? handle]) => Padding(
+      key: ValueKey(t.id),
+      padding: EdgeInsets.only(bottom: options.dense ? 4 : 8),
+      child: TaskTile(t, listId: view.listId, options: options, handle: handle),
+    );
+    // Below the open tasks, or a way to load more in "Erledigt".
+    final footer = <Widget>[
+      if (closed)
+        TextButton(
+          onPressed: ref.read(historyProvider.notifier).more,
+          child: Text('Älter als ${ref.watch(historyProvider)} Tage laden'),
+        ),
+      if (recent.isNotEmpty) const SectionTitle('Erledigt'),
+      for (final t in recent) tile(t),
+    ];
+
+    return SelectionScope(
+      child: Scaffold(
+        appBar: ref.watch(selectionProvider).isNotEmpty
+            ? SelectionBar([...tasks, ...recent])
+            : AppBar(
+                title: Text(view.title),
+                actions: [
+                  IconButton(
+                    tooltip: 'Suchen',
+                    icon: const Icon(Icons.search),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SearchPage(),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: options.subtasks
+                        ? 'Subtasks ausblenden'
+                        : 'Subtasks einblenden',
+                    isSelected: options.subtasks,
+                    icon: const Icon(Icons.account_tree_outlined),
+                    selectedIcon: const Icon(Icons.account_tree),
+                    onPressed: () => save(options.toggle('sub')),
+                  ),
+                  IconButton(
+                    tooltip: 'Ansicht anpassen',
+                    icon: const Icon(Icons.tune),
+                    onPressed: () => showSheet<void>(
+                      context,
+                      title: 'Ansicht anpassen',
+                      builder: (_) => _OptionsForm(view, save),
+                    ),
+                  ),
+                ],
+              ),
+        body: Column(
+          children: [
+            if (view.id == TaskView.today.id &&
+                ref.watch(showCharacterProvider))
+              Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: const Padding(
+                    padding: EdgeInsets.fromLTRB(12, 0, 12, 4),
+                    child: CharacterCard(),
+                  ),
+                ),
+              ),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: tasks.isEmpty && footer.isEmpty
+                      ? EmptyHint(view.icon, 'Hier ist gerade nichts offen.')
+                      : CustomScrollView(
+                          slivers: [
+                            SliverPadding(
+                              padding: padding.copyWith(bottom: 0),
+                              sliver: sort == SortMode.manual && !closed
+                                  ? SliverReorderableList(
+                                      itemCount: tasks.length,
+                                      onReorderItem: (from, to) =>
+                                          _reorder(ref, tree, tasks, from, to),
+                                      itemBuilder: (_, i) => tile(
+                                        tasks[i],
+                                        ReorderableDragStartListener(
+                                          index: i,
+                                          child: const Icon(
+                                            Icons.drag_indicator,
+                                            size: 20,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : SliverList.builder(
+                                      itemCount: tasks.length,
+                                      itemBuilder: (_, i) => tile(tasks[i]),
+                                    ),
+                            ),
+                            SliverPadding(
+                              padding: padding.copyWith(top: 0),
+                              sliver: SliverList.list(children: footer),
+                            ),
+                          ],
+                        ),
                 ),
               ),
             ),
-          Expanded(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: tasks.isEmpty && !closed
-                    ? EmptyHint(view.icon, 'Hier ist gerade nichts offen.')
-                    : sort == SortMode.manual && !closed
-                    ? ReorderableListView.builder(
-                        padding: padding,
-                        buildDefaultDragHandles: false,
-                        itemCount: tasks.length,
-                        onReorderItem: (from, to) =>
-                            _reorder(ref, tree, tasks, from, to),
-                        itemBuilder: (_, i) => Padding(
-                          key: ValueKey(tasks[i].id),
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: TaskTile(
-                            tasks[i],
-                            listId: view.listId,
-                            handle: ReorderableDragStartListener(
-                              index: i,
-                              child: const Icon(Icons.drag_indicator, size: 20),
-                            ),
-                          ),
-                        ),
-                      )
-                    : ListView.builder(
-                        padding: padding,
-                        itemCount: tasks.length + (closed ? 1 : 0),
-                        itemBuilder: (_, i) => i == tasks.length
-                            ? TextButton(
-                                onPressed: ref
-                                    .read(historyProvider.notifier)
-                                    .more,
-                                child: Text(
-                                  'Älter als ${ref.watch(historyProvider)} Tage laden',
-                                ),
-                              )
-                            : Padding(
-                                key: ValueKey(tasks[i].id),
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: TaskTile(tasks[i], listId: view.listId),
-                              ),
-                      ),
-              ),
-            ),
-          ),
-          if (!closed) QuickAddBar(view),
-        ],
+            if (!closed && ref.watch(selectionProvider).isEmpty)
+              QuickAddBar(view),
+          ],
+        ),
       ),
     );
   }
@@ -209,5 +274,68 @@ class TaskViewPage extends ConsumerWidget {
           after: at(to),
           listId: view.listId,
         );
+  }
+}
+
+class _OptionsForm extends ConsumerWidget {
+  const _OptionsForm(this.view, this.save);
+
+  final TaskView view;
+  final ValueChanged<ViewOptions> save;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final o = view.options(ref);
+    final hasSublists = ref
+        .watch(treeProvider)
+        .lists
+        .any((l) => l.parentId != null && l.parentId == view.listId);
+    Widget toggle(String flag, String title, [String? hint]) => SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(title),
+      subtitle: hint == null ? null : Text(hint),
+      value: o.flags.contains(flag),
+      onChanged: (_) => save(o.toggle(flag)),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (view.open != false)
+          SegmentedButton<SortMode>(
+            showSelectedIcon: false,
+            segments: [
+              for (final s in SortMode.values)
+                ButtonSegment(value: s, label: Text(s.label)),
+            ],
+            selected: {o.sort},
+            onSelectionChanged: (s) => save(o.sorted(s.single)),
+          ),
+        toggle('sub', 'Subtasks einzeln zeigen'),
+        if (hasSublists && view.id.startsWith('list:'))
+          toggle('lists', 'Unterlisten einbeziehen'),
+        if (view.open ?? false)
+          toggle(
+            'closed',
+            'Erledigte zeigen',
+            view.id == TaskView.today.id
+                ? 'Was heute erledigt wurde'
+                : 'Aus den letzten ${ref.watch(archiveDaysProvider)} Tagen',
+          ),
+        toggle('dense', 'Kompakt'),
+        const SectionTitle('Angaben'),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final f in Field.values)
+              FilterChip(
+                label: Text(f.label),
+                showCheckmark: false,
+                selected: o.shows(f),
+                onSelected: (_) => save(o.toggle('-${f.name}')),
+              ),
+          ],
+        ),
+      ],
+    );
   }
 }

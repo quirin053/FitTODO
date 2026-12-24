@@ -5,6 +5,7 @@ import 'common.dart';
 /// Icons for lists and activities, stored by name.
 const appIcons = {
   'list': Icons.list,
+  'filter': Icons.filter_alt_outlined,
   'folder': Icons.folder_outlined,
   'inbox': Icons.inbox_outlined,
   'star': Icons.star_outline,

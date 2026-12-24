@@ -13,6 +13,7 @@ import 'common.dart';
 import 'fields.dart';
 import 'gains.dart';
 import 'icons.dart';
+import 'markdown.dart';
 import 'tracking_sheet.dart';
 
 /// Setup and history of an activity.

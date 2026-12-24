@@ -2,11 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/dates.dart';
+import '../core/units.dart';
 import '../data/db.dart';
 import '../core/repeat.dart';
 import '../data/providers.dart';
 import '../data/recurrence.dart';
 import '../data/tracking.dart';
+import '../data/tree.dart';
+import 'selection.dart';
 import 'task_menu.dart';
 import 'targets.dart';
 import 'task_page.dart';
@@ -26,6 +29,7 @@ class TaskTile extends ConsumerWidget {
     this.listId,
     this.inParent = false,
     this.handle,
+    this.options = const ViewOptions(),
   });
 
   final Task task;
@@ -36,6 +40,7 @@ class TaskTile extends ConsumerWidget {
   /// Shown below its parent, whose name is left out.
   final bool inParent;
   final Widget? handle;
+  final ViewOptions options;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -58,8 +63,13 @@ class TaskTile extends ConsumerWidget {
         .firstOrNull
         ?.activityId;
     final root = task.isTemplate && task.parentId == null;
+    final selected = ref.watch(
+      selectionProvider.select((s) => s.contains(task.id)),
+    );
+    final selecting = ref.watch(selectionProvider.select((s) => s.isNotEmpty));
+    void select() => ref.read(selectionProvider.notifier).toggle(task.id);
     final meta = <Widget>[
-      if (task.rrule case final rule?) ...[
+      if (task.rrule case final rule? when options.shows(Field.repeat)) ...[
         _Meta(Icons.repeat, Repeat.parse(rule).label),
         if (ref.watch(nextProvider(task.id)).value case final day?)
           _Meta(Icons.arrow_forward, whenLabel(day, tree.today)),
@@ -67,23 +77,29 @@ class TaskTile extends ConsumerWidget {
       if (task.status == Status.missed)
         _Meta(Icons.event_busy, 'Verpasst', color: scheme.error),
       if (task.status == Status.dropped) const _Meta(Icons.block, 'Verworfen'),
-      if (parent != null) _Meta(Icons.subdirectory_arrow_right, parent.title),
-      if (task.start case final w? when !tree.isStarted(task))
+      if (parent != null && options.shows(Field.parent))
+        _Meta(Icons.subdirectory_arrow_right, parent.title),
+      if (task.start case final w?
+          when !tree.isStarted(task) && options.shows(Field.start))
         _Meta(Icons.play_arrow_outlined, 'ab ${whenLabel(w, tree.today)}'),
-      if (task.plannedStart ?? task.plannedEnd case final w?)
+      if (task.plannedStart ?? task.plannedEnd case final w?
+          when options.shows(Field.planned))
         _Meta(Icons.event_outlined, whenLabel(w, tree.today)),
-      if (task.due case final w?)
+      if (task.due case final w? when options.shows(Field.due))
         _Meta(
           Icons.flag_outlined,
           whenLabel(w, tree.today),
           color: overdue ? scheme.error : null,
         ),
-      for (final t in targets)
-        _Meta(
-          Icons.bolt,
-          '${activities[t.activityId] ?? ''} ${targetLabel(ref, tree, t)}',
-        ),
-      if (children.isNotEmpty)
+      if (task.estimate case final s? when options.shows(Field.estimate))
+        _Meta(Icons.timelapse, durationLabel(s)),
+      if (options.shows(Field.targets))
+        for (final t in targets)
+          _Meta(
+            Icons.bolt,
+            '${activities[t.activityId] ?? ''} ${targetLabel(ref, tree, t)}',
+          ),
+      if (children.isNotEmpty && options.shows(Field.children))
         _Meta(
           Icons.account_tree_outlined,
           task.isTemplate
@@ -91,63 +107,87 @@ class TaskTile extends ConsumerWidget {
               : '${children.where((c) => c.status != Status.open).length}'
                     '/${children.length}',
         ),
-      if (task.templateId != null) const _Meta(Icons.repeat, null),
-      if (tree.remindersOf(task).isNotEmpty)
-        const _Meta(Icons.notifications_outlined, null),
-      if (task.notes.isNotEmpty) const _Meta(Icons.notes, null),
-      for (final e in tree.entriesOf(task))
-        if (e.listId != listId && lists[e.listId] != null)
-          _Meta(
-            Icons.circle,
-            lists[e.listId]!.name,
-            iconColor: Color(lists[e.listId]!.color),
-          ),
+      if (task.templateId != null && options.shows(Field.repeat))
+        const _Meta(Icons.repeat, null),
+      if (options.shows(Field.marks)) ...[
+        if (tree.remindersOf(task).isNotEmpty)
+          const _Meta(Icons.notifications_outlined, null),
+        if (task.notes.isNotEmpty) const _Meta(Icons.notes, null),
+      ],
+      if (options.shows(Field.lists))
+        for (final e in tree.entriesOf(task))
+          if (e.listId != listId && lists[e.listId] != null)
+            _Meta(
+              Icons.circle,
+              lists[e.listId]!.name,
+              iconColor: Color(lists[e.listId]!.color),
+            ),
     ];
+    final swipe = ref.watch(swipeProvider);
+    Widget hint(SwipeAction a, Alignment alignment) => switch (a) {
+      SwipeAction.done when root => _SwipeHint(
+        Icons.play_arrow,
+        'Auslösen',
+        a.color,
+        alignment,
+      ),
+      SwipeAction.done when closed => _SwipeHint(
+        Icons.undo,
+        'Öffnen',
+        a.color,
+        alignment,
+      ),
+      _ => _SwipeHint(a.icon, a.label, a.color, alignment),
+    };
     return Dismissible(
       key: ValueKey(task.id),
-      direction: task.isTemplate && !root
-          ? DismissDirection.endToStart
+      direction: selecting
+          ? DismissDirection.none
           : DismissDirection.horizontal,
-      background: _SwipeHint(
-        root
-            ? Icons.play_arrow
-            : closed
-            ? Icons.undo
-            : Icons.check,
-        root
-            ? 'Auslösen'
-            : closed
-            ? 'Öffnen'
-            : 'Erledigt',
-        Colors.green,
-        Alignment.centerLeft,
-      ),
-      secondaryBackground: const _SwipeHint(
-        Icons.event_outlined,
-        'Planen',
-        Colors.indigo,
-        Alignment.centerRight,
-      ),
+      background: hint(swipe.right, Alignment.centerLeft),
+      secondaryBackground: hint(swipe.left, Alignment.centerRight),
       // The list changes through the data, not through the gesture.
       confirmDismiss: (direction) async {
-        if (direction == DismissDirection.startToEnd && root) {
-          await trigger(context, ref, task);
-        } else if (direction == DismissDirection.startToEnd) {
-          await toggleTask(context, ref, task);
-        } else {
-          await planTask(context, ref, task);
-        }
+        final action = direction == DismissDirection.startToEnd
+            ? swipe.right
+            : swipe.left;
+        await action.run(context, ref, task);
         return false;
       },
       child: Card(
+        color: selected ? scheme.secondaryContainer : null,
         child: InkWell(
-          onTap: () => openTask(context, task.id),
-          onLongPress: () => showTaskMenu(context, ref, task),
+          onTap: () {
+            if (selecting) return select();
+            // It may have been closed so long ago that it is not loaded.
+            if (task.closedAt case final at?) {
+              ref.read(historyProvider.notifier).reach(at);
+            }
+            openTask(context, task.id);
+          },
+          onLongPress: () => selecting
+              ? select()
+              : showTaskMenu(
+                  context,
+                  ref,
+                  task,
+                  select: inParent || task.isTemplate ? null : select,
+                ),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (task.isTemplate)
+                if (selecting)
+                  SizedBox(
+                    width: 52,
+                    child: Icon(
+                      selected
+                          ? Icons.check_box
+                          : Icons.check_box_outline_blank,
+                      color: scheme.primary,
+                    ),
+                  )
+                else if (task.isTemplate)
                   SizedBox(
                     width: 52,
                     child: Icon(
@@ -160,14 +200,16 @@ class TaskTile extends ConsumerWidget {
                   TaskCheck(task),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    padding: EdgeInsets.symmetric(
+                      vertical: options.dense ? 5 : 10,
+                    ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           task.title,
-                          maxLines: 3,
+                          maxLines: options.dense ? 1 : 3,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodyLarge
                               ?.copyWith(
@@ -179,7 +221,9 @@ class TaskTile extends ConsumerWidget {
                         ),
                         if (meta.isNotEmpty)
                           Padding(
-                            padding: const EdgeInsets.only(top: 4),
+                            padding: EdgeInsets.only(
+                              top: options.dense ? 0 : 4,
+                            ),
                             child: Wrap(
                               spacing: 10,
                               runSpacing: 2,
