@@ -1,7 +1,9 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fittodo/data/db.dart';
 import 'package:fittodo/data/providers.dart';
 import 'package:fittodo/data/store.dart';
+import 'package:fittodo/data/task_actions.dart';
 import 'package:fittodo/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,10 +30,18 @@ void main() {
     addTearDown(store.db.close);
   }
 
-  Future<void> stop(WidgetTester tester) async {
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
-  }
+  /// Always takes the app down again. Closing the database would otherwise
+  /// wait forever after a failure.
+  void appTest(String name, Future<void> Function(WidgetTester) body) =>
+      testWidgets(name, (tester) async {
+        await start(tester);
+        try {
+          await body(tester);
+        } finally {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 1));
+        }
+      });
 
   Future<void> quickAdd(WidgetTester tester, String text) async {
     await tester.enterText(find.byType(TextField).last, text);
@@ -39,8 +49,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('swipe completes a task, undo brings it back', (tester) async {
-    await start(tester);
+  appTest('swipe completes a task, undo brings it back', (tester) async {
     await quickAdd(tester, 'Einkaufen');
     expect(find.text('Einkaufen'), findsOneWidget);
     await tester.drag(find.text('Einkaufen'), const Offset(300, 0));
@@ -49,13 +58,9 @@ void main() {
     await tester.tap(find.text('Rückgängig'));
     await tester.pumpAndSettle();
     expect(find.text('Einkaufen'), findsOneWidget);
-    await stop(tester);
   });
 
-  testWidgets('the description keeps what is typed after a pause', (
-    tester,
-  ) async {
-    await start(tester);
+  appTest('the description keeps what is typed after a pause', (tester) async {
     await quickAdd(tester, 'Einkaufen');
     await tester.tap(find.text('Einkaufen'));
     await tester.pumpAndSettle();
@@ -72,11 +77,9 @@ void main() {
       (await store.db.select(store.db.tasks).getSingle()).notes,
       '# Liste\n\n- Milch',
     );
-    await stop(tester);
   });
 
-  testWidgets('subtasks are hidden until asked for', (tester) async {
-    await start(tester);
+  appTest('subtasks are hidden until asked for', (tester) async {
     await quickAdd(tester, 'Projekt');
     await tester.longPress(find.text('Projekt'));
     await tester.pumpAndSettle();
@@ -93,6 +96,102 @@ void main() {
     await tester.tap(find.byTooltip('Subtasks einblenden'));
     await tester.pumpAndSettle();
     expect(find.text('Teil'), findsOneWidget);
-    await stop(tester);
+  });
+
+  appTest('short syntax is shown, can be turned off, and repeats', (
+    tester,
+  ) async {
+    final field = find.byType(TextField).last;
+    await tester.enterText(field, 'Wischen *täglich p1');
+    await tester.pump();
+    expect(find.text('Priorität hoch'), findsOneWidget);
+    await tester.tap(find.byTooltip('Als Text behalten').last);
+    await tester.pump();
+    expect(find.text('Priorität hoch'), findsNothing);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Wischen p1'), findsOneWidget, reason: 'first instance');
+    final tasks = await store.db.select(store.db.tasks).get();
+    expect(tasks.where((t) => t.isTemplate).single.rrule, 'FREQ=DAILY');
+    expect(tasks.where((t) => !t.isTemplate).single.priority, 0);
+  });
+
+  appTest('a time target opens the timer with the remaining time', (
+    tester,
+  ) async {
+    await quickAdd(tester, 'Laufen gehen');
+    final task = await store.db.select(store.db.tasks).getSingle();
+    const run = Value('run');
+    await store.write([
+      const ActivitiesCompanion(id: run, name: Value('Laufen')),
+      const ActivityMetricsCompanion(
+        id: Value('run:time'),
+        activityId: run,
+        metricId: Value('time'),
+      ),
+      TaskActions.target(task.id, 'run', 'time', 1800),
+      TasksCompanion(id: Value(task.id), autoComplete: const Value(true)),
+      EntriesCompanion(
+        id: const Value('e'),
+        activityId: run,
+        taskId: Value(task.id),
+      ),
+      const EntryValuesCompanion(
+        id: Value('e:time:0'),
+        entryId: Value('e'),
+        metricId: Value('time'),
+        value: Value(600),
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Laufen 10/30 min'), findsOneWidget);
+    await tester.tap(find.byTooltip('Tracken'));
+    await tester.pumpAndSettle();
+    expect(find.text('20:00'), findsOneWidget);
+
+    // Tracking the rest closes the task.
+    await store.write([
+      const EntryValuesCompanion(id: Value('e:time:0'), value: Value(1800)),
+    ]);
+    await tester.pumpAndSettle();
+    expect(
+      (await store.db.select(store.db.tasks).getSingle()).status,
+      Status.done,
+    );
+  });
+
+  appTest('templates with relative dates can be opened and changed', (
+    tester,
+  ) async {
+    await quickAdd(tester, 'Bericht *täglich @morgen !3t p1');
+    await tester.pumpAndSettle(const Duration(seconds: 5)); // hint is gone
+    await tester.tap(find.text('Listen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vorlagen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jeden Tag'), findsOneWidget);
+    expect(find.text('1 Tag später'), findsOneWidget);
+    await tester.tap(find.text('Bericht'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nächstes Mal: Morgen'), findsOneWidget);
+    expect(find.text('Fällig: 3 Tage später'), findsOneWidget);
+    await tester.ensureVisible(find.text('Jeden Tag'));
+    await tester.tap(find.text('Jeden Tag'));
+    await tester.pumpAndSettle();
+    for (final unit in ['Jahr', 'Monat', 'Woche']) {
+      await tester.tap(find.text(unit));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byTooltip('Öfter'));
+    await tester.ensureVisible(find.text('Stapeln'));
+    await tester.tap(find.text('Stapeln'));
+    await tester.ensureVisible(find.text('Übernehmen'));
+    await tester.tap(find.text('Übernehmen'));
+    await tester.pumpAndSettle();
+    final t = (await store.db.select(store.db.tasks).get()).firstWhere(
+      (t) => t.isTemplate,
+    );
+    expect(t.rrule, startsWith('FREQ=WEEKLY;INTERVAL=2;BYDAY='));
+    expect(t.backlog, Backlog.stack);
   });
 }

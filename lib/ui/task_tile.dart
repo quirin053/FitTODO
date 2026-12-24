@@ -3,9 +3,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/dates.dart';
 import '../data/db.dart';
+import '../core/repeat.dart';
 import '../data/providers.dart';
+import '../data/recurrence.dart';
+import '../data/tracking.dart';
 import 'task_menu.dart';
+import 'targets.dart';
 import 'task_page.dart';
+import 'templates_page.dart';
+import 'tracking_sheet.dart';
 
 /// Green through yellow to red, faint without any urgency.
 Color urgencyColor(double score, ColorScheme scheme) => score < 1
@@ -46,7 +52,22 @@ class TaskTile extends ConsumerWidget {
     final lists = {
       for (final l in ref.watch(listsProvider).value ?? <TaskList>[]) l.id: l,
     };
+    final targets = tree.targetsOf(task);
+    final activities = {
+      for (final a in ref.watch(activitiesProvider).value ?? <Activity>[])
+        a.id: a.name,
+    };
+    final next = targets
+        .where((t) => tree.targetProgress(t) < 1)
+        .firstOrNull
+        ?.activityId;
+    final root = task.isTemplate && task.parentId == null;
     final meta = <Widget>[
+      if (task.rrule case final rule?) ...[
+        _Meta(Icons.repeat, Repeat.parse(rule).label),
+        if (ref.watch(nextProvider(task.id)).value case final day?)
+          _Meta(Icons.arrow_forward, whenLabel(day, tree.today)),
+      ],
       if (task.status == Status.missed)
         _Meta(Icons.event_busy, 'Verpasst', color: scheme.error),
       if (task.status == Status.dropped) const _Meta(Icons.block, 'Verworfen'),
@@ -61,11 +82,18 @@ class TaskTile extends ConsumerWidget {
           whenLabel(w, tree.today),
           color: overdue ? scheme.error : null,
         ),
+      for (final t in targets)
+        _Meta(
+          Icons.bolt,
+          '${activities[t.activityId] ?? ''} ${targetLabel(ref, tree, t)}',
+        ),
       if (children.isNotEmpty)
         _Meta(
           Icons.account_tree_outlined,
-          '${children.where((c) => c.status != Status.open).length}'
-          '/${children.length}',
+          task.isTemplate
+              ? '${children.length}'
+              : '${children.where((c) => c.status != Status.open).length}'
+                    '/${children.length}',
         ),
       if (task.templateId != null) const _Meta(Icons.repeat, null),
       if (task.notes.isNotEmpty) const _Meta(Icons.notes, null),
@@ -79,9 +107,20 @@ class TaskTile extends ConsumerWidget {
     ];
     return Dismissible(
       key: ValueKey(task.id),
+      direction: task.isTemplate && !root
+          ? DismissDirection.endToStart
+          : DismissDirection.horizontal,
       background: _SwipeHint(
-        closed ? Icons.undo : Icons.check,
-        closed ? 'Öffnen' : 'Erledigt',
+        root
+            ? Icons.play_arrow
+            : closed
+            ? Icons.undo
+            : Icons.check,
+        root
+            ? 'Auslösen'
+            : closed
+            ? 'Öffnen'
+            : 'Erledigt',
         Colors.green,
         Alignment.centerLeft,
       ),
@@ -93,7 +132,9 @@ class TaskTile extends ConsumerWidget {
       ),
       // The list changes through the data, not through the gesture.
       confirmDismiss: (direction) async {
-        if (direction == DismissDirection.startToEnd) {
+        if (direction == DismissDirection.startToEnd && root) {
+          await trigger(context, ref, task);
+        } else if (direction == DismissDirection.startToEnd) {
           await toggleTask(context, ref, task);
         } else {
           await planTask(context, ref, task);
@@ -108,7 +149,17 @@ class TaskTile extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TaskCheck(task),
+                if (task.isTemplate)
+                  SizedBox(
+                    width: 52,
+                    child: Icon(
+                      root ? Icons.copy_all_outlined : Icons.circle_outlined,
+                      size: 20,
+                      color: scheme.outline,
+                    ),
+                  )
+                else
+                  TaskCheck(task),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),
@@ -141,6 +192,22 @@ class TaskTile extends ConsumerWidget {
                     ),
                   ),
                 ),
+                if (root)
+                  IconButton(
+                    tooltip: 'Jetzt auslösen',
+                    icon: const Icon(Icons.play_arrow),
+                    onPressed: () => trigger(context, ref, task),
+                  )
+                else if (next != null && !closed && !task.isTemplate)
+                  IconButton(
+                    tooltip: 'Tracken',
+                    icon: const Icon(Icons.play_arrow),
+                    onPressed: () => showTracking(
+                      context,
+                      activityId: next,
+                      taskId: task.id,
+                    ),
+                  ),
                 ?handle,
                 const SizedBox(width: 8),
                 Tooltip(

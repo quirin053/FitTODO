@@ -262,6 +262,9 @@ class Change {
 
   bool get isEmpty => _before.isEmpty;
   Future<Change> undo() => _store._write(_before);
+
+  /// Both changes as one step.
+  Change then(Change next) => Change._(_store, [...next._before, ..._before]);
 }
 
 /// Another device uses columns this version does not know yet.

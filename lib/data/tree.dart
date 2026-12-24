@@ -18,7 +18,10 @@ class Tree {
     List<ListEntry> entries = const [],
     List<Target> targets = const [],
     this.tracked = const {},
-  }) : byId = {for (final t in tasks) t.id: t} {
+  }) : byId = {for (final t in tasks) t.id: t},
+       _children = {},
+       _entries = {},
+       _targets = {} {
     for (final t in tasks) {
       (_children[parentOf(t)?.id] ??= []).add(t);
     }
@@ -30,14 +33,24 @@ class Tree {
     }
   }
 
+  Tree._(Tree other, this.today)
+    : byId = other.byId,
+      tracked = other.tracked,
+      _children = other._children,
+      _entries = other._entries,
+      _targets = other._targets;
+
+  /// The same tasks seen on another day.
+  Tree on(String today) => Tree._(this, today);
+
   final String today;
   final Map<String, Task> byId;
 
   /// Tracked amount per target id, in the base unit.
   final Map<String, double> tracked;
-  final _children = <String?, List<Task>>{};
-  final _entries = <String, List<ListEntry>>{};
-  final _targets = <String, List<Target>>{};
+  final Map<String?, List<Task>> _children;
+  final Map<String, List<ListEntry>> _entries;
+  final Map<String, List<Target>> _targets;
 
   Iterable<Task> get tasks => byId.values.where((t) => !t.isTemplate);
   Iterable<Task> get templates =>
@@ -97,10 +110,13 @@ class Tree {
     return parts.isEmpty ? null : parts.reduce((a, b) => a + b) / parts.length;
   }
 
-  double urgencyOf(Task t) =>
-      t.status == Status.open ? urgency(t.priority, t.due, today) : 0;
+  /// Dates of templates are relative and say nothing about today.
+  double urgencyOf(Task t) => t.status != Status.open
+      ? 0
+      : urgency(t.priority, t.isTemplate ? null : t.due, today);
 
-  bool isStarted(Task t) => t.start == null || dayPart(t.start!) <= today;
+  bool isStarted(Task t) =>
+      t.isTemplate || t.start == null || dayPart(t.start!) <= today;
 
   bool isToday(Task t) {
     if (t.status != Status.open || !isStarted(t)) return false;
@@ -115,7 +131,10 @@ class Tree {
   bool isUpcoming(Task t) => t.status == Status.open && nextDate(t) != null;
 
   bool isOverdue(Task t) =>
-      t.status == Status.open && t.due != null && dayPart(t.due!) < today;
+      !t.isTemplate &&
+      t.status == Status.open &&
+      t.due != null &&
+      dayPart(t.due!) < today;
 
   /// The first date that still matters, for sorting and display.
   String? nextDate(Task t) {

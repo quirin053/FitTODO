@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:fittodo/data/db.dart';
 import 'package:fittodo/data/providers.dart';
+import 'package:fittodo/data/recurrence.dart';
 import 'package:fittodo/data/store.dart';
 import 'package:fittodo/data/task_actions.dart';
 import 'package:fittodo/data/tree.dart';
@@ -10,16 +11,30 @@ import 'package:flutter_test/flutter_test.dart';
 
 export 'package:drift/drift.dart' show Value;
 
+final testDay = NotifierProvider(TestDay.new);
+
+class TestDay extends Notifier<String> {
+  @override
+  String build() => '';
+  void set(String day) => state = day;
+}
+
 /// The app without its user interface.
 class Harness {
   Harness(this.store, this.container);
   final Store store;
   final ProviderContainer container;
 
-  static Future<Harness> create() async {
+  static Future<Harness> create({String? today}) async {
     final store = await Store.open(Db(NativeDatabase.memory()));
     final container = ProviderContainer(
-      overrides: [storeProvider.overrideWithValue(store)],
+      overrides: [
+        storeProvider.overrideWithValue(store),
+        if (today != null) ...[
+          testDay.overrideWithBuild((_, _) => today),
+          todayProvider.overrideWith((ref) => ref.watch(testDay)),
+        ],
+      ],
     )..listen(treeProvider, (_, _) {});
     addTearDown(() async {
       container.dispose();
@@ -32,6 +47,18 @@ class Harness {
 
   /// Waits until all queries have delivered the last change.
   Future<void> settled() => pumpEventQueue(times: 60);
+
+  /// Moves on to [day] and creates what is due.
+  Future<void> goTo(String day) async {
+    container.read(testDay.notifier).set(day);
+    await repeat();
+  }
+
+  Future<void> repeat() async {
+    await settled();
+    await container.read(recurrence).run();
+    await settled();
+  }
 
   Tree get tree => container.read(treeProvider);
   TaskActions get tasks => container.read(taskActions);
