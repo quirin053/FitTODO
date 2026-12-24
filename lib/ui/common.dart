@@ -79,6 +79,7 @@ Future<String?> askText(
   String title, {
   String initial = '',
   TextInputType? keyboard,
+  String? hint,
 }) {
   final controller = TextEditingController(text: initial)
     ..selection = TextSelection(baseOffset: 0, extentOffset: initial.length);
@@ -90,6 +91,7 @@ Future<String?> askText(
         controller: controller,
         autofocus: true,
         keyboardType: keyboard,
+        decoration: InputDecoration(helperText: hint, helperMaxLines: 3),
         onSubmitted: (v) => Navigator.pop(context, v),
       ),
       actions: [

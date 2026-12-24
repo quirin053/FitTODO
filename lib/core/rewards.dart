@@ -26,6 +26,16 @@ double heat(Iterable<int> times, int now, double? coolDays) {
 double priceAt(double base, double heat, double factor, double surcharge) =>
     (base * pow(factor, heat) + surcharge * heat).roundToDouble();
 
+/// The balance somebody entered: a new one, or a change such as "+50" or
+/// "-20". Never below zero.
+double? correctedBalance(String input, double balance) {
+  final text = input.replaceAll(' ', '').replaceAll(',', '.');
+  final number = double.tryParse(text);
+  if (number == null || !number.isFinite) return null;
+  final change = text.startsWith('+') || text.startsWith('-');
+  return max(0, change ? balance + number : number);
+}
+
 typedef Level = ({int level, double xp, double needed});
 
 /// The first level takes [base] experience, each further one [factor] times

@@ -460,6 +460,86 @@ class CharacterCard extends ConsumerWidget {
   }
 }
 
+/// Corrects experience by hand, see [Ledger.correct].
+class CorrectXpPage extends ConsumerWidget {
+  const CorrectXpPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tree = ref.watch(hereProvider);
+    final balances = ref.watch(balancesProvider).value ?? const {};
+    final skills = [
+      for (final a in tree.ownAccounts)
+        if (a.kind == AccountKind.skill) a,
+    ];
+
+    Future<void> change(String account, String name) async {
+      final balance = balances[account] ?? 0, old = formatNumber(balance);
+      final input = await askText(
+        context,
+        'XP für „$name“',
+        initial: old,
+        hint: 'Neuer Stand, oder Änderung wie +50 und -20',
+      );
+      // What is shown is rounded and must not become the balance by itself.
+      if (input == null || input == old) return;
+      final next = correctedBalance(input, balance);
+      if (next == null) return;
+      final change = await ref.read(ledgerProvider).correct(account, next);
+      if (context.mounted) {
+        showUndo(context, '$name: ${formatNumber(next)} XP', change);
+      }
+    }
+
+    Widget tile(String account, String name, {Widget? icon, String? hint}) =>
+        ListTile(
+          leading: icon,
+          title: Text(name),
+          subtitle: Text(
+            [
+              'Level ${ref.watch(skillLevelProvider(account)).level}',
+              ?hint,
+            ].join(' · '),
+          ),
+          trailing: Text(
+            '${formatNumber(balances[account] ?? 0)} XP',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          onTap: () => change(account, name),
+        );
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('XP anpassen')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 32),
+            children: [
+              const CharacterCard(),
+              const SizedBox(height: 12),
+              Card(
+                child: Column(
+                  children: [
+                    tile(
+                      generalXp(tree.profile!),
+                      'Allgemein',
+                      icon: const IconBadge('star', 0xFFD97706),
+                      hint: 'ohne Skill',
+                    ),
+                    for (final a in skills)
+                      tile(a.id, a.name, icon: IconBadge(a.icon, a.color)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Where the balance of an account comes from.
 class _BookingsPage extends ConsumerWidget {
   const _BookingsPage(this.account);

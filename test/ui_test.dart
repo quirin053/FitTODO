@@ -250,6 +250,33 @@ void main() {
     expect(find.text('22'), findsOneWidget, reason: 'the next one costs more');
   });
 
+  appTest('experience can be corrected in the settings', (tester) async {
+    await tester.tap(find.text('Mehr'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Erweitert'), 200);
+    await tester.ensureVisible(find.text('Erweitert'));
+    await tester.pumpAndSettle();
+    expect(find.text('XP anpassen'), findsNothing);
+    await tester.tap(find.text('Erweitert'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('XP anpassen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('XP anpassen'));
+    await tester.pumpAndSettle();
+    for (final (input, balance) in [('120', '120 XP'), ('+30', '150 XP')]) {
+      await tester.tap(find.text('Allgemein'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), input);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text(balance), findsOneWidget);
+    }
+    expect(find.text('Level 2 · ohne Skill'), findsOneWidget);
+    await tester.tap(find.text('Rückgängig'));
+    await tester.pumpAndSettle();
+    expect(find.text('120 XP'), findsOneWidget);
+  });
+
   appTest('settings are stored', (tester) async {
     await tester.tap(find.text('Mehr'));
     await tester.pumpAndSettle();

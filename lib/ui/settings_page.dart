@@ -26,6 +26,7 @@ import 'connections.dart';
 import 'diagnosis_page.dart';
 import 'places.dart';
 import 'profiles.dart';
+import 'rewards_page.dart';
 import 'task_menu.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -296,30 +297,51 @@ class SettingsPage extends ConsumerWidget {
                         onChanged: (xp) => save('defaultXp', '$xp'),
                       ),
                     ),
-                    for (final (key, title, value) in [
-                      ('levelBase', 'XP für das zweite Level', curve.base),
-                      ('levelFactor', 'Faktor je weiteres Level', curve.factor),
-                    ])
-                      ListTile(
-                        leading: const Icon(Icons.trending_up),
-                        title: Text(title),
-                        trailing: Text(formatNumber(value)),
-                        onTap: () async {
-                          final text = await askText(
+                    ExpansionTile(
+                      leading: const Icon(Icons.tune),
+                      title: const Text('Erweitert'),
+                      shape: const Border(),
+                      children: [
+                        for (final (key, title, value) in [
+                          ('levelBase', 'XP für das zweite Level', curve.base),
+                          (
+                            'levelFactor',
+                            'Faktor je weiteres Level',
+                            curve.factor,
+                          ),
+                        ])
+                          ListTile(
+                            leading: const Icon(Icons.trending_up),
+                            title: Text(title),
+                            trailing: Text(formatNumber(value)),
+                            onTap: () async {
+                              final text = await askText(
+                                context,
+                                title,
+                                initial: formatNumber(value),
+                                keyboard: const TextInputType.numberWithOptions(
+                                  decimal: true,
+                                ),
+                              );
+                              final number = parseNumber(text ?? '');
+                              // Levels must not become cheaper and cheaper.
+                              if (number != null && number >= 1) {
+                                save(key, '$number');
+                              }
+                            },
+                          ),
+                        ListTile(
+                          leading: const Icon(Icons.edit_note),
+                          title: const Text('XP anpassen'),
+                          onTap: () => Navigator.push(
                             context,
-                            title,
-                            initial: formatNumber(value),
-                            keyboard: const TextInputType.numberWithOptions(
-                              decimal: true,
+                            MaterialPageRoute<void>(
+                              builder: (_) => const CorrectXpPage(),
                             ),
-                          );
-                          final number = parseNumber(text ?? '');
-                          // Levels must not become cheaper and cheaper.
-                          if (number != null && number >= 1) {
-                            save(key, '$number');
-                          }
-                        },
-                      ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
