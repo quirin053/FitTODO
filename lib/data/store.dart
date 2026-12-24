@@ -42,6 +42,20 @@ class Store {
               LocalsCompanion.insert(key: key, value: value),
             );
 
+  Future<void> log(String message) async {
+    final seq = await db
+        .into(db.logs)
+        .insert(
+          LogsCompanion.insert(
+            at: DateTime.now().millisecondsSinceEpoch,
+            message: message,
+          ),
+        );
+    await (db.delete(
+      db.logs,
+    )..where((l) => l.seq.isSmallerThanValue(seq - 200))).go();
+  }
+
   /// Writes the given companions in one transaction. Only present columns
   /// change.
   ///
@@ -224,6 +238,7 @@ class Store {
     EntryValuesCompanion() => db.entryValues,
     SessionsCompanion() => db.sessions,
     SettingsCompanion() => db.settings,
+    RemindersCompanion() => db.reminders,
     _ => throw ArgumentError(row),
   } as TableInfo).actualTableName;
 

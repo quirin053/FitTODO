@@ -1,0 +1,258 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+import 'dart:ui';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/widgets.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
+import 'package:workmanager/workmanager.dart';
+
+import '../data/db.dart';
+import '../data/providers.dart';
+import '../data/recurrence.dart';
+import '../data/store.dart';
+import '../data/sync.dart';
+import '../data/task_actions.dart';
+import '../data/tracking.dart';
+import 'notifications.dart';
+import 'publisher.dart';
+
+// Buttons in notifications, the widget and regular work end up here, each in
+// an isolate of its own. If the app is alive it does the work, so that only one
+// of them holds the data. Otherwise the isolate opens the database itself.
+
+@pragma('vm:entry-point')
+void onNotificationAction(NotificationResponse r) => runCommand(r.actionId!);
+
+@pragma('vm:entry-point')
+void onWork() => Workmanager().executeTask((command, _) async {
+  await runCommand(command);
+  return true;
+});
+
+const _port = 'fittodo';
+
+/// Also reads the folder of the other devices regularly.
+Future<void> startBackgroundWork() async {
+  if (!Platform.isAndroid) return;
+  await Workmanager().initialize(onWork);
+  await Workmanager().registerPeriodicTask(
+    'sync',
+    'sync',
+    frequency: const Duration(minutes: 15),
+    existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
+  );
+}
+
+/// Lets the app do what other isolates ask for.
+void answerCommands(Future<void> Function(String command) run) {
+  final port = ReceivePort();
+  IsolateNameServer.removePortNameMapping(_port);
+  IsolateNameServer.registerPortWithName(port.sendPort, _port);
+  port.listen((message) async {
+    final [command as String, reply as SendPort] = message as List;
+    reply.send('started');
+    try {
+      await run(command);
+    } finally {
+      reply.send('done');
+    }
+  });
+}
+
+Future<bool> _askApp(String command) async {
+  final app = IsolateNameServer.lookupPortByName(_port);
+  if (app == null) return false;
+  final port = ReceivePort();
+  final replies = StreamIterator(port);
+  app.send([command, port.sendPort]);
+  try {
+    if (!await replies.moveNext().timeout(const Duration(seconds: 1))) {
+      return false;
+    }
+  } on TimeoutException {
+    // Left behind by an app that has ended.
+    IsolateNameServer.removePortNameMapping(_port);
+    port.close();
+    return false;
+  }
+  await replies.moveNext().timeout(
+    const Duration(seconds: 30),
+    onTimeout: () => false,
+  );
+  port.close();
+  return true;
+}
+
+Future<void> runCommand(String command) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  DartPluginRegistrant.ensureInitialized();
+  if (await _askApp(command)) return;
+  await initializeDateFormatting('de');
+  final store = await Store.open(Db());
+  final notifications = Notifications(store);
+  final c = ProviderContainer(
+    overrides: [
+      storeProvider.overrideWithValue(store),
+      notificationsProvider.overrideWithValue(notifications),
+    ],
+  );
+  try {
+    await notifications.init();
+    await runAlone(c, command);
+  } catch (e) {
+    await store.log('Fehler bei „$command“: $e');
+  } finally {
+    c.dispose();
+    await store.db.close();
+  }
+}
+
+/// Everything the open app does on its own as soon as data changes.
+Future<void> runAlone(ProviderContainer c, String command) async {
+  final store = c.read(storeProvider);
+  Future<void> follow() async {
+    await reload(c);
+    await c.read(taskActions).settle();
+    await reload(c);
+    await c.read(recurrence).run();
+    await reload(c);
+    await c.read(publisher).run();
+  }
+
+  await reload(c);
+  // The task of an early reminder may not exist yet.
+  await c.read(recurrence).run();
+  await reload(c);
+  await c.read(commands)(command);
+  await follow();
+
+  final folder = await store.local('syncDir');
+  if (folder == null) return;
+  try {
+    if (await FolderSync(store, folder).run() > 0) await follow();
+    await store.log('Abgeglichen ($command)');
+  } on FileSystemException {
+    await store.log('Kein Zugriff auf den Sync-Ordner');
+  } on NewerVersionException catch (e) {
+    await store.log('$e');
+  }
+}
+
+/// Waits until all providers know the latest data.
+Future<void> reload(ProviderContainer c) async {
+  c
+    ..listen(treeProvider, (_, _) {})
+    ..listen(measuresProvider, (_, _) {})
+    ..listen(sessionsProvider, (_, _) {})
+    ..listen(activitiesProvider, (_, _) {})
+    ..listen(dayStartProvider, (_, _) {})
+    ..invalidate(rowsProvider)
+    ..invalidate(sessionsProvider);
+  await Future.wait([
+    c.read(rowsProvider.future),
+    c.read(sessionsProvider.future),
+    c.read(activitiesProvider.future),
+    c.read(metricsProvider.future),
+    c.read(activityMetricsProvider.future),
+    c.read(settingsProvider.future),
+  ]);
+}
+
+/// Carries out a command such as "done:id" from outside the app.
+final commands = Provider(
+  (ref) => (String command) async {
+    await takeInbox(ref.read(storeProvider));
+    final [verb, ...args] = command.split(':');
+    final id = args.firstOrNull;
+    final tasks = ref.read(taskActions), tracking = ref.read(trackingActions);
+    final session = (ref.read(sessionsProvider).value ?? <Session>[])
+        .where((s) => s.id == id)
+        .firstOrNull;
+    switch (verb) {
+      case 'done':
+        final task = ref.read(treeProvider).byId[id];
+        if (task?.status == Status.open) await tasks.close(task!);
+      case 'snooze':
+        await ref.read(storeProvider).write([
+          RemindersCompanion(
+            id: Value(id!),
+            snoozed: Value(tasks.now + int.parse(args[1]) * 60000),
+          ),
+        ]);
+      case 'pause' when session?.running ?? false:
+        await tracking.pause(session!);
+      case 'resume' when session != null:
+        await tracking.start(session.id);
+      case 'save' when session != null:
+        await tracking.finish(session);
+      case 'plus' when session != null:
+        if (tracking.counterOf(session) case final m?) {
+          await tracking.setValue(
+            session,
+            m.id,
+            (session.values[m.id] ?? 0) + m.toBase(m.steps.first),
+          );
+        }
+    }
+  },
+);
+
+/// Turns shared texts into tasks. Android stored them without starting Dart,
+/// see RelayActivity.
+Future<void> takeInbox(Store store, [Directory? folder]) async {
+  folder ??= Platform.isAndroid
+      ? Directory(
+          p.join((await getApplicationSupportDirectory()).path, 'inbox'),
+        )
+      : null;
+  if (folder == null || !await folder.exists()) return;
+  await for (final file in folder.list()) {
+    if (file is! File) continue;
+    final shared = jsonDecode(await file.readAsString()) as Map;
+    final (title, notes) = splitShared(
+      shared['text'] as String? ?? '',
+      shared['subject'] as String?,
+    );
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await store.write([
+      TasksCompanion(
+        // Reading the same file twice gives one task.
+        id: Value(TaskActions.copyId(Namespace.url.value, file.path)),
+        title: Value(title),
+        notes: Value(notes),
+        sort: Value(now.toDouble()),
+        since: Value(now),
+      ),
+    ]);
+    await file.delete();
+  }
+}
+
+/// The first line that is more than a link becomes the title.
+(String title, String notes) splitShared(String text, String? subject) {
+  final lines = text.trim().split('\n').map((l) => l.trim()).toList();
+  final link = RegExp(r'^https?://\S+$');
+  if (subject?.trim() case final s? when s.isNotEmpty) {
+    return (s, text.trim() == s ? '' : text.trim());
+  }
+  final i = lines.indexWhere((l) => l.isNotEmpty && !link.hasMatch(l));
+  if (i < 0) {
+    final host = Uri.tryParse(lines.first)?.host ?? '';
+    return (host.isEmpty ? lines.first : 'Link: $host', text.trim());
+  }
+  final title = lines[i].replaceAll(RegExp(r'\s*https?://\S+'), '').trim();
+  final rest = lines.length == 1 && title == lines[i]
+      ? ''
+      : title == lines[i]
+      ? (lines..removeAt(i)).join('\n').trim()
+      : text.trim();
+  return (title.isEmpty ? lines[i] : title, rest);
+}

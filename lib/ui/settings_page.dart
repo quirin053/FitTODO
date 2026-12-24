@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/dates.dart';
 import '../data/db.dart';
@@ -17,6 +18,7 @@ import '../data/sync_runner.dart';
 import '../data/tracking.dart';
 import 'activity_page.dart';
 import 'common.dart';
+import 'diagnosis_page.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -79,6 +81,56 @@ class SettingsPage extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SectionTitle('Erinnern und Tracken'),
+              Card(
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      secondary: const Icon(Icons.notifications_outlined),
+                      title: const Text('Bei Uhrzeit erinnern'),
+                      subtitle: const Text('Gilt für schnell angelegte Tasks'),
+                      value: ref.watch(autoRemindProvider),
+                      onChanged: (on) => save('autoRemind', on ? '1' : '0'),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.schedule),
+                      title: const Text('Uhrzeit für ganze Tage'),
+                      subtitle: const Text('Wenn der Termin keine Uhrzeit hat'),
+                      trailing: Text(ref.watch(reminderTimeProvider)),
+                      onTap: () async {
+                        final [hour, minute] = ref
+                            .read(reminderTimeProvider)
+                            .split(':')
+                            .map(int.parse)
+                            .toList();
+                        final picked = await showTimePicker(
+                          context: context,
+                          initialTime: TimeOfDay(hour: hour, minute: minute),
+                        );
+                        if (picked == null) return;
+                        String two(int n) => n.toString().padLeft(2, '0');
+                        save(
+                          'reminderTime',
+                          '${two(picked.hour)}:${two(picked.minute)}',
+                        );
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.hourglass_bottom),
+                      title: const Text('Vergessene Sitzung melden nach'),
+                      trailing: DropdownButton<int>(
+                        value: ref.watch(longSessionProvider),
+                        underline: const SizedBox(),
+                        items: [
+                          for (final h in [1, 2, 3, 4, 6, 8, 12])
+                            DropdownMenuItem(value: h, child: Text('$h h')),
+                        ],
+                        onChanged: (h) => save('longSession', '$h'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               const SectionTitle('Verbindungen'),
               Card(
                 child: Column(
@@ -104,6 +156,20 @@ class SettingsPage extends ConsumerWidget {
                 const SectionTitle('Berechtigungen'),
                 const _Permissions(),
               ],
+              const SizedBox(height: 12),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.monitor_heart_outlined),
+                  title: const Text('Diagnose'),
+                  subtitle: const Text('Geplante Alarme und Hintergrundläufe'),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => const DiagnosisPage(),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -250,11 +316,16 @@ class _Permissions extends StatefulWidget {
 
 class _PermissionsState extends State<_Permissions> {
   static const _all = [
-    (Permission.notification, 'Benachrichtigungen', 'Timer und Sitzungen'),
+    (Permission.notification, 'Benachrichtigungen', 'Timer und Erinnerungen'),
     (
       Permission.manageExternalStorage,
       'Zugriff auf alle Dateien',
       'Nur für den Sync-Ordner',
+    ),
+    (
+      Permission.ignoreBatteryOptimizations,
+      'Akku nicht einschränken',
+      'Sonst kommen Abgleich und Erinnerungen verspätet',
     ),
   ];
   final _granted = <Permission>{};
@@ -308,6 +379,15 @@ class _PermissionsState extends State<_Permissions> {
               await _check();
             },
           ),
+        ListTile(
+          leading: const Icon(Icons.battery_alert_outlined),
+          title: const Text('Erinnerungen bleiben aus?'),
+          subtitle: const Text(
+            'Viele Hersteller beenden Apps zusätzlich. Anleitung je Marke '
+            'auf dontkillmyapp.com',
+          ),
+          onTap: () => launchUrl(Uri.parse('https://dontkillmyapp.com')),
+        ),
       ],
     ),
   );

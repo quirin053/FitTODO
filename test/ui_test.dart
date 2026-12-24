@@ -196,11 +196,38 @@ void main() {
     expect(t.backlog, Backlog.stack);
   });
 
+  appTest('a reminder is added and removed', (tester) async {
+    await quickAdd(tester, 'Kochen @morgen 18:00 !fr');
+    expect(
+      (await store.db.select(store.db.reminders).getSingle()).anchor,
+      Anchor.plannedStart,
+      reason: 'a time of day reminds by itself',
+    );
+    await tester.tap(find.text('Heute').last);
+    await tester.tap(find.text('Listen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Alle offenen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kochen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Geplant ab: Zur Zeit'), findsOneWidget);
+    await tester.ensureVisible(find.text('Erinnern'));
+    await tester.tap(find.text('Erinnern'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1 Tag vorher').last);
+    await tester.pumpAndSettle();
+    final all = await store.db.select(store.db.reminders).get();
+    expect((all.last.anchor, all.last.minutes), (Anchor.due, 1440));
+    expect(find.text('Fällig: 1 Tag vorher'), findsOneWidget);
+  });
+
   appTest('settings are stored', (tester) async {
     await tester.tap(find.text('Mehr'));
     await tester.pumpAndSettle();
     expect(find.text('Ordner wählen …'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Garmin'), 200);
+    await tester.ensureVisible(find.text('Garmin'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Garmin'));
     await tester.pumpAndSettle();
     final all = await store.db.select(store.db.settings).get();

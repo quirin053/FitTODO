@@ -22,9 +22,10 @@ class FolderSync {
 
   static final _name = RegExp(r'^[0-9a-z]{20}\.jsonl$');
 
-  Future<void> run() async {
+  /// Returns how many files of other devices were new.
+  Future<int> run() async {
     await push();
-    await pull();
+    return pull();
   }
 
   Future<void> push() async {
@@ -54,22 +55,25 @@ class FolderSync {
     }
   }
 
-  Future<void> pull() async {
-    if (!await root.exists()) return;
+  Future<int> pull() async {
+    if (!await root.exists()) return 0;
+    var count = 0;
     NewerVersionException? newer;
     await for (final dir in root.list()) {
       if (dir is! Directory) continue;
       if (p.basename(dir.path) == store.clock.device) continue;
       try {
-        await _pullFrom(dir);
+        count += await _pullFrom(dir);
       } on NewerVersionException catch (e) {
         newer = e; // the other devices still count
       }
     }
     if (newer != null) throw newer;
+    return count;
   }
 
-  Future<void> _pullFrom(Directory dir) async {
+  Future<int> _pullFrom(Directory dir) async {
+    var count = 0;
     final db = store.db, device = p.basename(dir.path);
     final known = {
       for (final i in await (db.select(
@@ -88,7 +92,9 @@ class FolderSync {
             .into(db.imported)
             .insert(ImportedCompanion.insert(device: device, file: name));
       });
+      count++;
     }
+    return count;
   }
 
   static Future<List<File>> _files(Directory dir) async => [

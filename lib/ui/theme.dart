@@ -2,6 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 const seedColor = Color(0xFF0F766E);
 
+/// Green through yellow to red, faint without any urgency.
+Color urgencyColor(double score, ColorScheme scheme) => score < 1
+    ? scheme.outlineVariant.withValues(alpha: .4)
+    : HSVColor.fromAHSV(1, 120 * (1 - score / 100), .75, .85).toColor();
+
 ThemeData appTheme(Brightness brightness) {
   final scheme = ColorScheme.fromSeed(
     seedColor: seedColor,

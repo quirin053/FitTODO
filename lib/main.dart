@@ -1,4 +1,8 @@
+import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,25 +13,34 @@ import 'data/store.dart';
 import 'data/sync_runner.dart';
 import 'data/task_actions.dart';
 import 'data/tracking.dart';
+import 'platform/background.dart';
 import 'platform/notifications.dart';
+import 'platform/publisher.dart';
+import 'ui/quick_add.dart';
 import 'ui/shell.dart';
+import 'ui/task_tile.dart';
 import 'ui/theme.dart';
 import 'ui/tracking_sheet.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
-/// Null in tests.
-final notificationsProvider = Provider<Notifications?>((_) => null);
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('de');
   final store = await Store.open(Db());
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    store.log('Fehler: ${details.exception}');
+  };
+  PlatformDispatcher.instance.onError = (error, _) {
+    store.log('Fehler: $error');
+    return false;
+  };
   runApp(
     ProviderScope(
       overrides: [
         storeProvider.overrideWithValue(store),
-        notificationsProvider.overrideWithValue(Notifications()),
+        notificationsProvider.overrideWithValue(Notifications(store)),
       ],
       child: const App(),
     ),
@@ -42,15 +55,12 @@ class App extends ConsumerStatefulWidget {
 }
 
 class _AppState extends ConsumerState<App> {
-  late final Future<void>? _ready = ref
-      .read(notificationsProvider)
-      ?.init(_openSession);
-
   /// Changes should be in the folder before the system stops the app.
   late final _lifecycle = AppLifecycleListener(
     onResume: () {
       ref.invalidate(todayProvider);
       ref.read(syncProvider.notifier).run();
+      takeInbox(ref.read(storeProvider));
     },
     onHide: () => ref.read(syncProvider.notifier).run(),
   );
@@ -65,39 +75,62 @@ class _AppState extends ConsumerState<App> {
   void initState() {
     super.initState();
     _lifecycle;
+    void publish() => ref.read(publisher).run();
     // Reactions to data, whether it was changed here or on another device.
     ref
       ..listenManual(treeProvider, (_, _) async {
         await ref.read(taskActions).settle();
         await ref.read(recurrence).run();
+        publish();
       })
-      ..listenManual(sessionsProvider, (_, sessions) async {
-        if (_ready == null) return;
-        await _ready;
-        await ref
-            .read(notificationsProvider)!
-            .update(sessions.value ?? [], (s) => sessionTitle(ref, s));
-      }, fireImmediately: true)
+      ..listenManual(sessionsProvider, (_, _) => publish())
+      ..listenManual(measuresProvider, (_, _) => publish())
+      ..listenManual(reminderTimeProvider, (_, _) => publish())
+      ..listenManual(longSessionProvider, (_, _) => publish())
       ..listenManual(syncProvider, (_, _) {})
-      ..listenManual(activitiesProvider, (_, _) {});
+      ..listenManual(activitiesProvider, (_, _) => publish());
+    if (ref.read(notificationsProvider) case final n?) _connect(n);
   }
 
-  Future<void> _openSession(String id) async {
-    final db = ref.read(storeProvider).db;
-    final session = (await db.select(db.sessions).get())
-        .where((s) => s.id == id && !s.deleted)
-        .firstOrNull;
-    // The app may just be starting because of the notification.
+  /// Links the app with everything that reaches it from outside.
+  Future<void> _connect(Notifications notifications) async {
+    answerCommands((command) async {
+      await ref.read(commands)(command);
+      await ref.read(syncProvider.notifier).run();
+      await ref.read(publisher).run();
+    });
+    if (Platform.isAndroid) {
+      HomeWidget.launches((uri) => uri)
+          .listen((uri) => _open([uri.host, ...uri.pathSegments].join(':')));
+    }
+    await notifications.init(_open);
+    await startBackgroundWork();
+    await takeInbox(ref.read(storeProvider));
+  }
+
+  /// Opens "task:id", "session:id" or "add".
+  Future<void> _open(String target) async {
+    final [kind, ...rest] = target.split(':');
+    final id = rest.firstOrNull;
+    // The app may just be starting because of this.
     if (navigatorKey.currentContext == null) {
       await WidgetsBinding.instance.endOfFrame;
     }
+    await ref.read(rowsProvider.future);
+    final sessions = await ref.read(sessionsProvider.future);
     final context = navigatorKey.currentContext;
-    if (session == null || context == null || !context.mounted) return;
-    showTracking(
-      context,
-      activityId: session.activityId,
-      taskId: session.taskId,
-    );
+    if (context == null || !context.mounted) return;
+    switch (kind) {
+      case 'add':
+        Navigator.popUntil(context, (r) => r.isFirst);
+        ref.read(quickAddRequests.notifier).send();
+      case 'task' when id != null:
+        openTask(context, id);
+      case 'session':
+        for (final s in sessions.where((s) => s.id == id)) {
+          showTracking(context, activityId: s.activityId, taskId: s.taskId);
+        }
+    }
   }
 
   @override

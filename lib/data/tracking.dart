@@ -27,7 +27,7 @@ final metricsProvider = StreamProvider((ref) {
       .watch();
 });
 
-final _activityMetricsProvider = StreamProvider((ref) {
+final activityMetricsProvider = StreamProvider((ref) {
   final db = ref.watch(storeProvider).db;
   return (db.select(db.activityMetrics)
         ..where((m) => m.deleted.not())
@@ -86,7 +86,7 @@ final measuresProvider = Provider((ref) {
     if (metrics['time'] case final time?) null: [Measure(time)],
   };
   for (final a
-      in ref.watch(_activityMetricsProvider).value ?? <ActivityMetric>[]) {
+      in ref.watch(activityMetricsProvider).value ?? <ActivityMetric>[]) {
     if (metrics[a.metricId] case final metric?) {
       (result[a.activityId] ??= []).add(Measure(metric, a));
     }
@@ -102,6 +102,31 @@ class Tracked {
 }
 
 typedef Origin = ({String? activityId, String? taskId});
+
+/// Last and best value per metric of an activity.
+final recordsProvider = Provider.autoDispose
+    .family<Map<String, ({double last, double best})>, String?>((ref, id) {
+      final result = <String, ({double last, double best})>{};
+      if (id == null) return result;
+      final origin = (activityId: id, taskId: null);
+      for (final t in ref.watch(trackedProvider(origin)).value ?? <Tracked>[]) {
+        for (final MapEntry(:key, :value) in t.values.entries) {
+          final old = result[key];
+          result[key] = (
+            last: old?.last ?? value,
+            best: max(old?.best ?? 0, value),
+          );
+        }
+      }
+      return result;
+    });
+
+/// Hours after which a session was probably forgotten.
+final longSessionProvider = Provider(
+  (ref) =>
+      int.tryParse(ref.watch(settingsProvider).value?['longSession'] ?? '') ??
+      4,
+);
 
 /// Latest entries of an activity or a task.
 final trackedProvider = StreamProvider.autoDispose
@@ -163,6 +188,20 @@ class TrackingActions {
   Store get store => ref.read(storeProvider);
   int get now => DateTime.now().millisecondsSinceEpoch;
 
+  String titleOf(Session s) =>
+      (ref.read(activitiesProvider).value ?? <Activity>[])
+          .where((a) => a.id == s.activityId)
+          .firstOrNull
+          ?.name ??
+      ref.read(treeProvider).byId[s.taskId]?.title ??
+      'Sitzung';
+
+  /// What a single button can count.
+  Measure? counterOf(Session s) =>
+      (ref.read(measuresProvider)[s.activityId] ?? <Measure>[])
+          .where((m) => !m.isTime && m.steps.isNotEmpty)
+          .firstOrNull;
+
   Future<Change> save(Session s, SessionsCompanion changes) =>
       store.write([changes.copyWith(id: Value(s.id))]);
 
@@ -219,16 +258,21 @@ class TrackingActions {
       save(s, const SessionsCompanion(deleted: Value(true)));
 
   /// Turns the session into an entry with the same id, so finishing it on two
-  /// devices still gives one entry.
-  Future<Change> finish(Session s, {String? timeMetric}) {
-    final seconds = s.counted(now);
+  /// devices still gives one entry. [seconds] corrects the time.
+  Future<Change> finish(Session s, {double? seconds}) {
+    final end = seconds == null ? now : s.createdAt + (seconds * 1000).round();
+    seconds ??= s.counted(now);
+    final timeMetric = (ref.read(measuresProvider)[s.activityId] ?? [])
+        .where((m) => m.isTime)
+        .firstOrNull
+        ?.id;
     return store.write([
       ..._entry(
         id: s.id,
         activityId: s.activityId,
         taskId: s.taskId,
         startedAt: s.createdAt,
-        endedAt: now,
+        endedAt: end,
         values: {
           for (final MapEntry(:key, :value) in s.values.entries)
             if (value > 0) key: value,

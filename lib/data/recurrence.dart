@@ -118,20 +118,21 @@ class Recurrence {
         .skipWhile((d) => d.compareTo(after) <= 0);
   }
 
-  /// Next day after today, null while it depends on closing the present one.
-  Future<String?> next(Task t) async {
-    if (t.rrule == null) return null;
+  /// Days after today on which an instance will be created. Empty while that
+  /// depends on closing the present one, otherwise without end.
+  Future<Iterable<String>> ahead(Task t) async {
+    if (t.rrule == null) return const [];
     final instances = await _instances(t);
     if (_waits(t) &&
         instances.any((x) => !x.deleted && x.status == Status.open)) {
-      return null;
+      return const [];
     }
     final today = ref.read(todayProvider);
     return occurrences(
       t,
       instances.lastOrNull,
       dayStart: ref.read(dayStartProvider),
-    ).firstWhere((d) => d.compareTo(today) > 0);
+    ).skipWhile((d) => d.compareTo(today) <= 0);
   }
 
   /// Leaves out one occurrence by creating it as already deleted.
@@ -148,6 +149,15 @@ class Recurrence {
   static String _instanceId(Task template, String occurrence) =>
       const Uuid().v5(template.id, occurrence);
 
+  /// Id of the copy of [part] in the instance of [template].
+  static String idIn(Task template, String occurrence, Task part) {
+    final root = _instanceId(template, occurrence);
+    return part.id == template.id ? root : TaskActions.copyId(root, part.id);
+  }
+
+  static String reminderIn(String taskId, Reminder r) =>
+      TaskActions.copyId(taskId, r.id);
+
   /// Copies the template with everything below it. [occurrence] is a day, or
   /// a point in time when started by hand.
   Future<(String, Change)> create(
@@ -156,40 +166,29 @@ class Recurrence {
     String occurrence, {
     bool auto = false,
   }) async {
-    final root = _instanceId(template, occurrence);
-    String idOf(Task t) =>
-        t.id == template.id ? root : const Uuid().v5(root, t.id);
     final day = dayPart(occurrence);
-    final hour = ref.read(dayStartProvider);
     final begin = auto
-        ? DateTime.parse(day).copyWith(hour: hour).millisecondsSinceEpoch
+        ? DateTime.parse(day)
+              .copyWith(hour: ref.read(dayStartProvider))
+              .millisecondsSinceEpoch
         : DateTime.now().millisecondsSinceEpoch;
-    final change = await store.write(auto: auto, at: begin, [
-      for (final t in tree.subtreeOf(template)) ...[
-        TasksCompanion(
-          id: Value(idOf(t)),
-          title: Value(t.title),
-          notes: Value(t.notes),
-          parentId: Value(t.id == template.id ? null : idOf(tree.parentOf(t)!)),
-          sort: Value(t.id == template.id ? begin.toDouble() : t.sort),
-          priority: Value(t.priority),
+    final change = await store.write(
+      auto: auto,
+      at: begin,
+      TaskActions.copy(
+        tree,
+        template,
+        idOf: (t) => idIn(template, occurrence, t),
+        when: (w) => resolveWhen(w, day),
+        sort: begin.toDouble(),
+        more: (t) => TasksCompanion(
           since: Value(begin),
-          start: Value(resolveWhen(t.start, day)),
-          plannedStart: Value(resolveWhen(t.plannedStart, day)),
-          plannedEnd: Value(resolveWhen(t.plannedEnd, day)),
-          due: Value(resolveWhen(t.due, day)),
-          autoComplete: Value(t.autoComplete),
-          countExternal: Value(t.countExternal),
           templateId: Value(t.id),
           occurrence: Value(t.id == template.id ? occurrence : null),
         ),
-        for (final e in tree.entriesOf(t))
-          TaskActions.entry(idOf(t), e.listId, sort: begin.toDouble()),
-        for (final x in tree.targetsOf(t))
-          TaskActions.target(idOf(t), x.activityId, x.metricId, x.value),
-      ],
-    ]);
-    return (root, change);
+      ),
+    );
+    return (_instanceId(template, occurrence), change);
   }
 
   /// The first day a task touches, its other dates are relative to it.
@@ -212,36 +211,26 @@ class Recurrence {
     final all = tree.subtreeOf(task).toList(), base = baseOf(tree, task);
     final ids = {for (final t in all) t.id: newId()};
     final change = await store.write([
-      for (final t in all) ...[
-        (t.id == task.id ? repeat : const TasksCompanion()).copyWith(
-          id: Value(ids[t.id]!),
-          title: Value(t.title),
-          notes: Value(t.notes),
-          parentId: Value(ids[t.id == task.id ? null : tree.parentOf(t)?.id]),
-          sort: Value(t.sort),
-          priority: Value(t.priority),
-          start: Value(toRelative(t.start, base)),
-          plannedStart: Value(toRelative(t.plannedStart, base)),
-          plannedEnd: Value(toRelative(t.plannedEnd, base)),
-          due: Value(toRelative(t.due, base)),
-          autoComplete: Value(t.autoComplete),
-          countExternal: Value(t.countExternal),
-          isTemplate: const Value(true),
-          repeatFrom: t.id == task.id && repeat.rrule.present
-              ? Value(base)
-              : const Value.absent(),
-        ),
-        for (final e in tree.entriesOf(t))
-          TaskActions.entry(ids[t.id]!, e.listId, sort: e.sort),
-        for (final x in tree.targetsOf(t))
-          TaskActions.target(ids[t.id]!, x.activityId, x.metricId, x.value),
-        if (repeat.rrule.present)
+      ...TaskActions.copy(
+        tree,
+        task,
+        idOf: (t) => ids[t.id]!,
+        when: (w) => toRelative(w, base),
+        more: (t) =>
+            (t.id == task.id ? repeat : const TasksCompanion()).copyWith(
+              isTemplate: const Value(true),
+              repeatFrom: t.id == task.id && repeat.rrule.present
+                  ? Value(base)
+                  : const Value.absent(),
+            ),
+      ),
+      if (repeat.rrule.present)
+        for (final t in all)
           TasksCompanion(
             id: Value(t.id),
             templateId: Value(ids[t.id]),
             occurrence: Value(t.id == task.id ? base : null),
           ),
-      ],
     ]);
     return (ids[task.id]!, change);
   }
@@ -251,7 +240,9 @@ class Recurrence {
 final nextProvider = FutureProvider.autoDispose.family<String?, String>((
   ref,
   id,
-) {
+) async {
   final template = ref.watch(treeProvider).byId[id];
-  return template == null ? null : ref.watch(recurrence).next(template);
+  return template == null
+      ? null
+      : (await ref.watch(recurrence).ahead(template)).firstOrNull;
 });

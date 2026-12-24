@@ -1,19 +1,21 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'activities_page.dart';
 import 'lists_page.dart';
+import 'quick_add.dart';
 import 'settings_page.dart';
 import 'task_view.dart';
 
 /// Bottom navigation on phones, side navigation on wide windows.
-class Shell extends StatefulWidget {
+class Shell extends ConsumerStatefulWidget {
   const Shell({super.key});
 
   @override
-  State<Shell> createState() => _ShellState();
+  ConsumerState<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> {
+class _ShellState extends ConsumerState<Shell> {
   var _index = 0;
 
   static final _tabs = [
@@ -27,6 +29,7 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(quickAddRequests, (_, _) => _select(0));
     final wide = MediaQuery.sizeOf(context).width >= 720;
     final page = IndexedStack(
       index: _index,

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:sqlite3/common.dart';
 
 import '../core/units.dart';
 
@@ -19,6 +20,24 @@ enum Backlog {
 }
 
 enum TimeMode { stopwatch, timer }
+
+/// The dates of a task, also what a reminder can refer to.
+enum Anchor {
+  start('Beginn'),
+  plannedStart('Geplant ab'),
+  plannedEnd('Geplant bis'),
+  due('Fällig');
+
+  const Anchor(this.label);
+  final String label;
+
+  String? of(Task t) => switch (this) {
+    start => t.start,
+    plannedStart => t.plannedStart,
+    plannedEnd => t.plannedEnd,
+    due => t.due,
+  };
+}
 
 enum Aggregation {
   sum('Summe'),
@@ -140,6 +159,18 @@ class Targets extends Table with Synced {
   RealColumn get value => real().withDefault(const Constant(0))();
 }
 
+/// Either a date of its own in [at], or [minutes] before a date of the task.
+@TableIndex(name: 'reminders_task', columns: {#taskId})
+class Reminders extends Table with Synced {
+  TextColumn get taskId => text().withDefault(const Constant(''))();
+  TextColumn get at => text().nullable()();
+  TextColumn get anchor => textEnum<Anchor>().nullable()();
+  IntColumn get minutes => integer().withDefault(const Constant(0))();
+
+  /// Rings again at this time (UTC milliseconds).
+  IntColumn get snoozed => integer().nullable()();
+}
+
 @DataClassName('Entry')
 @TableIndex(name: 'entries_activity', columns: {#activityId, #startedAt})
 @TableIndex(name: 'entries_task', columns: {#taskId})
@@ -214,11 +245,18 @@ class Imported extends Table {
   Set<Column> get primaryKey => {device, file};
 }
 
+/// What happened in the background on this device.
+class Logs extends Table {
+  IntColumn get seq => integer().autoIncrement()();
+  IntColumn get at => integer()();
+  TextColumn get message => text()();
+}
+
 @DriftDatabase(
   tables: [
     Tasks, TaskLists, ListEntries, Activities, Metrics, ActivityMetrics, //
-    Targets, Entries, EntryValues, Sessions, Settings, //
-    Locals, Outbox, Imported,
+    Targets, Entries, EntryValues, Sessions, Settings, Reminders, //
+    Locals, Outbox, Imported, Logs,
   ],
 )
 class Db extends _$Db {
@@ -229,25 +267,55 @@ class Db extends _$Db {
               name: 'fittodo',
               native: const DriftNativeOptions(
                 databaseDirectory: getApplicationSupportDirectory,
+                setup: _setup,
               ),
             ),
       );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, _, _) => _grow(m),
     beforeOpen: (_) => batch(
       (b) => b.insertAll(metrics, _seeds, mode: InsertMode.insertOrIgnore),
     ),
   );
+
+  /// Tables only ever grow, so an update adds whatever is missing.
+  Future<void> _grow(Migrator m) async {
+    Future<Set<String>> names(String sql) async => {
+      for (final r in await customSelect(sql).get()) r.read<String>('name'),
+    };
+    for (final t in allTables) {
+      final columns = await names('PRAGMA table_info(${t.actualTableName})');
+      if (columns.isEmpty) {
+        await m.createTable(t);
+      } else {
+        for (final c in t.$columns) {
+          if (!columns.contains(c.name)) await m.addColumn(t, c);
+        }
+      }
+    }
+    final indexes = await names(
+      "SELECT name FROM sqlite_master WHERE type = 'index'",
+    );
+    for (final i in allSchemaEntities.whereType<Index>()) {
+      if (!indexes.contains(i.entityName)) await m.createIndex(i);
+    }
+  }
 
   late final synced = {
     for (final t in allTables)
       if (t.columnsByName.containsKey('meta')) t.actualTableName: t,
   };
 }
+
+/// The app and its background work may use the file at the same time.
+void _setup(CommonDatabase db) => db
+  ..execute('PRAGMA journal_mode = WAL')
+  ..execute('PRAGMA busy_timeout = 5000');
 
 MetricsCompanion _seed(
   String id,

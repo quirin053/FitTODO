@@ -1,19 +1,87 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
-import '../data/db.dart';
-import '../data/tracking.dart';
+import '../data/store.dart';
+import 'background.dart';
 
-/// Shows running sessions and rings when a timer ends. Android keeps counting
-/// and rings on its own, even after the app was closed.
+/// Null in tests.
+final notificationsProvider = Provider<Notifications?>((_) => null);
+
+enum Channel {
+  running('Laufende Sitzung', Importance.low, Priority.low),
+  timer('Timer abgelaufen', Importance.max, Priority.max),
+  reminder('Erinnerungen', Importance.high, Priority.high);
+
+  const Channel(this.label, this.importance, this.priority);
+  final String label;
+  final Importance importance;
+  final Priority priority;
+}
+
+/// Something the system shows now, or at the time [at].
+class Note {
+  const Note(
+    this.key,
+    this.channel,
+    this.title, {
+    this.body,
+    this.at,
+    required this.payload,
+    this.actions = const {},
+    this.clock,
+  });
+
+  /// Unique among all notes.
+  final String key;
+  final Channel channel;
+  final String title;
+  final String? body;
+  final int? at;
+
+  /// What a tap opens, such as "task:id".
+  final String payload;
+
+  /// Commands for `runCommand` with their labels.
+  final Map<String, String> actions;
+
+  /// Android counts on its own, from or down to [when], until [end].
+  final ({int when, bool down, int? end})? clock;
+
+  /// Stays the same as long as nothing visible changes.
+  String get signature => '$at|$title|$body|${actions.keys}|$clock';
+
+  /// Fowler–Noll–Vo. The hash of a Dart string may differ between isolates.
+  int get id => idOf(key);
+  static int idOf(String key) =>
+      key.codeUnits.fold(
+        0x811c9dc5,
+        (h, c) => (h ^ c) * 0x01000193 & 0xffffffff,
+      ) &
+      0x7fffffff;
+}
+
+/// Makes the system show exactly what is wanted. Android rings and counts on
+/// its own, even after the app was closed or the phone restarted.
 class Notifications {
-  final _plugin = FlutterLocalNotificationsPlugin();
-  final _shown = <int, String>{};
-  Future<void> Function()? _repeat;
+  Notifications(this.store);
 
-  Future<void> init(void Function(String sessionId) onOpen) async {
+  final Store store;
+  final _plugin = FlutterLocalNotificationsPlugin();
+  final _timers = <int, Timer>{};
+
+  /// Signatures of what this run of the app has shown.
+  final _shown = <String, String>{};
+  Future<void>? _ready;
+
+  Future<void> init([void Function(String payload)? onOpen]) =>
+      _ready ??= _init(onOpen);
+
+  Future<void> _init(void Function(String payload)? onOpen) async {
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('ic_notification'),
@@ -23,104 +91,141 @@ class Notifications {
           guid: '5b0f3c1e-7a56-4c8e-9a51-1f0f5b1c7d42',
         ),
       ),
-      onDidReceiveNotificationResponse: (r) => onOpen(r.payload ?? ''),
+      onDidReceiveNotificationResponse: (r) => r.actionId == null
+          ? onOpen?.call(r.payload ?? '')
+          : runCommand(r.actionId!),
+      onDidReceiveBackgroundNotificationResponse: onNotificationAction,
     );
-    await _plugin.cancelAll();
+    if (onOpen == null) return;
     final launch = await _plugin.getNotificationAppLaunchDetails();
     if (launch?.didNotificationLaunchApp ?? false) {
       onOpen(launch!.notificationResponse?.payload ?? '');
     }
   }
 
-  /// Asks once needed, then shows what could not be shown before.
-  Future<void> askPermission() async {
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
+  AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >();
+
+  /// Asks if needed. True if notes that could not be shown before now can.
+  Future<bool> askPermission() async {
+    final android = _android;
     if (android == null || (await android.areNotificationsEnabled() ?? true)) {
-      return;
+      return false;
     }
-    if (await android.requestNotificationsPermission() ?? false) {
-      _shown.clear();
-      await _repeat?.call();
-    }
+    final granted = await android.requestNotificationsPermission() ?? false;
+    if (granted) _shown.clear();
+    return granted;
   }
 
-  /// Makes the system show exactly what [sessions] need.
-  Future<void> update(
-    List<Session> sessions,
-    String Function(Session) title,
-  ) async {
-    _repeat = () => update(sessions, title);
-    final wanted = {
-      for (final s in sessions)
-        if (s.running) s.id.hashCode & 0x3fffffff: s,
-    };
-    for (final id in _shown.keys.toSet().difference(wanted.keys.toSet())) {
-      _shown.remove(id);
-      await _plugin.cancel(id: id * 2);
-      await _plugin.cancel(id: id * 2 + 1);
+  Future<List<PendingNotificationRequest>> pending() =>
+      _plugin.pendingNotificationRequests();
+
+  /// Replaces everything shown and planned so far by [wanted]. Notes whose
+  /// time has passed without this device knowing them ring at once if [late],
+  /// otherwise they count as seen.
+  Future<void> show(List<Note> wanted, {required bool late}) async {
+    final old = (jsonDecode(await store.local('notes') ?? '{}') as Map)
+        .cast<String, String>();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final keys = {for (final n in wanted) n.key};
+    for (final key in old.keys) {
+      if (keys.contains(key)) continue;
+      _shown.remove(key);
+      await cancel(Note.idOf(key));
     }
-    for (final MapEntry(key: id, value: s) in wanted.entries) {
-      final name = title(s);
-      final state = [
-        name, s.runningSince, s.collected, s.target, s.mode, s.overflow, //
-      ].join('|');
-      if (_shown[id] == state) continue;
-      _shown[id] = state;
-      await _plugin.cancel(id: id * 2 + 1);
-      final zero = s.runningSince! - s.collected;
-      final end = s.mode == TimeMode.timer && s.target != null
-          ? zero + (s.target! * 1000).round()
-          : null;
-      final left = end == null
-          ? 0
-          : end - DateTime.now().millisecondsSinceEpoch;
-      if (Platform.isAndroid && (end == null || s.overflow || left > 0)) {
-        await _plugin.show(
-          id: id * 2,
-          title: name,
-          payload: s.id,
-          notificationDetails: NotificationDetails(
-            android: AndroidNotificationDetails(
-              'running',
-              'Laufende Sitzung',
-              importance: Importance.low,
-              priority: Priority.low,
-              ongoing: true,
-              autoCancel: false,
-              onlyAlertOnce: true,
-              usesChronometer: true,
-              chronometerCountDown: end != null,
-              when: end ?? zero,
-              category: AndroidNotificationCategory.stopwatch,
-              // Without overflow the clock disappears when the timer ends.
-              timeoutAfter: end != null && !s.overflow ? left : null,
-            ),
-          ),
-        );
-      }
-      if (left > 0) {
-        await _plugin.zonedSchedule(
-          id: id * 2 + 1,
-          title: 'Zeit ist um',
-          body: name,
-          payload: s.id,
-          scheduledDate: tz.TZDateTime.fromMillisecondsSinceEpoch(tz.UTC, end!),
-          androidScheduleMode: AndroidScheduleMode.alarmClock,
-          notificationDetails: const NotificationDetails(
-            android: AndroidNotificationDetails(
-              'timer',
-              'Timer abgelaufen',
-              importance: Importance.max,
-              priority: Priority.max,
-              category: AndroidNotificationCategory.alarm,
-              audioAttributesUsage: AudioAttributesUsage.alarm,
-            ),
-          ),
-        );
+    for (final n in wanted) {
+      final before = old[n.key], at = n.at;
+      if (_shown[n.key] == n.signature) continue;
+      _shown[n.key] = n.signature;
+      if (at == null) {
+        await post(n);
+      } else if (at > now) {
+        // Planned again once per run, the system may have dropped it.
+        if (before != n.signature) await cancel(n.id);
+        await plan(n, at);
+      } else if (before == null || !before.startsWith('$at|')) {
+        if (late) await post(n);
       }
     }
+    await store.setLocal(
+      'notes',
+      jsonEncode({for (final n in wanted) n.key: n.signature}),
+    );
+  }
+
+  Future<void> cancel(int id) async {
+    _timers.remove(id)?.cancel();
+    await _plugin.cancel(id: id);
+  }
+
+  Future<void> post(Note n) async {
+    if (n.channel == Channel.running && !Platform.isAndroid) return;
+    await _plugin.show(
+      id: n.id,
+      title: n.title,
+      body: n.body,
+      payload: n.payload,
+      notificationDetails: _details(n),
+    );
+  }
+
+  Future<void> plan(Note n, int at) async {
+    if (!Platform.isAndroid) {
+      // Windows cannot take back planned notes of an unpackaged app.
+      final wait = at - DateTime.now().millisecondsSinceEpoch;
+      _timers[n.id] = Timer(Duration(milliseconds: wait), () => post(n));
+      return;
+    }
+    await _plugin.zonedSchedule(
+      id: n.id,
+      title: n.title,
+      body: n.body,
+      payload: n.payload,
+      scheduledDate: tz.TZDateTime.fromMillisecondsSinceEpoch(tz.UTC, at),
+      androidScheduleMode: n.channel == Channel.timer
+          ? AndroidScheduleMode.alarmClock
+          : AndroidScheduleMode.exactAllowWhileIdle,
+      notificationDetails: _details(n),
+    );
+  }
+
+  NotificationDetails _details(Note n) {
+    final running = n.channel == Channel.running, clock = n.clock;
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        n.channel.name,
+        n.channel.label,
+        importance: n.channel.importance,
+        priority: n.channel.priority,
+        ongoing: clock != null,
+        autoCancel: !running,
+        onlyAlertOnce: running,
+        showWhen: clock != null || !running,
+        usesChronometer: clock != null,
+        chronometerCountDown: clock?.down ?? false,
+        when: clock?.when ?? n.at,
+        timeoutAfter: clock?.end == null
+            ? null
+            : clock!.end! - DateTime.now().millisecondsSinceEpoch,
+        category: switch (n.channel) {
+          Channel.running => AndroidNotificationCategory.stopwatch,
+          Channel.timer => AndroidNotificationCategory.alarm,
+          Channel.reminder => AndroidNotificationCategory.reminder,
+        },
+        audioAttributesUsage: n.channel == Channel.timer
+            ? AudioAttributesUsage.alarm
+            : AudioAttributesUsage.notification,
+        actions: [
+          for (final MapEntry(key: command, value: label) in n.actions.entries)
+            AndroidNotificationAction(
+              command,
+              label,
+              cancelNotification: !running,
+            ),
+        ],
+      ),
+    );
   }
 }

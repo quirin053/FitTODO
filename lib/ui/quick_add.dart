@@ -7,8 +7,18 @@ import '../core/quick_add.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
+import '../platform/notifications.dart';
 import 'common.dart';
 import 'task_view.dart';
+
+/// Counts requests from outside, such as from the widget.
+final quickAddRequests = NotifierProvider(QuickAddRequests.new);
+
+class QuickAddRequests extends Notifier<int> {
+  @override
+  int build() => 0;
+  void send() => state++;
+}
 
 /// Stays open and keeps the keyboard, so several tasks can be added in a row.
 class QuickAddBar extends ConsumerStatefulWidget {
@@ -32,6 +42,12 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     _controller
       ..parse = _parse
       ..addListener(() => setState(() {}));
+    if (widget.view.id == TaskView.today.id) {
+      ref.listenManual(
+        quickAddRequests,
+        (_, count) => count > 0 ? _focus.requestFocus() : null,
+      );
+    }
   }
 
   @override
@@ -76,7 +92,12 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
             afterDone: Value(q.afterDone),
           ),
           lists: {?q.listId ?? view.listId},
+          remind: ref.read(autoRemindProvider),
         );
+    if (ref.read(autoRemindProvider) &&
+        [planned, q.due].any((w) => w?.contains('T') ?? false)) {
+      await ref.read(notificationsProvider)?.askPermission();
+    }
     // The new task may not be part of what is on screen.
     if (q.tokens.isNotEmpty && mounted) {
       showUndo(

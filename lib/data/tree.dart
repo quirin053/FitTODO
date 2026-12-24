@@ -17,11 +17,13 @@ class Tree {
     List<Task> tasks = const [],
     List<ListEntry> entries = const [],
     List<Target> targets = const [],
+    List<Reminder> reminders = const [],
     this.tracked = const {},
   }) : byId = {for (final t in tasks) t.id: t},
        _children = {},
        _entries = {},
-       _targets = {} {
+       _targets = {},
+       _reminders = {} {
     for (final t in tasks) {
       (_children[parentOf(t)?.id] ??= []).add(t);
     }
@@ -31,6 +33,9 @@ class Tree {
     for (final t in targets) {
       (_targets[t.taskId] ??= []).add(t);
     }
+    for (final r in reminders) {
+      (_reminders[r.taskId] ??= []).add(r);
+    }
   }
 
   Tree._(Tree other, this.today)
@@ -38,7 +43,8 @@ class Tree {
       tracked = other.tracked,
       _children = other._children,
       _entries = other._entries,
-      _targets = other._targets;
+      _targets = other._targets,
+      _reminders = other._reminders;
 
   /// The same tasks seen on another day.
   Tree on(String today) => Tree._(this, today);
@@ -51,6 +57,7 @@ class Tree {
   final Map<String?, List<Task>> _children;
   final Map<String, List<ListEntry>> _entries;
   final Map<String, List<Target>> _targets;
+  final Map<String, List<Reminder>> _reminders;
 
   Iterable<Task> get tasks => byId.values.where((t) => !t.isTemplate);
   Iterable<Task> get templates =>
@@ -59,6 +66,7 @@ class Tree {
   List<Task> childrenOf(Task? t) =>
       (_children[t?.id] ?? [])..sort((a, b) => a.sort.compareTo(b.sort));
   List<Target> targetsOf(Task t) => _targets[t.id] ?? const [];
+  List<Reminder> remindersOf(Task t) => _reminders[t.id] ?? const [];
 
   /// Two devices can make two tasks each other's parent. All of them cut such
   /// a loop at the smallest id.

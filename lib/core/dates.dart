@@ -46,6 +46,33 @@ String? toRelative(String? when, String base) {
   return '+$days${time == null ? '' : 'T$time'}';
 }
 
+/// When a reminder rings: [minutes] before [when]. Days without a time count
+/// from [time] on.
+DateTime? remindAt(String? when, int minutes, String time) {
+  if (when == null || isRelative(when)) return null;
+  final d = DateTime.parse('${dayPart(when)}T${timePart(when) ?? time}');
+  // Whole days keep the hour when daylight saving starts or ends.
+  return DateTime(
+    d.year,
+    d.month,
+    d.day - minutes ~/ 1440,
+    d.hour,
+    d.minute - minutes % 1440,
+  );
+}
+
+/// "Zur Zeit", "10 min vorher", "2 Tage vorher".
+String beforeLabel(int minutes) {
+  final (n, unit) = switch (minutes) {
+    0 => (0, ''),
+    _ when minutes % 1440 == 0 => (minutes ~/ 1440, 'Tage'),
+    _ when minutes % 60 == 0 => (minutes ~/ 60, 'h'),
+    _ => (minutes, 'min'),
+  };
+  if (n == 0) return 'Zur Zeit';
+  return '$n ${n == 1 && unit == 'Tage' ? 'Tag' : unit} vorher';
+}
+
 /// "Heute", "Morgen 18:00", "Fr, 2.1.", "+4 Tage".
 String whenLabel(String when, String today) {
   final time = timePart(when);

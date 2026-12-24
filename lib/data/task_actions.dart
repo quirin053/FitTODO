@@ -22,14 +22,26 @@ class TaskActions {
   /// Behind all others. Milliseconds leave room between neighbours.
   double get _last => now.toDouble();
 
+  /// [remind] rings at the planned or due time.
   Future<(String, Change)> add(
     TasksCompanion task, {
     Set<String> lists = const {},
+    bool remind = false,
   }) async {
     final id = newId();
+    final anchor = [
+      (Anchor.plannedStart, task.plannedStart),
+      (Anchor.due, task.due),
+    ].where((a) => a.$2.present && (a.$2.value?.contains('T') ?? false));
     final change = await store.write([
       task.copyWith(id: Value(id), sort: Value(_last), since: Value(now)),
       for (final l in lists) entry(id, l, sort: _last),
+      if (remind && anchor.isNotEmpty)
+        RemindersCompanion(
+          id: Value(newId()),
+          taskId: Value(id),
+          anchor: Value(anchor.first.$1),
+        ),
     ]);
     return (id, change);
   }
@@ -60,6 +72,51 @@ class TaskActions {
     value: Value(value),
     deleted: const Value(false),
   );
+
+  /// Rows for a copy of [root] with everything below and attached to it.
+  static List<Insertable> copy(
+    Tree tree,
+    Task root, {
+    required String Function(Task) idOf,
+    required TasksCompanion Function(Task) more,
+    String? Function(String?) when = _unchanged,
+    double? sort,
+  }) => [
+    for (final t in tree.subtreeOf(root)) ...[
+      more(t).copyWith(
+        id: Value(idOf(t)),
+        title: Value(t.title),
+        notes: Value(t.notes),
+        parentId: Value(t.id == root.id ? null : idOf(tree.parentOf(t)!)),
+        sort: Value(t.id == root.id ? sort ?? t.sort : t.sort),
+        priority: Value(t.priority),
+        start: Value(when(t.start)),
+        plannedStart: Value(when(t.plannedStart)),
+        plannedEnd: Value(when(t.plannedEnd)),
+        due: Value(when(t.due)),
+        autoComplete: Value(t.autoComplete),
+        countExternal: Value(t.countExternal),
+      ),
+      for (final e in tree.entriesOf(t))
+        entry(idOf(t), e.listId, sort: sort ?? e.sort),
+      for (final x in tree.targetsOf(t))
+        target(idOf(t), x.activityId, x.metricId, x.value),
+      for (final r in tree.remindersOf(t))
+        RemindersCompanion(
+          id: Value(copyId(idOf(t), r.id)),
+          taskId: Value(idOf(t)),
+          at: Value(when(r.at)),
+          anchor: Value(r.anchor),
+          minutes: Value(r.minutes),
+        ),
+    ],
+  ];
+
+  static String? _unchanged(String? when) => when;
+
+  /// The same on every device, so copies made on two devices are one.
+  static String copyId(String owner, String original) =>
+      const Uuid().v5(owner, original);
 
   Future<Change> update(Task t, TasksCompanion changes) =>
       store.write([changes.copyWith(id: Value(t.id))]);
