@@ -67,20 +67,7 @@ class Store {
     bool auto = false,
     int at = 0,
   }) => _write(
-    [
-      for (final row in rows)
-        (
-          _tableOf(row),
-          row
-              .toColumns(false)
-              .map(
-                (k, v) => MapEntry(
-                  k,
-                  db.typeMapping.mapToSqlVariable((v as Variable).value),
-                ),
-              ),
-        ),
-    ],
+    [for (final row in rows) _raw(row)],
     stamp: auto
         ? (old) => old.isEmpty ? clock.stamp(at) : clock.after(old)
         : null,
@@ -220,18 +207,40 @@ class Store {
     if (!lines.every((l) => db.synced.containsKey(l['t']))) {
       throw NewerVersionException();
     }
+    // What every device starts with is not part of a backup.
+    final seeds = {
+      for (final row in db.seeds.values.expand((rows) => rows))
+        if (_raw(row) case (final table, final values))
+          (table, values['id']): {...values, 'deleted': 0},
+    };
     return _write([
       for (final l in lines)
         (l['t'] as String, {'id': l['id'], ...(l['f'] as Map).cast()}),
       for (final l in await snapshot())
         if (!kept.contains((l['t'], l['id'])))
-          (l['t'] as String, {'id': l['id'], 'deleted': 1}),
+          (
+            l['t'] as String,
+            seeds[(l['t'], l['id'])] ?? {'id': l['id'], 'deleted': 1},
+          ),
     ]);
   }
+
+  (String, Json) _raw(Insertable row) => (
+    _tableOf(row),
+    row
+        .toColumns(false)
+        .map(
+          (k, v) => MapEntry(
+            k,
+            db.typeMapping.mapToSqlVariable((v as Variable).value),
+          ),
+        ),
+  );
 
   String _tableOf(Insertable row) => (switch (row) {
     TasksCompanion() => db.tasks,
     TaskListsCompanion() => db.taskLists,
+    ProfilesCompanion() => db.profiles,
     ListEntriesCompanion() => db.listEntries,
     ActivitiesCompanion() => db.activities,
     MetricsCompanion() => db.metrics,

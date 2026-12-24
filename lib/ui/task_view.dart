@@ -9,6 +9,7 @@ import '../data/task_actions.dart';
 import '../data/tree.dart';
 import 'common.dart';
 import 'icons.dart';
+import 'profiles.dart';
 import 'quick_add.dart';
 import 'rewards_page.dart';
 import 'search_page.dart';
@@ -125,7 +126,7 @@ class TaskViewPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tree = ref.watch(treeProvider);
+    final tree = ref.watch(hereProvider);
     final options = view.options(ref), sort = options.sort;
     void save(ViewOptions o) => ref.read(storeProvider).write([
       SettingsCompanion(id: Value('view:${view.id}'), value: Value(o.encode())),
@@ -167,6 +168,9 @@ class TaskViewPage extends ConsumerWidget {
         appBar: ref.watch(selectionProvider).isNotEmpty
             ? SelectionBar([...tasks, ...recent])
             : AppBar(
+                leading: view.id == TaskView.today.id
+                    ? profileButton(context, ref)
+                    : null,
                 title: Text(view.title),
                 actions: [
                   IconButton(

@@ -50,9 +50,7 @@ class TaskTile extends ConsumerWidget {
     final overdue = tree.isOverdue(task);
     final parent = inParent ? null : tree.parentOf(task);
     final children = tree.childrenOf(task);
-    final lists = {
-      for (final l in ref.watch(listsProvider).value ?? <TaskList>[]) l.id: l,
-    };
+    final lists = {for (final l in tree.lists) l.id: l};
     final targets = tree.targetsOf(task);
     final activities = {
       for (final a in ref.watch(activitiesProvider).value ?? <Activity>[])

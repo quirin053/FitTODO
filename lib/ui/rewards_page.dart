@@ -12,6 +12,7 @@ import '../data/task_actions.dart';
 import 'common.dart';
 import 'fields.dart';
 import 'icons.dart';
+import 'profiles.dart';
 
 /// Shop, inventory, skills and currencies.
 class RewardsPage extends ConsumerWidget {
@@ -21,7 +22,7 @@ class RewardsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final offers = ref.watch(offersProvider);
     final inventory = ref.watch(inventoryProvider);
-    final accounts = ref.watch(treeProvider).accounts.values;
+    final accounts = ref.watch(hereProvider).ownAccounts;
     final ledger = ref.watch(ledgerProvider);
 
     Future<void> buy(Offer o) async {
@@ -54,7 +55,10 @@ class RewardsPage extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Belohnungen')),
+      appBar: AppBar(
+        leading: profileButton(context, ref),
+        title: const Text('Belohnungen'),
+      ),
       floatingActionButton: FloatingActionButton(
         heroTag: null,
         tooltip: 'Neu',
@@ -165,6 +169,28 @@ class RewardsPage extends ConsumerWidget {
                       child: PriceLabel(o.cost()),
                     ),
                     onTap: () => editReward(context, ref, o),
+                    onLongPress: () => showSheet<void>(
+                      context,
+                      title: o.reward.name,
+                      builder: (_) => Column(
+                        children: [
+                          SheetAction(
+                            Icons.edit_outlined,
+                            'Bearbeiten',
+                            () => editReward(context, ref, o),
+                          ),
+                          ...shareWithProfiles(
+                            context,
+                            ref,
+                            o.reward.profiles,
+                            (p) => RewardsCompanion(
+                              id: Value(o.reward.id),
+                              profiles: p,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               for (final (kind, title) in const [
@@ -233,12 +259,26 @@ class _AccountTile extends ConsumerWidget {
         context,
         MaterialPageRoute<void>(builder: (_) => _BookingsPage(a)),
       ),
-      onLongPress: () async {
-        final name = await askText(context, 'Name', initial: a.name);
-        if (name != null && name.trim().isNotEmpty) {
-          await save(AccountsCompanion(name: Value(name.trim())));
-        }
-      },
+      onLongPress: () => showSheet<void>(
+        context,
+        title: a.name,
+        builder: (_) => Column(
+          children: [
+            SheetAction(Icons.edit_outlined, 'Umbenennen …', () async {
+              final name = await askText(context, 'Name', initial: a.name);
+              if (name != null && name.trim().isNotEmpty) {
+                await save(AccountsCompanion(name: Value(name.trim())));
+              }
+            }),
+            ...shareWithProfiles(
+              context,
+              ref,
+              a.profiles,
+              (p) => AccountsCompanion(id: Value(a.id), profiles: p),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -256,6 +296,7 @@ Future<void> _addAccount(
       id: Value(newId()),
       kind: Value(kind),
       name: Value(name.trim()),
+      profiles: Value(ref.read(profileProvider)),
       icon: Value(skill ? 'idea' : 'coin'),
       color: Value(skill ? 0xFF4F46E5 : 0xFFCA8A04),
       sort: Value(DateTime.now().millisecondsSinceEpoch.toDouble()),
@@ -380,7 +421,7 @@ class CharacterCard extends ConsumerWidget {
     final balances = ref.watch(balancesProvider).value ?? const {};
     final scheme = Theme.of(context).colorScheme;
     final currencies = [
-      for (final a in ref.watch(treeProvider).accounts.values)
+      for (final a in ref.watch(hereProvider).ownAccounts)
         if (a.kind == AccountKind.currency) a.id,
     ];
     return Card(
@@ -478,9 +519,13 @@ class _RewardForm extends ConsumerStatefulWidget {
 
 class _RewardFormState extends ConsumerState<_RewardForm> {
   late final Reward? _old = widget.old?.reward;
+  late final _here = ref.read(hereProvider);
   late final _currencies = [
-    for (final a in ref.read(treeProvider).accounts.values)
-      if (a.kind == AccountKind.currency) a,
+    for (final a in _here.accounts.values)
+      if (a.kind == AccountKind.currency)
+        if (_here.shows(a.profiles) ||
+            (widget.old?.prices.containsKey(a.id) ?? false))
+          a,
   ];
   static String _text(num? v) => v == null ? '' : formatNumber(v.toDouble());
   TextEditingController _field(String text) =>
@@ -508,6 +553,7 @@ class _RewardFormState extends ConsumerState<_RewardForm> {
       surcharge: parseNumber(_surcharge.text) ?? 0,
       coolDays: parseNumber(_cool.text),
       stock: parseNumber(_stock.text)?.round(),
+      profiles: _old?.profiles ?? _here.profile!,
     ),
     {
       for (final MapEntry(:key, :value) in _prices.entries)
@@ -530,6 +576,7 @@ class _RewardFormState extends ConsumerState<_RewardForm> {
         surcharge: Value(r.surcharge),
         coolDays: Value(r.coolDays),
         stock: Value(r.stock),
+        profiles: Value(r.profiles),
       ),
       for (final c in _currencies)
         if (o.prices.containsKey(c.id) ||

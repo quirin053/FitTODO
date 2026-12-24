@@ -24,6 +24,7 @@ import 'activity_page.dart';
 import 'common.dart';
 import 'diagnosis_page.dart';
 import 'places.dart';
+import 'profiles.dart';
 import 'task_menu.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -90,6 +91,12 @@ class SettingsPage extends ConsumerWidget {
                       leading: const Icon(Icons.settings_backup_restore),
                       title: const Text('Backup einspielen …'),
                       onTap: () => _import(context, ref),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.switch_account_outlined),
+                      title: const Text('Profile'),
+                      subtitle: const Text('Zum Beispiel privat und Arbeit'),
+                      onTap: () => openProfiles(context),
                     ),
                     ListTile(
                       leading: const Icon(Icons.place_outlined),

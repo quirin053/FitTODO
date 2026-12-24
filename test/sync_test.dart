@@ -221,4 +221,20 @@ void main() {
     }
     expect(FolderSync.decode(backup.substring(0, 40)), isNull);
   });
+
+  test('restore resets what every device starts with', () async {
+    final a = await device();
+    final empty = await a.snapshot();
+    await a.write([
+      const MetricsCompanion(id: Value('time'), name: Value('Dauer')),
+      const ProfilesCompanion(id: Value('main'), name: Value('Privat')),
+    ]);
+    await a.restore(empty);
+    final time = await (a.db.select(
+      a.db.metrics,
+    )..where((m) => m.id.equals('time'))).getSingle();
+    expect((time.name, time.deleted), ('Zeit', false));
+    final main = await a.db.select(a.db.profiles).getSingle();
+    expect((main.name, main.deleted), ('Standard', false));
+  });
 }

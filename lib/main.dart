@@ -86,6 +86,7 @@ class _AppState extends ConsumerState<App> {
         await ref.read(recurrence).run();
         publish();
       })
+      ..listenManual(profileProvider, (_, _) => publish())
       ..listenManual(sessionsProvider, (_, _) => publish())
       ..listenManual(measuresProvider, (_, _) => publish())
       ..listenManual(reminderTimeProvider, (_, _) => publish())
@@ -129,7 +130,12 @@ class _AppState extends ConsumerState<App> {
         Navigator.popUntil(context, (r) => r.isFirst);
         ref.read(quickAddRequests.notifier).send();
       case 'task' when id != null:
-        openTask(context, id);
+        final tree = ref.read(treeProvider);
+        if (tree.byId[id] case final task?) {
+          final store = ref.read(storeProvider);
+          await store.setLocal('profile', tree.profileOf(task));
+        }
+        if (context.mounted) openTask(context, id);
       case 'track' when id != null:
         await ref.read(activitiesProvider.future);
         if (context.mounted) showTracking(context, activityId: id);

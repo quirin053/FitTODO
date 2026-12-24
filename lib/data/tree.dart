@@ -59,6 +59,10 @@ enum SortMode {
 }
 
 /// All loaded tasks with everything that is derived from their relations.
+///
+/// Relations and [byId] know everything. What can be listed ([tasks],
+/// [templates], [lists], [ownAccounts]) is limited to [profile], if there is
+/// one.
 class Tree {
   Tree({
     this.today = '1970-01-01',
@@ -68,9 +72,12 @@ class Tree {
     List<Reminder> reminders = const [],
     List<Yield> yields = const [],
     List<Account> accounts = const [],
-    this.lists = const [],
+    List<TaskList> lists = const [],
+    this.profiles = const [],
     this.tracked = const {},
-  }) : byId = {for (final t in tasks) t.id: t},
+  }) : profile = null,
+       _lists = lists,
+       byId = {for (final t in tasks) t.id: t},
        _children = {},
        _entries = {},
        _targets = {},
@@ -80,7 +87,13 @@ class Tree {
     for (final t in tasks) {
       (_children[parentOf(t)?.id] ??= []).add(t);
     }
+    final listProfiles = {for (final l in lists) l.id: home(l.profile)};
     for (final e in entries) {
+      // A list of another profile waits until the task comes back.
+      if (byId[e.taskId] case final t?
+          when listProfiles[e.listId] != profileOf(t)) {
+        continue;
+      }
       (_entries[e.taskId] ??= []).add(e);
     }
     for (final t in targets) {
@@ -96,7 +109,7 @@ class Tree {
     }
   }
 
-  Tree._(Tree other, this.today)
+  Tree._(Tree other, this.today, this.profile)
     : byId = other.byId,
       tracked = other.tracked,
       _children = other._children,
@@ -105,12 +118,18 @@ class Tree {
       _reminders = other._reminders,
       _yields = other._yields,
       accounts = other.accounts,
-      lists = other.lists;
+      profiles = other.profiles,
+      _lists = other._lists;
 
   /// The same tasks seen on another day.
-  Tree on(String today) => Tree._(this, today);
+  Tree on(String today) => Tree._(this, today, profile);
+
+  /// The same tasks seen from [profile].
+  Tree within(String profile) => Tree._(this, today, profile);
 
   final String today;
+  final String? profile;
+  final List<Profile> profiles;
   final Map<String, Task> byId;
 
   /// Tracked amount per target id, in the base unit.
@@ -123,8 +142,34 @@ class Tree {
 
   /// Currencies and skills by id.
   final Map<String, Account> accounts;
+  late final ownAccounts = [
+    for (final a in accounts.values)
+      if (shows(a.profiles)) a,
+  ];
 
-  final List<TaskList> lists;
+  final List<TaskList> _lists;
+  late final lists = [
+    for (final l in _lists)
+      if (_isHere(l.profile)) l,
+  ];
+
+  /// What a deleted profile contained goes to the main one.
+  String home(String id) => profiles.any((p) => p.id == id) ? id : mainProfile;
+
+  bool _isHere(String id) => profile == null || home(id) == profile;
+
+  /// Subtasks are always in the profile of their topmost parent.
+  String profileOf(Task t) => home((ancestorsOf(t).lastOrNull ?? t).profile);
+
+  bool contains(Task t) => profile == null || profileOf(t) == profile;
+
+  /// Profiles that share something, see [InProfiles].
+  Set<String> sharing(String profiles) => {
+    for (final id in profiles.split(' ')) home(id),
+  };
+
+  bool shows(String profiles) =>
+      profile == null || sharing(profiles).contains(profile);
 
   /// The list and everything below it.
   Set<String> inside(String listId) {
@@ -140,9 +185,14 @@ class Tree {
     return result;
   }
 
-  Iterable<Task> get tasks => byId.values.where((t) => !t.isTemplate);
-  Iterable<Task> get templates =>
-      childrenOf(null).where((t) => t.isTemplate).toList();
+  late final tasks = [
+    for (final t in byId.values)
+      if (!t.isTemplate && contains(t)) t,
+  ];
+  late final templates = [
+    for (final t in childrenOf(null))
+      if (t.isTemplate && contains(t)) t,
+  ];
 
   List<Task> childrenOf(Task? t) =>
       (_children[t?.id] ?? [])..sort((a, b) => a.sort.compareTo(b.sort));

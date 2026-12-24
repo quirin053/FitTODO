@@ -29,7 +29,12 @@ class _TaskGainsState extends ConsumerState<TaskGains> {
   @override
   Widget build(BuildContext context) {
     final task = widget.task, tree = ref.watch(treeProvider);
+    final here = ref.watch(hereProvider);
     final yields = {for (final y in tree.yieldsOf(task.id)) y.account: y};
+    final accounts = [
+      for (final a in tree.accounts.values)
+        if (here.shows(a.profiles) || yields.containsKey(a.id)) a,
+    ];
     final store = ref.read(storeProvider);
     final xp = _dragged ?? task.xp.toDouble();
     return Column(
@@ -69,7 +74,7 @@ class _TaskGainsState extends ConsumerState<TaskGains> {
                   spacing: 8,
                   runSpacing: 4,
                   children: [
-                    for (final a in tree.accounts.values)
+                    for (final a in accounts)
                       if (a.kind == AccountKind.skill)
                         FilterChip(
                           avatar: Icon(
@@ -188,7 +193,11 @@ class ActivityGains extends ConsumerWidget {
   ].join(', ');
 
   Future<void> _edit(BuildContext context, WidgetRef ref, Yield? old) {
-    final accounts = ref.read(treeProvider).accounts.values.toList();
+    final here = ref.read(hereProvider);
+    final accounts = [
+      for (final a in here.accounts.values)
+        if (here.shows(a.profiles) || a.id == old?.account) a,
+    ];
     if (accounts.isEmpty || measures.isEmpty) {
       return showSheet<void>(
         context,
