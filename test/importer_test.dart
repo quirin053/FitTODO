@@ -222,6 +222,23 @@ void main() {
     expect(await gained(), 100);
   });
 
+  test('deleting a merged entry deletes the workout', () async {
+    await link('garmin:running.distance', 'distance');
+    await link('garmin:running.time', 'time');
+    await take('garmin', [run('1')]);
+    await enter(ten, {'distance': 9500});
+    final change = await h.container
+        .read(trackingActions)
+        .deleteEntry((await shown()).single.entry);
+    await take('garmin', [run('1')]);
+    expect(await shown(), isEmpty);
+    expect(await gained(), 0);
+    await change.undo();
+    await take('garmin', [run('1')]);
+    expect(await only(), {'distance': 9500, 'time': 3600});
+    expect(await gained(), 95);
+  });
+
   test('a tracked session absorbs the workout', () async {
     await link('garmin:running.distance', 'distance');
     final actions = h.container.read(trackingActions);

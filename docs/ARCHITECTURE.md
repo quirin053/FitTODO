@@ -249,7 +249,7 @@ flowchart LR
 
 **Zugang.** Schlüssel und Token liegen in `locals`. Sie werden nicht abgeglichen und stehen in keinem Backup. Ein verbundenes Gerät genügt, denn Zuordnungen und Einträge kommen über den Abgleich zu allen.
 
-**Abruf.** Beim Öffnen der App und im Hintergrund, höchstens alle 15 Minuten, dazu von Hand. Abgerufen wird ab sieben Tage vor dem letzten Lauf, weil Uhren oft verspätet liefern. Nach einer geänderten Zuordnung gilt sie für alles seit „Daten ab“.
+**Abruf.** Beim Öffnen der App und im Hintergrund, höchstens alle zehn Minuten, dazu von Hand. Abgerufen wird ab sieben Tage vor dem letzten Lauf, weil Uhren oft verspätet liefern. Nach einer geänderten Zuordnung gilt sie für alles seit „Daten ab“.
 
 **Import.**
 - Die ID eines Eintrags folgt aus Dienst, Messwert und Activity. Deshalb ändert ein zweiter Import nichts, auch nicht auf einem anderen Gerät.
@@ -262,6 +262,7 @@ flowchart LR
 - Rang: von Hand, Garmin, Strava, Health Connect. Der bessere Eintrag bleibt sichtbar, der andere wird mit `mergedInto` ausgeblendet, seine Buchungen werden zurückgenommen.
 - Fehlende Werte des sichtbaren Eintrags kommen aus dem ausgeblendeten. Verliert der sichtbare seine Zuordnung, erscheint der andere wieder.
 - Geprüft wird nach jedem Import und nach jedem Eintrag von Hand. Rückgängig nimmt beides zurück.
+- Wer den sichtbaren Eintrag löscht, löscht das Training. Der ausgeblendete erscheint dann nicht wieder.
 
 ## 8. Risiken
 

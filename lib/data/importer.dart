@@ -102,7 +102,9 @@ class Importer {
   Importer(this.ref);
   final Ref ref;
 
-  static const _pause = Duration(minutes: 15), _day = 86400000;
+  /// Less than the time between two runs in the background.
+  static const _pause = Duration(minutes: 10);
+  static const _day = 86400000;
 
   Future<void> _run = Future.value();
 
