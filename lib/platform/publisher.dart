@@ -90,17 +90,32 @@ class Publisher {
       if (counter != null)
         'plus:${s.id}': '+${formatNumber(counter.steps.first)} ${counter.unit}',
     };
+    final reached = counter == null ? null : tracking.reachedOf(s, counter);
+    final progress = reached == null
+        ? null
+        : (reached.done / reached.of * 100).floor().clamp(0, 100);
+    final values = [
+      if (counted.isNotEmpty) counted,
+      if (reached != null)
+        reached.done < reached.of
+            ? 'noch ${counter!.format(reached.of - reached.done)}'
+            : 'Ziel erreicht',
+    ];
     if (!s.running) {
+      final timed = tracking.isTimed(s) || s.collected > 0;
+      final time = formatDuration(s.counted(now));
+      final body = [if (timed) 'Pausiert bei $time', ...values].join(' · ');
       yield Note(
         'run:${s.id}',
         Channel.running,
         title,
-        body: [
-          'Pausiert bei ${formatDuration(s.counted(now))}',
-          if (counted.isNotEmpty) counted,
-        ].join(' · '),
+        body: body.isEmpty ? null : body,
         payload: payload,
-        actions: {'resume:${s.id}': 'Weiter', ...plus, ...save},
+        chip: timed || counter == null
+            ? time
+            : counter.format(tracking.totalOf(s, counter)),
+        progress: progress,
+        actions: {if (timed) 'resume:${s.id}': 'Weiter', ...plus, ...save},
       );
       return;
     }
@@ -113,8 +128,9 @@ class Publisher {
         'run:${s.id}',
         Channel.running,
         title,
-        body: counted.isEmpty ? null : counted,
+        body: values.isEmpty ? null : values.join(' · '),
         payload: payload,
+        progress: progress,
         clock: (
           when: end ?? zero,
           down: end != null,

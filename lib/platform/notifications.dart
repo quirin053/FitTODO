@@ -34,6 +34,8 @@ class Note {
     required this.payload,
     this.actions = const {},
     this.clock,
+    this.chip,
+    this.progress,
   });
 
   /// Unique among all notes.
@@ -52,8 +54,15 @@ class Note {
   /// Android counts on its own, from or down to [when], until [end].
   final ({int when, bool down, int? end})? clock;
 
+  /// A few characters for the status bar, where a [clock] does not count.
+  final String? chip;
+
+  /// Percent of what is to be reached.
+  final int? progress;
+
   /// Stays the same as long as nothing visible changes.
-  String get signature => '$at|$title|$body|${actions.keys}|$clock';
+  String get signature =>
+      '$at|$title|$body|${actions.keys}|$clock|$chip|$progress';
 
   /// Fowler–Noll–Vo. The hash of a Dart string may differ between isolates.
   int get id => idOf(key);
@@ -118,6 +127,10 @@ class Notifications {
     if (granted) _shown.clear();
     return granted;
   }
+
+  /// Whether a session may show up as a Live Update. False before Android 16,
+  /// null on other systems.
+  Future<bool?> live() async => await _android?.canPostPromotedNotifications();
 
   Future<List<PendingNotificationRequest>> pending() =>
       _plugin.pendingNotificationRequests();
@@ -202,8 +215,15 @@ class Notifications {
         // Otherwise Android bundles them, and a tap on the bundle opens the
         // app but not the task.
         groupKey: n.key,
-        ongoing: clock != null,
+        ongoing: running,
         autoCancel: !running,
+        // A Live Update from Android 16 on: a chip in the status bar, on top
+        // of the lock screen and open in the shade.
+        requestPromotedOngoing: running,
+        shortCriticalText: n.chip,
+        showProgress: n.progress != null,
+        maxProgress: 100,
+        progress: n.progress ?? 0,
         onlyAlertOnce: running,
         showWhen: clock != null || !running,
         usesChronometer: clock != null,

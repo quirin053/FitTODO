@@ -389,6 +389,30 @@ class TrackingActions {
           .where((m) => !m.isTime && m.steps.isNotEmpty)
           .firstOrNull;
 
+  /// Without a time metric there is only something to count.
+  bool isTimed(Session s) =>
+      (ref.read(measuresProvider)[s.activityId] ?? <Measure>[]).any(
+        (m) => m.isTime,
+      );
+
+  /// Counted so far, in all sets.
+  double totalOf(Session s, Measure m) => [
+    ...s.doneSets,
+    if (s.doneSets.isEmpty || hasOpenSet(s)) s.values,
+  ].map((set) => set[m.id]).nonNulls.fold(0, m.metric.aggregation.combine);
+
+  /// How far this session brings the target of its task.
+  ({double done, double of})? reachedOf(Session s, Measure m) {
+    final tree = ref.read(treeProvider), task = tree.byId[s.taskId];
+    if (task == null || m.metric.aggregation != Aggregation.sum) return null;
+    for (final t in tree.targetsOf(task)) {
+      if (t.activityId == s.activityId && t.metricId == m.id && t.value > 0) {
+        return (done: (tree.tracked[t.id] ?? 0) + totalOf(s, m), of: t.value);
+      }
+    }
+    return null;
+  }
+
   Future<Change> save(Session s, SessionsCompanion changes) =>
       store.write([changes.copyWith(id: Value(s.id))]);
 
