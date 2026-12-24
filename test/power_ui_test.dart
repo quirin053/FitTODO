@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:fittodo/data/db.dart';
+import 'package:fittodo/ui/diagnosis_page.dart';
 import 'package:fittodo/ui/task_tile.dart';
 import 'package:fittodo/ui/tracking_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -236,6 +237,12 @@ void main() {
     await tester.tap(find.text('Speichern'));
     await tester.pumpAndSettle();
     expect(find.text('Zuhause verlassen'), findsOneWidget);
+
+    Navigator.of(tester.element(find.text('Zuhause verlassen')))
+        .push<void>(MaterialPageRoute(builder: (_) => const DiagnosisPage()))
+        .ignore();
+    await tester.pumpAndSettle();
+    expect(find.text('Auf diesem Gerät nicht angemeldet'), findsOneWidget);
   });
 
   appTest('the tracking window can be rearranged', (tester) async {

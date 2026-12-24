@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/db.dart';
+import '../data/places.dart';
 import '../data/providers.dart';
 import '../platform/notifications.dart';
 import '../platform/publisher.dart';
@@ -32,6 +35,13 @@ final _plannedProvider = FutureProvider.autoDispose((ref) async {
   ]..sort((a, b) => a.note.at!.compareTo(b.note.at!));
 });
 
+/// Ids of the place triggers that Android watches for this device.
+final _fencesProvider = FutureProvider.autoDispose((ref) async {
+  ref.watch(watchedPlacesProvider);
+  final fences = await ref.read(storeProvider).local('fences');
+  return (jsonDecode(fences ?? '{}') as Map).keys.toSet();
+});
+
 /// Makes visible what happens while the app is closed.
 class DiagnosisPage extends ConsumerWidget {
   const DiagnosisPage({super.key});
@@ -39,6 +49,9 @@ class DiagnosisPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final planned = ref.watch(_plannedProvider).value ?? [];
+    final places = ref.watch(watchedPlacesProvider);
+    final fences = ref.watch(_fencesProvider).value ?? {};
+    final tree = ref.watch(treeProvider);
     final log = ref.watch(_logProvider).value ?? <Log>[];
     final format = DateFormat('E, d.M. HH:mm:ss', 'de');
     String time(int at) =>
@@ -64,6 +77,24 @@ class DiagnosisPage extends ConsumerWidget {
                   ),
                   title: Text(p.note.title),
                   subtitle: Text(time(p.note.at!)),
+                ),
+              if (places.isNotEmpty) const SectionTitle('Überwachte Orte'),
+              for (final (trigger, place) in places)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: fences.contains(trigger.id)
+                      ? const Icon(Icons.location_on_outlined)
+                      : Icon(
+                          Icons.location_off_outlined,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                  title: Text(trigger.describe(place)),
+                  subtitle: Text(
+                    fences.contains(trigger.id)
+                        ? tree.byId[trigger.templateId]!.title
+                        : 'Auf diesem Gerät nicht angemeldet',
+                  ),
                 ),
               const SectionTitle('Protokoll'),
               if (log.isEmpty) const Text('Leer'),
