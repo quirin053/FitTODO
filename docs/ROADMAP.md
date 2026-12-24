@@ -126,9 +126,9 @@ Stand: 24.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 **Features:** TPL-06, TPL-07, TPL-12, TRK-21
 
-- [ ] Betreten eines Orts löst bei beendeter App aus, auch nach einem Neustart.
-- [ ] Ein NFC-Tag öffnet das Tracking-Fenster oder löst ein Template aus.
-- [ ] Der Näherungssensor zählt Liegestütze.
+- [x] Betreten eines Orts löst bei beendeter App aus, auch nach einem Neustart. Geprüft am Emulator mit simulierter Position.
+- [x] Ein NFC-Tag öffnet das Tracking-Fenster oder löst ein Template aus. Geprüft mit simuliertem Lesen. **Offen:** das Beschreiben eines echten Tags, der Emulator hat kein NFC.
+- [x] Der Näherungssensor zählt Liegestütze. Geprüft mit dem simulierten Sensor, noch nicht mit echten Liegestützen.
 
 ### M11: Profile
 
