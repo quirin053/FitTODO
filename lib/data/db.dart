@@ -559,6 +559,9 @@ MetricsCompanion _seed(
   aggregation: Value(aggregation),
 );
 
+/// Every device has these.
+final seedMetrics = {for (final m in _metrics) m.id.value};
+
 final _metrics = [
   _seed('time', 'Zeit', Dimension.time, 'min', 0),
   _seed('distance', 'Distanz', Dimension.distance, 'km', 1),

@@ -1,0 +1,144 @@
+{
+ "fittodo": 1,
+ "id": "test",
+ "name": "Test: Alles einmal",
+ "about": "Jede Funktion mindestens einmal, zum Ausprobieren und Prüfen. Am besten in ein eigenes Profil.",
+ "rows": {
+  "accounts": [
+   {"id": "tmuenzen", "kind": "currency", "name": "Testmünzen", "icon": "coin", "color": 4291463684, "sort": 0},
+   {"id": "tsteine", "kind": "currency", "name": "Teststeine", "icon": "coin", "color": 4291463684, "sort": 1},
+   {"id": "ta", "kind": "skill", "name": "Testskill A", "icon": "star", "color": 4278355143, "sort": 2},
+   {"id": "tb", "kind": "skill", "name": "Testskill B", "icon": "bolt", "color": 4293548044, "sort": 3}
+  ],
+  "tags": [
+   {"id": "t1", "name": "Tag 1", "color": 4292617766},
+   {"id": "t2", "name": "Tag 2", "color": 4279599165},
+   {"id": "t3", "name": "Tag 3", "color": 4278355143},
+   {"id": "t4", "name": "Tag 4", "color": 4291463684}
+  ],
+  "metrics": [
+   {"id": "laune", "name": "Laune", "dimension": "count", "unit": "von 10", "aggregation": "max", "sort": 0},
+   {"id": "volumen", "name": "Getrunken", "dimension": "volume", "unit": "l", "aggregation": "sum", "sort": 1}
+  ],
+  "activities": [
+   {"id": "uhr", "name": "Test Stoppuhr", "icon": "computer", "color": 4278355143, "sort": 0},
+   {"id": "timer", "name": "Test Timer mit Überlauf", "icon": "coffee", "color": 4293548044, "sort": 1},
+   {"id": "timer0", "name": "Test Timer ohne Überlauf", "icon": "sleep", "color": 4287837162, "sort": 2},
+   {"id": "saetze", "name": "Test Sätze", "icon": "gym", "color": 4292617766, "use_sets": 1, "sort": 3},
+   {"id": "alles", "name": "Test viele Metriken", "icon": "star", "color": 4279599165, "notes": "**Fett**, *kursiv* und [Link](https://example.org)\n\n- Liste\n- in Markdown", "use_sets": 0, "sort": 4}
+  ],
+  "activity_metrics": [
+   {"id": "uhr:time", "activity_id": "uhr", "metric_id": "time", "sort": 0, "steps": "1 5 10"},
+   {"id": "timer:time", "activity_id": "timer", "metric_id": "time", "sort": 0, "mode": "timer", "steps": "1 5", "overflow": 1},
+   {"id": "timer0:time", "activity_id": "timer0", "metric_id": "time", "sort": 0, "mode": "timer", "steps": "1 5", "overflow": 0},
+   {"id": "saetze:reps", "activity_id": "saetze", "metric_id": "reps", "sort": 0},
+   {"id": "saetze:weight", "activity_id": "saetze", "metric_id": "weight", "sort": 1},
+   {"id": "alles:time", "activity_id": "alles", "metric_id": "time", "sort": 0},
+   {"id": "alles:distance", "activity_id": "alles", "metric_id": "distance", "sort": 1},
+   {"id": "alles:laune", "activity_id": "alles", "metric_id": "laune", "sort": 2},
+   {"id": "alles:volumen", "activity_id": "alles", "metric_id": "volumen", "sort": 3},
+   {"id": "alles:energy", "activity_id": "alles", "metric_id": "energy", "sort": 4},
+   {"id": "alles:pulse", "activity_id": "alles", "metric_id": "pulse", "sort": 5}
+  ],
+  "taggings": [
+   {"id": "uhr:t1", "owner": "uhr", "tag_id": "t1"},
+   {"id": "uhr:t2", "owner": "uhr", "tag_id": "t2"},
+   {"id": "uhr:t3", "owner": "uhr", "tag_id": "t3"},
+   {"id": "relativ:t1", "owner": "relativ", "tag_id": "t1"},
+   {"id": "relativ:t4", "owner": "relativ", "tag_id": "t4"},
+   {"id": "prio0:t1", "owner": "prio0", "tag_id": "t1"},
+   {"id": "prio1:t2", "owner": "prio1", "tag_id": "t2"},
+   {"id": "prio2:t3", "owner": "prio2", "tag_id": "t3"},
+   {"id": "prio3:t4", "owner": "prio3", "tag_id": "t4"}
+  ],
+  "yields": [
+   {"id": "uhr:ta:time", "owner": "uhr", "account": "ta", "metric_id": "time", "unit": "min", "amount": 1, "exponent": 1.2},
+   {"id": "timer:tmuenzen:time", "owner": "timer", "account": "tmuenzen", "metric_id": "time", "unit": "min", "amount": 1, "exponent": 1},
+   {"id": "saetze:tb:reps", "owner": "saetze", "account": "tb", "metric_id": "reps", "unit": "", "amount": 1, "exponent": 1},
+   {"id": "relativ:ta:", "owner": "relativ", "account": "ta", "amount": 0},
+   {"id": "relativ:tb:", "owner": "relativ", "account": "tb", "amount": 0},
+   {"id": "relativ:tmuenzen:", "owner": "relativ", "account": "tmuenzen", "amount": 5},
+   {"id": "relativ:tsteine:", "owner": "relativ", "account": "tsteine", "amount": 1}
+  ],
+  "goals": [
+   {"id": "uhr.time.day", "activity_id": "uhr", "metric_id": "time", "value": 600, "period": "day"},
+   {"id": "uhr.time.week", "activity_id": "uhr", "metric_id": "time", "value": 3600, "period": "week"},
+   {"id": "uhr.time.total", "activity_id": "uhr", "metric_id": "time", "value": 36000, "period": "total"}
+  ],
+  "task_lists": [
+   {"id": "ober", "name": "Test Oberliste", "icon": "folder", "color": 4283913038, "sort": 0},
+   {"id": "unter", "name": "Test Unterliste", "icon": "list", "color": 4284773515, "parent_id": "ober", "sort": 1},
+   {"id": "unter2", "name": "Test zweite Ebene", "icon": "list", "color": 4292552567, "parent_id": "unter", "sort": 2}
+  ],
+  "tasks": [
+   {"id": "taeglich", "title": "Test: Täglich", "is_template": 1, "sort": 0, "rrule": "FREQ=DAILY", "xp": 5},
+   {"id": "zwei", "title": "Test: Alle 2 Tage, stapeln", "is_template": 1, "sort": 1, "rrule": "FREQ=DAILY;INTERVAL=2", "xp": 5, "backlog": "stack"},
+   {"id": "nach", "title": "Test: 3 Tage nach Erledigung", "is_template": 1, "sort": 2, "rrule": "FREQ=DAILY;INTERVAL=3", "xp": 5, "after_done": 1},
+   {"id": "werktags", "title": "Test: Mo, Mi, Fr, behalten", "is_template": 1, "sort": 3, "rrule": "FREQ=WEEKLY;BYDAY=MO,WE,FR", "xp": 5, "backlog": "keep"},
+   {"id": "monat", "title": "Test: Am 31. jedes Monats", "is_template": 1, "sort": 4, "rrule": "FREQ=MONTHLY;BYMONTHDAY=31", "xp": 5},
+   {"id": "letzter", "title": "Test: Am letzten Tag des Monats", "is_template": 1, "sort": 5, "rrule": "FREQ=MONTHLY;BYMONTHDAY=-1", "xp": 5},
+   {"id": "zweiter", "title": "Test: Am 2. Dienstag", "is_template": 1, "sort": 6, "rrule": "FREQ=MONTHLY;BYDAY=2TU", "xp": 5},
+   {"id": "letzterfr", "title": "Test: Am letzten Freitag", "is_template": 1, "sort": 7, "rrule": "FREQ=MONTHLY;BYDAY=-1FR", "xp": 5},
+   {"id": "jahr", "title": "Test: Jährlich", "is_template": 1, "sort": 8, "rrule": "FREQ=YEARLY", "xp": 5},
+   {"id": "relativ", "title": "Test: Relative Termine", "is_template": 1, "sort": 9, "start": "+0", "planned_start": "+1T08:00", "planned_end": "+3T20:00", "due": "+4T18:00", "priority": 1, "xp": 30},
+   {"id": "ziele", "title": "Test: Mehrere Ziele, zählt alles", "is_template": 1, "sort": 10, "count_external": 1, "auto_complete": 1, "xp": 20},
+   {"id": "tief", "title": "Test: Verschachtelt", "is_template": 0, "sort": 11, "auto_complete": 1, "xp": 10, "notes": "Schließt sich mit dem letzten Subtask."},
+   {"id": "tief.1", "title": "Ebene 2", "is_template": 0, "parent_id": "tief", "sort": 12, "xp": 5, "auto_complete": 1},
+   {"id": "tief.1.1", "title": "Ebene 3", "is_template": 0, "parent_id": "tief.1", "sort": 13, "xp": 5, "auto_complete": 1},
+   {"id": "tief.1.1.1", "title": "Ebene 4a", "is_template": 0, "parent_id": "tief.1.1", "sort": 14, "xp": 5},
+   {"id": "tief.1.1.2", "title": "Ebene 4b", "is_template": 0, "parent_id": "tief.1.1", "sort": 15, "xp": 5},
+   {"id": "tief.1.2", "title": "Ebene 3b", "is_template": 0, "parent_id": "tief.1", "sort": 16, "xp": 5},
+   {"id": "tief.2", "title": "Ebene 2b", "is_template": 0, "parent_id": "tief", "sort": 17, "xp": 5},
+   {"id": "prio0", "title": "Test: Priorität Keine", "is_template": 0, "sort": 18, "priority": 0, "xp": 0},
+   {"id": "prio1", "title": "Test: Priorität Niedrig", "is_template": 0, "sort": 19, "priority": 1, "xp": 10},
+   {"id": "prio2", "title": "Test: Priorität Mittel", "is_template": 0, "sort": 20, "priority": 2, "xp": 20},
+   {"id": "prio3", "title": "Test: Priorität Hoch", "is_template": 0, "sort": 21, "priority": 3, "xp": 30},
+   {"id": "lang", "title": "Test: Ein sehr langer Titel, der auf einem schmalen Bildschirm sicher über mehrere Zeilen geht und trotzdem lesbar bleiben soll", "is_template": 0, "sort": 22, "estimate": 5400, "xp": 0}
+  ],
+  "list_entries": [
+   {"id": "taeglich:ober", "task_id": "taeglich", "list_id": "ober", "sort": 0},
+   {"id": "zwei:ober", "task_id": "zwei", "list_id": "ober", "sort": 1},
+   {"id": "nach:ober", "task_id": "nach", "list_id": "ober", "sort": 2},
+   {"id": "werktags:ober", "task_id": "werktags", "list_id": "ober", "sort": 3},
+   {"id": "monat:ober", "task_id": "monat", "list_id": "ober", "sort": 4},
+   {"id": "letzter:ober", "task_id": "letzter", "list_id": "ober", "sort": 5},
+   {"id": "zweiter:ober", "task_id": "zweiter", "list_id": "ober", "sort": 6},
+   {"id": "letzterfr:ober", "task_id": "letzterfr", "list_id": "ober", "sort": 7},
+   {"id": "jahr:ober", "task_id": "jahr", "list_id": "ober", "sort": 8},
+   {"id": "relativ:unter", "task_id": "relativ", "list_id": "unter", "sort": 9},
+   {"id": "ziele:unter", "task_id": "ziele", "list_id": "unter", "sort": 10},
+   {"id": "tief:unter2", "task_id": "tief", "list_id": "unter2", "sort": 11},
+   {"id": "prio0:ober", "task_id": "prio0", "list_id": "ober", "sort": 12},
+   {"id": "prio1:ober", "task_id": "prio1", "list_id": "ober", "sort": 13},
+   {"id": "prio2:ober", "task_id": "prio2", "list_id": "ober", "sort": 14},
+   {"id": "prio3:ober", "task_id": "prio3", "list_id": "ober", "sort": 15},
+   {"id": "lang:ober", "task_id": "lang", "list_id": "ober", "sort": 16},
+   {"id": "lang:unter", "task_id": "lang", "list_id": "unter", "sort": 17}
+  ],
+  "reminders": [
+   {"id": "relativ.r0", "task_id": "relativ", "anchor": "due", "minutes": 60},
+   {"id": "relativ.r1", "task_id": "relativ", "anchor": "plannedStart", "minutes": 0},
+   {"id": "relativ.r2", "task_id": "relativ", "at": "+2T12:00"}
+  ],
+  "targets": [
+   {"id": "ziele:uhr:time", "task_id": "ziele", "activity_id": "uhr", "metric_id": "time", "value": 300},
+   {"id": "ziele:alles:distance", "task_id": "ziele", "activity_id": "alles", "metric_id": "distance", "value": 2000},
+   {"id": "ziele:saetze:reps", "task_id": "ziele", "activity_id": "saetze", "metric_id": "reps", "value": 20}
+  ],
+  "views": [
+   {"id": "hoch", "name": "Test: Mindestens mittel", "icon": "flag", "color": 4292617766, "filter": "{\"priority\":2}", "sort": 0},
+   {"id": "vielestags", "name": "Test: Tag 1 oder 2", "icon": "filter", "color": 4278355143, "filter": "{\"tags\":[\"t1\",\"t2\"],\"open\":null}", "sort": 1},
+   {"id": "liste", "name": "Test: Oberliste ohne Termin", "icon": "folder", "color": 4283913038, "filter": "{\"lists\":[\"ober\"],\"when\":\"undated\"}", "sort": 2}
+  ],
+  "rewards": [
+   {"id": "faktor", "name": "Test: Preis steigt", "icon": "gift", "color": 4287837162, "sort": 0, "factor": 1.5, "surcharge": 1, "cool_days": 0.01},
+   {"id": "zwei", "name": "Test: Zwei Währungen, 2 Stück", "icon": "gem", "color": 4278355143, "sort": 1, "stock": 2},
+   {"id": "gratis", "name": "Test: Gratis", "icon": "heart", "color": 4292552567, "sort": 2}
+  ],
+  "prices": [
+   {"id": "faktor:tmuenzen", "reward_id": "faktor", "account": "tmuenzen", "amount": 10},
+   {"id": "zwei:tmuenzen", "reward_id": "zwei", "account": "tmuenzen", "amount": 5},
+   {"id": "zwei:tsteine", "reward_id": "zwei", "account": "tsteine", "amount": 1}
+  ]
+ }
+}

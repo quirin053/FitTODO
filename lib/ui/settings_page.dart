@@ -24,6 +24,7 @@ import 'activity_page.dart';
 import 'common.dart';
 import 'connections.dart';
 import 'diagnosis_page.dart';
+import 'packs_page.dart';
 import 'places.dart';
 import 'profiles.dart';
 import 'rewards_page.dart';
@@ -93,6 +94,19 @@ class SettingsPage extends ConsumerWidget {
                       leading: const Icon(Icons.settings_backup_restore),
                       title: const Text('Backup einspielen …'),
                       onTap: () => _import(context, ref),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.inventory_2_outlined),
+                      title: const Text('Packs'),
+                      subtitle: const Text(
+                        'Fertige Vorlagen, Activities und mehr',
+                      ),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const PacksPage(),
+                        ),
+                      ),
                     ),
                     ListTile(
                       leading: const Icon(Icons.switch_account_outlined),
@@ -380,7 +394,10 @@ class SettingsPage extends ConsumerWidget {
       bytes: utf8.encode(FolderSync.encode(lines.map(jsonEncode))),
     );
     if (target != null && context.mounted) {
-      _message(context, 'Backup mit ${lines.length} Datensätzen gespeichert');
+      showMessage(
+        context,
+        'Backup mit ${lines.length} Datensätzen gespeichert',
+      );
     }
   }
 
@@ -397,7 +414,7 @@ class SettingsPage extends ConsumerWidget {
       bytes: utf8.encode(text),
     );
     if (target != null && context.mounted) {
-      _message(context, 'Export gespeichert');
+      showMessage(context, 'Export gespeichert');
     }
   }
 
@@ -412,7 +429,7 @@ class SettingsPage extends ConsumerWidget {
     }
     if (!context.mounted) return;
     if (lines == null || lines.isEmpty) {
-      return _message(context, 'Die Datei ist beschädigt oder kein Backup');
+      return showMessage(context, 'Die Datei ist beschädigt oder kein Backup');
     }
     final count = lines.length;
     final sure = await showDialog<bool>(
@@ -441,21 +458,18 @@ class SettingsPage extends ConsumerWidget {
       if (context.mounted) showUndo(context, 'Backup eingespielt', change);
     } on NewerVersionException {
       if (context.mounted) {
-        _message(context, 'Das Backup stammt aus einer neueren App-Version');
+        showMessage(context, 'Das Backup stammt aus einer neueren App-Version');
       }
     }
   }
 }
-
-void _message(BuildContext context, String text) =>
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
 /// Asks for a folder that the app can also reach in the background.
 Future<String?> _chooseFolder(BuildContext context, String title) async {
   if (Platform.isAndroid &&
       !await Permission.manageExternalStorage.request().isGranted) {
     if (context.mounted) {
-      _message(context, 'Das geht nur mit Zugriff auf Dateien');
+      showMessage(context, 'Das geht nur mit Zugriff auf Dateien');
     }
     return null;
   }

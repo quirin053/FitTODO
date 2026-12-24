@@ -2,7 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
 
-void showUndo(BuildContext context, String text, Change change) {
+/// [undo] replaces what the button does.
+void showUndo(
+  BuildContext context,
+  String text,
+  Change change, {
+  Future<void> Function()? undo,
+}) {
   if (change.isEmpty || !context.mounted) return;
   ScaffoldMessenger.of(context)
     ..clearSnackBars()
@@ -10,10 +16,18 @@ void showUndo(BuildContext context, String text, Change change) {
       SnackBar(
         content: Text(change.gain.isEmpty ? text : '$text · ${change.gain}'),
         persist: false,
-        action: SnackBarAction(label: 'Rückgängig', onPressed: change.undo),
+        action: SnackBarAction(
+          label: 'Rückgängig',
+          onPressed: undo ?? change.undo,
+        ),
       ),
     );
 }
+
+void showMessage(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(text)));
 
 Future<T?> showSheet<T>(
   BuildContext context, {

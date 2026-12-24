@@ -316,6 +316,11 @@ class Change {
   String gain = '';
 
   bool get isEmpty => _before.isEmpty;
+
+  /// Table and id of every row it changed.
+  Iterable<(String, String)> get touched => [
+    for (final (table, row) in _before) (table, row['id']! as String),
+  ];
   Future<Change> undo() => _store._write(_before);
 
   /// Both changes as one step.
