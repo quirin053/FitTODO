@@ -1,0 +1,188 @@
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import 'db.dart';
+import 'providers.dart';
+import 'store.dart';
+import 'tree.dart';
+
+final taskActions = Provider(TaskActions.new);
+
+String newId() => const Uuid().v7();
+
+class TaskActions {
+  TaskActions(this.ref);
+  final Ref ref;
+
+  Store get store => ref.read(storeProvider);
+  Tree get tree => ref.read(treeProvider);
+  int get now => DateTime.now().millisecondsSinceEpoch;
+
+  /// Behind all others. Milliseconds leave room between neighbours.
+  double get _last => now.toDouble();
+
+  Future<(String, Change)> add(
+    TasksCompanion task, {
+    Set<String> lists = const {},
+  }) async {
+    final id = newId();
+    final change = await store.write([
+      task.copyWith(id: Value(id), sort: Value(_last), since: Value(now)),
+      for (final l in lists) entry(id, l, sort: _last),
+    ]);
+    return (id, change);
+  }
+
+  static ListEntriesCompanion entry(
+    String taskId,
+    String listId, {
+    double? sort,
+    bool deleted = false,
+  }) => ListEntriesCompanion(
+    id: Value('$taskId:$listId'),
+    taskId: Value(taskId),
+    listId: Value(listId),
+    sort: Value.absentIfNull(sort),
+    deleted: Value(deleted),
+  );
+
+  Future<Change> update(Task t, TasksCompanion changes) =>
+      store.write([changes.copyWith(id: Value(t.id))]);
+
+  /// Open tasks below [t], which would be left behind when closing it.
+  List<Task> openBelow(Task t) =>
+      tree.subtreeOf(t).skip(1).where((c) => c.status == Status.open).toList();
+
+  Future<Change> close(
+    Task t, {
+    Status status = Status.done,
+    bool withSubtasks = false,
+  }) {
+    final closing = {t.id, if (withSubtasks) ...openBelow(t).map((c) => c.id)};
+    // Parents that close automatically belong to the same undo step.
+    for (final p in tree.ancestorsOf(t)) {
+      if (!fulfilled(p, closing)) break;
+      closing.add(p.id);
+    }
+    return store.write([
+      for (final id in closing)
+        TasksCompanion(
+          id: Value(id),
+          status: Value(status),
+          closedAt: Value(now),
+        ),
+    ]);
+  }
+
+  /// Also reopens closed parents, otherwise the task would stay hidden.
+  Future<Change> reopen(Task t) => store.write([
+    for (final x in [t, ...tree.ancestorsOf(t)])
+      if (x.status != Status.open)
+        TasksCompanion(
+          id: Value(x.id),
+          status: const Value(Status.open),
+          closedAt: const Value(null),
+          // It would close again at once.
+          autoComplete: x.id == t.id && fulfilled(t, const {}, reopening: true)
+              ? const Value(false)
+              : const Value.absent(),
+        ),
+  ]);
+
+  bool fulfilled(Task t, Set<String> closing, {bool reopening = false}) {
+    if (!t.autoComplete || t.isTemplate) return false;
+    if (t.status != Status.open && !reopening) return false;
+    final children = tree.childrenOf(t), targets = tree.targetsOf(t);
+    return children.length + targets.length > 0 &&
+        children.every(
+          (c) => c.status != Status.open || closing.contains(c.id),
+        ) &&
+        targets.every((x) => tree.targetProgress(x) >= 1);
+  }
+
+  /// Closes tasks whose last condition was met by tracking or by another
+  /// device.
+  Future<void> settle() async {
+    final done = [
+      for (final t in tree.tasks)
+        if (fulfilled(t, const {})) t.id,
+    ];
+    if (done.isEmpty) return;
+    await store.write(auto: true, [
+      for (final id in done)
+        TasksCompanion(
+          id: Value(id),
+          status: const Value(Status.done),
+          closedAt: Value(now),
+        ),
+    ]);
+  }
+
+  Future<Change> delete(Task t) => store.write([
+    for (final x in tree.subtreeOf(t))
+      TasksCompanion(id: Value(x.id), deleted: const Value(true)),
+  ]);
+
+  bool canMove(Task t, Task? parent) =>
+      parent == null ||
+      parent.isTemplate == t.isTemplate &&
+          !tree.subtreeOf(t).any((x) => x.id == parent.id);
+
+  Future<Change> move(Task t, Task? parent) {
+    assert(canMove(t, parent));
+    return update(
+      t,
+      TasksCompanion(parentId: Value(parent?.id), sort: Value(_last)),
+    );
+  }
+
+  Future<Change> setLists(Task t, Set<String> lists) {
+    final old = {for (final e in tree.entriesOf(t)) e.listId};
+    return store.write([
+      for (final l in lists.difference(old)) entry(t.id, l, sort: _last),
+      for (final l in old.difference(lists)) entry(t.id, l, deleted: true),
+    ]);
+  }
+
+  /// Puts [t] between two neighbours, within a list or among its siblings.
+  Future<Change> reorder(
+    Task t, {
+    required double? before,
+    required double? after,
+    String? listId,
+  }) {
+    final sort = switch ((before, after)) {
+      (final a?, final b?) => (a + b) / 2,
+      (final a?, null) => a + 1000,
+      (null, final b?) => b - 1000,
+      _ => _last,
+    };
+    return listId != null && tree.entriesOf(t).any((e) => e.listId == listId)
+        ? store.write([entry(t.id, listId, sort: sort)])
+        : update(t, TasksCompanion(sort: Value(sort)));
+  }
+
+  // Lists
+
+  Future<Change> saveList(TaskListsCompanion list) => store.write([
+    list.id.present
+        ? list
+        : list.copyWith(id: Value(newId()), sort: Value(_last)),
+  ]);
+
+  /// Sublists move up, tasks stay and lose only the membership.
+  Future<Change> deleteList(TaskList list) async {
+    final db = store.db;
+    final lists = ref.read(listsProvider).value ?? [];
+    final entries = await (db.select(
+      db.listEntries,
+    )..where((e) => e.listId.equals(list.id) & e.deleted.not())).get();
+    return store.write([
+      TaskListsCompanion(id: Value(list.id), deleted: const Value(true)),
+      for (final l in lists.where((l) => l.parentId == list.id))
+        TaskListsCompanion(id: Value(l.id), parentId: Value(list.parentId)),
+      for (final e in entries) entry(e.taskId, e.listId, deleted: true),
+    ]);
+  }
+}
