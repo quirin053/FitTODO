@@ -1,0 +1,519 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/dates.dart';
+import '../core/units.dart';
+import '../data/db.dart';
+import '../data/providers.dart';
+import '../data/task_actions.dart';
+import '../data/tracking.dart';
+import 'common.dart';
+import 'fields.dart';
+import 'icons.dart';
+import 'tracking_sheet.dart';
+
+/// Setup and history of an activity.
+class ActivityPage extends ConsumerWidget {
+  const ActivityPage(this.id, {super.key});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activity = (ref.watch(activitiesProvider).value ?? [])
+        .where((a) => a.id == id)
+        .firstOrNull;
+    if (activity == null) return const Scaffold();
+    final store = ref.watch(storeProvider);
+    final measures = ref.watch(measuresProvider)[id] ?? const [];
+    final entries =
+        ref.watch(trackedProvider((activityId: id, taskId: null))).value ?? [];
+    void save(ActivitiesCompanion c) =>
+        store.write([c.copyWith(id: Value(id))]);
+
+    return Scaffold(
+      appBar: AppBar(
+        actions: [
+          IconButton(
+            tooltip: 'Nachtragen',
+            icon: const Icon(Icons.edit_calendar_outlined),
+            onPressed: () => editEntry(context, ref, activityId: id),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => showTracking(context, activityId: id),
+        icon: const Icon(Icons.play_arrow),
+        label: const Text('Tracken'),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+            children: [
+              Row(
+                spacing: 12,
+                children: [
+                  IconBadge(
+                    activity.icon,
+                    activity.color,
+                    onPick: (icon, color) => save(
+                      ActivitiesCompanion(
+                        icon: Value(icon),
+                        color: Value(color),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: AutoSaveField(
+                      value: activity.name,
+                      hint: 'Name',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                      onSave: (v) =>
+                          save(ActivitiesCompanion(name: Value(v.trim()))),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: MarkdownField(
+                    value: activity.notes,
+                    hint: 'Notizen (Markdown)',
+                    onSave: (v) => save(ActivitiesCompanion(notes: Value(v))),
+                  ),
+                ),
+              ),
+              SectionTitle(
+                'Metriken',
+                trailing: TextButton.icon(
+                  onPressed: () => _addMetric(context, ref, measures),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Metrik'),
+                ),
+              ),
+              Card(
+                child: Column(
+                  children: [
+                    for (final m in measures)
+                      ListTile(
+                        title: Text('${m.name} in ${m.unit}'),
+                        subtitle: Text(
+                          [
+                            if (m.isTime)
+                              m.mode == TimeMode.timer ? 'Timer' : 'Stoppuhr',
+                            'Tasten ${m.steps.map((s) => '+${formatNumber(s)}').join(' ')}',
+                          ].join(' · '),
+                        ),
+                        onTap: () => _editMeasure(context, ref, m),
+                        onLongPress: () => editMetric(context, ref, m.metric),
+                      ),
+                  ],
+                ),
+              ),
+              const SectionTitle('Verlauf'),
+              EntryList(entries, measures),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _addMetric(
+    BuildContext context,
+    WidgetRef ref,
+    List<Measure> used,
+  ) async {
+    Future<void> add(Metric m) => ref.read(storeProvider).write([
+      TrackingActions.setup(id, m, used.length.toDouble()),
+    ]);
+    await showSheet<void>(
+      context,
+      title: 'Metrik hinzufügen',
+      builder: (_) => Column(
+        children: [
+          for (final m in ref.read(metricsProvider).value ?? <Metric>[])
+            if (!used.any((u) => u.id == m.id))
+              SheetAction(Icons.straighten, m.name, () => add(m)),
+          SheetAction(Icons.add, 'Eigene Metrik …', () async {
+            final created = await editMetric(context, ref);
+            if (created == null) return;
+            final db = ref.read(storeProvider).db;
+            await add(
+              await (db.select(
+                db.metrics,
+              )..where((m) => m.id.equals(created))).getSingle(),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editMeasure(BuildContext context, WidgetRef ref, Measure m) {
+    final store = ref.read(storeProvider), setup = m.setup!;
+    void save(ActivityMetricsCompanion c) =>
+        store.write([c.copyWith(id: Value(setup.id))]);
+    var unit = m.unit, mode = m.mode, overflow = m.overflow;
+    return showSheet<void>(
+      context,
+      title: m.name,
+      builder: (sheet) => StatefulBuilder(
+        builder: (context, setState) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            if (m.dimension.units.isNotEmpty)
+              SegmentedButton<String>(
+                showSelectedIcon: false,
+                segments: [
+                  for (final u in m.dimension.units.keys)
+                    ButtonSegment(value: u, label: Text(u)),
+                ],
+                selected: {unit},
+                onSelectionChanged: (s) {
+                  setState(() => unit = s.single);
+                  save(ActivityMetricsCompanion(unit: Value(unit)));
+                },
+              ),
+            if (m.isTime) ...[
+              SegmentedButton<TimeMode>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(
+                    value: TimeMode.stopwatch,
+                    label: Text('Stoppuhr'),
+                  ),
+                  ButtonSegment(value: TimeMode.timer, label: Text('Timer')),
+                ],
+                selected: {mode},
+                onSelectionChanged: (s) {
+                  setState(() => mode = s.single);
+                  save(ActivityMetricsCompanion(mode: Value(mode)));
+                },
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Timer läuft über null weiter'),
+                value: overflow,
+                onChanged: (v) {
+                  setState(() => overflow = v);
+                  save(ActivityMetricsCompanion(overflow: Value(v)));
+                },
+              ),
+            ],
+            TextFormField(
+              initialValue: setup.steps,
+              decoration: InputDecoration(
+                labelText: 'Schnelltasten in $unit, mit Leerzeichen getrennt',
+              ),
+              onChanged: (v) =>
+                  save(ActivityMetricsCompanion(steps: Value(v.trim()))),
+            ),
+            TextButton.icon(
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Von dieser Activity entfernen'),
+              onPressed: () async {
+                Navigator.pop(sheet);
+                final change = await store.write([
+                  ActivityMetricsCompanion(
+                    id: Value(setup.id),
+                    deleted: const Value(true),
+                  ),
+                ]);
+                if (context.mounted) {
+                  showUndo(context, 'Metrik entfernt', change);
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Entries grouped by day. Tap to edit, swipe to delete.
+class EntryList extends ConsumerWidget {
+  const EntryList(this.entries, this.measures, {super.key});
+
+  final List<Tracked> entries;
+  final List<Measure> measures;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (entries.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Text('Noch keine Einträge.', textAlign: TextAlign.center),
+      );
+    }
+    final today = ref.watch(todayProvider);
+    final names = {
+      for (final a in ref.watch(activitiesProvider).value ?? <Activity>[])
+        a.id: a.name,
+    };
+    final all = ref.watch(measuresProvider);
+    return Column(
+      children: [
+        for (final t in entries)
+          Dismissible(
+            key: ValueKey(t.entry.id),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.only(right: 20),
+              child: const Icon(Icons.delete_outline),
+            ),
+            confirmDismiss: (_) async {
+              final change = await ref
+                  .read(trackingActions)
+                  .deleteEntry(t.entry);
+              if (context.mounted) {
+                showUndo(context, 'Eintrag gelöscht', change);
+              }
+              return false;
+            },
+            child: ListTile(
+              title: Text(
+                [
+                  for (final m in all[t.entry.activityId] ?? measures)
+                    if (t.values[m.id] case final v?)
+                      m.isTime
+                          ? '${formatDuration(v)} ${v < 3600 ? 'min' : 'h'}'
+                          : m.format(v),
+                ].join(' · '),
+              ),
+              subtitle: Text(
+                [
+                  '${whenLabel(t.entry.day, today)}, '
+                      '${DateFormat.Hm('de').format(DateTime.fromMillisecondsSinceEpoch(t.entry.startedAt))}',
+                  if (measures.isEmpty) ?names[t.entry.activityId],
+                  if (t.entry.note.isNotEmpty) t.entry.note,
+                ].join(' · '),
+              ),
+              onTap: () => editEntry(context, ref, old: t),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Adds an entry by hand or corrects an existing one.
+Future<void> editEntry(
+  BuildContext context,
+  WidgetRef ref, {
+  Tracked? old,
+  String? activityId,
+  String? taskId,
+}) async {
+  final measures =
+      ref.read(measuresProvider)[old?.entry.activityId ?? activityId] ?? [];
+  var at = old == null
+      ? DateTime.now()
+      : DateTime.fromMillisecondsSinceEpoch(old.entry.startedAt);
+  final fields = {
+    for (final m in measures)
+      m.id: TextEditingController(
+        text: switch (old?.values[m.id]) {
+          final v? => formatNumber(m.toShown(v)),
+          null => '',
+        },
+      ),
+  };
+  final note = TextEditingController(text: old?.entry.note);
+  final saved = await showSheet<bool>(
+    context,
+    title: old == null ? 'Eintrag nachtragen' : 'Eintrag ändern',
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Row(
+            spacing: 8,
+            children: [
+              ActionChip(
+                avatar: const Icon(Icons.calendar_month, size: 18),
+                label: Text(DateFormat('E, d.M.yyyy', 'de').format(at)),
+                onPressed: () async {
+                  final d = await showDatePicker(
+                    context: context,
+                    initialDate: at,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime.now(),
+                  );
+                  if (d != null) {
+                    setState(
+                      () => at = DateTime(
+                        d.year,
+                        d.month,
+                        d.day,
+                        at.hour,
+                        at.minute,
+                      ),
+                    );
+                  }
+                },
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.schedule, size: 18),
+                label: Text(DateFormat.Hm('de').format(at)),
+                onPressed: () async {
+                  final t = await showTimePicker(
+                    context: context,
+                    initialTime: TimeOfDay.fromDateTime(at),
+                  );
+                  if (t != null) {
+                    setState(
+                      () => at = DateTime(
+                        at.year,
+                        at.month,
+                        at.day,
+                        t.hour,
+                        t.minute,
+                      ),
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+          for (final m in measures)
+            TextField(
+              controller: fields[m.id],
+              inputFormatters: numberInput,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: m.name,
+                suffixText: m.unit,
+              ),
+            ),
+          TextField(
+            controller: note,
+            decoration: const InputDecoration(labelText: 'Notiz'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Speichern'),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (saved != true) return;
+  final change = await ref
+      .read(trackingActions)
+      .saveEntry(
+        old: old,
+        activityId: activityId,
+        taskId: taskId,
+        at: at,
+        note: note.text.trim(),
+        values: {
+          for (final m in measures)
+            if (parseNumber(fields[m.id]!.text) case final v?)
+              m.id: m.toBase(v),
+        },
+      );
+  if (context.mounted) showUndo(context, 'Eintrag gespeichert', change);
+}
+
+/// Creates or changes a metric and returns its id.
+Future<String?> editMetric(BuildContext context, WidgetRef ref, [Metric? old]) {
+  final name = TextEditingController(text: old?.name);
+  final label = TextEditingController(text: old?.unit);
+  var dimension = old?.dimension ?? Dimension.count;
+  var unit = old?.unit ?? '';
+  var aggregation = old?.aggregation ?? Aggregation.sum;
+  return showSheet<String>(
+    context,
+    title: old == null ? 'Eigene Metrik' : 'Metrik ändern',
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          TextField(
+            controller: name,
+            autofocus: old == null,
+            decoration: const InputDecoration(labelText: 'Name'),
+          ),
+          // Stored values depend on the dimension, so it is fixed afterwards.
+          if (old == null)
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final d in Dimension.values)
+                  ChoiceChip(
+                    label: Text(d.label),
+                    selected: d == dimension,
+                    onSelected: (_) => setState(() {
+                      dimension = d;
+                      unit = d.units.keys.lastOrNull ?? '';
+                    }),
+                  ),
+              ],
+            ),
+          if (dimension.units.isEmpty)
+            TextField(
+              controller: label,
+              decoration: const InputDecoration(
+                labelText: 'Einheit, zum Beispiel Seiten',
+              ),
+            )
+          else
+            SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: [
+                for (final u in dimension.units.keys)
+                  ButtonSegment(value: u, label: Text(u)),
+              ],
+              selected: {unit},
+              onSelectionChanged: (s) => setState(() => unit = s.single),
+            ),
+          SegmentedButton<Aggregation>(
+            showSelectedIcon: false,
+            segments: [
+              for (final a in Aggregation.values)
+                ButtonSegment(value: a, label: Text(a.label)),
+            ],
+            selected: {aggregation},
+            onSelectionChanged: (s) => setState(() => aggregation = s.single),
+          ),
+          FilledButton(
+            onPressed: () async {
+              if (name.text.trim().isEmpty) return;
+              final id = old?.id ?? newId();
+              await ref.read(storeProvider).write([
+                MetricsCompanion(
+                  id: Value(id),
+                  name: Value(name.text.trim()),
+                  dimension: Value(dimension),
+                  unit: Value(
+                    dimension.units.isEmpty ? label.text.trim() : unit,
+                  ),
+                  aggregation: Value(aggregation),
+                  sort: old == null
+                      ? Value(DateTime.now().millisecondsSinceEpoch.toDouble())
+                      : const Value.absent(),
+                ),
+              ]);
+              if (context.mounted) Navigator.pop(context, id);
+            },
+            child: const Text('Speichern'),
+          ),
+        ],
+      ),
+    ),
+  );
+}

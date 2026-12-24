@@ -1,0 +1,231 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../data/db.dart';
+import '../data/providers.dart';
+import '../data/tracking.dart';
+import 'activity_page.dart';
+import 'common.dart';
+import 'icons.dart';
+import 'tracking_sheet.dart';
+
+class ActivitiesPage extends ConsumerWidget {
+  const ActivitiesPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final all = ref.watch(activitiesProvider).value ?? [];
+    final measures = ref.watch(measuresProvider);
+    final archived = all.where((a) => a.archived).toList();
+    void open(Activity a) => Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => ActivityPage(a.id)),
+    );
+    Future<void> remove(Activity a) async {
+      final change = await ref.read(trackingActions).deleteActivity(a);
+      if (context.mounted) showUndo(context, 'Entfernt', change);
+    }
+
+    Widget tile(Activity a) => Padding(
+      key: ValueKey(a.id),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Dismissible(
+        key: ValueKey('swipe-${a.id}'),
+        background: Container(
+          alignment: Alignment.centerLeft,
+          padding: const EdgeInsets.only(left: 20),
+          child: const Icon(Icons.timer_outlined),
+        ),
+        secondaryBackground: Container(
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.only(right: 20),
+          child: const Icon(Icons.archive_outlined),
+        ),
+        confirmDismiss: (direction) async {
+          if (direction == DismissDirection.startToEnd) {
+            showTracking(context, activityId: a.id);
+          } else {
+            await remove(a);
+          }
+          return false;
+        },
+        child: Card(
+          child: ListTile(
+            leading: IconBadge(
+              a.icon,
+              a.color,
+              onPick: (icon, color) => ref.read(storeProvider).write([
+                ActivitiesCompanion(
+                  id: Value(a.id),
+                  icon: Value(icon),
+                  color: Value(color),
+                ),
+              ]),
+            ),
+            title: Text(a.name),
+            subtitle: Text(
+              (measures[a.id] ?? []).map((m) => m.name).join(' · '),
+            ),
+            trailing: a.archived
+                ? IconButton(
+                    tooltip: 'Wiederherstellen',
+                    icon: const Icon(Icons.unarchive_outlined),
+                    onPressed: () => ref.read(storeProvider).write([
+                      ActivitiesCompanion(
+                        id: Value(a.id),
+                        archived: const Value(false),
+                      ),
+                    ]),
+                  )
+                : IconButton.filledTonal(
+                    tooltip: 'Tracken',
+                    icon: const Icon(Icons.play_arrow),
+                    onPressed: () => showTracking(context, activityId: a.id),
+                  ),
+            onTap: () => open(a),
+            onLongPress: () => showSheet<void>(
+              context,
+              title: a.name,
+              builder: (_) => Column(
+                children: [
+                  SheetAction(
+                    Icons.timer_outlined,
+                    'Tracken',
+                    () => showTracking(context, activityId: a.id),
+                  ),
+                  SheetAction(
+                    Icons.edit_calendar_outlined,
+                    'Nachtragen …',
+                    () => editEntry(context, ref, activityId: a.id),
+                  ),
+                  SheetAction(
+                    Icons.tune,
+                    'Bearbeiten und Verlauf',
+                    () => open(a),
+                  ),
+                  SheetAction(
+                    Icons.archive_outlined,
+                    'Entfernen',
+                    () => remove(a),
+                    hint: 'Mit Einträgen wird sie nur archiviert',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Activities')),
+      floatingActionButton: FloatingActionButton(
+        heroTag: null,
+        tooltip: 'Neue Activity',
+        onPressed: () async {
+          final id = await showSheet<String>(
+            context,
+            title: 'Neue Activity',
+            builder: (_) => const _NewActivity(),
+          );
+          if (id != null && context.mounted) {
+            showTracking(context, activityId: id);
+          }
+        },
+        child: const Icon(Icons.add),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: all.isEmpty
+              ? const EmptyHint(
+                  Icons.bolt,
+                  'Lege eine Activity an, zum Beispiel „Laufen“ mit Zeit und Distanz.',
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
+                  children: [
+                    for (final a in all)
+                      if (!a.archived) tile(a),
+                    if (archived.isNotEmpty)
+                      ExpansionTile(
+                        title: Text('Archiviert (${archived.length})'),
+                        shape: const Border(),
+                        children: archived.map(tile).toList(),
+                      ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NewActivity extends ConsumerStatefulWidget {
+  const _NewActivity();
+
+  @override
+  ConsumerState<_NewActivity> createState() => _NewActivityState();
+}
+
+class _NewActivityState extends ConsumerState<_NewActivity> {
+  final _name = TextEditingController();
+  final _chosen = <String>{};
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _create() async {
+    if (_name.text.trim().isEmpty) return;
+    final metrics = ref.read(metricsProvider).value ?? [];
+    final chosen = metrics.where((m) => _chosen.contains(m.id)).toList();
+    final id = await ref
+        .read(trackingActions)
+        .addActivity(
+          _name.text.trim(),
+          chosen.isEmpty ? metrics.where((m) => m.id == 'count') : chosen,
+        );
+    if (mounted) Navigator.pop(context, id);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 12,
+    children: [
+      TextField(
+        controller: _name,
+        autofocus: true,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: const InputDecoration(labelText: 'Name'),
+        onSubmitted: (_) => _create(),
+      ),
+      const Text('Was wird gemessen? Ohne Auswahl zählt „Anzahl“.'),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final m in ref.watch(metricsProvider).value ?? <Metric>[])
+            FilterChip(
+              label: Text(m.name),
+              selected: _chosen.contains(m.id),
+              onSelected: (on) =>
+                  setState(() => on ? _chosen.add(m.id) : _chosen.remove(m.id)),
+            ),
+          ActionChip(
+            avatar: const Icon(Icons.add, size: 18),
+            label: const Text('Eigene …'),
+            onPressed: () async {
+              final id = await editMetric(context, ref);
+              if (id != null) setState(() => _chosen.add(id));
+            },
+          ),
+        ],
+      ),
+      FilledButton(onPressed: _create, child: const Text('Anlegen')),
+    ],
+  );
+}

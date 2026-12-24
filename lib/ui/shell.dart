@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'activities_page.dart';
 import 'lists_page.dart';
 import 'task_view.dart';
 
@@ -17,7 +18,7 @@ class _ShellState extends State<Shell> {
   static final _tabs = [
     ('Heute', Icons.today_outlined, Icons.today, TaskViewPage(TaskView.today)),
     ('Listen', Icons.folder_outlined, Icons.folder, const ListsPage()),
-    ('Activities', Icons.bolt_outlined, Icons.bolt, const Placeholder()),
+    ('Activities', Icons.bolt_outlined, Icons.bolt, const ActivitiesPage()),
     ('Mehr', Icons.tune_outlined, Icons.tune, const Placeholder()),
   ];
 

@@ -3,13 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/dates.dart';
+import '../core/units.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
+import '../data/tracking.dart';
+import 'activity_page.dart';
 import 'common.dart';
 import 'fields.dart';
 import 'task_menu.dart';
 import 'task_tile.dart';
+import 'tracking_sheet.dart';
 import 'when_picker.dart';
 
 class TaskPage extends ConsumerWidget {
@@ -90,6 +94,7 @@ class TaskPage extends ConsumerWidget {
               const SizedBox(height: 12),
               _Details(task),
               _Subtasks(task),
+              if (!task.isTemplate) _Time(task),
             ],
           ),
         ),
@@ -291,6 +296,42 @@ class _SubtasksState extends ConsumerState<_Subtasks> {
           ),
           onSubmitted: _add,
         ),
+      ],
+    );
+  }
+}
+
+/// Time spent on the task and everything tracked from it.
+class _Time extends ConsumerWidget {
+  const _Time(this.task);
+
+  final Task task;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final entries =
+        ref.watch(trackedProvider((activityId: null, taskId: task.id))).value ??
+        [];
+    final times = {
+      for (final m in ref.watch(metricsProvider).value ?? <Metric>[])
+        if (m.dimension == Dimension.time) m.id,
+    };
+    final total = [
+      for (final t in entries)
+        for (final MapEntry(:key, :value) in t.values.entries)
+          if (times.contains(key)) value,
+    ].fold(0.0, (a, b) => a + b);
+    return Column(
+      children: [
+        SectionTitle(
+          total == 0 ? 'Erfasst' : 'Erfasst: ${formatDuration(total)}',
+          trailing: TextButton.icon(
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('Zeit erfassen'),
+            onPressed: () => showTracking(context, taskId: task.id),
+          ),
+        ),
+        if (entries.isNotEmpty) Card(child: EntryList(entries, const [])),
       ],
     );
   }

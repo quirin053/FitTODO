@@ -1,0 +1,145 @@
+import 'package:fittodo/core/units.dart';
+import 'package:fittodo/data/db.dart';
+import 'package:fittodo/data/tracking.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers.dart';
+
+void main() {
+  late Harness h;
+  late String run;
+  TrackingActions track() => h.container.read(trackingActions);
+  Future<List<Tracked>> history([String? taskId]) async {
+    final provider = trackedProvider((
+      activityId: taskId == null ? run : null,
+      taskId: taskId,
+    ));
+    h.container.listen(provider, (_, _) {});
+    await h.settled();
+    return h.container.read(provider).value!;
+  }
+
+  List<Session> sessions() => h.container.read(sessionsProvider).value!;
+
+  setUp(() async {
+    h = await Harness.create();
+    h.container
+      ..listen(sessionsProvider, (_, _) {})
+      ..listen(metricsProvider, (_, _) {})
+      ..listen(measuresProvider, (_, _) {});
+    await h.settled();
+    final metrics = h.container.read(metricsProvider).value!;
+    run = await track().addActivity(
+      'Laufen',
+      metrics.where((m) => {'time', 'distance'}.contains(m.id)),
+    );
+    await h.settled();
+  });
+
+  test('time comes from timestamps, not from counting', () {
+    Session s({
+      int? since,
+      int collected = 0,
+      double? target,
+      bool overflow = true,
+    }) => Session(
+      id: 's',
+      deleted: false,
+      meta: '{}',
+      createdAt: 0,
+      runningSince: since,
+      collected: collected,
+      mode: target == null ? TimeMode.stopwatch : TimeMode.timer,
+      target: target,
+      overflow: overflow,
+      draft: '{}',
+    );
+    const hour = 3600 * 1000;
+    expect(s(since: 0).elapsed(hour), 3600);
+    expect(s(since: hour, collected: 5000).elapsed(2 * hour), 3605);
+    expect(s(collected: 5000).elapsed(hour), 5);
+    expect(s(since: hour).elapsed(0), 0, reason: 'clock was set back');
+    expect(s(since: 0, target: 600).counted(hour), 3600);
+    expect(s(since: 0, target: 600, overflow: false).counted(hour), 600);
+  });
+
+  test('a session becomes one entry, even if finished twice', () async {
+    final id = await track().open(SessionsCompanion(activityId: Value(run)));
+    await h.settled();
+    await track().addTime(sessions().single, 1800);
+    await track().setValue(sessions().single, 'distance', 5000);
+    await h.settled();
+    final s = sessions().single;
+    await track().finish(s, timeMetric: 'time');
+    await track().finish(s, timeMetric: 'time');
+    final entries = await history();
+    expect(entries.single.entry.id, id);
+    expect(entries.single.values, {'time': 1800, 'distance': 5000});
+    expect(sessions(), isEmpty);
+  });
+
+  test('starting one clock pauses the other', () async {
+    final a = await track().open(SessionsCompanion(activityId: Value(run)));
+    final b = await track().open(const SessionsCompanion(taskId: Value('t')));
+    await track().start(a);
+    await track().start(b);
+    await h.settled();
+    expect({for (final s in sessions()) s.id: s.running}, {a: false, b: true});
+  });
+
+  test('entries can be added, corrected and deleted', () async {
+    await track().saveEntry(
+      activityId: run,
+      at: DateTime(2026, 5, 1, 9),
+      values: {'time': 600, 'distance': 2000},
+    );
+    final old = (await history()).single;
+    expect(old.entry.day, '2026-05-01');
+    await track().saveEntry(
+      old: old,
+      at: DateTime(2026, 5, 2, 9),
+      values: {'distance': 2500},
+    );
+    final changed = (await history()).single;
+    expect(changed.values, {'distance': 2500}, reason: 'time was cleared');
+    expect(changed.entry.day, '2026-05-02');
+    final change = await track().deleteEntry(changed.entry);
+    expect(await history(), isEmpty);
+    await change.undo();
+    expect((await history()).single.values, {'distance': 2500});
+  });
+
+  test('activities with entries are archived, others deleted', () async {
+    Future<Activity> activity() async =>
+        (await h.store.db.select(h.store.db.activities).get()).single;
+    await track().deleteActivity(await activity());
+    expect((await activity()).deleted, true);
+    await h.store.write([
+      ActivitiesCompanion(id: Value(run), deleted: const Value(false)),
+    ]);
+    await track().saveEntry(
+      activityId: run,
+      at: DateTime(2026),
+      values: {'time': 60},
+    );
+    await track().deleteActivity(await activity());
+    expect((await activity()).deleted, false);
+    expect((await activity()).archived, true);
+  });
+
+  test('an activity can show a metric in its own unit', () async {
+    await h.store.write([
+      ActivityMetricsCompanion(
+        id: Value('$run:distance'),
+        unit: const Value('m'),
+        steps: const Value('50 2,5 x'),
+      ),
+    ]);
+    await h.settled();
+    final m = h.container
+        .read(measuresProvider)[run]!
+        .firstWhere((m) => m.dimension == Dimension.distance);
+    expect(m.format(1500), '1500 m');
+    expect(m.steps, [50, 2.5]);
+  });
+}
