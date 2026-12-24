@@ -35,7 +35,7 @@ const _patience = Duration(seconds: 30);
 
 /// The user's own data through Garmin's Personal API. The key is exchanged for
 /// a token that lasts a day.
-class Garmin implements Connector {
+class Garmin extends Connector {
   Garmin(this.store, this.http);
   final Store store;
   final Client http;
@@ -50,8 +50,6 @@ class Garmin implements Connector {
 
   @override
   String get id => 'garmin';
-  @override
-  String get name => 'Garmin';
   @override
   List<Stat> get daily => const [
     Stat.steps, Stat.distance, Stat.floors, Stat.energy, Stat.restPulse, //
@@ -155,7 +153,7 @@ List<Reading> joinDays(List<Reading> all) => [
 ];
 
 /// Workouts through an API application of the user's own.
-class Strava implements Connector {
+class Strava extends Connector {
   Strava(this.store, this.http);
   final Store store;
   final Client http;
@@ -168,8 +166,6 @@ class Strava implements Connector {
 
   @override
   String get id => 'strava';
-  @override
-  String get name => 'Strava';
   @override
   List<Stat> get daily => const [];
 
@@ -312,7 +308,7 @@ class Strava implements Connector {
 }
 
 /// What other apps on this phone share. Android only.
-class HealthConnect implements Connector {
+class HealthConnect extends Connector {
   final _health = Health();
 
   /// What Health Connect sums up itself, without counting the steps of phone
@@ -342,8 +338,6 @@ class HealthConnect implements Connector {
 
   @override
   String get id => 'health';
-  @override
-  String get name => 'Health Connect';
   @override
   List<Stat> get daily => const [
     Stat.steps, Stat.distance, Stat.energy, Stat.restPulse, //

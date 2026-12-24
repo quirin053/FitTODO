@@ -18,7 +18,7 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 
 **Abhängigkeiten** nennt nur direkte Voraussetzungen. PLT-01 und SYN-01 gelten für alles und stehen nicht überall.
 
-**Zuschnitt von Base:** Tasks mit Subtasks, Listen mit Unterlisten, Termine mit Dringlichkeit, Quick Add, Templates und Wiederholung, Activities mit Tracking-Fenster und Zielen in Tasks, Abgleich über Syncthing für Android und Windows. Belohnungen, Goals, Auslöser und Profile kamen danach, echte Verbindungen folgen noch.
+**Zuschnitt von Base:** Tasks mit Subtasks, Listen mit Unterlisten, Termine mit Dringlichkeit, Quick Add, Templates und Wiederholung, Activities mit Tracking-Fenster und Zielen in Tasks, Abgleich über Syncthing für Android und Windows. Belohnungen, Goals, Auslöser, Profile und echte Verbindungen kamen danach.
 
 ## 1. Tasks und Subtasks
 
@@ -210,13 +210,13 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 
 | ID | Feature | Kurzbeschreibung | Quelle | Rang | Aufwand | Abhängigkeiten | Begründung |
 |---|---|---|---|---|---|---|---|
-| INT-01 | Feste Verbindungen | Health Connect, Garmin und Strava als Schalter in den Einstellungen. Zunächst nur Platzhalter ohne Daten | N, P | Base | S | PLT-01 | Von dir festgelegt |
-| INT-02 | Health Connect | Trainings, Distanz, Schritte, Puls und Kalorien lesen, auch von Garmin | P, N | Geplant | L | INT-01, INT-03, PLT-02 | Ein Weg für viele Uhren, ohne Server. Kommt nach Base |
-| INT-03 | Statistiken zuordnen | Jede abrufbare Statistik wird einzeln eingebunden und von Hand einer Metrik zugeordnet | N | Geplant | M | INT-01, ACT-03 | Von dir festgelegt |
-| INT-04 | Garmin Personal API | Eigene Daten direkt abrufen, mit selbst erzeugtem Schlüssel | N | Geplant | M | INT-01, INT-03 | Von dir gewünscht, nach Base |
+| INT-01 | Feste Verbindungen | Health Connect, Garmin und Strava in den Einstellungen, einzeln verbunden und getrennt | N, P | Base | S | PLT-01 | Von dir festgelegt |
+| INT-02 | Health Connect | Trainings, Distanz, Schritte, Puls und Kalorien lesen, auch von Garmin | P, N | Fertig | L | INT-01, INT-03, PLT-02 | Ein Weg für viele Uhren, ohne Server |
+| INT-03 | Statistiken zuordnen | Jede abrufbare Statistik wird einzeln eingebunden und von Hand einer Metrik zugeordnet | N | Fertig | M | INT-01, ACT-03 | Von dir festgelegt |
+| INT-04 | Garmin Personal API | Eigene Daten direkt abrufen, mit selbst erzeugtem Schlüssel | N | Fertig | M | INT-01, INT-03 | Von dir gewünscht |
 | INT-05 | Garmin-Programm für Firmen | Starter oder Enterprise mit Push | P | Aktiv dagegen | L | – | Nur für Organisationen, liefert per Push an einen Server. Beides passt nicht zu uns |
-| INT-06 | Doppelte erkennen | Manueller und importierter Eintrag zur gleichen Zeit werden zusammengeführt | P, E | Geplant | M | INT-02 | Sonst doppelte Belohnung |
-| INT-07 | Strava | Eigene Anbindung | P | Geplant | L | INT-01, INT-03 | Von dir als Verbindung genannt, nach Base |
+| INT-06 | Doppelte erkennen | Manueller und importierter Eintrag zur gleichen Zeit werden zusammengeführt | P, E | Fertig | M | INT-02 | Sonst doppelte Belohnung |
+| INT-07 | Strava | Eigene Anbindung | P | Fertig | L | INT-01, INT-03 | Von dir als Verbindung genannt |
 | INT-08 | In Health Connect schreiben | Eigene Trainings weitergeben | E | Optional | M | INT-02 | Erst nützlich, wenn andere Apps mitlesen sollen |
 | INT-09 | Import aus anderen Apps | Microsoft To Do, Todoist, Super Productivity | S | Optional | M | TSK-02, LST-01 | Einmaliger Nutzen beim Umstieg |
 | INT-10 | Issue-Tracker und CalDAV | Jira, GitHub, Kalenderserver | S | Nicht geplant | L | – | Anderes Einsatzgebiet |

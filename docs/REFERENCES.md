@@ -107,25 +107,33 @@ Laut Store-Text kommen Radardiagramm der Skills, eigene Klänge, unbegrenzte Unt
 
 **Beschreibungsfeld:** „Bediengefühl wie in Microsoft To Do“ lege ich so aus: Das Feld steht direkt in der Detailansicht. Ein Tipp setzt den Cursor, es gibt keinen Bearbeiten-Modus und keinen Speichern-Knopf, und Formatierung ist beim Schreiben sichtbar. Falls du etwas anderes meinst, sag es bitte vor INP-08.
 
-## Garmin und Health Connect
+## Garmin, Strava und Health Connect
 
-Für später (INT-02 bis INT-04). In Base gibt es nur Platzhalter.
+| | Health Connect | Garmin Personal API | Strava API |
+|---|---|---|---|
+| Zugang | Freigabe am Gerät | Selbst erzeugter Schlüssel, 30 Tage bis ein Jahr gültig | Eigene API-Anwendung und Anmeldung im Browser. Für neue Entwickler seit Juni 2026 nur mit Abo |
+| Plattform | Nur Android ab Version 8 | Alle | Alle |
+| Trainings | Zeit, Distanz, Kalorien, Schritte, Ø Puls | Zeit, Distanz, Kalorien, Schritte, Höhenmeter, Puls | Zeit, Distanz, Höhenmeter, Puls. Kalorien nur mit einem Abruf je Training, deshalb nicht dabei |
+| Übungen im Krafttraining | Nein | Summen je Übung: Wiederholungen, Zeit, höchstes Gewicht | Nein |
+| Tageswerte | Schritte, Distanz, Kalorien, Ruhepuls, Schlaf, Gewicht, Wasser | Dazu Stockwerke und Intensitätsminuten | Nein |
 
-| | Health Connect | Garmin Personal API |
-|---|---|---|
-| Zugang | Freigabe am Gerät | Selbst erzeugter Schlüssel, läuft nach spätestens einem Jahr ab |
-| Plattform | Nur Android | Android und Windows |
-| Distanz, Zeit, Puls, Schritte | Ja | Ja |
-| Wiederholungen je Übung | Unklar, nicht auf der veröffentlichten Liste | Ja, laut Garmin-Forum als Summen |
+Eigenheiten:
 
-Das Garmin-Programm für Firmen (Starter, Enterprise) scheidet aus: Es richtet sich an Organisationen und liefert per Push an einen Server. Die Liste der Garmin-Daten in Health Connect stammt aus Presseberichten von Mitte 2025, Garmins eigene Seite war für mich gesperrt.
+- **Garmin:** Der Schlüssel wird gegen ein Token getauscht, das 24 Stunden gilt. Schlafdaten gibt es für höchstens 31 Tage je Abruf. Das Gewicht ist in Kilogramm dokumentiert, andere Garmin-Schnittstellen senden Gramm. Der Import versteht beides.
+- **Strava:** Mit jedem neuen Token kann das alte ungültig werden, deshalb wird immer das neueste gespeichert. Ab dem 4. Januar 2027 gibt es die neue Adresse `api-v3.strava.com`. Sie steht an einer Stelle in `connectors.dart`.
+- **Health Connect:** Ohne Zusatzfreigabe gibt es nur Daten ab 30 Tage vor der ersten Freigabe. Tagessummen zählen nur Apps, die dort in der Prioritätenliste stehen.
+
+Das Garmin-Programm für Firmen (Starter, Enterprise) scheidet aus: Es richtet sich an Organisationen und liefert per Push an einen Server.
 
 ## Technische Quellen zu den Risiken
 
 **Flutter**
 - [Flutter 3.50](https://flutter.dev/blog/whats-new-in-flutter-3-50) und [Umstieg auf material_ui](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui)
 
-**Garmin und Health Connect**
+**Garmin, Strava und Health Connect**
+- [Garmin Personal API](https://developer.garmin.com/gc-developer-program/personal/swagger-docs), [Schlüssel erzeugen](https://connect.garmin.com/app/settings/personalApiToken)
+- [Strava: Anmeldung](https://developers.strava.com/docs/authentication/), [Schnittstelle](https://developers.strava.com/docs/reference/), [Änderungen](https://developers.strava.com/docs/changelog/)
+- [Paket health](https://pub.dev/packages/health)
 - [Garmin-Programm, Überblick](https://developer.garmin.com/gc-developer-program/overview), [Personal API FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/)
 - [Garmin-Forum: Kraftsätze in der Personal API](https://forums.garmin.com/developer/fit-sdk/f/discussion/449359/personal-api-edited-strength-sets-missing-from-activity-fit-file-and-no-per-set-endpoint)
 - [Was Garmin an Health Connect gibt](https://www.androidcentral.com/wearables/garmin/heres-everything-garmin-will-and-wont-share-with-google-health-connect) (Presse, Juni 2025. Garmins eigene Seite war für mich gesperrt)

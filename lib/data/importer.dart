@@ -16,10 +16,19 @@ import 'providers.dart';
 import 'store.dart';
 import 'tracking.dart';
 
+/// Names of all connectors by id. If two deliver the same, the first counts.
+const connectorNames = {
+  'garmin': 'Garmin',
+  'strava': 'Strava',
+  'health': 'Health Connect',
+};
+
+final _ranks = [...connectorNames.keys];
+
 /// A built-in service values can be imported from.
 abstract class Connector {
   String get id;
-  String get name;
+  String get name => connectorNames[id]!;
 
   /// What a single day can bring there.
   List<Stat> get daily;
@@ -34,9 +43,6 @@ class ConnectorException implements Exception {
   const ConnectorException(this.message);
   final String message;
 }
-
-/// Ids of all connectors. If two deliver the same, the first one counts.
-const _ranks = ['garmin', 'strava', 'health'];
 
 final connectorsProvider = Provider<List<Connector>>((_) => const []);
 

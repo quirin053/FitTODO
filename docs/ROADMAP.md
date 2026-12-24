@@ -141,5 +141,5 @@ Stand: 24.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 **Features:** INT-02, INT-03, INT-04, INT-06, INT-07
 
-- [ ] Jede Statistik lässt sich von Hand einer Metrik zuordnen.
-- [ ] Zweimaliger Import legt nichts doppelt an.
+- [x] Jede Statistik lässt sich von Hand einer Metrik zuordnen. Geprüft am Emulator mit echtem Health Connect und nachgestellten Servern für Garmin und Strava, mit echten Konten noch nicht.
+- [x] Zweimaliger Import legt nichts doppelt an. Dasselbe Training aus mehreren Quellen oder von Hand ergibt einen Eintrag.

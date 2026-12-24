@@ -330,7 +330,7 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
                       },
                       if (link != null)
                         if (Importer.betterThan(links, link) case final better?)
-                          'kommt schon von ${_nameOf(better)}',
+                          'kommt schon von ${connectorNames[better.id.split(':').first]}',
                     ].join(' · '),
                   ),
                   trailing: link == null
@@ -347,11 +347,6 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
       ),
     ];
   }
-
-  String _nameOf(Link l) => ref
-      .read(connectorsProvider)
-      .firstWhere((c) => l.id.startsWith('${c.id}:'), orElse: () => _connector)
-      .name;
 
   void _chooseActivity(String kind, Stat stat, Link? old) => showSheet<void>(
     context,
@@ -376,7 +371,7 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
           final name = await askText(
             context,
             'Neue Activity',
-            initial: kindLabel(kind),
+            initial: kind == Reading.dayKind ? stat.label : kindLabel(kind),
           );
           if (name == null || name.trim().isEmpty) return;
           final id = await ref

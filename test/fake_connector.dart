@@ -1,15 +1,13 @@
 import 'package:fittodo/core/readings.dart';
 import 'package:fittodo/data/importer.dart';
 
-class FakeConnector implements Connector {
+class FakeConnector extends Connector {
   List<Reading> readings = [];
   final asked = <(String, String)>[];
   Object? error;
 
   @override
   String get id => 'garmin';
-  @override
-  String get name => 'Garmin';
   @override
   List<Stat> get daily => const [Stat.steps];
 
