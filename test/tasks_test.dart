@@ -1,5 +1,4 @@
 import 'package:fittodo/data/db.dart';
-import 'package:fittodo/data/providers.dart';
 import 'package:fittodo/data/tree.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -82,6 +81,10 @@ void main() {
   });
 
   test('lists are inherited, a task can be in several', () async {
+    await h.store.write([
+      for (final id in ['x', 'y', 'z']) TaskListsCompanion(id: Value(id)),
+    ]);
+    await h.settled();
     final id = await h.add('a', lists: {'x', 'y'});
     final child = await h.add('b', parent: id);
     expect(h.tree.listsOf(h.task(child)), {'x', 'y'});
@@ -108,9 +111,8 @@ void main() {
       const TaskListsCompanion(id: Value('d'), parentId: Value('c')),
     ]);
     final id = await h.add('a', lists: {'c'});
-    h.container.listen(listsProvider, (_, _) {});
     await h.settled();
-    List<TaskList> lists() => h.container.read(listsProvider).value!;
+    List<TaskList> lists() => h.tree.lists;
     expect(
       [for (final (l, d) in flattenLists(lists())) '${l.id}$d'],
       [

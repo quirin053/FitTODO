@@ -152,7 +152,7 @@ Future<void> runAlone(ProviderContainer c, String command) async {
 /// Waits until all providers know the latest data.
 Future<void> reload(ProviderContainer c) async {
   c
-    ..listen(treeProvider, (_, _) {})
+    ..listen(hereProvider, (_, _) {})
     ..listen(measuresProvider, (_, _) {})
     ..listen(sessionsProvider, (_, _) {})
     ..listen(activitiesProvider, (_, _) {})
@@ -167,6 +167,7 @@ Future<void> reload(ProviderContainer c) async {
     c.read(metricsProvider.future),
     c.read(activityMetricsProvider.future),
     c.read(settingsProvider.future),
+    c.read(chosenProfileProvider.future),
     c.read(placesProvider.future),
     c.read(placeTriggersProvider.future),
   ]);
@@ -253,12 +254,14 @@ Future<void> takeInbox(Store store, [Directory? folder]) async {
       shared['subject'] as String?,
     );
     final now = DateTime.now().millisecondsSinceEpoch;
+    final profile = await store.local('profile');
     await store.write([
       TasksCompanion(
         // Reading the same file twice gives one task.
         id: Value(TaskActions.copyId(Namespace.url.value, file.path)),
         title: Value(title),
         notes: Value(notes),
+        profile: Value.absentIfNull(profile),
         sort: Value(now.toDouble()),
         since: Value(now),
       ),

@@ -16,7 +16,7 @@ class TemplatesPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final templates = ref.watch(treeProvider).templates;
+    final templates = ref.watch(hereProvider).templates;
     final groups = {
       'Zeitlich': templates.where((t) => t.rrule != null),
       'Von Hand': templates.where((t) => t.rrule == null),

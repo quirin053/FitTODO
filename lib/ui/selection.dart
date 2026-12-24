@@ -7,6 +7,7 @@ import '../data/providers.dart';
 import '../data/store.dart';
 import '../data/task_actions.dart';
 import 'common.dart';
+import 'profiles.dart';
 import 'task_menu.dart';
 import 'task_tile.dart';
 import 'when_picker.dart';
@@ -160,6 +161,12 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
                       () => each((t) => actions.move(t, picked.parent)),
                     );
                   },
+                ),
+                ...moveToProfile(
+                  context,
+                  ref,
+                  ref.read(profileProvider),
+                  (id) => run('Verschoben', () => actions.toProfile(tasks, id)),
                 ),
                 SheetAction(
                   Icons.block,

@@ -46,6 +46,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         id: Value(old?.id ?? newId()),
         name: Value(name.trim()),
         filter: Value(_filter.encode()),
+        profile: old == null
+            ? Value(ref.read(profileProvider))
+            : const Value.absent(),
         sort: old == null
             ? Value(DateTime.now().millisecondsSinceEpoch.toDouble())
             : const Value.absent(),
@@ -58,7 +61,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    final tree = ref.watch(treeProvider), f = _filter;
+    final tree = ref.watch(hereProvider), f = _filter;
     final empty = f.encode() == const Filter(open: null).encode();
     // Closed tasks are only loaded for some days.
     final all = f.open == true || empty
@@ -68,7 +71,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final found = [
       if (!empty)
         for (final t in all)
-          if (f.matches(tree, t)) t,
+          if (tree.contains(t) && f.matches(tree, t)) t,
     ];
     final ranks = {for (final t in found) t.id: f.rank(t)!};
     int closed(Task t) => t.status == Status.open ? 0 : 1;

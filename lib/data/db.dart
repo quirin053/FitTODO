@@ -51,9 +51,30 @@ mixin Synced on Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Holds everything that was not put into another profile.
+const mainProfile = 'main';
+
+/// Separate areas such as private and work.
+class Profiles extends Table with Synced {
+  TextColumn get name => text().withDefault(const Constant(''))();
+  TextColumn get icon => text().withDefault(const Constant('people'))();
+  IntColumn get color => integer().withDefault(const Constant(0xFF4F46E5))();
+  RealColumn get sort => real().withDefault(const Constant(0))();
+}
+
+/// Belongs to one profile, see `Tree.profileOf`.
+mixin InProfile on Table {
+  TextColumn get profile => text().withDefault(const Constant(mainProfile))();
+}
+
+/// Can be shared by several profiles, their ids are separated by spaces.
+mixin InProfiles on Table {
+  TextColumn get profiles => text().withDefault(const Constant(mainProfile))();
+}
+
 @TableIndex(name: 'tasks_parent', columns: {#parentId})
 @TableIndex(name: 'tasks_template', columns: {#templateId})
-class Tasks extends Table with Synced {
+class Tasks extends Table with Synced, InProfile {
   TextColumn get title => text().withDefault(const Constant(''))();
   TextColumn get notes => text().withDefault(const Constant(''))();
   TextColumn get parentId => text().nullable()();
@@ -96,7 +117,7 @@ class Tasks extends Table with Synced {
   TextColumn get occurrence => text().nullable()();
 }
 
-class TaskLists extends Table with Synced {
+class TaskLists extends Table with Synced, InProfile {
   TextColumn get name => text().withDefault(const Constant(''))();
   TextColumn get icon => text().withDefault(const Constant('list'))();
   IntColumn get color => integer().withDefault(const Constant(0xFF0F766E))();
@@ -112,7 +133,7 @@ class ListEntries extends Table with Synced {
   RealColumn get sort => real().withDefault(const Constant(0))();
 }
 
-class Activities extends Table with Synced {
+class Activities extends Table with Synced, InProfiles {
   TextColumn get name => text().withDefault(const Constant(''))();
   TextColumn get notes => text().withDefault(const Constant(''))();
   TextColumn get icon => text().withDefault(const Constant('run'))();
@@ -185,7 +206,7 @@ class Reminders extends Table with Synced {
 
 /// A saved filter, see `Filter`.
 @DataClassName('SavedView')
-class Views extends Table with Synced {
+class Views extends Table with Synced, InProfile {
   TextColumn get name => text().withDefault(const Constant(''))();
   TextColumn get icon => text().withDefault(const Constant('filter'))();
   IntColumn get color => integer().withDefault(const Constant(0xFF0F766E))();
@@ -247,7 +268,7 @@ class PlaceTriggers extends Table with Synced {
 enum AccountKind { currency, skill }
 
 /// Something that can be earned: a currency or the experience of a skill.
-class Accounts extends Table with Synced {
+class Accounts extends Table with Synced, InProfiles {
   TextColumn get kind =>
       textEnum<AccountKind>().withDefault(const Constant('currency'))();
   TextColumn get name => text().withDefault(const Constant(''))();
@@ -285,7 +306,7 @@ class Bookings extends Table with Synced {
 }
 
 /// Can be bought in the shop.
-class Rewards extends Table with Synced {
+class Rewards extends Table with Synced, InProfiles {
   TextColumn get name => text().withDefault(const Constant(''))();
   TextColumn get icon => text().withDefault(const Constant('gift'))();
   IntColumn get color => integer().withDefault(const Constant(0xFF7C3AED))();
@@ -405,7 +426,7 @@ class Logs extends Table {
     Tasks, TaskLists, ListEntries, Activities, Metrics, ActivityMetrics, //
     Targets, Entries, EntryValues, Sessions, Settings, Reminders, //
     Views, Triggers, Accounts, Yields, Bookings, Rewards, Prices, Purchases, //
-    Goals, Places, PlaceTriggers, Locals, Outbox, Imported, Logs,
+    Goals, Places, PlaceTriggers, Profiles, Locals, Outbox, Imported, Logs,
   ],
 )
 class Db extends _$Db {
@@ -422,14 +443,16 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, _, _) => _grow(m),
-    beforeOpen: (_) => batch(
-      (b) => b.insertAll(metrics, _seeds, mode: InsertMode.insertOrIgnore),
-    ),
+    beforeOpen: (_) => batch((b) {
+      for (final MapEntry(key: table, value: rows) in seeds.entries) {
+        b.insertAll(table, rows, mode: InsertMode.insertOrIgnore);
+      }
+    }),
   );
 
   /// Tables only ever grow, so an update adds whatever is missing.
@@ -454,6 +477,20 @@ class Db extends _$Db {
       if (!indexes.contains(i.entityName)) await m.createIndex(i);
     }
   }
+
+  /// Identical on every device, so they carry no clock and are never exported
+  /// until somebody edits them.
+  late final Map<TableInfo, List<Insertable>> seeds = {
+    metrics: _metrics,
+    profiles: [
+      ProfilesCompanion.insert(
+        id: mainProfile,
+        name: const Value('Standard'),
+        icon: const Value('home'),
+        color: const Value(0xFF0F766E),
+      ),
+    ],
+  };
 
   late final synced = {
     for (final t in allTables)
@@ -482,9 +519,7 @@ MetricsCompanion _seed(
   aggregation: Value(aggregation),
 );
 
-/// Identical on every device, so they carry no clock and are never exported
-/// until somebody edits them.
-final _seeds = [
+final _metrics = [
   _seed('time', 'Zeit', Dimension.time, 'min', 0),
   _seed('distance', 'Distanz', Dimension.distance, 'km', 1),
   _seed('reps', 'Wiederholungen', Dimension.count, 'Wdh.', 2),

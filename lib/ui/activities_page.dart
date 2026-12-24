@@ -10,6 +10,7 @@ import 'common.dart';
 import 'goals.dart';
 import 'history.dart';
 import 'icons.dart';
+import 'profiles.dart';
 import 'tracking_sheet.dart';
 
 class ActivitiesPage extends ConsumerWidget {
@@ -17,7 +18,7 @@ class ActivitiesPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final all = ref.watch(activitiesProvider).value ?? [];
+    final all = ref.watch(ownActivitiesProvider);
     final measures = ref.watch(measuresProvider);
     final goals = ref.watch(goalsProvider).value ?? const {};
     final archived = all.where((a) => a.archived).toList();
@@ -117,6 +118,12 @@ class ActivitiesPage extends ConsumerWidget {
                     'Bearbeiten und Verlauf',
                     () => open(a),
                   ),
+                  ...shareWithProfiles(
+                    context,
+                    ref,
+                    a.profiles,
+                    (p) => ActivitiesCompanion(id: Value(a.id), profiles: p),
+                  ),
                   SheetAction(
                     Icons.archive_outlined,
                     'Entfernen',
@@ -133,6 +140,7 @@ class ActivitiesPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: profileButton(context, ref),
         title: const Text('Activities'),
         actions: [
           IconButton(

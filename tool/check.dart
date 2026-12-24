@@ -2,20 +2,15 @@ import 'dart:io';
 
 /// Formatting, analysis and all tests: dart run tool/check.dart
 Future<void> main() async {
-  final results = await Future.wait([
-    _run('dart', ['format', '--set-exit-if-changed', 'lib', 'test', 'tool']),
-    _run('flutter', ['analyze', '--no-pub']),
-  ]);
   // Left over from an Android build, its shaders do not work in tests.
   final assets = Directory('build/unit_test_assets');
   if (assets.existsSync()) assets.deleteSync(recursive: true);
-  exitCode =
-      [
-        ...results,
-        await _run('flutter', ['test', '--no-pub']),
-      ].any((code) => code != 0)
-      ? 1
-      : 0;
+  final results = await Future.wait([
+    _run('dart', ['format', '--set-exit-if-changed', 'lib', 'test', 'tool']),
+    _run('flutter', ['analyze', '--no-pub']),
+    _run('flutter', ['test', '--no-pub']),
+  ]);
+  exitCode = results.any((code) => code != 0) ? 1 : 0;
   stdout.writeln(exitCode == 0 ? 'Alles grün.' : 'Fehlgeschlagen.');
 }
 

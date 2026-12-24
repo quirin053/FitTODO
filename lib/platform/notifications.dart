@@ -199,6 +199,9 @@ class Notifications {
         n.channel.label,
         importance: n.channel.importance,
         priority: n.channel.priority,
+        // Otherwise Android bundles them, and a tap on the bundle opens the
+        // app but not the task.
+        groupKey: n.key,
         ongoing: clock != null,
         autoCancel: !running,
         onlyAlertOnce: running,

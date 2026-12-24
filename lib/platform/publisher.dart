@@ -150,7 +150,7 @@ class Publisher {
   }
 
   Future<void> _updateWidget() async {
-    final tree = ref.read(treeProvider);
+    final tree = ref.read(hereProvider);
     final tasks = [
       for (final t in tree.tasks)
         if (tree.isToday(t) && tree.parentOf(t) == null) t,

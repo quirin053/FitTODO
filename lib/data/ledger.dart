@@ -10,8 +10,9 @@ import 'task_actions.dart';
 import 'tracking.dart';
 import 'tree.dart';
 
-/// Experience that belongs to no skill.
-const generalXp = 'xp';
+/// Account for experience that belongs to no skill, one per profile.
+String generalXp(String profile) =>
+    profile == mainProfile ? 'xp' : 'xp:$profile';
 
 /// Sum of all bookings per account.
 final balancesProvider = StreamProvider((ref) {
@@ -45,16 +46,23 @@ final skillLevelProvider = Provider.family<Level, String>(
       ref.watch(_levelProvider(ref.watch(balancesProvider).value?[id] ?? 0)),
 );
 
-/// Level of the character: all experience together.
+/// Level of the character: all experience of the present profile together.
 final totalLevelProvider = Provider<Level>((ref) {
   final balances = ref.watch(balancesProvider).value ?? const {};
-  final accounts = ref.watch(treeProvider).accounts;
+  final tree = ref.watch(hereProvider);
+  bool counts(String account) => switch (account.split(':')) {
+    ['xp'] => tree.profile == mainProfile,
+    ['xp', final profile] => tree.home(profile) == tree.profile,
+    _ => tree.ownAccounts.any(
+      (a) => a.id == account && a.kind == AccountKind.skill,
+    ),
+  };
   return ref.watch(
     _levelProvider(
       [
-        balances[generalXp] ?? 0.0,
-        for (final a in accounts.values)
-          if (a.kind == AccountKind.skill) balances[a.id] ?? 0.0,
+        0.0,
+        for (final MapEntry(:key, :value) in balances.entries)
+          if (counts(key)) value,
       ].reduce((a, b) => a + b),
     ),
   );
@@ -113,14 +121,23 @@ final _shopRowsProvider = StreamProvider((ref) {
       );
 });
 
+/// Rewards of all profiles.
+final rewardsProvider = Provider(
+  (ref) => [
+    for (final r in ref.watch(_shopRowsProvider).value?.rewards ?? <Reward>[])
+      if (!r.deleted) r,
+  ],
+);
+
 final offersProvider = Provider((ref) {
   final rows = ref.watch(_shopRowsProvider).value;
   if (rows == null) return <Offer>[];
   ref.watch(todayProvider); // prices cool down
+  final tree = ref.watch(hereProvider);
   final now = DateTime.now().millisecondsSinceEpoch;
   return [
     for (final r in rows.rewards)
-      if (!r.deleted)
+      if (!r.deleted && tree.shows(r.profiles))
         Offer(
           r,
           {
@@ -140,8 +157,9 @@ final offersProvider = Provider((ref) {
 final inventoryProvider = Provider((ref) {
   final rows = ref.watch(_shopRowsProvider).value;
   if (rows == null) return <(Reward, List<Purchase>)>[];
+  final tree = ref.watch(hereProvider);
   return [
-    for (final r in rows.rewards)
+    for (final r in rows.rewards.where((r) => tree.shows(r.profiles)))
       if ([
             for (final p in rows.purchases)
               if (p.rewardId == r.id && p.usedAt == null) p,
@@ -219,7 +237,7 @@ class Ledger {
         gains[y.account] = y.amount;
       }
     }
-    if (skills.isEmpty) skills.add(generalXp);
+    if (skills.isEmpty) skills.add(generalXp(tree.profileOf(t)));
     for (final s in skills) {
       gains[s] = t.xp / skills.length;
     }

@@ -8,6 +8,7 @@ import '../data/task_actions.dart';
 import '../data/tree.dart';
 import 'common.dart';
 import 'icons.dart';
+import 'profiles.dart';
 import 'search_page.dart';
 import 'task_view.dart';
 import 'templates_page.dart';
@@ -17,11 +18,14 @@ class ListsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tree = ref.watch(treeProvider);
-    final lists = flattenLists(ref.watch(listsProvider).value ?? []);
+    final tree = ref.watch(hereProvider);
+    final lists = flattenLists(tree.lists);
     final actions = ref.watch(taskActions);
     int count(TaskView v) => v.select(tree, v.options(ref)).length;
-    final views = ref.watch(viewsProvider).value ?? <SavedView>[];
+    final views = [
+      for (final v in ref.watch(viewsProvider).value ?? <SavedView>[])
+        if (tree.home(v.profile) == tree.profile) v,
+    ];
     Future<void> saveView(SavedView v, ViewsCompanion c, String text) async {
       final change = await ref.read(storeProvider).write([
         c.copyWith(id: Value(v.id)),
@@ -36,6 +40,7 @@ class ListsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: profileButton(context, ref),
         title: const Text('Listen'),
         actions: [
           IconButton(
@@ -238,7 +243,7 @@ class ListsPage extends ConsumerWidget {
 
   void _menu(BuildContext context, WidgetRef ref, TaskList list) {
     final actions = ref.read(taskActions);
-    final all = flattenLists(ref.read(listsProvider).value ?? []);
+    final all = flattenLists(ref.read(hereProvider).lists);
     final inside = ref.read(treeProvider).inside(list.id);
     Future<void> save(TaskListsCompanion c) async {
       final change = await actions.saveList(c.copyWith(id: Value(list.id)));
@@ -282,6 +287,12 @@ class ListsPage extends ConsumerWidget {
                 ],
               ),
             );
+          }),
+          ...moveToProfile(context, ref, list.profile, (id) async {
+            final change = await actions.listToProfile(list, id);
+            if (context.mounted) {
+              showUndo(context, 'Liste mit ihren Tasks verschoben', change);
+            }
           }),
           SheetAction(Icons.delete_outline, 'Löschen', () async {
             final change = await actions.deleteList(list);

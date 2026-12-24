@@ -19,10 +19,10 @@ import 'task_view.dart';
 
 /// Everything the short syntax can refer to.
 final namesProvider = Provider((ref) {
-  final tree = ref.watch(treeProvider);
-  final accounts = tree.accounts.values;
+  final tree = ref.watch(hereProvider);
+  final accounts = tree.ownAccounts;
   final activities = [
-    for (final a in ref.watch(activitiesProvider).value ?? <Activity>[])
+    for (final a in ref.watch(ownActivitiesProvider))
       if (!a.archived) a,
   ];
   final measures = ref.watch(measuresProvider);

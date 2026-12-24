@@ -9,6 +9,7 @@ import '../data/task_actions.dart';
 import '../data/tree.dart';
 import '../data/recurrence.dart';
 import 'common.dart';
+import 'profiles.dart';
 import 'repeat_sheet.dart';
 import 'task_tile.dart';
 import 'templates_page.dart';
@@ -261,6 +262,12 @@ Future<void> showTaskMenu(
           'Übergeordneter Task …',
           () => pickParent(context, ref, task),
         ),
+        ...moveToProfile(context, ref, ref.read(treeProvider).profileOf(task), (
+          id,
+        ) async {
+          final change = await actions.toProfile([task], id);
+          if (context.mounted) showUndo(context, 'Verschoben', change);
+        }),
         if (task.status == Status.open && !task.isTemplate)
           SheetAction(Icons.block, 'Wird nicht erledigt', () async {
             final change = await actions.close(
@@ -309,7 +316,7 @@ Future<Set<String>?> chooseLists(
   WidgetRef ref,
   Set<String> initial,
 ) {
-  final lists = flattenLists(ref.read(listsProvider).value ?? []);
+  final lists = flattenLists(ref.read(hereProvider).lists);
   final chosen = {...initial};
   return showSheet<Set<String>>(
     context,
@@ -354,11 +361,12 @@ Future<({Task? parent})?> chooseParent(
   WidgetRef ref,
   List<Task> tasks,
 ) {
-  final tree = ref.read(treeProvider), actions = ref.read(taskActions);
+  final tree = ref.read(hereProvider), actions = ref.read(taskActions);
   final options = tree.byId.values
       .where(
         (t) =>
             t.status == Status.open &&
+            tree.contains(t) &&
             tasks.every((task) => actions.canMove(task, t)),
       )
       .toList();

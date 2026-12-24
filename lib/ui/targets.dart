@@ -99,7 +99,7 @@ class TargetsSection extends ConsumerWidget {
   }
 
   void _add(BuildContext context, WidgetRef ref) {
-    final all = ref.read(activitiesProvider).value ?? [];
+    final all = ref.read(ownActivitiesProvider);
     showSheet<void>(
       context,
       title: 'Welche Activity?',

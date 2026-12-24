@@ -126,7 +126,6 @@ class _Details extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tree = ref.watch(treeProvider);
     final actions = ref.watch(taskActions);
-    final lists = ref.watch(listsProvider).value ?? [];
     final own = {for (final e in tree.entriesOf(task)) e.listId};
     final rule = task.rrule ?? tree.byId[task.templateId]?.rrule;
     final dates = [
@@ -208,7 +207,7 @@ class _Details extends ConsumerWidget {
                         ? null
                         : () => actions.update(task, set(null)),
                   ),
-                for (final l in lists.where((l) => own.contains(l.id)))
+                for (final l in tree.lists.where((l) => own.contains(l.id)))
                   InputChip(
                     avatar: Icon(Icons.circle, size: 12, color: Color(l.color)),
                     label: Text(l.name),

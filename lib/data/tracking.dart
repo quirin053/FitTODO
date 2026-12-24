@@ -22,6 +22,15 @@ final activitiesProvider = StreamProvider((ref) {
       .watch();
 });
 
+/// Those of the present profile.
+final ownActivitiesProvider = Provider((ref) {
+  final tree = ref.watch(hereProvider);
+  return [
+    for (final a in ref.watch(activitiesProvider).value ?? <Activity>[])
+      if (tree.shows(a.profiles)) a,
+  ];
+});
+
 final metricsProvider = StreamProvider((ref) {
   final db = ref.watch(storeProvider).db;
   return (db.select(db.metrics)
@@ -111,8 +120,11 @@ bool usesSets(Activity? activity, List<Measure> measures) =>
 
 /// An entry with its values by metric id.
 class Tracked {
-  Tracked(this.entry);
+  Tracked(this.entry, [this.task]);
   final Entry entry;
+
+  /// The task it was tracked from.
+  final Task? task;
 
   /// One per set, most entries have a single one.
   final sets = <Values>[];
@@ -221,11 +233,12 @@ final spanProvider = StreamProvider.autoDispose.family<List<Tracked>, Span>((
 
 /// Entries with their values, latest first.
 Stream<List<Tracked>> watchTracked(Db db, Expression<bool> where) {
-  final e = db.entries, v = db.entryValues, m = db.metrics;
+  final e = db.entries, v = db.entryValues, m = db.metrics, t = db.tasks;
   final query =
       db.select(e).join([
           leftOuterJoin(v, v.entryId.equalsExp(e.id) & v.deleted.not()),
           leftOuterJoin(m, m.id.equalsExp(v.metricId)),
+          leftOuterJoin(t, t.id.equalsExp(e.taskId)),
         ])
         ..where(e.deleted.not() & where)
         ..orderBy([
@@ -236,7 +249,10 @@ Stream<List<Tracked>> watchTracked(Db db, Expression<bool> where) {
     final result = <String, Tracked>{};
     for (final row in rows) {
       final entry = row.readTable(e), value = row.readTableOrNull(v);
-      final tracked = result[entry.id] ??= Tracked(entry);
+      final tracked = result[entry.id] ??= Tracked(
+        entry,
+        row.readTableOrNull(t),
+      );
       if (value != null) {
         tracked._add(
           value,
@@ -592,6 +608,7 @@ class TrackingActions {
       ActivitiesCompanion(
         id: Value(id),
         name: Value(name),
+        profiles: Value(ref.read(profileProvider)),
         sort: Value(now.toDouble()),
       ),
       for (final (i, m) in metrics.indexed) setup(id, m, i.toDouble()),

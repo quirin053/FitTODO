@@ -146,6 +146,7 @@ void main() {
         countExternal: Value(true),
       ),
     );
+    await h.store.write([const TaskListsCompanion(id: Value('liste'))]);
     await h.tasks.setLists(h.task(id), {'liste'});
     final sub = await h.add(
       'Teil',

@@ -67,17 +67,26 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
       for (var i = _count - 1; i >= 0; i--)
         _period.shift(present, -page * _count - i),
     ];
-    final entries =
-        ref
-            .watch(
-              spanProvider((
-                activityId: widget.activityId,
-                from: starts.first,
-                to: _period.shift(starts.last, 1),
-              )),
-            )
-            .value ??
-        const <Tracked>[];
+    final here = ref.watch(hereProvider);
+    final own = {for (final a in ref.watch(ownActivitiesProvider)) a.id};
+    final entries = [
+      for (final t
+          in ref
+                  .watch(
+                    spanProvider((
+                      activityId: widget.activityId,
+                      from: starts.first,
+                      to: _period.shift(starts.last, 1),
+                    )),
+                  )
+                  .value ??
+              const <Tracked>[])
+        if (widget.activityId != null ||
+            own.contains(t.entry.activityId) ||
+            t.entry.activityId == null &&
+                here.home(t.task?.profile ?? mainProfile) == here.profile)
+          t,
+    ];
     final totals = totalsBy(_period, [
       for (final t in entries)
         if (t.values[measure.id] case final v?) (t.entry.day, v),

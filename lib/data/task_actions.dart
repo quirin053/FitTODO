@@ -40,6 +40,10 @@ class TaskActions {
         id: Value(id),
         sort: Value(_last),
         since: Value(now),
+        profile: Value(switch (tree.byId[task.parentId.value]) {
+          final parent? => tree.profileOf(parent),
+          null => ref.read(profileProvider),
+        }),
         xp: task.xp.present ? null : Value(ref.read(defaultXpProvider)),
       ),
       for (final l in lists) entry(id, l, sort: _last),
@@ -95,6 +99,7 @@ class TaskActions {
         id: Value(idOf(t)),
         title: Value(t.title),
         notes: Value(t.notes),
+        profile: Value(tree.profileOf(t)),
         parentId: Value(t.id == root.id ? null : idOf(tree.parentOf(t)!)),
         sort: Value(t.id == root.id ? sort ?? t.sort : t.sort),
         priority: Value(t.priority),
@@ -276,9 +281,40 @@ class TaskActions {
     assert(canMove(t, parent));
     return update(
       t,
-      TasksCompanion(parentId: Value(parent?.id), sort: Value(_last)),
+      TasksCompanion(
+        parentId: Value(parent?.id),
+        profile: Value(tree.profileOf(parent ?? t)),
+        sort: Value(_last),
+      ),
     );
   }
+
+  /// Open instances go with their template. Subtasks leave their parent.
+  Future<Change> toProfile(Iterable<Task> tasks, String profile) {
+    final moving = {
+      for (final t in tasks) ...[
+        t.id,
+        if (t.isTemplate)
+          for (final x in tree.tasks)
+            if (x.templateId == t.id && x.status == Status.open) x.id,
+      ],
+    };
+    return store.write([
+      for (final t in moving.map((id) => tree.byId[id]).nonNulls)
+        if (!tree.ancestorsOf(t).any((a) => moving.contains(a.id)))
+          ..._inProfile(t, profile),
+    ]);
+  }
+
+  /// The parts carry the profile as well, in case their parent is not loaded.
+  Iterable<TasksCompanion> _inProfile(Task root, String profile) => [
+    for (final t in tree.subtreeOf(root))
+      TasksCompanion(
+        id: Value(t.id),
+        profile: Value(profile),
+        parentId: t.id == root.id ? const Value(null) : const Value.absent(),
+      ),
+  ];
 
   Future<Change> setLists(Task t, Set<String> lists) {
     final old = {for (final e in tree.entriesOf(t)) e.listId};
@@ -311,19 +347,48 @@ class TaskActions {
   Future<Change> saveList(TaskListsCompanion list) => store.write([
     list.id.present
         ? list
-        : list.copyWith(id: Value(newId()), sort: Value(_last)),
+        : list.copyWith(
+            id: Value(newId()),
+            profile: Value(ref.read(profileProvider)),
+            sort: Value(_last),
+          ),
   ]);
+
+  /// Takes along its sublists and every task in them, also closed ones.
+  Future<Change> listToProfile(TaskList list, String profile) async {
+    final db = store.db, inside = tree.inside(list.id);
+    final tasks =
+        await (db.select(db.tasks).join([
+              innerJoin(
+                db.listEntries,
+                db.listEntries.taskId.equalsExp(db.tasks.id) &
+                    db.listEntries.deleted.not() &
+                    db.listEntries.listId.isIn(inside),
+              ),
+            ])..where(db.tasks.deleted.not() & db.tasks.parentId.isNull()))
+            .map((r) => r.readTable(db.tasks))
+            .get();
+    return store.write([
+      for (final id in inside)
+        TaskListsCompanion(
+          id: Value(id),
+          profile: Value(profile),
+          parentId: id == list.id ? const Value(null) : const Value.absent(),
+        ),
+      for (final t in {for (final t in tasks) t.id: t}.values)
+        ..._inProfile(t, profile),
+    ]);
+  }
 
   /// Sublists move up, tasks stay and lose only the membership.
   Future<Change> deleteList(TaskList list) async {
     final db = store.db;
-    final lists = ref.read(listsProvider).value ?? [];
     final entries = await (db.select(
       db.listEntries,
     )..where((e) => e.listId.equals(list.id) & e.deleted.not())).get();
     return store.write([
       TaskListsCompanion(id: Value(list.id), deleted: const Value(true)),
-      for (final l in lists.where((l) => l.parentId == list.id))
+      for (final l in tree.lists.where((l) => l.parentId == list.id))
         TaskListsCompanion(id: Value(l.id), parentId: Value(list.parentId)),
       for (final e in entries) entry(e.taskId, e.listId, deleted: true),
     ]);

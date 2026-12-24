@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/dates.dart';
+import 'db.dart';
 import 'store.dart';
 import 'tree.dart';
 
@@ -107,14 +108,6 @@ class History extends Notifier<int> {
   }
 }
 
-final listsProvider = StreamProvider((ref) {
-  final db = ref.watch(storeProvider).db;
-  return (db.select(db.taskLists)
-        ..where((l) => l.deleted.not())
-        ..orderBy([(l) => OrderingTerm(expression: l.sort)]))
-      .watch();
-});
-
 /// Reads everything a [Tree] needs at once. Rows from different moments would
 /// make a template look as if it had lost its targets.
 final rowsProvider = StreamProvider((ref) {
@@ -153,9 +146,16 @@ final rowsProvider = StreamProvider((ref) {
                 ..where((a) => a.deleted.not())
                 ..orderBy([(a) => OrderingTerm(expression: a.sort)]))
               .get(),
-      lists: await (db.select(
-        db.taskLists,
-      )..where((l) => l.deleted.not())).get(),
+      lists:
+          await (db.select(db.taskLists)
+                ..where((l) => l.deleted.not())
+                ..orderBy([(l) => OrderingTerm(expression: l.sort)]))
+              .get(),
+      profiles:
+          await (db.select(db.profiles)
+                ..where((p) => p.deleted.not())
+                ..orderBy([(p) => OrderingTerm(expression: p.sort)]))
+              .get(),
       tracked: {
         for (final r in await db.customSelect(_trackedSql).get())
           r.read<String>('id'): r.read<double>('amount'),
@@ -168,7 +168,7 @@ final rowsProvider = StreamProvider((ref) {
         readsFrom: {
           db.tasks, db.listEntries, db.targets, db.reminders, //
           db.metrics, db.entries, db.entryValues, db.yields, db.accounts,
-          db.taskLists,
+          db.taskLists, db.profiles,
         },
       )
       .watch()
@@ -200,4 +200,24 @@ GROUP BY h.id''';
 final treeProvider = Provider(
   (ref) =>
       (ref.watch(rowsProvider).value ?? Tree()).on(ref.watch(todayProvider)),
+);
+
+/// The profile this device shows. The others keep their own.
+final chosenProfileProvider = StreamProvider((ref) {
+  final db = ref.watch(storeProvider).db;
+  return (db.select(db.locals)..where((l) => l.key.equals('profile')))
+      .watchSingleOrNull()
+      .map((l) => l?.value ?? mainProfile);
+});
+
+final profileProvider = Provider(
+  (ref) => ref
+      .watch(treeProvider)
+      .home(ref.watch(chosenProfileProvider).value ?? mainProfile),
+);
+
+/// What belongs to the present profile, for everything that lists or offers
+/// something. Whatever works in the background needs [treeProvider].
+final hereProvider = Provider(
+  (ref) => ref.watch(treeProvider).within(ref.watch(profileProvider)),
 );
