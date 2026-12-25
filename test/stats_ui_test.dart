@@ -91,7 +91,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Goal'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, '10');
+    await tester.enterText(find.widgetWithText(TextField, 'Mindestens'), '10');
     await tester.tap(find.text('Speichern'));
     await tester.pumpAndSettle();
     expect(find.text('6 von 10 km pro Woche'), findsOneWidget);
@@ -104,7 +104,7 @@ void main() {
     await tester.pumpAndSettle();
     final chart = tester.widget<HistoryChart>(find.byType(HistoryChart));
     expect(chart.values.sublist(9), [0, 4, 6]);
-    expect(chart.goal, (10, 'Goal 10'));
+    expect(chart.goals, [(10, 'Goal 10')]);
     expect(find.text('Diese Woche'), findsOneWidget);
     await tester.tap(find.byTooltip('Letzte Woche: 4 km'));
     await tester.pumpAndSettle();
@@ -119,6 +119,61 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('6 km'), findsNothing);
+  });
+
+  appTest('a goal can have a limit or be a range', (tester) async {
+    await activity('Schlaf', ['distance']);
+    final today = dayOf(DateTime.now());
+    await store.write([
+      EntriesCompanion(
+        id: const Value('e'),
+        activityId: const Value('a'),
+        day: Value(today),
+        startedAt: Value(DateTime.parse(today).millisecondsSinceEpoch),
+      ),
+      const EntryValuesCompanion(
+        id: Value('e:distance:0'),
+        entryId: Value('e'),
+        metricId: Value('distance'),
+        value: Value(8000),
+      ),
+    ]);
+    await tester.tap(find.text('Activities'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Schlaf'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Goal'));
+    await tester.pumpAndSettle();
+    final least = find.widgetWithText(TextField, 'Mindestens'),
+        most = find.widgetWithText(TextField, 'Höchstens');
+    await tester.enterText(least, '9');
+    await tester.enterText(most, '7');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('von klein nach groß'), findsOneWidget);
+    await tester.enterText(least, '7');
+    await tester.enterText(most, '9');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(find.text('8 von 7 bis 9 km pro Woche'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+
+    await tester.tap(find.text('8 von 7 bis 9 km pro Woche'));
+    await tester.pumpAndSettle();
+    await tester.enterText(least, '');
+    await tester.enterText(most, '5');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(find.text('8 von höchstens 5 km pro Woche'), findsOneWidget);
+    expect(find.byIcon(Icons.error_outline), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.byType(HistoryChart),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final chart = tester.widget<HistoryChart>(find.byType(HistoryChart));
+    expect(chart.goals, [(5, 'Höchstens 5')]);
   });
 
   test('grid lines have round distances', () {

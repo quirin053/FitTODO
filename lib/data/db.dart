@@ -207,12 +207,14 @@ class Targets extends Table with Synced {
   RealColumn get value => real().withDefault(const Constant(0))();
 }
 
-/// What an activity should reach in every [period], without any task.
+/// What an activity should reach in every [period], without any task: at least
+/// [value], 0 for any, and at most [most].
 @TableIndex(name: 'goals_activity', columns: {#activityId})
 class Goals extends Table with Synced {
   TextColumn get activityId => text().withDefault(const Constant(''))();
   TextColumn get metricId => text().withDefault(const Constant(''))();
   RealColumn get value => real().withDefault(const Constant(0))();
+  RealColumn get most => real().nullable()();
   TextColumn get period =>
       textEnum<Period>().withDefault(const Constant('week'))();
 }
@@ -516,7 +518,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

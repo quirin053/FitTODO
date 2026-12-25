@@ -11637,6 +11637,15 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _mostMeta = const VerificationMeta('most');
+  @override
+  late final GeneratedColumn<double> most = GeneratedColumn<double>(
+    'most',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   @override
   late final GeneratedColumnWithTypeConverter<Period, String> period =
       GeneratedColumn<String>(
@@ -11655,6 +11664,7 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     activityId,
     metricId,
     value,
+    most,
     period,
   ];
   @override
@@ -11704,6 +11714,12 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
         value.isAcceptableOrUnknown(data['value']!, _valueMeta),
       );
     }
+    if (data.containsKey('most')) {
+      context.handle(
+        _mostMeta,
+        most.isAcceptableOrUnknown(data['most']!, _mostMeta),
+      );
+    }
     return context;
   }
 
@@ -11737,6 +11753,10 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
         DriftSqlType.double,
         data['${effectivePrefix}value'],
       )!,
+      most: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}most'],
+      ),
       period: $GoalsTable.$converterperiod.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -11762,6 +11782,7 @@ class Goal extends DataClass implements Insertable<Goal> {
   final String activityId;
   final String metricId;
   final double value;
+  final double? most;
   final Period period;
   const Goal({
     required this.id,
@@ -11770,6 +11791,7 @@ class Goal extends DataClass implements Insertable<Goal> {
     required this.activityId,
     required this.metricId,
     required this.value,
+    this.most,
     required this.period,
   });
   @override
@@ -11781,6 +11803,9 @@ class Goal extends DataClass implements Insertable<Goal> {
     map['activity_id'] = Variable<String>(activityId);
     map['metric_id'] = Variable<String>(metricId);
     map['value'] = Variable<double>(value);
+    if (!nullToAbsent || most != null) {
+      map['most'] = Variable<double>(most);
+    }
     {
       map['period'] = Variable<String>(
         $GoalsTable.$converterperiod.toSql(period),
@@ -11797,6 +11822,7 @@ class Goal extends DataClass implements Insertable<Goal> {
       activityId: Value(activityId),
       metricId: Value(metricId),
       value: Value(value),
+      most: most == null && nullToAbsent ? const Value.absent() : Value(most),
       period: Value(period),
     );
   }
@@ -11813,6 +11839,7 @@ class Goal extends DataClass implements Insertable<Goal> {
       activityId: serializer.fromJson<String>(json['activityId']),
       metricId: serializer.fromJson<String>(json['metricId']),
       value: serializer.fromJson<double>(json['value']),
+      most: serializer.fromJson<double?>(json['most']),
       period: $GoalsTable.$converterperiod.fromJson(
         serializer.fromJson<String>(json['period']),
       ),
@@ -11828,6 +11855,7 @@ class Goal extends DataClass implements Insertable<Goal> {
       'activityId': serializer.toJson<String>(activityId),
       'metricId': serializer.toJson<String>(metricId),
       'value': serializer.toJson<double>(value),
+      'most': serializer.toJson<double?>(most),
       'period': serializer.toJson<String>(
         $GoalsTable.$converterperiod.toJson(period),
       ),
@@ -11841,6 +11869,7 @@ class Goal extends DataClass implements Insertable<Goal> {
     String? activityId,
     String? metricId,
     double? value,
+    Value<double?> most = const Value.absent(),
     Period? period,
   }) => Goal(
     id: id ?? this.id,
@@ -11849,6 +11878,7 @@ class Goal extends DataClass implements Insertable<Goal> {
     activityId: activityId ?? this.activityId,
     metricId: metricId ?? this.metricId,
     value: value ?? this.value,
+    most: most.present ? most.value : this.most,
     period: period ?? this.period,
   );
   Goal copyWithCompanion(GoalsCompanion data) {
@@ -11861,6 +11891,7 @@ class Goal extends DataClass implements Insertable<Goal> {
           : this.activityId,
       metricId: data.metricId.present ? data.metricId.value : this.metricId,
       value: data.value.present ? data.value.value : this.value,
+      most: data.most.present ? data.most.value : this.most,
       period: data.period.present ? data.period.value : this.period,
     );
   }
@@ -11874,6 +11905,7 @@ class Goal extends DataClass implements Insertable<Goal> {
           ..write('activityId: $activityId, ')
           ..write('metricId: $metricId, ')
           ..write('value: $value, ')
+          ..write('most: $most, ')
           ..write('period: $period')
           ..write(')'))
         .toString();
@@ -11881,7 +11913,7 @@ class Goal extends DataClass implements Insertable<Goal> {
 
   @override
   int get hashCode =>
-      Object.hash(id, deleted, meta, activityId, metricId, value, period);
+      Object.hash(id, deleted, meta, activityId, metricId, value, most, period);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -11892,6 +11924,7 @@ class Goal extends DataClass implements Insertable<Goal> {
           other.activityId == this.activityId &&
           other.metricId == this.metricId &&
           other.value == this.value &&
+          other.most == this.most &&
           other.period == this.period);
 }
 
@@ -11902,6 +11935,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
   final Value<String> activityId;
   final Value<String> metricId;
   final Value<double> value;
+  final Value<double?> most;
   final Value<Period> period;
   final Value<int> rowid;
   const GoalsCompanion({
@@ -11911,6 +11945,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     this.activityId = const Value.absent(),
     this.metricId = const Value.absent(),
     this.value = const Value.absent(),
+    this.most = const Value.absent(),
     this.period = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -11921,6 +11956,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     this.activityId = const Value.absent(),
     this.metricId = const Value.absent(),
     this.value = const Value.absent(),
+    this.most = const Value.absent(),
     this.period = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
@@ -11931,6 +11967,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     Expression<String>? activityId,
     Expression<String>? metricId,
     Expression<double>? value,
+    Expression<double>? most,
     Expression<String>? period,
     Expression<int>? rowid,
   }) {
@@ -11941,6 +11978,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
       if (activityId != null) 'activity_id': activityId,
       if (metricId != null) 'metric_id': metricId,
       if (value != null) 'value': value,
+      if (most != null) 'most': most,
       if (period != null) 'period': period,
       if (rowid != null) 'rowid': rowid,
     });
@@ -11953,6 +11991,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     Value<String>? activityId,
     Value<String>? metricId,
     Value<double>? value,
+    Value<double?>? most,
     Value<Period>? period,
     Value<int>? rowid,
   }) {
@@ -11963,6 +12002,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
       activityId: activityId ?? this.activityId,
       metricId: metricId ?? this.metricId,
       value: value ?? this.value,
+      most: most ?? this.most,
       period: period ?? this.period,
       rowid: rowid ?? this.rowid,
     );
@@ -11989,6 +12029,9 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     if (value.present) {
       map['value'] = Variable<double>(value.value);
     }
+    if (most.present) {
+      map['most'] = Variable<double>(most.value);
+    }
     if (period.present) {
       map['period'] = Variable<String>(
         $GoalsTable.$converterperiod.toSql(period.value),
@@ -12009,6 +12052,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
           ..write('activityId: $activityId, ')
           ..write('metricId: $metricId, ')
           ..write('value: $value, ')
+          ..write('most: $most, ')
           ..write('period: $period, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -21749,6 +21793,7 @@ typedef $$GoalsTableCreateCompanionBuilder = GoalsCompanion Function({
   Value<String> activityId,
   Value<String> metricId,
   Value<double> value,
+  Value<double?> most,
   Value<Period> period,
   Value<int> rowid,
 });
@@ -21759,6 +21804,7 @@ typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
   Value<String> activityId,
   Value<String> metricId,
   Value<double> value,
+  Value<double?> most,
   Value<Period> period,
   Value<int> rowid,
 });
@@ -21798,6 +21844,11 @@ class $$GoalsTableFilterComposer extends Composer<_$Db, $GoalsTable> {
 
   ColumnFilters<double> get value => $composableBuilder(
     column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get most => $composableBuilder(
+    column: $table.most,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -21846,6 +21897,11 @@ class $$GoalsTableOrderingComposer extends Composer<_$Db, $GoalsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get most => $composableBuilder(
+    column: $table.most,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get period => $composableBuilder(
     column: $table.period,
     builder: (column) => ColumnOrderings(column),
@@ -21879,6 +21935,9 @@ class $$GoalsTableAnnotationComposer extends Composer<_$Db, $GoalsTable> {
 
   GeneratedColumn<double> get value =>
       $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumn<double> get most =>
+      $composableBuilder(column: $table.most, builder: (column) => column);
 
   GeneratedColumnWithTypeConverter<Period, String> get period =>
       $composableBuilder(column: $table.period, builder: (column) => column);
@@ -21918,6 +21977,7 @@ class $$GoalsTableTableManager
                 Value<String> activityId = const Value.absent(),
                 Value<String> metricId = const Value.absent(),
                 Value<double> value = const Value.absent(),
+                Value<double?> most = const Value.absent(),
                 Value<Period> period = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GoalsCompanion(
@@ -21927,6 +21987,7 @@ class $$GoalsTableTableManager
                 activityId: activityId,
                 metricId: metricId,
                 value: value,
+                most: most,
                 period: period,
                 rowid: rowid,
               ),
@@ -21938,6 +21999,7 @@ class $$GoalsTableTableManager
                 Value<String> activityId = const Value.absent(),
                 Value<String> metricId = const Value.absent(),
                 Value<double> value = const Value.absent(),
+                Value<double?> most = const Value.absent(),
                 Value<Period> period = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GoalsCompanion.insert(
@@ -21947,6 +22009,7 @@ class $$GoalsTableTableManager
                 activityId: activityId,
                 metricId: metricId,
                 value: value,
+                most: most,
                 period: period,
                 rowid: rowid,
               ),

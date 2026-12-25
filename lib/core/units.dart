@@ -3,12 +3,25 @@ import 'dart:math' as math;
 /// How several values of a metric become one.
 enum Aggregation {
   sum('Summe'),
-  max('Höchstwert');
+  max('Höchstwert'),
+  avg('Durchschnitt'),
+  min('Minimum'),
+  last('Letzter Wert');
 
   const Aggregation(this.label);
   final String label;
 
-  double combine(double a, double b) => this == sum ? a + b : math.max(a, b);
+  /// [values] from first to last, each one as it was tracked. An average of
+  /// averages would be wrong.
+  double of(Iterable<double> values) => values.isEmpty
+      ? 0
+      : switch (this) {
+          sum => values.reduce((a, b) => a + b),
+          max => values.reduce(math.max),
+          avg => values.reduce((a, b) => a + b) / values.length,
+          min => values.reduce(math.min),
+          last => values.last,
+        };
 }
 
 /// Fixed metric dimensions. Values are stored in the unit with factor 1.

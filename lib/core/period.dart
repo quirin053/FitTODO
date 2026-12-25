@@ -51,45 +51,67 @@ enum Period {
       '${f(b.year == DateTime.now().year ? 'd. MMM' : 'd. MMM y').format(b)}';
 }
 
-/// Combines values by the first day of their span.
+/// Combines values, given from first to last, by the first day of their span.
 Map<String, double> totalsBy(
   Period period,
   Iterable<(String day, double value)> values,
   Aggregation aggregation,
 ) {
-  final result = <String, double>{};
+  final spans = <String, List<double>>{};
   for (final (day, value) in values) {
-    result.update(
-      period.startOf(day),
-      (old) => aggregation.combine(old, value),
-      ifAbsent: () => value,
-    );
+    (spans[period.startOf(day)] ??= []).add(value);
   }
-  return result;
+  return spans.map((start, all) => MapEntry(start, aggregation.of(all)));
+}
+
+/// What a goal asks for: at least [least], and at most [most] unless null.
+typedef Bounds = ({double least, double? most});
+
+extension BoundsCheck on Bounds {
+  bool exceeded(double v) => most != null && v > most!;
+  bool contains(double v) => v >= least && !exceeded(v);
 }
 
 typedef Streak = ({int now, int best});
 
-/// Spans in a row that reached [goal]. The present one only counts once it is
-/// reached, until then it does not break the row.
+/// Spans in a row that kept to [goal]. The present one does not break the row
+/// until it is over, unless a limit is exceeded for good. It counts once
+/// [goal] is reached, with a limit only when it is over.
 Streak streakOf(
   Period period,
   Map<String, double> totals,
-  double goal,
+  Bounds goal,
+  Aggregation aggregation,
   String today,
 ) {
-  final reached = [
+  final current = period.startOf(today), limited = goal.most != null;
+  final kept = [
     for (final MapEntry(:key, :value) in totals.entries)
-      if (value >= goal) key,
-  ]..sort();
+      if (goal.contains(value) && !(limited && key == current)) key,
+  ];
+  // Nothing tracked is zero for a sum, and that keeps to a limit. Before the
+  // first entry nobody was counting.
+  if (limited &&
+      goal.least <= 0 &&
+      aggregation == Aggregation.sum &&
+      totals.isNotEmpty) {
+    var start = totals.keys.reduce((a, b) => a.compareTo(b) < 0 ? a : b);
+    for (; start.compareTo(current) < 0; start = period.shift(start, 1)) {
+      if (!totals.containsKey(start)) kept.add(start);
+    }
+  }
+  kept.sort();
   var run = 0, best = 0;
   String? last;
-  for (final start in reached) {
+  for (final start in kept) {
     run = last != null && period.shift(last, 1) == start ? run + 1 : 1;
     if (run > best) best = run;
     last = start;
   }
-  final current = period.startOf(today);
-  final alive = last == current || last == period.shift(current, -1);
+  final broken =
+      (aggregation == Aggregation.sum || aggregation == Aggregation.max) &&
+      goal.exceeded(totals[current] ?? 0);
+  final alive =
+      !broken && (last == current || last == period.shift(current, -1));
   return (now: alive ? run : 0, best: best);
 }

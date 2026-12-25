@@ -97,8 +97,8 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
         if (tag == null || t.tags.contains(tag.id)) t,
     ];
     final totals = totalsBy(_period, [
-      for (final t in entries)
-        if (t.values[measure.id] case final v?) (t.entry.day, v),
+      for (final t in entries.reversed)
+        for (final v in t.all(measure.id)) (t.entry.day, v),
     ], measure.metric.aggregation);
     final chosen = _period.shift(present, -_ago);
     bool isInside(Tracked t) => _period.startOf(t.entry.day) == chosen;
@@ -109,7 +109,7 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
         .firstOrNull;
 
     // Long times are easier to read in hours.
-    final highest = totals.values.fold(goal?.value ?? 0.0, max);
+    final highest = totals.values.fold(goal?.most ?? goal?.value ?? 0.0, max);
     final unit = measure.isTime
         ? (highest >= 7200 ? 'h' : 'min')
         : measure.unit;
@@ -184,13 +184,19 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
                             '${measure.show(totals[s] ?? 0)}',
                     ],
                     chosen: starts.indexOf(chosen),
-                    line: measure.metric.aggregation == Aggregation.max,
-                    goal: goal == null
-                        ? null
-                        : (
-                            goal.value / factor,
-                            'Goal ${formatNumber(goal.value / factor)}',
-                          ),
+                    line: measure.metric.aggregation != Aggregation.sum,
+                    goals: [
+                      if (goal != null && goal.value > 0)
+                        (
+                          goal.value / factor,
+                          'Goal ${formatNumber(goal.value / factor)}',
+                        ),
+                      if (goal?.most case final most?)
+                        (
+                          most / factor,
+                          'Höchstens ${formatNumber(most / factor)}',
+                        ),
+                    ],
                     onChosen: (i) =>
                         setState(() => _ago = page * _count + _count - 1 - i),
                   ),
@@ -255,8 +261,9 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
   }
 
   double? _total(Iterable<Tracked> entries, Measure m) {
-    final all = [for (final t in entries) ?t.values[m.id]];
-    return all.isEmpty ? null : all.reduce(m.metric.aggregation.combine);
+    // They come latest first.
+    final all = [for (final t in entries.toList().reversed) ...t.all(m.id)];
+    return all.isEmpty ? null : m.metric.aggregation.of(all);
   }
 
   /// How the chosen span is made up. An entry with two tags counts for both. A
@@ -369,7 +376,7 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
   }
 }
 
-/// Columns for sums, a line for highest values.
+/// Columns for sums, a line for everything else.
 class HistoryChart extends StatelessWidget {
   const HistoryChart({
     super.key,
@@ -378,7 +385,7 @@ class HistoryChart extends StatelessWidget {
     required this.hints,
     required this.chosen,
     required this.line,
-    required this.goal,
+    required this.goals,
     required this.onChosen,
   });
 
@@ -388,7 +395,7 @@ class HistoryChart extends StatelessWidget {
   final List<String> labels, hints;
   final int chosen;
   final bool line;
-  final (double, String)? goal;
+  final List<(double, String)> goals;
   final ValueChanged<int> onChosen;
 
   static const _height = 190.0;
@@ -453,9 +460,10 @@ class _ChartPainter extends CustomPainter {
     required this.band,
     required this.surface,
   }) {
-    final highest = [...chart.values, ?chart.goal?.$1].reduce(max);
+    final all = [...chart.values, for (final (goal, _) in chart.goals) goal];
+    final highest = all.reduce(max);
     // Columns need a base of zero, a line shows changes better close up.
-    final present = chart.values.where((v) => v > 0);
+    final present = all.where((v) => v > 0);
     final lowest = chart.line && present.isNotEmpty ? present.reduce(min) : 0.0;
     step = highest > lowest ? niceStep(highest - lowest) : highest / 2;
     if (step == 0) step = 1;
@@ -547,7 +555,7 @@ class _ChartPainter extends CustomPainter {
       }
     }
 
-    if (chart.goal case (final value, final name)) {
+    for (final (value, name) in chart.goals) {
       final at = y(value),
           dash = Paint()
             ..color = text.color!

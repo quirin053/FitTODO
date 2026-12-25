@@ -140,7 +140,8 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
     );
   }
 
-  /// What is left of the task's target for a metric.
+  /// What is left of the task's target for a metric. Only a sum gets closer to
+  /// it with every entry.
   double? _left(Tree tree, String? metricId) {
     final task = tree.byId[widget.taskId];
     if (task == null) return null;
@@ -149,7 +150,12 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
       if (t.activityId == widget.activityId &&
           t.metricId == metricId &&
           left > 0) {
-        return left;
+        return _measures.any(
+              (m) =>
+                  m.id == metricId && m.metric.aggregation == Aggregation.sum,
+            )
+            ? left
+            : t.value;
       }
     }
     return null;
