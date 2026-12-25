@@ -1,0 +1,45 @@
+name: Windows-Build
+
+# Only by hand: Actions > Windows-Build > Run workflow
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+env:
+  # Same revision as in AGENTS.md, change both together.
+  FLUTTER_REVISION: 34f1c24b352497d5429ac2c63c4b5d564bc7a6cf
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      # Flutter reads its version from the tags, a shallow clone has none.
+      - name: Flutter
+        run: |
+          git clone --quiet --filter=blob:none https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          git -C "$RUNNER_TEMP/flutter" checkout --quiet "$FLUTTER_REVISION"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" --version
+
+      - run: flutter pub get --enforce-lockfile
+
+      - run: flutter build windows --release
+
+      # Lets the app start on computers without the Visual C++ runtime.
+      - name: Visual-C++-Laufzeit beilegen
+        run: cp /c/Windows/System32/{msvcp140,vcruntime140,vcruntime140_1}.dll build/windows/x64/runner/Release/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fittodo-windows-${{ github.run_number }}
+          path: build/windows/x64/runner/Release
+          if-no-files-found: error
+          retention-days: 14
