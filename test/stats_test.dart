@@ -135,7 +135,7 @@ void main() {
 
       await set();
       expect(session().doneSets, isEmpty, reason: 'nothing was entered');
-      await track().addTime(session(), 300);
+      await track().addTime(session().id, 300);
       await value('reps', 12);
       await value('weight', 20000);
       await set();
@@ -313,7 +313,9 @@ void main() {
       ['2026-12-07.jsonl', '2026-12-09.jsonl', '2026-12-11.jsonl'],
     );
     final restored = await Harness.create();
-    await restored.store.restore((await FolderSync.read(own.last))!);
+    await restored.store.restore(
+      FolderSync.decode(own.last.readAsStringSync())!,
+    );
     await restored.settled();
     expect(restored.tree.tasks.single.title, 'Einkaufen');
 

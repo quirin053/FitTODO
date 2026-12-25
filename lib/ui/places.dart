@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +10,7 @@ import '../data/db.dart';
 import '../data/places.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
+import '../platform/system.dart';
 import 'common.dart';
 import 'nfc.dart';
 
@@ -107,7 +106,7 @@ class _PlacePageState extends ConsumerState<_PlacePage> {
   @override
   void initState() {
     super.initState();
-    if (widget.place == null && Platform.isAndroid) _here(ask: false);
+    if (widget.place == null && isAndroid) _here(ask: false);
   }
 
   @override
@@ -220,7 +219,7 @@ class _PlacePageState extends ConsumerState<_PlacePage> {
                     child: Icon(Icons.place, size: 40, color: color),
                   ),
                 ),
-                if (Platform.isAndroid)
+                if (isAndroid)
                   Positioned(
                     right: 12,
                     top: 12,
@@ -329,7 +328,7 @@ class TemplateTriggers extends ConsumerWidget {
                 label: const Text('Ort als Auslöser'),
                 onPressed: () => _edit(context, ref),
               ),
-              if (Platform.isAndroid)
+              if (isAndroid)
                 ActionChip(
                   avatar: const Icon(Icons.nfc, size: 18),
                   label: const Text('NFC-Tag'),
@@ -433,7 +432,7 @@ class TemplateTriggers extends ConsumerWidget {
 
 /// Android asks twice: first for the location, then for having it always.
 Future<void> askForLocation(BuildContext context) async {
-  if (!Platform.isAndroid || await Permission.locationAlways.isGranted) return;
+  if (!isAndroid || await Permission.locationAlways.isGranted) return;
   if (!await Permission.locationWhenInUse.request().isGranted ||
       !context.mounted) {
     return;

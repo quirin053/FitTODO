@@ -1,10 +1,11 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:io' show FileSystemException;
 
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'backup.dart';
+import 'folder.dart';
 import 'providers.dart';
 import 'store.dart';
 import 'sync.dart';
@@ -51,6 +52,16 @@ class SyncRunner extends Notifier<SyncState> {
     await restart();
   }
 
+  /// Browsers may want a tap before they open a folder again.
+  Future<void> regain() async {
+    for (final key in ['syncDir', 'backupDir']) {
+      if (await _store.local(key) case final path?) {
+        await Folder(path).regain();
+      }
+    }
+    await restart();
+  }
+
   /// A run in progress may not know about the latest settings.
   Future<void> restart() async {
     await _run;
@@ -66,10 +77,6 @@ class SyncRunner extends Notifier<SyncState> {
     if (folder == null) return;
     String? error;
     try {
-      // Creating a missing folder would hide that it was moved.
-      if (!await Directory(folder).exists()) {
-        throw const FileSystemException();
-      }
       await FolderSync(_store, folder).run();
     } on FileSystemException {
       error = 'Kein Zugriff auf den Ordner';

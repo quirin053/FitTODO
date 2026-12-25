@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +14,7 @@ import '../data/tree.dart';
 import '../ui/theme.dart';
 import 'geofences.dart';
 import 'notifications.dart';
+import 'system.dart';
 
 final publisher = Provider(Publisher.new);
 
@@ -42,7 +42,7 @@ class Publisher {
           await notes(),
           late: state != AppLifecycleState.resumed,
         );
-        if (Platform.isAndroid) await _updateWidget();
+        if (isAndroid) await _updateWidget();
         await ref.read(geofences).run();
       }
     } finally {

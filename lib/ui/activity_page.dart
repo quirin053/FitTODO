@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -12,6 +10,7 @@ import '../data/importer.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
 import '../data/tracking.dart';
+import '../platform/system.dart';
 import 'common.dart';
 import 'fields.dart';
 import 'gains.dart';
@@ -43,7 +42,7 @@ class ActivityPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          if (Platform.isAndroid)
+          if (isAndroid)
             IconButton(
               tooltip: 'NFC-Tag beschreiben',
               icon: const Icon(Icons.nfc),

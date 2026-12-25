@@ -479,6 +479,11 @@ class Db extends _$Db {
                 databaseDirectory: getApplicationSupportDirectory,
                 setup: _setup,
               ),
+              // Both come from the packages, see docs/ARCHITECTURE.md.
+              web: DriftWebOptions(
+                sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+                driftWorker: Uri.parse('drift_worker.js'),
+              ),
             ),
       );
 

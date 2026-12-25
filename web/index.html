@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="description" content="Tasks, Activity-Tracking und Belohnungen.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="FitTODO">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <title>FitTODO</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    p { font: 16px system-ui, sans-serif; text-align: center; margin-top: 30vh; }
+  </style>
+  <script src="folders.js"></script>
+</head>
+<body>
+  <script>
+    const start = () => {
+      document.querySelector('p')?.remove();
+      const script = document.createElement('script');
+      script.src = 'flutter_bootstrap.js';
+      document.body.append(script);
+      // The browser must not clear the data when it runs out of space.
+      navigator.storage?.persist?.();
+    };
+    // Two tabs would write as the same device at once. The second one waits.
+    if (navigator.locks) {
+      const hint = setTimeout(() => {
+        const p = document.createElement('p');
+        p.textContent = 'FitTODO ist in einem anderen Tab offen. ' +
+            'Sobald du ihn schließt, geht es hier weiter.';
+        document.body.append(p);
+      }, 1000);
+      navigator.locks.request('fittodo', () => {
+        clearTimeout(hint);
+        start();
+        return new Promise(() => {}); // held until the tab is closed
+      });
+    } else {
+      start();
+    }
+  </script>
+</body>
+</html>

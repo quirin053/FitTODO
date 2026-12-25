@@ -1,6 +1,6 @@
-import 'dart:io';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -19,6 +19,7 @@ import 'platform/background.dart';
 import 'platform/connectors.dart';
 import 'platform/notifications.dart';
 import 'platform/publisher.dart';
+import 'platform/system.dart';
 import 'ui/connections.dart';
 import 'ui/quick_add.dart';
 import 'ui/shell.dart';
@@ -60,6 +61,9 @@ class App extends ConsumerStatefulWidget {
 }
 
 class _AppState extends ConsumerState<App> {
+  /// Browsers only give access to a folder again after a tap.
+  bool _tapped = false;
+
   /// Changes should be in the folder before the system stops the app.
   late final _lifecycle = AppLifecycleListener(
     onResume: () {
@@ -110,7 +114,7 @@ class _AppState extends ConsumerState<App> {
       await ref.read(syncProvider.notifier).run();
       await ref.read(publisher).run();
     });
-    if (Platform.isAndroid) {
+    if (isAndroid) {
       HomeWidget.launches((uri) => uri).listen(
         (uri) => uri.host == 'localhost'
             ? finishStrava(ref, uri)
@@ -166,7 +170,15 @@ class _AppState extends ConsumerState<App> {
     locale: const Locale('de'),
     supportedLocales: const [Locale('de')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    builder: (_, child) => SessionBar(child: child!),
+    builder: (_, child) => Listener(
+      onPointerUp: kIsWeb && !_tapped
+          ? (_) {
+              setState(() => _tapped = true);
+              ref.read(syncProvider.notifier).regain();
+            }
+          : null,
+      child: SessionBar(child: child!),
+    ),
     home: const Shell(),
   );
 }

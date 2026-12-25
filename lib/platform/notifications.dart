@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../data/store.dart';
 import 'background.dart';
+import 'system.dart';
 
 /// Null in tests.
 final notificationsProvider = Provider<Notifications?>((_) => null);
@@ -87,24 +88,29 @@ class Notifications {
   final _shown = <String, String>{};
   Future<void>? _ready;
 
+  /// Some browsers know no notifications.
+  bool _works = false;
+
   Future<void> init([void Function(String payload)? onOpen]) =>
       _ready ??= _init(onOpen);
 
   Future<void> _init(void Function(String payload)? onOpen) async {
-    await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('ic_notification'),
-        windows: WindowsInitializationSettings(
-          appName: 'FitTODO',
-          appUserModelId: 'app.fittodo',
-          guid: '5b0f3c1e-7a56-4c8e-9a51-1f0f5b1c7d42',
-        ),
-      ),
-      onDidReceiveNotificationResponse: (r) => r.actionId == null
-          ? onOpen?.call(r.payload ?? '')
-          : runCommand(r.actionId!),
-      onDidReceiveBackgroundNotificationResponse: onNotificationAction,
-    );
+    _works =
+        await _plugin.initialize(
+          settings: const InitializationSettings(
+            android: AndroidInitializationSettings('ic_notification'),
+            windows: WindowsInitializationSettings(
+              appName: 'FitTODO',
+              appUserModelId: 'app.fittodo',
+              guid: '5b0f3c1e-7a56-4c8e-9a51-1f0f5b1c7d42',
+            ),
+          ),
+          onDidReceiveNotificationResponse: (r) => r.actionId == null
+              ? onOpen?.call(r.payload ?? '')
+              : runCommand(r.actionId!),
+          onDidReceiveBackgroundNotificationResponse: onNotificationAction,
+        ) ??
+        false;
     if (onOpen == null) return;
     final launch = await _plugin.getNotificationAppLaunchDetails();
     if (launch?.didNotificationLaunchApp ?? false) {
@@ -117,8 +123,21 @@ class Notifications {
         AndroidFlutterLocalNotificationsPlugin
       >();
 
+  WebFlutterLocalNotificationsPlugin? get _web => _plugin
+      .resolvePlatformSpecificImplementation<
+        WebFlutterLocalNotificationsPlugin
+      >();
+  bool get _webAllowed =>
+      _web?.permissionStatus == WebNotificationPermission.granted;
+
   /// Asks if needed. True if notes that could not be shown before now can.
   Future<bool> askPermission() async {
+    if (kIsWeb) {
+      if (!_works || _webAllowed) return false;
+      final granted = await _web!.requestNotificationsPermission() ?? false;
+      if (granted) _shown.clear();
+      return granted;
+    }
     final android = _android;
     if (android == null || (await android.areNotificationsEnabled() ?? true)) {
       return false;
@@ -174,7 +193,8 @@ class Notifications {
   }
 
   Future<void> post(Note n) async {
-    if (n.channel == Channel.running && !Platform.isAndroid) return;
+    if (n.channel == Channel.running && !isAndroid) return;
+    if (kIsWeb && !(_works && _webAllowed)) return;
     await _plugin.show(
       id: n.id,
       title: n.title,
@@ -185,8 +205,9 @@ class Notifications {
   }
 
   Future<void> plan(Note n, int at) async {
-    if (!Platform.isAndroid) {
-      // Windows cannot take back planned notes of an unpackaged app.
+    if (!isAndroid) {
+      // Windows cannot take back planned notes of an unpackaged app, browsers
+      // cannot plan any.
       final wait = at - DateTime.now().millisecondsSinceEpoch;
       _timers[n.id] = Timer(Duration(milliseconds: wait), () => post(n));
       return;
@@ -207,6 +228,13 @@ class Notifications {
   NotificationDetails _details(Note n) {
     final running = n.channel == Channel.running, clock = n.clock;
     return NotificationDetails(
+      web: WebNotificationDetails(
+        requireInteraction: n.channel == Channel.timer,
+        actions: [
+          for (final MapEntry(key: command, value: label) in n.actions.entries)
+            WebNotificationAction(action: command, title: label),
+        ],
+      ),
       android: AndroidNotificationDetails(
         n.channel.name,
         n.channel.label,

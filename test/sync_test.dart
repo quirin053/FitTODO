@@ -175,6 +175,19 @@ void main() {
     expect(await b.db.select(b.db.tasks).get(), hasLength(1));
   });
 
+  test('a missing folder is not created again', () async {
+    final a = await device();
+    await a.write([task('t', title: const Value('A'))]);
+    final gone = Directory(p.join(dir.path, 'weg'));
+    await expectLater(
+      FolderSync(a, gone.path).run(),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(gone.existsSync(), false);
+    // Nothing is lost, it goes out with the next run.
+    expect(await a.db.select(a.db.outbox).get(), hasLength(1));
+  });
+
   test('compaction keeps the folder small', () async {
     final a = await device();
     for (var i = 0; i < 30; i++) {

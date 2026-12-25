@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:health/health.dart';
 import 'package:http/http.dart';
@@ -13,11 +14,15 @@ import '../core/dates.dart';
 import '../core/readings.dart';
 import '../data/importer.dart';
 import '../data/store.dart';
+import 'system.dart';
 
+/// The services do not answer pages of others, so browsers have none. What the
+/// other devices import arrives there like everything else.
 List<Connector> allConnectors(Store store) {
+  if (kIsWeb) return const [];
   final http = Client();
   return [
-    if (Platform.isAndroid) HealthConnect(),
+    if (isAndroid) HealthConnect(),
     Garmin(store, http),
     Strava(store, http),
   ];
@@ -249,7 +254,7 @@ class Strava extends Connector {
     ].join();
     // Android may close the app while the browser is open.
     await store.setLocal('strava.login', jsonEncode([client, secret, state]));
-    final server = Platform.isAndroid
+    final server = isAndroid
         ? null
         : await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     try {

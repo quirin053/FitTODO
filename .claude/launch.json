@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "dart",
+      "runtimeArgs": ["run", "tool/web.dart"],
+      "port": 8642
+    }
+  ]
+}

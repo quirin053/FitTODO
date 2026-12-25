@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,12 +14,14 @@ import '../core/units.dart';
 import '../data/backup.dart';
 import '../data/db.dart';
 import '../data/export.dart';
+import '../data/folder.dart';
 import '../data/ledger.dart';
 import '../data/providers.dart';
 import '../data/store.dart';
 import '../data/sync.dart';
 import '../data/sync_runner.dart';
 import '../data/tracking.dart';
+import '../platform/system.dart';
 import 'activity_page.dart';
 import 'common.dart';
 import 'connections.dart';
@@ -359,9 +361,11 @@ class SettingsPage extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SectionTitle('Verbindungen'),
-              const ConnectionTiles(),
-              if (Platform.isAndroid) ...[
+              if (!kIsWeb) ...[
+                const SectionTitle('Verbindungen'),
+                const ConnectionTiles(),
+              ],
+              if (isAndroid) ...[
                 const SectionTitle('Berechtigungen'),
                 const _Permissions(),
               ],
@@ -466,16 +470,14 @@ class SettingsPage extends ConsumerWidget {
 
 /// Asks for a folder that the app can also reach in the background.
 Future<String?> _chooseFolder(BuildContext context, String title) async {
-  if (Platform.isAndroid &&
+  if (isAndroid &&
       !await Permission.manageExternalStorage.request().isGranted) {
     if (context.mounted) {
       showMessage(context, 'Das geht nur mit Zugriff auf Dateien');
     }
     return null;
   }
-  // Syncthing needs plain files, a content:// address would not do.
-  // ignore: deprecated_member_use
-  return FilePicker.getDirectoryPath(dialogTitle: title);
+  return Folder.choose(title);
 }
 
 /// Regular backups of this device.
@@ -498,6 +500,7 @@ class _AutoBackup extends ConsumerWidget {
       if (path != null) await set({'backupDir': path, 'backupLast': null});
     }
 
+    if (!Folder.supported) return const SizedBox();
     if (s?.folder == null) {
       return ListTile(
         leading: const Icon(Icons.update),
@@ -576,6 +579,17 @@ class _SyncCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sync = ref.watch(syncProvider);
     final scheme = Theme.of(context).colorScheme;
+    if (!Folder.supported) {
+      return const Card(
+        child: ListTile(
+          leading: Icon(Icons.sync_disabled),
+          title: Text('Dieser Browser kann keine Ordner öffnen'),
+          subtitle: Text(
+            'Chrome und Edge können es. Hier bleibt der Weg über ein Backup.',
+          ),
+        ),
+      );
+    }
     if (sync.folder == null) {
       return Card(
         child: ListTile(
