@@ -451,29 +451,32 @@ class TrackingActions {
 
   Future<void> pause(Session s) => store.write([_paused(s)]);
 
+  Future<Session> _stored(String id) => (store.db.select(
+    store.db.sessions,
+  )..where((s) => s.id.equals(id))).getSingle();
+
+  /// Starts from what is stored, however quickly the calls follow each other.
+  Future<void> _add(String id, Future<void> Function(Session s) add) =>
+      store.db.transaction(() async => add(await _stored(id)));
+
   /// Adds or removes time by hand.
-  Future<void> addTime(Session s, double seconds) => save(
-    s,
-    SessionsCompanion(
-      collected: Value(
-        max(
-          s.collected + (seconds * 1000).round(),
-          s.running ? s.runningSince! - now : 0,
+  Future<void> addTime(String id, double seconds) => _add(
+    id,
+    (s) => save(
+      s,
+      SessionsCompanion(
+        collected: Value(
+          max(
+            s.collected + (seconds * 1000).round(),
+            s.running ? s.runningSince! - now : 0,
+          ),
         ),
       ),
     ),
   );
 
-  /// Adds to what is stored, however quickly the calls follow each other.
-  Future<void> count(String sessionId, String metricId, double by) async {
-    final db = store.db;
-    await db.transaction(() async {
-      final s = await (db.select(
-        db.sessions,
-      )..where((s) => s.id.equals(sessionId))).getSingle();
-      await setValue(s, metricId, (s.values[metricId] ?? 0) + by);
-    });
-  }
+  Future<void> count(String id, String metricId, double by) =>
+      _add(id, (s) => setValue(s, metricId, (s.values[metricId] ?? 0) + by));
 
   Future<void> setValue(Session s, String metricId, double value) => save(
     s,
@@ -530,7 +533,8 @@ class TrackingActions {
 
   /// Turns the session into an entry with the same id, so finishing it on two
   /// devices still gives one entry. [seconds] corrects the time.
-  Future<Change> finish(Session s, {double? seconds}) async {
+  Future<Change> finish(Session shown, {double? seconds}) async {
+    final s = await _stored(shown.id); // may be ahead of the screen
     final end = seconds == null ? now : s.createdAt + (seconds * 1000).round();
     seconds ??= s.counted(now);
     final timeMetric = (ref.read(measuresProvider)[s.activityId] ?? [])

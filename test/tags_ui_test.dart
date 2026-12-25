@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
 import 'package:fittodo/core/dates.dart';
 import 'package:fittodo/data/db.dart';
+import 'package:fittodo/data/tracking.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -49,6 +50,31 @@ void main() {
     Navigator.of(tester.element(find.text('Subtasks'))).pop();
     await tester.pumpAndSettle();
     expect(find.text('Analysis'), findsOneWidget);
+  });
+
+  appTest('quick taps all count for one session', (tester) async {
+    await learn();
+    await store.write([
+      const ActivityMetricsCompanion(
+        id: Value('a:reps'),
+        activityId: Value('a'),
+        metricId: Value('reps'),
+        steps: Value('7'),
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Activities'));
+    await tap(tester, find.byTooltip('Tracken'));
+    // Without waiting for the database in between.
+    await tester.tap(find.text('+7'));
+    await tester.tap(find.text('+7'));
+    await tester.tap(find.text('Start'));
+    await tester.tap(find.text('+7'));
+    await tester.pump(const Duration(milliseconds: 500));
+    final session = await store.db.select(store.db.sessions).getSingle();
+    expect(session.running, true);
+    expect(session.values, {'reps': 21});
+    await tap(tester, find.text('Verwerfen'));
   });
 
   appTest('tracking offers the tags of the activity', (tester) async {

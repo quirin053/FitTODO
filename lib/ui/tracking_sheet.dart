@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
@@ -18,6 +17,7 @@ import '../data/tree.dart';
 import '../main.dart';
 import '../platform/notifications.dart';
 import '../platform/publisher.dart';
+import '../platform/system.dart';
 import 'common.dart';
 import 'icons.dart';
 import 'tags.dart';
@@ -83,8 +83,7 @@ Future<void> showTracking(
 
 /// True while something is near the phone, null without such a sensor.
 final proximityProvider = FutureProvider<Stream<bool>?>(
-  (_) async =>
-      Platform.isAndroid && await ProximitySensor.isProximitySensorAvailable()
+  (_) async => isAndroid && await ProximitySensor.isProximitySensorAvailable()
       ? ProximitySensor.events.map((e) => e > 0)
       : null,
 );
@@ -146,17 +145,20 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
     return null;
   }
 
-  Future<Session> _open() async {
-    if (_session case final s?) return s;
+  /// Set until the new session arrives from the database. Two quick taps must
+  /// not open two of them.
+  Future<Session>? _opening;
+
+  Future<Session> _open() async => _session ?? await (_opening ??= _create());
+
+  Future<Session> _create() async {
     final id = await _actions.open(_initial, tags: _tags);
     final db = ref.read(storeProvider).db;
-    return _session = await (db.select(
-      db.sessions,
-    )..where((s) => s.id.equals(id))).getSingle();
+    return (db.select(db.sessions)..where((s) => s.id.equals(id))).getSingle();
   }
 
   Future<void> _change(SessionsCompanion changes) async {
-    if (_session case final s?) {
+    if (_session ?? await _opening case final s?) {
       await _actions.save(s, changes);
     } else {
       setState(
@@ -193,7 +195,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
   }
 
   static Future<void> _keepScreenOn(bool on) async {
-    if (Platform.isAndroid) await WakelockPlus.toggle(enable: on);
+    if (isAndroid) await WakelockPlus.toggle(enable: on);
   }
 
   @override
@@ -253,6 +255,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
           (s) => s.activityId == widget.activityId && s.taskId == widget.taskId,
         )
         .firstOrNull;
+    if (_session != null) _opening = null;
     final measures = ref.watch(measuresProvider)[widget.activityId] ?? const [];
     final activity = (ref.watch(activitiesProvider).value ?? [])
         .where((a) => a.id == widget.activityId)
@@ -296,6 +299,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
               scale: layout.scale,
               steps: shown.contains(TrackArea.steps),
               onChanged: (v) async => _actions.setValue(await _open(), m.id, v),
+              onStep: (v) async => _actions.count((await _open()).id, m.id, v),
               sensing: _sensing == m.id,
               onSense: m.dimension == Dimension.count && proximity != null
                   ? () => _sense(m.id, proximity)
@@ -474,7 +478,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                 } else {
                   final s = await _open();
                   await _actions.addTime(
-                    s,
+                    s.id,
                     time.toBase(value) - s.elapsed(_actions.now),
                   );
                 }
@@ -541,7 +545,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                         ),
                       ),
                     )
-                  : _actions.addTime(await _open(), step),
+                  : _actions.addTime((await _open()).id, step),
             ),
           ],
           TrackArea.overflow => [
@@ -696,6 +700,7 @@ class _ValueCard extends StatelessWidget {
     required this.scale,
     required this.steps,
     required this.onChanged,
+    required this.onStep,
     required this.sensing,
     required this.onSense,
   });
@@ -706,7 +711,7 @@ class _ValueCard extends StatelessWidget {
   final ({double last, double best})? record;
   final double scale;
   final bool steps;
-  final ValueChanged<double> onChanged;
+  final ValueChanged<double> onChanged, onStep;
 
   /// Whether the sensor counts, and what switches it. Null if it cannot.
   final bool sensing;
@@ -775,11 +780,7 @@ class _ValueCard extends StatelessWidget {
               ),
             ),
             if (steps)
-              _StepButtons(
-                measure: measure,
-                scale: scale,
-                onStep: (step) => onChanged(value + step),
-              ),
+              _StepButtons(measure: measure, scale: scale, onStep: onStep),
           ],
         ),
       ),
