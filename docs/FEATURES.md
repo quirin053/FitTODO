@@ -192,8 +192,8 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | RPG-05 | Ertrag für Activities | Pro Metrik und Einheit, mit Skalierung. Lange Strecken bringen überproportional mehr | N | Fertig | M | RPG-01, RPG-04, ACT-06 | Ausdrücklich gefordert |
 | RPG-06 | Reward-Shop | Rewards anlegen und kaufen, Preis in einer oder mehreren Währungen | N, P, L | Fertig | M | RPG-01 | Ausdrücklich gefordert |
 | RPG-07 | Inventar | Käufe landen dort und werden von dort eingelöst | N, L | Fertig | S | RPG-06 | Ausdrücklich gefordert |
-| RPG-08 | Steigende Preise | Faktor pro Kauf, wahlweise fester Aufschlag | N, L | Fertig | S | RPG-06 | Ausdrücklich gefordert |
-| RPG-09 | Preis-Abkühlung | Ohne Kauf sinkt der Preis langsam zum Grundpreis zurück | E | Fertig | S | RPG-08 | Auf deinen Wunsch aufgenommen. Mit Faktor wird sonst jeder Reward irgendwann unbezahlbar |
+| RPG-08 | Steigende Preise | Faktor pro Kauf, wahlweise fester Aufschlag, je Währung einstellbar | N, L | Fertig | S | RPG-06 | Ausdrücklich gefordert |
+| RPG-09 | Preis-Abkühlung | Ohne Kauf sinkt der Preis langsam zum Grundpreis zurück, je Währung einstellbar | E | Fertig | S | RPG-08 | Auf deinen Wunsch aufgenommen. Mit Faktor wird sonst jeder Reward irgendwann unbezahlbar |
 | RPG-10 | Stückzahl | Begrenzt oder unbegrenzt kaufbar | L, P | Fertig | S | RPG-06 | Kleine Ergänzung |
 | RPG-11 | XP-Slider | Ein einzelner Regler pro Task bestimmt die XP, keine getrennten Faktoren | N, L | Fertig | S | RPG-03 | Von dir festgelegt, statt Schwierigkeit, Dringlichkeit und Angst |
 | RPG-12 | Charakterkopf | Gesamtlevel, XP-Balken und Guthaben der ersten drei Währungen kompakt oben | L, P | Fertig | S | RPG-01, RPG-04 | Macht Fortschritt sichtbar, ausblendbar |

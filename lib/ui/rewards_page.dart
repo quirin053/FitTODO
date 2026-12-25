@@ -13,7 +13,6 @@ import '../data/task_actions.dart';
 import 'common.dart';
 import 'fields.dart';
 import 'folders.dart';
-import 'gains.dart';
 import 'icons.dart';
 import 'profiles.dart';
 import 'sorting.dart';
@@ -775,6 +774,30 @@ class _RewardForm extends ConsumerStatefulWidget {
   ConsumerState<_RewardForm> createState() => _RewardFormState();
 }
 
+/// What is entered for one currency.
+class _PriceLine {
+  _PriceLine(
+    this.currency,
+    this.amount,
+    this.factor,
+    this.surcharge,
+    this.cool,
+  );
+
+  String currency;
+  final TextEditingController amount, factor, surcharge, cool;
+
+  Pricing? get pricing => switch (parseNumber(amount.text)) {
+    final base? when base > 0 => (
+      base: base,
+      factor: parseNumber(factor.text) ?? 1,
+      surcharge: parseNumber(surcharge.text) ?? 0,
+      coolDays: parseNumber(cool.text),
+    ),
+    _ => null,
+  };
+}
+
 class _RewardFormState extends ConsumerState<_RewardForm> {
   late final Reward? _old = widget.old?.reward;
   late final _here = ref.read(hereProvider);
@@ -788,73 +811,127 @@ class _RewardFormState extends ConsumerState<_RewardForm> {
   static String _text(num? v) => v == null ? '' : formatNumber(v.toDouble());
   TextEditingController _field(String text) =>
       TextEditingController(text: text)..addListener(() => setState(() {}));
-
-  late final _name = _field(_old?.name ?? '');
-  late var _prices = {
-    for (final c in _currencies) c.id: ?widget.old?.prices[c.id],
-  };
-  late final _factor = _field(_text(_old?.factor ?? 1.1));
-  late final _surcharge = _field(_text(_old?.surcharge ?? 0));
-  late final _cool = _field(_text(_old?.coolDays));
-  late final _stock = _field(_text(_old?.stock));
-
-  Offer get _offer => Offer(
-    Reward(
-      id: _old?.id ?? newId(),
-      deleted: false,
-      meta: '',
-      name: _name.text.trim(),
-      icon: _old?.icon ?? 'gift',
-      color: _old?.color ?? 0xFF7C3AED,
-      sort: _old?.sort ?? DateTime.now().millisecondsSinceEpoch.toDouble(),
-      factor: parseNumber(_factor.text) ?? 1,
-      surcharge: parseNumber(_surcharge.text) ?? 0,
-      coolDays: parseNumber(_cool.text),
-      stock: parseNumber(_stock.text)?.round(),
-      profiles: _old?.profiles ?? _here.profile!,
-    ),
-    _prices,
-    widget.old?.sold ?? const [],
-    DateTime.now().millisecondsSinceEpoch,
+  _PriceLine _line(String currency, [Pricing? p]) => _PriceLine(
+    currency,
+    _field(_text(p?.base)),
+    _field(_text(p?.factor ?? 1.1)),
+    _field(_text(p?.surcharge ?? 0)),
+    _field(_text(p?.coolDays)),
   );
 
+  late final _name = _field(_old?.name ?? '');
+  late final _stock = _field(_text(_old?.stock));
+
+  /// One per currency, with at least one to fill in.
+  late final _lines = [
+    for (final c in _currencies)
+      if (widget.old?.prices[c.id] case final p?) _line(c.id, p),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    if (_lines.isEmpty && _currencies.isNotEmpty) {
+      _lines.add(_line(_currencies.first.id));
+    }
+  }
+
   Future<void> _save() async {
-    final o = _offer, r = o.reward;
-    if (r.name.isEmpty) return;
+    final name = _name.text.trim();
+    if (name.isEmpty) return;
+    final id = _old?.id ?? newId();
+    final prices = {for (final l in _lines) l.currency: ?l.pricing};
     Navigator.pop(context);
     await ref.read(storeProvider).write([
       RewardsCompanion(
-        id: Value(r.id),
-        name: Value(r.name),
-        sort: Value(r.sort),
-        factor: Value(r.factor),
-        surcharge: Value(r.surcharge),
-        coolDays: Value(r.coolDays),
-        stock: Value(r.stock),
-        profiles: Value(r.profiles),
+        id: Value(id),
+        name: Value(name),
+        sort: Value(
+          _old?.sort ?? DateTime.now().millisecondsSinceEpoch.toDouble(),
+        ),
+        stock: Value(parseNumber(_stock.text)?.round()),
+        profiles: Value(_old?.profiles ?? _here.profile!),
       ),
       for (final c in _currencies)
-        if (o.prices.containsKey(c.id) ||
-            (widget.old?.prices.containsKey(c.id) ?? false))
+        if (prices[c.id] case final p?)
           PricesCompanion(
-            id: Value('${r.id}:${c.id}'),
-            rewardId: Value(r.id),
+            id: Value('$id:${c.id}'),
+            rewardId: Value(id),
             account: Value(c.id),
-            amount: Value(o.prices[c.id] ?? 0),
-          ),
+            amount: Value(p.base),
+            factor: Value(p.factor),
+            surcharge: Value(p.surcharge),
+            coolDays: Value(p.coolDays),
+          )
+        else if (widget.old?.prices.containsKey(c.id) ?? false)
+          PricesCompanion(id: Value('$id:${c.id}'), amount: const Value(0)),
     ]);
   }
 
+  /// The next prices, as the shop would show them.
+  String _preview(Pricing p) {
+    final sold = widget.old?.sold ?? const <int>[];
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return [for (var n = 0; n < 5; n++) formatNumber(p.at(sold, now, more: n))]
+        .join(', ');
+  }
+
+  Widget _number(
+    TextEditingController c,
+    String label, {
+    String? helper,
+    String? hint,
+    String? suffix,
+    bool narrow = false,
+  }) => TextField(
+    controller: c,
+    inputFormatters: numberInput,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    decoration: InputDecoration(
+      labelText: label,
+      helperText: helper,
+      hintText: hint,
+      suffixText: suffix,
+      floatingLabelBehavior: hint == null ? null : FloatingLabelBehavior.always,
+      contentPadding: narrow
+          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 14)
+          : null,
+    ),
+  );
+
+  Widget _currency(_PriceLine l, Set<String> used) =>
+      DropdownButtonFormField<String>(
+        initialValue: l.currency,
+        isExpanded: true,
+        style: Theme.of(context).textTheme.bodyLarge,
+        decoration: const InputDecoration(labelText: 'Währung'),
+        items: [
+          for (final c in _currencies)
+            if (c.id == l.currency || !used.contains(c.id))
+              DropdownMenuItem(
+                value: c.id,
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    Icon(
+                      appIcons[c.icon] ?? Icons.star,
+                      size: 18,
+                      color: Color(c.color),
+                    ),
+                    Expanded(
+                      child: Text(c.name, overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+        onChanged: (id) => setState(() => l.currency = id!),
+      );
+
   @override
   Widget build(BuildContext context) {
-    Widget number(TextEditingController c, String label, [String? helper]) =>
-        TextField(
-          controller: c,
-          inputFormatters: numberInput,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: label, helperText: helper),
-        );
-    final offer = _offer;
+    final used = {for (final l in _lines) l.currency};
+    final free = _currencies.where((c) => !used.contains(c.id)).firstOrNull;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -866,37 +943,58 @@ class _RewardFormState extends ConsumerState<_RewardForm> {
           decoration: const InputDecoration(labelText: 'Name'),
         ),
         if (_currencies.isEmpty)
-          const Text('Ohne Währung ist der Reward gratis.')
-        else
-          CurrencyAmounts(
-            _currencies,
-            label: 'Grundpreis',
-            initial: _prices,
-            onChanged: (prices) => setState(() => _prices = prices),
+          const Text('Ohne Währung ist der Reward gratis.'),
+        for (final l in _lines)
+          Card(
+            key: ObjectKey(l),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  Row(
+                    spacing: 10,
+                    children: [
+                      Expanded(child: _number(l.amount, 'Grundpreis')),
+                      Expanded(child: _currency(l, used)),
+                    ],
+                  ),
+                  Row(
+                    spacing: 10,
+                    children: [
+                      for (final (c, label, hint, suffix) in [
+                        (l.factor, 'Faktor', '1', null),
+                        (l.surcharge, 'Aufschlag', '0', null),
+                        (l.cool, 'Abkühlung', 'nie', 'Tage'),
+                      ])
+                        Expanded(
+                          child: _number(
+                            c,
+                            label,
+                            hint: hint,
+                            suffix: c.text.isEmpty ? null : suffix,
+                            narrow: true,
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (l.pricing case final p?)
+                    Text('Nächste Preise: ${_preview(p)}'),
+                ],
+              ),
+            ),
           ),
-        Row(
-          spacing: 12,
-          children: [
-            Expanded(child: number(_factor, 'Faktor pro Kauf')),
-            Expanded(child: number(_surcharge, 'Aufschlag pro Kauf')),
-          ],
-        ),
-        Row(
-          spacing: 12,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: number(_cool, 'Abkühlung in Tagen', 'Leer: Preis bleibt'),
+        if (free != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => setState(() => _lines.add(_line(free.id))),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Weitere Währung'),
             ),
-            Expanded(child: number(_stock, 'Stückzahl', 'Leer: unbegrenzt')),
-          ],
-        ),
-        for (final c in _currencies)
-          if (offer.prices.containsKey(c.id))
-            Text(
-              'Nächste Preise in ${c.name}: '
-              '${[for (var n = 0; n < 5; n++) formatNumber(offer.cost(n)[c.id]!)].join(', ')}',
-            ),
+          ),
+        _number(_stock, 'Stückzahl', helper: 'Leer: unbegrenzt'),
         FilledButton(onPressed: _save, child: const Text('Speichern')),
       ],
     );

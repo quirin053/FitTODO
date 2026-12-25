@@ -434,11 +434,9 @@ class Rewards extends Table with Synced, InProfiles, InFolder {
   IntColumn get color => integer().withDefault(const Constant(0xFF7C3AED))();
   RealColumn get sort => real().withDefault(const Constant(0))();
 
-  /// Each purchase multiplies the price and adds a fixed amount.
+  /// For prices from before version 16, see [Prices.factor].
   RealColumn get factor => real().withDefault(const Constant(1))();
   RealColumn get surcharge => real().withDefault(const Constant(0))();
-
-  /// Days in which the price forgets one purchase, null for never.
   RealColumn get coolDays => real().nullable()();
 
   /// How often it can be bought at all, null for no limit.
@@ -450,6 +448,14 @@ class Prices extends Table with Synced {
   TextColumn get rewardId => text().withDefault(const Constant(''))();
   TextColumn get account => text().withDefault(const Constant(''))();
   RealColumn get amount => real().withDefault(const Constant(0))();
+
+  /// Each purchase multiplies the price and adds a fixed amount. Without a
+  /// factor the reward has all three values, from before version 16.
+  RealColumn get factor => real().nullable()();
+  RealColumn get surcharge => real().withDefault(const Constant(0))();
+
+  /// Days in which the price forgets one purchase, null for never.
+  RealColumn get coolDays => real().nullable()();
 }
 
 /// In the inventory until used.
@@ -615,7 +621,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

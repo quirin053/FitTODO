@@ -172,7 +172,7 @@ erDiagram
 **Belohnungen**
 - Jede Gutschrift und Ausgabe ist eine Buchung. Ihre ID besteht aus Quelle und Konto, doppeltes Abschließen auf zwei Geräten bucht also einmal.
 - Wieder öffnen, Eintrag löschen oder ändern nimmt die Buchung zurück oder ersetzt sie.
-- Activities: `Menge × Einheiten ^ Exponent`. Preise: Grundpreis mal Faktor je Kauf plus Aufschlag, mit Abkühlung über Tage.
+- Activities: `Menge × Einheiten ^ Exponent`. Preise: Grundpreis mal Faktor je Kauf plus Aufschlag, mit Abkühlung über Tage. Diese drei Werte stehen seit Schema 16 an jedem Preis (`prices`). Fehlt dort der Faktor, gelten alle drei vom Reward, so behalten ältere Rewards und Packs ihre Preise.
 - Die XP eines Tasks teilen sich seine Skills gleichmäßig. Ohne Skill zählen sie nur für das Gesamtlevel.
 - Shop und Inventar teilen sich die Reihenfolge (`rewards.sort`). Beim Umsortieren ändert sich nur das bewegte Element, solange zwischen den Nachbarn Platz ist (`resort`). So überschreiben sich zwei Geräte kaum.
 

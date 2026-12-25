@@ -93,8 +93,14 @@ void main() {
     await tester.tap(find.text('Weitere Währung'));
     await tester.pumpAndSettle();
     await tester.enterText(amounts.last, '5');
+    await tester.enterText(find.widgetWithText(TextField, 'Faktor').last, '2');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Abkühlung').last,
+      '7',
+    );
     await tester.pumpAndSettle();
-    expect(find.textContaining('Nächste Preise in Fit: 5'), findsOneWidget);
+    expect(find.text('Nächste Preise: 20, 22, 24, 27, 29'), findsOneWidget);
+    expect(find.text('Nächste Preise: 5, 10, 20, 40, 80'), findsOneWidget);
 
     await tester.tap(find.byType(DropdownButtonFormField<String>).last);
     await tester.pumpAndSettle();
@@ -114,6 +120,13 @@ void main() {
         if (p.amount > 0) p.account: p.amount,
     };
     expect(await prices(), {'Münzen': 20, 'Sterne': 5});
+    expect(
+      {
+        for (final p in await db.select(db.prices).get())
+          p.account: (p.factor, p.surcharge, p.coolDays),
+      },
+      {'Münzen': (1.1, 0, null), 'Sterne': (2, 0, 7)},
+    );
 
     await tester.tap(find.text('Urlaub'));
     await tester.pumpAndSettle();

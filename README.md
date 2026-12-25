@@ -361,7 +361,7 @@ Misst die Activity nichts Zählbares, und überall sonst in der App, regeln die 
 2. Stelle bei Tasks unter „Belohnung“ XP, Skills und Beträge ein. Activities bekommen einen „Ertrag“ je Einheit. Ein Exponent über 1 belohnt große Mengen überproportional.
 3. Kaufe Rewards im Shop. Sie liegen dann im Inventar, bis du sie einlöst.
 
-Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne Käufe über einige Tage wieder sinken. Öffnest du einen Task wieder, wird seine Belohnung zurückgebucht. Ein Reward kann mehrere Währungen kosten, „Weitere Währung“ fügt eine Zeile hinzu. Ein leerer Preis zählt nicht.
+Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne Käufe über einige Tage wieder sinken. Öffnest du einen Task wieder, wird seine Belohnung zurückgebucht. Ein Reward kann mehrere Währungen kosten, „Weitere Währung“ fügt eine hinzu. Faktor, Aufschlag und Abkühlung gelten je Währung. Ein leerer Preis zählt nicht.
 
 **Sortieren** (Pfeile oben rechts) zeigt überall Griffe:
 
