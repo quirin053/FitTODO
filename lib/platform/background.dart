@@ -180,18 +180,7 @@ Future<void> reload(ProviderContainer c) async {
     ..invalidate(rowsProvider)
     ..invalidate(sessionsProvider)
     ..invalidate(answeredProvider);
-  await Future.wait([
-    c.read(rowsProvider.future),
-    c.read(sessionsProvider.future),
-    c.read(activitiesProvider.future),
-    c.read(metricsProvider.future),
-    c.read(activityMetricsProvider.future),
-    c.read(settingsProvider.future),
-    c.read(chosenProfileProvider.future),
-    c.read(placesProvider.future),
-    c.read(placeTriggersProvider.future),
-    c.read(prompter).ready(),
-  ]);
+  await c.read(loaded)();
 }
 
 /// Carries out a command such as "done:id" from outside the app.

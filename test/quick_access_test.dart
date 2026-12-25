@@ -1,6 +1,7 @@
 import 'package:fittodo/core/dates.dart';
 import 'package:fittodo/core/units.dart';
 import 'package:fittodo/data/db.dart';
+import 'package:fittodo/data/places.dart';
 import 'package:fittodo/data/prompts.dart';
 import 'package:fittodo/data/providers.dart';
 import 'package:fittodo/data/task_actions.dart';
@@ -9,6 +10,7 @@ import 'package:fittodo/platform/background.dart';
 import 'package:fittodo/platform/notifications.dart';
 import 'package:fittodo/platform/publisher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -66,6 +68,43 @@ void main() {
 
     await runAlone(c, 'done:$id');
     expect(await notes('remind:'), isEmpty);
+  });
+
+  test('nothing seems gone while the app starts', () async {
+    final id = await h.add('Tablette');
+    await h.store.write([
+      RemindersCompanion(
+        id: const Value('r'),
+        taskId: Value(id),
+        at: Value(whenOf(DateTime.now().subtract(const Duration(minutes: 5)))),
+      ),
+    ]);
+    final fresh = ProviderContainer(
+      overrides: [
+        storeProvider.overrideWithValue(h.store),
+        notificationsProvider.overrideWithValue(shown),
+      ],
+    );
+    addTearDown(fresh.dispose);
+    // As the open app does.
+    for (final ProviderListenable<Object?> p in [
+      treeProvider,
+      profileProvider,
+      sessionsProvider,
+      measuresProvider,
+      activitiesProvider,
+      snoozeProvider,
+      answeredProvider,
+      watchedPlacesProvider,
+    ]) {
+      fresh.listen(p, (_, _) {});
+    }
+    await reload(c);
+    await c.read(publisher).run();
+    expect(shown.log, contains('show Tablette'));
+    shown.log.clear();
+    await fresh.read(publisher).run();
+    expect(shown.log, isEmpty);
   });
 
   test('snooze buttons are chosen', () async {

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/dates.dart';
 import '../core/units.dart';
 import '../data/db.dart';
+import '../data/places.dart';
 import '../data/prompts.dart';
 import '../data/providers.dart';
 import '../data/reminders.dart';
@@ -14,6 +15,24 @@ import 'system.dart';
 import 'widgets.dart';
 
 final publisher = Provider(Publisher.new);
+
+/// Waits for everything that is read from here. While the app starts, all of
+/// it would seem to be gone.
+final loaded = Provider(
+  (ref) =>
+      () => Future.wait([
+        ref.read(rowsProvider.future),
+        ref.read(sessionsProvider.future),
+        ref.read(activitiesProvider.future),
+        ref.read(metricsProvider.future),
+        ref.read(activityMetricsProvider.future),
+        ref.read(settingsProvider.future),
+        ref.read(chosenProfileProvider.future),
+        ref.read(placesProvider.future),
+        ref.read(placeTriggersProvider.future),
+        ref.read(prompter).ready(),
+      ]),
+);
 
 /// Asks for a value. Few answers become buttons, others are written.
 Note? questionNote(Ref ref, Slot slot) {
@@ -60,6 +79,7 @@ class Publisher {
     try {
       while (_again) {
         _again = false;
+        await ref.read(loaded)();
         await notifications.init();
         final state = WidgetsBinding.instance.lifecycleState;
         await notifications.show(
