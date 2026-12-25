@@ -40,6 +40,12 @@
    {"id": "klausur:wissen:", "owner": "klausur", "account": "wissen", "amount": 0},
    {"id": "klausur:muenzen:", "owner": "klausur", "account": "muenzen", "amount": 30}
   ],
+  "routines": [
+   {"id": "pomodoro", "name": "Pomodoro", "icon": "school", "color": 4283385573, "rounds": 4, "sort": 0}
+  ],
+  "routine_steps": [
+   {"id": "pomodoro.1", "routine_id": "pomodoro", "activity_id": "lernen", "seconds": 1500, "rest": 300, "sort": 0}
+  ],
   "goals": [
    {"id": "lernen.time.week", "activity_id": "lernen", "metric_id": "time", "value": 18000, "period": "week"}
   ],
