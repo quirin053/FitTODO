@@ -17,20 +17,6 @@ import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import 'helpers.dart';
 
-class FakeNotifications extends Notifications {
-  FakeNotifications(super.store);
-  final log = <String>[];
-
-  @override
-  Future<void> init([void Function(String payload)? onOpen]) async {}
-  @override
-  Future<void> cancel(int id) async => log.add('cancel');
-  @override
-  Future<void> post(Note n) async => log.add('show ${n.title}');
-  @override
-  Future<void> plan(Note n, int at) async => log.add('plan ${n.title}');
-}
-
 /// Keeps up to date what the app always listens to.
 void follow(ProviderContainer c) => c
   ..listen(sessionsProvider, (_, _) {})

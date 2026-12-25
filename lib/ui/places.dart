@@ -10,6 +10,7 @@ import '../data/db.dart';
 import '../data/places.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
+import '../platform/notifications.dart';
 import '../platform/system.dart';
 import 'common.dart';
 import 'nfc.dart';
@@ -34,7 +35,8 @@ class PlacesPage extends ConsumerWidget {
           child: places.isEmpty
               ? const EmptyHint(
                   Icons.place_outlined,
-                  'Orte können Vorlagen auslösen, wenn du ankommst oder gehst.',
+                  'Orte erinnern dich an Tasks oder lösen Vorlagen aus, wenn '
+                  'du ankommst oder gehst.',
                 )
               : ListView(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
@@ -285,9 +287,7 @@ class TemplateTriggers extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final own = ref
-        .watch(watchedPlacesProvider)
-        .where((w) => w.$1.templateId == template.id);
+    final own = ref.watch(placesOfProvider(template.id));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -301,21 +301,13 @@ class TemplateTriggers extends ConsumerWidget {
               child: const Icon(Icons.delete_outline),
             ),
             confirmDismiss: (_) async {
-              final change = await ref.read(storeProvider).write([
-                PlaceTriggersCompanion(
-                  id: Value(t.id),
-                  deleted: const Value(true),
-                ),
-              ]);
-              if (context.mounted) {
-                showUndo(context, 'Auslöser gelöscht', change);
-              }
+              await removePlaceOf(context, ref, t);
               return false;
             },
             child: ListTile(
               leading: const Icon(Icons.place_outlined),
               title: Text(t.describe(place)),
-              onTap: () => _edit(context, ref, t),
+              onTap: () => editPlaceOf(context, ref, template, t),
             ),
           ),
         Padding(
@@ -326,7 +318,7 @@ class TemplateTriggers extends ConsumerWidget {
               ActionChip(
                 avatar: const Icon(Icons.add_location_alt_outlined, size: 18),
                 label: const Text('Ort als Auslöser'),
-                onPressed: () => _edit(context, ref),
+                onPressed: () => editPlaceOf(context, ref, template),
               ),
               if (isAndroid)
                 ActionChip(
@@ -344,90 +336,104 @@ class TemplateTriggers extends ConsumerWidget {
       ],
     );
   }
+}
 
-  Future<void> _edit(
-    BuildContext context,
-    WidgetRef ref, [
-    PlaceTrigger? old,
-  ]) async {
-    var place = old?.placeId ?? ref.read(placesProvider).value?.firstOrNull?.id;
-    if (place == null) {
-      place = await editPlace(context);
-      if (place == null || !context.mounted) return;
-    }
-    var event = old?.event ?? Crossing.enter, minutes = old?.minutes ?? 10;
-    final saved = await showSheet<bool>(
-      context,
-      title: 'Ort als Auslöser',
-      builder: (sheet) => StatefulBuilder(
-        builder: (context, setState) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
-          children: [
-            Consumer(
-              builder: (context, ref, _) => Wrap(
-                spacing: 8,
-                children: [
-                  for (final p in ref.watch(placesProvider).value ?? <Place>[])
-                    ChoiceChip(
-                      label: Text(p.name),
-                      selected: p.id == place,
-                      onSelected: (_) => setState(() => place = p.id),
-                    ),
-                  ActionChip(
-                    avatar: const Icon(Icons.add, size: 18),
-                    label: const Text('Neuer Ort'),
-                    onPressed: () async {
-                      final id = await editPlace(context);
-                      if (id != null && context.mounted) {
-                        setState(() => place = id);
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ),
-            SegmentedButton<Crossing>(
-              showSelectedIcon: false,
-              segments: [
-                for (final c in Crossing.values)
-                  ButtonSegment(value: c, label: Text(c.label)),
-              ],
-              selected: {event},
-              onSelectionChanged: (s) => setState(() => event = s.single),
-            ),
-            if (event == Crossing.dwell)
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final m in const [5, 10, 15, 30, 60])
-                    ChoiceChip(
-                      label: Text('$m min'),
-                      selected: m == minutes,
-                      onSelected: (_) => setState(() => minutes = m),
-                    ),
-                ],
-              ),
-            FilledButton(
-              onPressed: () => Navigator.pop(sheet, true),
-              child: const Text('Speichern'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (saved != true) return;
-    await ref.read(storeProvider).write([
-      PlaceTriggersCompanion(
-        id: Value(old?.id ?? newId()),
-        templateId: Value(template.id),
-        placeId: Value(place!),
-        event: Value(event),
-        minutes: Value(minutes),
-      ),
-    ]);
-    if (context.mounted) await askForLocation(context);
+/// Where [task] reminds, or where it starts as a template.
+Future<void> editPlaceOf(
+  BuildContext context,
+  WidgetRef ref,
+  Task task, [
+  PlaceTrigger? old,
+]) async {
+  var place = old?.placeId ?? ref.read(placesProvider).value?.firstOrNull?.id;
+  if (place == null) {
+    place = await editPlace(context);
+    if (place == null || !context.mounted) return;
   }
+  var event = old?.event ?? Crossing.enter, minutes = old?.minutes ?? 10;
+  final saved = await showSheet<bool>(
+    context,
+    title: task.isTemplate ? 'Ort als Auslöser' : 'Am Ort erinnern',
+    builder: (sheet) => StatefulBuilder(
+      builder: (context, setState) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Consumer(
+            builder: (context, ref, _) => Wrap(
+              spacing: 8,
+              children: [
+                for (final p in ref.watch(placesProvider).value ?? <Place>[])
+                  ChoiceChip(
+                    label: Text(p.name),
+                    selected: p.id == place,
+                    onSelected: (_) => setState(() => place = p.id),
+                  ),
+                ActionChip(
+                  avatar: const Icon(Icons.add, size: 18),
+                  label: const Text('Neuer Ort'),
+                  onPressed: () async {
+                    final id = await editPlace(context);
+                    if (id != null && context.mounted) {
+                      setState(() => place = id);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          SegmentedButton<Crossing>(
+            showSelectedIcon: false,
+            segments: [
+              for (final c in Crossing.values)
+                ButtonSegment(value: c, label: Text(c.label)),
+            ],
+            selected: {event},
+            onSelectionChanged: (s) => setState(() => event = s.single),
+          ),
+          if (event == Crossing.dwell)
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final m in const [5, 10, 15, 30, 60])
+                  ChoiceChip(
+                    label: Text('$m min'),
+                    selected: m == minutes,
+                    onSelected: (_) => setState(() => minutes = m),
+                  ),
+              ],
+            ),
+          FilledButton(
+            onPressed: () => Navigator.pop(sheet, true),
+            child: const Text('Speichern'),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (saved != true) return;
+  await ref.read(storeProvider).write([
+    PlaceTriggersCompanion(
+      id: Value(old?.id ?? newId()),
+      templateId: Value(task.id),
+      placeId: Value(place!),
+      event: Value(event),
+      minutes: Value(minutes),
+    ),
+  ]);
+  if (!task.isTemplate) await ref.read(notificationsProvider)?.askPermission();
+  if (context.mounted) await askForLocation(context);
+}
+
+Future<void> removePlaceOf(
+  BuildContext context,
+  WidgetRef ref,
+  PlaceTrigger t,
+) async {
+  final change = await ref.read(storeProvider).write([
+    PlaceTriggersCompanion(id: Value(t.id), deleted: const Value(true)),
+  ]);
+  if (context.mounted) showUndo(context, 'Ort entfernt', change);
 }
 
 /// Android asks twice: first for the location, then for having it always.

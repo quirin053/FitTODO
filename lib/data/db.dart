@@ -283,7 +283,7 @@ enum Crossing {
 }
 
 /// Starts a template on arriving at a place, leaving it, or after staying
-/// there for some [minutes].
+/// there for some [minutes]. With the id of a task it reminds instead.
 class PlaceTriggers extends Table with Synced {
   TextColumn get templateId => text().withDefault(const Constant(''))();
   TextColumn get placeId => text().withDefault(const Constant(''))();
