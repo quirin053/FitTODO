@@ -228,6 +228,10 @@ final commands = Provider(
         if (tracking.counterOf(session) case final m?) {
           await tracking.count(session.id, m.id, m.toBase(m.steps.first));
         }
+      case 'toggle' when id != null:
+        await tracking.toggle(id);
+      case 'count' when id != null:
+        await tracking.countOnce(id);
       case 'add':
         await _addLine(ref, after(0));
       case 'answer' when id != null:

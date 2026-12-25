@@ -96,6 +96,21 @@ class TaskView {
     open: false,
   );
 
+  static final fixed = [today, upcoming, all, unassigned, closed];
+
+  /// The one with this [id], such as "today" or "list:…". Null if it is gone.
+  static TaskView? find(String id, Tree tree, List<SavedView> saved) {
+    final [kind, ...rest] = id.split(':');
+    final own = rest.join(':');
+    return switch (kind) {
+      'list' =>
+        tree.lists.where((l) => l.id == own).map(TaskView.list).firstOrNull,
+      'saved' =>
+        saved.where((v) => v.id == own).map(TaskView.saved).firstOrNull,
+      _ => fixed.where((v) => v.id == id).firstOrNull,
+    };
+  }
+
   ViewOptions options(WidgetRef ref) =>
       ViewOptions.decode(ref.watch(viewOptionsProvider(id)), sort);
 
@@ -123,9 +138,12 @@ class TaskView {
 }
 
 class TaskViewPage extends ConsumerWidget {
-  const TaskViewPage(this.view, {super.key});
+  const TaskViewPage(this.view, {super.key, this.adding = false});
 
   final TaskView view;
+
+  /// Opens the keyboard for a new task.
+  final bool adding;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -261,7 +279,7 @@ class TaskViewPage extends ConsumerWidget {
               ),
             ),
             if (!closed && ref.watch(selectionProvider).isEmpty)
-              QuickAddBar(view),
+              QuickAddBar(view, autofocus: adding),
           ],
         ),
       ),

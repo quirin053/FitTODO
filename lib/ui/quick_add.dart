@@ -23,9 +23,10 @@ class QuickAddRequests extends Notifier<int> {
 
 /// Stays open and keeps the keyboard, so several tasks can be added in a row.
 class QuickAddBar extends ConsumerStatefulWidget {
-  const QuickAddBar(this.view, {super.key});
+  const QuickAddBar(this.view, {super.key, this.autofocus = false});
 
   final TaskView view;
+  final bool autofocus;
 
   @override
   ConsumerState<QuickAddBar> createState() => _QuickAddBarState();
@@ -192,6 +193,7 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
               TextField(
                 controller: _controller,
                 focusNode: _focus,
+                autofocus: widget.autofocus,
                 textCapitalization: TextCapitalization.sentences,
                 textInputAction: TextInputAction.done,
                 // Several lines only arrive by pasting.

@@ -1,9 +1,5 @@
-import 'dart:convert';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:home_widget/home_widget.dart';
-import 'package:material_ui/material_ui.dart' show ColorScheme;
 
 import '../core/dates.dart';
 import '../core/units.dart';
@@ -12,11 +8,10 @@ import '../data/prompts.dart';
 import '../data/providers.dart';
 import '../data/reminders.dart';
 import '../data/tracking.dart';
-import '../data/tree.dart';
-import '../ui/theme.dart';
 import 'geofences.dart';
 import 'notifications.dart';
 import 'system.dart';
+import 'widgets.dart';
 
 final publisher = Provider(Publisher.new);
 
@@ -48,14 +43,13 @@ Note? questionNote(Ref ref, Slot slot) {
   );
 }
 
-/// Brings the present state out of the app: into notifications, alarms and the
-/// home screen widget.
+/// Brings the present state out of the app: into notifications, alarms, widgets
+/// and shortcuts.
 class Publisher {
   Publisher(this.ref);
   final Ref ref;
 
   bool _running = false, _again = false;
-  String? _widget;
 
   Future<void> run() async {
     final notifications = ref.read(notificationsProvider);
@@ -72,7 +66,7 @@ class Publisher {
           await notes(),
           late: state != AppLifecycleState.resumed,
         );
-        if (isAndroid) await _updateWidget();
+        if (isAndroid) await ref.read(homeWidgets).run();
         await ref.read(geofences).run();
       }
     } finally {
@@ -235,28 +229,5 @@ class Publisher {
         actions: {'pause:${s.id}': 'Pause', ...save},
       );
     }
-  }
-
-  Future<void> _updateWidget() async {
-    final tree = ref.read(hereProvider);
-    final tasks = [
-      for (final t in tree.tasks)
-        if (tree.isToday(t) && (t.inToday || tree.parentOf(t) == null)) t,
-    ]..sort(tree.comparator(SortMode.urgency));
-    const scheme = ColorScheme.light();
-    final data = jsonEncode([
-      for (final t in tasks.take(50))
-        {
-          'id': t.id,
-          'title': t.title,
-          'color': urgencyColor(tree.urgencyOf(t), scheme).toARGB32(),
-        },
-    ]);
-    if (data == _widget) return;
-    _widget = data;
-    await HomeWidget.saveWidgetData('today', data);
-    await HomeWidget.updateWidget(
-      qualifiedAndroidName: 'app.fittodo.TodayWidget',
-    );
   }
 }

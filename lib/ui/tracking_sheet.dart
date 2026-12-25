@@ -130,15 +130,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
     final tree = ref.read(treeProvider), task = tree.byId[widget.taskId];
     final target = _left(tree, _time?.id);
     _tags = task == null ? const {} : tree.tagsOf(task);
-    _initial = SessionsCompanion(
-      activityId: Value(widget.activityId),
-      taskId: Value(widget.taskId),
-      mode: Value(
-        target == null ? _time?.mode ?? TimeMode.stopwatch : TimeMode.timer,
-      ),
-      target: Value(target ?? 600),
-      overflow: Value(_time?.overflow ?? true),
-    );
+    _initial = newSession(widget.activityId, widget.taskId, _time, target);
   }
 
   /// What is left of the task's target for a metric. Only a sum gets closer to

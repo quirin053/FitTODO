@@ -43,6 +43,8 @@ class RelayActivity : Activity() {
                 work(this, "done:${uri.lastPathSegment}")
                 toast("Erledigt")
             }
+            // Buttons of a widget, which shows the result itself.
+            "toggle", "count", "save" -> work(this, "${uri.host}:${uri.lastPathSegment}")
             // A template, from an NFC tag.
             "start" -> {
                 work(this, "tag:${uri.lastPathSegment}")

@@ -18,7 +18,8 @@ enum Stat {
   weight('Gewicht', Dimension.mass, 'kg'),
   intensity('Intensitätsminuten', Dimension.time, 'min'),
   sleep('Schlaf', Dimension.time, 'h'),
-  water('Wasser', Dimension.volume, 'l');
+  water('Wasser', Dimension.volume, 'l'),
+  screen('Bildschirmzeit', Dimension.time, 'min');
 
   const Stat(this.label, this.dimension, this.unit);
   final String label, unit;
@@ -29,15 +30,22 @@ enum Stat {
 
 /// A workout or the totals of a day, as a service delivers them.
 class Reading {
-  Reading(this.id, this.kind, this.start, this.end, Map<Stat, num?> values)
-    : values = {
-        for (final MapEntry(:key, :value) in values.entries)
-          if (value != null && value > 0) key: value.toDouble(),
-      };
+  Reading(
+    this.id,
+    this.kind,
+    this.start,
+    this.end,
+    Map<Stat, num?> values, {
+    this.day,
+    this.note = '',
+  }) : values = {
+         for (final MapEntry(:key, :value) in values.entries)
+           if (value != null && value > 0) key: value.toDouble(),
+       };
 
   /// Totals belong to no time of day.
   Reading.day(String day, Map<Stat, num?> values)
-    : this(day, dayKind, 0, 0, values);
+    : this(day, dayKind, 0, 0, values, day: day);
 
   static const dayKind = 'day';
 
@@ -53,7 +61,11 @@ class Reading {
   /// In base units, only what is above 0.
   final Map<Stat, double> values;
 
-  bool get isDay => kind == dayKind;
+  /// What this is the total of, null for a workout.
+  final String? day;
+
+  /// Kept with the entry.
+  final String note;
 }
 
 /// Services send kilocalories, the base unit is kJ.

@@ -178,8 +178,7 @@ class GoalSection extends ConsumerWidget {
   }
 }
 
-/// "12 von 20 km pro Woche" with a bar and the present streak. With a limit
-/// "1 von höchstens 2 × pro Tag" or "7,5 von 7 bis 9 h pro Tag".
+/// "12 von 20 km pro Woche" with a bar and the present streak.
 class GoalBar extends ConsumerWidget {
   const GoalBar(this.goal, this.measure, {super.key, this.streak = false});
 
@@ -190,20 +189,7 @@ class GoalBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context), p = ref.watch(progressProvider(goal));
-    final bounds = goal.bounds, most = goal.most;
-    final exceeded = bounds.exceeded(p.value);
-    // Without entries only a sum is known.
-    final done =
-        bounds.contains(p.value) &&
-        (p.value > 0 || measure.metric.aggregation == Aggregation.sum);
-    final wanted = [
-      if (goal.value > 0 && most != null)
-        '${formatNumber(measure.toShown(goal.value))} bis'
-      else if (most != null)
-        'höchstens',
-      measure.amount(most ?? goal.value),
-    ].join(' ');
-    final full = most ?? goal.value;
+    final exceeded = goal.bounds.exceeded(p.value);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
@@ -213,19 +199,18 @@ class GoalBar extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                '${formatNumber(measure.toShown(p.value))} von '
-                '$wanted ${goal.period.per}',
+                goal.describe(measure, p.value),
                 style: streak
                     ? theme.textTheme.titleSmall
                     : theme.textTheme.bodySmall,
               ),
             ),
-            if (done)
+            if (goal.isMet(measure, p.value))
               Icon(
                 Icons.check_circle,
                 size: 16,
                 color: theme.colorScheme.primary,
-                semanticLabel: most == null ? 'Erreicht' : 'Eingehalten',
+                semanticLabel: goal.most == null ? 'Erreicht' : 'Eingehalten',
               ),
             if (exceeded)
               Icon(
@@ -237,17 +222,15 @@ class GoalBar extends ConsumerWidget {
           ],
         ),
         LinearProgressIndicator(
-          value: full > 0 ? (p.value / full).clamp(0, 1) : (exceeded ? 1 : 0),
+          value: goal.shareOf(p.value),
           color: exceeded ? theme.colorScheme.error : null,
           minHeight: streak ? 8 : 4,
           borderRadius: BorderRadius.circular(4),
           backgroundColor: theme.colorScheme.surfaceContainerHighest,
         ),
-        if (streak && p.streak.best > 0 && goal.period != Period.total)
-          StreakLabel(
-            p.streak,
-            p.streak.best == 1 ? goal.period.label : goal.period.many,
-          ),
+        if (goal.streakLabel(p.streak) case final label
+            when streak && label.isNotEmpty)
+          StreakLabel(label),
       ],
     );
   }
@@ -255,17 +238,16 @@ class GoalBar extends ConsumerWidget {
 
 /// "Serie 4 · beste 9 Wochen".
 class StreakLabel extends StatelessWidget {
-  const StreakLabel(this.streak, this.unit, {super.key});
+  const StreakLabel(this.text, {super.key});
 
-  final Streak streak;
-  final String unit;
+  final String text;
 
   @override
   Widget build(BuildContext context) => Row(
     spacing: 4,
     children: [
       const Icon(Icons.local_fire_department_outlined, size: 18),
-      Text('Serie ${streak.now} · beste ${streak.best} $unit'.trimRight()),
+      Text(text),
     ],
   );
 }
