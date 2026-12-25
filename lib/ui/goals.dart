@@ -20,6 +20,10 @@ class GoalSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final measures = [
+      for (final m in this.measures)
+        if (m.metric.kind != MetricKind.choice) m,
+    ];
     final goals = ref.watch(goalsProvider).value?[activityId] ?? <Goal>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -27,7 +31,9 @@ class GoalSection extends ConsumerWidget {
         SectionTitle(
           'Goals',
           trailing: TextButton.icon(
-            onPressed: measures.isEmpty ? null : () => _edit(context, ref),
+            onPressed: measures.isEmpty
+                ? null
+                : () => _edit(context, ref, measures),
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Goal'),
           ),
@@ -53,7 +59,7 @@ class GoalSection extends ConsumerWidget {
               child: Card(
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
-                  onTap: () => _edit(context, ref, g),
+                  onTap: () => _edit(context, ref, measures, g),
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: GoalBar(g, m, streak: true),
@@ -65,7 +71,12 @@ class GoalSection extends ConsumerWidget {
     );
   }
 
-  Future<void> _edit(BuildContext context, WidgetRef ref, [Goal? old]) {
+  Future<void> _edit(
+    BuildContext context,
+    WidgetRef ref,
+    List<Measure> measures, [
+    Goal? old,
+  ]) {
     var measure = measures.firstWhere(
       (m) => m.id == old?.metricId,
       orElse: () => measures.first,
@@ -190,7 +201,7 @@ class GoalBar extends ConsumerWidget {
         '${formatNumber(measure.toShown(goal.value))} bis'
       else if (most != null)
         'höchstens',
-      measure.format(most ?? goal.value),
+      measure.amount(most ?? goal.value),
     ].join(' ');
     final full = most ?? goal.value;
     return Column(

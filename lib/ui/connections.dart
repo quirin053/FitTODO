@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/dates.dart';
 import '../core/readings.dart';
+import '../core/units.dart';
 import '../data/db.dart';
 import '../data/importer.dart';
 import '../data/providers.dart';
@@ -391,7 +392,7 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
     };
     final fitting = [
       for (final m in ref.read(metricsProvider).value ?? <Metric>[])
-        if (m.dimension == stat.dimension) m,
+        if (m.kind == MetricKind.amount && m.dimension == stat.dimension) m,
     ];
     showSheet<void>(
       context,

@@ -19,6 +19,7 @@ import '../platform/notifications.dart';
 import '../platform/publisher.dart';
 import '../platform/system.dart';
 import 'common.dart';
+import 'fields.dart';
 import 'icons.dart';
 import 'tags.dart';
 
@@ -302,7 +303,13 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
     final cards = <Widget>[
       if (shown.contains(TrackArea.others))
         for (final m in measures)
-          if (m != _time)
+          if (m.answers != null)
+            _AnswerCard(
+              m,
+              values[m.id],
+              (v) async => _actions.answer((await _open()).id, m.id, v),
+            )
+          else if (m != _time)
             _ValueCard(
               measure: m,
               value: values[m.id] ?? 0,
@@ -746,7 +753,7 @@ class _ValueCard extends StatelessWidget {
               onTap: () async {
                 final text = await askText(
                   context,
-                  '${measure.name} in ${measure.unit}',
+                  measure.title,
                   initial: value == 0
                       ? ''
                       : formatNumber(measure.toShown(value)),
@@ -802,6 +809,26 @@ class _ValueCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _AnswerCard extends StatelessWidget {
+  const _AnswerCard(this.measure, this.value, this.onChosen);
+
+  final Measure measure;
+  final double? value;
+  final ValueChanged<double?> onChosen;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 10,
+        children: [Text(measure.name), AnswerChips(measure, value, onChosen)],
+      ),
+    ),
+  );
 }
 
 /// What was reached last time and at best.

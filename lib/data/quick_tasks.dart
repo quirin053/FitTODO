@@ -39,6 +39,10 @@ final namesIn = Provider.family<Names, String>((ref, profile) {
             (id: m.id, dimension: m.dimension, unit: m.unit),
         ],
     },
+    answers: {
+      for (final MapEntry(value: all) in measures.entries)
+        for (final m in all) m.id: ?m.answers,
+    },
     currencies: {
       for (final a in accounts)
         if (a.kind == AccountKind.currency) a.id: a.name,
@@ -92,6 +96,83 @@ extension QuickTasks on TaskActions {
           Ledger.gives(id, key, amount: value ?? 0),
         for (final t in q.tags) TaskActions.tag(id, t),
       ],
+    );
+  }
+}
+
+/// What one line of short syntax became, [label] describes it.
+typedef Added = ({String label, Change change});
+
+final quickLines = Provider(QuickLines.new);
+
+/// Creates a task or an entry from one line, wherever it was written.
+class QuickLines {
+  QuickLines(this.ref);
+  final Ref ref;
+
+  QuickEntry? entryIn(String text, {Set<String> ignored = const {}}) =>
+      QuickEntry.parse(
+        text,
+        today: ref.read(todayProvider),
+        names: ref.read(namesProvider),
+        ignored: ignored,
+      );
+
+  /// Null if there is nothing to create.
+  Future<Added?> add(
+    String text, {
+    Set<String> ignored = const {},
+    String? planned,
+    String? listId,
+  }) async {
+    if (entryIn(text, ignored: ignored) case final e?) return addEntry(e);
+    final q = QuickAdd.parse(
+      text,
+      today: ref.read(todayProvider),
+      names: ref.read(namesProvider),
+      ignored: ignored,
+    );
+    if (q.title.isEmpty) return null;
+    final (_, change) = await ref
+        .read(taskActions)
+        .addQuick(
+          q,
+          planned: q.repeat == null ? planned : null,
+          listId: listId,
+        );
+    return (
+      label: [
+        q.title,
+        for (final t in q.tokens) t.label,
+        if (q.repeat != null)
+          'ab ${whenLabel(q.base!, ref.read(todayProvider))}',
+      ].join(' · '),
+      change: change,
+    );
+  }
+
+  Future<Added> addEntry(QuickEntry e) async {
+    final hour = int.parse(e.time?.split(':').first ?? '12');
+    // The night belongs to the day before.
+    final date = hour < ref.read(dayStartProvider) ? addDays(e.day, 1) : e.day;
+    final now = e.time == null && e.day == ref.read(todayProvider);
+    final change = await ref
+        .read(trackingActions)
+        .saveEntry(
+          activityId: e.activityId,
+          at: now
+              ? DateTime.now()
+              : DateTime.parse('${date}T${e.time ?? '12:00'}'),
+          sets: [e.values],
+          note: e.note,
+          tags: e.tags,
+        );
+    return (
+      label: [
+        for (final t in e.tokens) t.label,
+        if (e.note.isNotEmpty) e.note,
+      ].join(' · '),
+      change: change,
     );
   }
 }

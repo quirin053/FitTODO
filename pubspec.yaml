@@ -31,9 +31,11 @@ dependencies:
   path_provider: ^2.1.7
   permission_handler: ^13.1.1
   proximity_sensor: ^2.0.0
+  quick_actions: ^1.1.1
   sqlite3: ^3.9.4
   timezone: ^0.11.2
   url_launcher: ^6.3.3
+  usage_stats: ^2.0.1
   uuid: ^4.7.0
   wakelock_plus: ^1.8.2
   workmanager: ^0.10.11
