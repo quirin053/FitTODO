@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:fittodo/data/db.dart';
 import 'package:fittodo/data/task_actions.dart';
+import 'package:fittodo/ui/quick_add.dart';
+import 'package:fittodo/ui/task_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -116,6 +118,44 @@ void main() {
     await tester.longPress(find.widgetWithText(ChoiceChip, 'Anruf'));
     await tester.pumpAndSettle();
     expect(find.text('Jetzt auslösen'), findsOneWidget);
+  });
+
+  appTest('the undo bar leaves the input line free', (tester) async {
+    await store.write([
+      const TaskListsCompanion(id: Value('buy'), name: Value('Einkauf')),
+    ]);
+    await addTemplates(tester);
+    for (final keyboard in [0.0, 300.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      await tester.pumpAndSettle();
+      await quickAdd(tester, 'Milch /Lidl');
+      final note = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(SnackBar),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final bar = tester.getRect(find.byType(QuickAddBar));
+      expect(note.bottom, lessThanOrEqualTo(bar.top), reason: '$keyboard');
+      expect(note.top, greaterThan(0));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Anruf'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Anruf'));
+      await tester.pumpAndSettle();
+    }
+    // The same goes for what is done in the list above.
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TaskCheck).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Erledigt'), findsOneWidget);
+    expect(
+      tester.getRect(find.text('Rückgängig')).bottom,
+      lessThan(tester.getRect(find.byType(QuickAddBar)).top),
+    );
   });
 
   appTest('a new template for a list gets a place', (tester) async {

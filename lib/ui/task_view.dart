@@ -185,103 +185,112 @@ class TaskViewPage extends ConsumerWidget {
       for (final t in recent) tile(t),
     ];
 
+    final bar = GlobalObjectKey(context);
     return SelectionScope(
-      child: Scaffold(
-        appBar: ref.watch(selectionProvider).isNotEmpty
-            ? SelectionBar([...tasks, ...recent])
-            : AppBar(
-                leading: view.id == TaskView.today.id
-                    ? profileButton(context, ref)
-                    : null,
-                title: Text(view.title),
-                actions: [
-                  IconButton(
-                    tooltip: 'Suchen',
-                    icon: const Icon(Icons.search),
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SearchPage(),
+      child: NotesAbove(
+        bar,
+        child: Scaffold(
+          appBar: ref.watch(selectionProvider).isNotEmpty
+              ? SelectionBar([...tasks, ...recent])
+              : AppBar(
+                  leading: view.id == TaskView.today.id
+                      ? profileButton(context, ref)
+                      : null,
+                  title: Text(view.title),
+                  actions: [
+                    IconButton(
+                      tooltip: 'Suchen',
+                      icon: const Icon(Icons.search),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const SearchPage(),
+                        ),
                       ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: options.subtasks
-                        ? 'Subtasks ausblenden'
-                        : 'Subtasks einblenden',
-                    isSelected: options.subtasks,
-                    icon: const Icon(Icons.account_tree_outlined),
-                    selectedIcon: const Icon(Icons.account_tree),
-                    onPressed: () => save(options.toggle('sub')),
-                  ),
-                  IconButton(
-                    tooltip: 'Ansicht anpassen',
-                    icon: const Icon(Icons.tune),
-                    onPressed: () => showSheet<void>(
-                      context,
-                      title: 'Ansicht anpassen',
-                      builder: (_) => _OptionsForm(view, save),
+                    IconButton(
+                      tooltip: options.subtasks
+                          ? 'Subtasks ausblenden'
+                          : 'Subtasks einblenden',
+                      isSelected: options.subtasks,
+                      icon: const Icon(Icons.account_tree_outlined),
+                      selectedIcon: const Icon(Icons.account_tree),
+                      onPressed: () => save(options.toggle('sub')),
+                    ),
+                    IconButton(
+                      tooltip: 'Ansicht anpassen',
+                      icon: const Icon(Icons.tune),
+                      onPressed: () => showSheet<void>(
+                        context,
+                        title: 'Ansicht anpassen',
+                        builder: (_) => _OptionsForm(view, save),
+                      ),
+                    ),
+                  ],
+                ),
+          body: Column(
+            children: [
+              if (view.id == TaskView.today.id &&
+                  ref.watch(showCharacterProvider))
+                Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: const Padding(
+                      padding: EdgeInsets.fromLTRB(12, 0, 12, 4),
+                      child: CharacterCard(),
                     ),
                   ),
-                ],
-              ),
-        body: Column(
-          children: [
-            if (view.id == TaskView.today.id &&
-                ref.watch(showCharacterProvider))
-              Center(
-                heightFactor: 1,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: const Padding(
-                    padding: EdgeInsets.fromLTRB(12, 0, 12, 4),
-                    child: CharacterCard(),
+                ),
+              Expanded(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: tasks.isEmpty && footer.isEmpty
+                        ? EmptyHint(view.icon, 'Hier ist gerade nichts offen.')
+                        : CustomScrollView(
+                            slivers: [
+                              SliverPadding(
+                                padding: padding.copyWith(bottom: 0),
+                                sliver: sort == SortMode.manual && !closed
+                                    ? SliverReorderableList(
+                                        itemCount: tasks.length,
+                                        onReorderItem: (from, to) => _reorder(
+                                          ref,
+                                          tree,
+                                          tasks,
+                                          from,
+                                          to,
+                                        ),
+                                        itemBuilder: (_, i) => tile(
+                                          tasks[i],
+                                          ReorderableDragStartListener(
+                                            index: i,
+                                            child: const Icon(
+                                              Icons.drag_indicator,
+                                              size: 20,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    : SliverList.builder(
+                                        itemCount: tasks.length,
+                                        itemBuilder: (_, i) => tile(tasks[i]),
+                                      ),
+                              ),
+                              SliverPadding(
+                                padding: padding.copyWith(top: 0),
+                                sliver: SliverList.list(children: footer),
+                              ),
+                            ],
+                          ),
                   ),
                 ),
               ),
-            Expanded(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: tasks.isEmpty && footer.isEmpty
-                      ? EmptyHint(view.icon, 'Hier ist gerade nichts offen.')
-                      : CustomScrollView(
-                          slivers: [
-                            SliverPadding(
-                              padding: padding.copyWith(bottom: 0),
-                              sliver: sort == SortMode.manual && !closed
-                                  ? SliverReorderableList(
-                                      itemCount: tasks.length,
-                                      onReorderItem: (from, to) =>
-                                          _reorder(ref, tree, tasks, from, to),
-                                      itemBuilder: (_, i) => tile(
-                                        tasks[i],
-                                        ReorderableDragStartListener(
-                                          index: i,
-                                          child: const Icon(
-                                            Icons.drag_indicator,
-                                            size: 20,
-                                          ),
-                                        ),
-                                      ),
-                                    )
-                                  : SliverList.builder(
-                                      itemCount: tasks.length,
-                                      itemBuilder: (_, i) => tile(tasks[i]),
-                                    ),
-                            ),
-                            SliverPadding(
-                              padding: padding.copyWith(top: 0),
-                              sliver: SliverList.list(children: footer),
-                            ),
-                          ],
-                        ),
-                ),
-              ),
-            ),
-            if (!closed && ref.watch(selectionProvider).isEmpty)
-              QuickAddBar(view, autofocus: adding),
-          ],
+              if (!closed && ref.watch(selectionProvider).isEmpty)
+                QuickAddBar(view, key: bar, autofocus: adding),
+            ],
+          ),
         ),
       ),
     );
