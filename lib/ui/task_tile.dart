@@ -70,6 +70,8 @@ class TaskTile extends ConsumerWidget {
     final selecting = ref.watch(selectionProvider.select((s) => s.isNotEmpty));
     void select() => ref.read(selectionProvider.notifier).toggle(task.id);
     final meta = <Widget>[
+      if (task.label.isNotEmpty && task.title.isNotEmpty)
+        _Meta(Icons.title, task.title),
       if (task.rrule case final rule? when options.shows(Field.repeat)) ...[
         _Meta(Icons.repeat, Repeat.parse(rule).label),
         if (ref.watch(nextProvider(task.id)).value case final day?)
@@ -79,7 +81,7 @@ class TaskTile extends ConsumerWidget {
         _Meta(Icons.event_busy, 'Verpasst', color: scheme.error),
       if (task.status == Status.dropped) const _Meta(Icons.block, 'Verworfen'),
       if (parent != null && options.shows(Field.parent))
-        _Meta(Icons.subdirectory_arrow_right, parent.title),
+        _Meta(Icons.subdirectory_arrow_right, parent.name),
       if (task.inToday && !closed && options.shows(Field.planned))
         const _Meta(Icons.push_pin_outlined, null),
       if (task.start case final w?
@@ -122,8 +124,8 @@ class TaskTile extends ConsumerWidget {
       if (options.shows(Field.marks)) ...[
         if (tree.remindersOf(task).isNotEmpty)
           const _Meta(Icons.notifications_outlined, null),
-        if (!task.isTemplate && ref.watch(placesOfProvider(task.id)).isNotEmpty)
-          const _Meta(Icons.place_outlined, null),
+        for (final (_, place) in ref.watch(placesOfProvider(task.id)))
+          _Meta(Icons.place_outlined, place.name),
         if (task.notes.isNotEmpty) const _Meta(Icons.notes, null),
       ],
       if (options.shows(Field.lists))
@@ -232,7 +234,7 @@ class TaskTile extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          task.title,
+                          task.name,
                           maxLines: options.dense ? 1 : 3,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodyLarge

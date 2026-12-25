@@ -40,10 +40,11 @@ class Geofences {
     if (watched.isEmpty && old.isEmpty) return;
     // Android forgets them without notice, for example when the location was
     // switched off. So they are set up again every day.
-    final today = ref.read(todayProvider);
+    final today = ref.read(todayProvider), tree = ref.read(treeProvider);
+    final fences = {for (final w in watched) fenceOf(tree, w.$1): w};
     final wanted = {
-      for (final (t, p) in watched.take(100))
-        t.id:
+      for (final MapEntry(key: id, value: (t, p)) in fences.entries.take(100))
+        id:
             '$today ${p.latitude} ${p.longitude} ${p.radius} ${t.event.name} '
             '${t.minutes}',
     };
@@ -60,11 +61,11 @@ class Geofences {
         if (registered.contains(id)) await manager.removeGeofenceById(id);
         done.remove(id);
       }
-      for (final (t, p) in watched) {
-        if (wanted[t.id] == null || wanted[t.id] == old[t.id]) continue;
+      for (final MapEntry(key: id, value: (t, p)) in fences.entries) {
+        if (wanted[id] == null || wanted[id] == old[id]) continue;
         await manager.createGeofence(
           Geofence(
-            id: t.id,
+            id: id,
             location: Location(latitude: p.latitude, longitude: p.longitude),
             radiusMeters: p.radius,
             triggers: {
@@ -83,7 +84,7 @@ class Geofences {
           ),
           onPlace,
         );
-        done[t.id] = wanted[t.id]!;
+        done[id] = wanted[id]!;
       }
     } on NativeGeofenceException catch (e) {
       await store.log('Orte werden nicht überwacht: ${e.message ?? e.code}');

@@ -59,7 +59,7 @@ class TaskPage extends ConsumerWidget {
             : InkWell(
                 onTap: () => openTask(context, path.last.id),
                 child: Text(
-                  path.map((p) => p.title).join(' › '),
+                  path.map((p) => p.name).join(' › '),
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
@@ -77,6 +77,16 @@ class TaskPage extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
             children: [
+              if (task.isTemplate && path.isEmpty)
+                AutoSaveField(
+                  key: ValueKey('label-$id'),
+                  value: task.label,
+                  hint: 'Eigener Name der Vorlage',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                  onSave: (v) => save(TasksCompanion(label: Value(v.trim()))),
+                ),
               Row(
                 children: [
                   if (!task.isTemplate) TaskCheck(task),
@@ -84,7 +94,9 @@ class TaskPage extends ConsumerWidget {
                     child: AutoSaveField(
                       key: ValueKey('title-$id'),
                       value: task.title,
-                      hint: 'Titel',
+                      hint: task.isTemplate && path.isEmpty
+                          ? 'Titel, leer = jedes Mal eingeben'
+                          : 'Titel',
                       style: theme.textTheme.headlineSmall,
                       onSave: (v) =>
                           save(TasksCompanion(title: Value(v.trim()))),
@@ -287,25 +299,21 @@ class _Details extends ConsumerWidget {
                   label: const Text('Erinnern'),
                   onPressed: () => addReminder(context, ref, task),
                 ),
-                if (!task.isTemplate) ...[
-                  for (final (t, place) in ref.watch(placesOfProvider(task.id)))
+                for (final (t, place) in ref.watch(placesOfProvider(task.id)))
+                  if (t.passOn == task.isTemplate)
                     InputChip(
                       avatar: const Icon(Icons.place_outlined, size: 18),
                       label: Text(t.describe(place)),
                       selected: true,
                       showCheckmark: false,
-                      onPressed: () => editPlaceOf(context, ref, task, t),
+                      onPressed: () => editPlaceOf(context, ref, task, old: t),
                       onDeleted: () => removePlaceOf(context, ref, t),
                     ),
-                  ActionChip(
-                    avatar: const Icon(
-                      Icons.add_location_alt_outlined,
-                      size: 18,
-                    ),
-                    label: const Text('Ort'),
-                    onPressed: () => editPlaceOf(context, ref, task),
-                  ),
-                ],
+                ActionChip(
+                  avatar: const Icon(Icons.add_location_alt_outlined, size: 18),
+                  label: const Text('Ort'),
+                  onPressed: () => editPlaceOf(context, ref, task),
+                ),
                 if (own.isEmpty)
                   ActionChip(
                     avatar: const Icon(Icons.folder_outlined, size: 18),

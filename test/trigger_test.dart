@@ -4,6 +4,7 @@ import 'package:fittodo/core/rep_counter.dart';
 import 'package:fittodo/data/db.dart';
 import 'package:fittodo/data/places.dart';
 import 'package:fittodo/data/providers.dart';
+import 'package:fittodo/data/quick_tasks.dart';
 import 'package:fittodo/data/recurrence.dart';
 import 'package:fittodo/platform/background.dart';
 import 'package:fittodo/platform/notifications.dart';
@@ -145,7 +146,7 @@ void main() {
       for (final (t, place) in h.container.read(watchedPlacesProvider))
         t.describe(place),
     ];
-    Future<void> arrive() => h.container.read(commands)('place:p');
+    Future<void> arrive() => h.container.read(commands)('place:shop/enter');
     expect(watched(), ['Markt betreten']);
 
     await arrive();
@@ -169,6 +170,56 @@ void main() {
     await h.settled();
     expect(watched(), isEmpty);
     expect(h.container.read(placesOfProvider(id)), hasLength(1));
+  });
+
+  test('tasks at the same place share one reminder', () async {
+    late FakeNotifications notes;
+    h = await Harness.create(
+      overrides: [
+        notificationsProvider.overrideWith(
+          (ref) => notes = FakeNotifications(ref.read(storeProvider)),
+        ),
+      ],
+    );
+    h.container
+      ..listen(watchedPlacesProvider, (_, _) {})
+      ..read(notificationsProvider);
+    await h.store.write([
+      const PlacesCompanion(id: Value('shop'), name: Value('Lidl')),
+      const TaskListsCompanion(id: Value('buy'), name: Value('Einkauf')),
+      const TasksCompanion(
+        id: Value('lidl'),
+        label: Value('Lidl'),
+        isTemplate: Value(true),
+      ),
+      const PlaceTriggersCompanion(
+        id: Value('p'),
+        templateId: Value('lidl'),
+        placeId: Value('shop'),
+        passOn: Value(true),
+      ),
+    ]);
+    await h.settled();
+    expect(
+      h.container.read(watchedPlacesProvider),
+      isEmpty,
+      reason: 'the template only passes the place on',
+    );
+    for (final title in ['Milch', 'Eier']) {
+      await h.container
+          .read(quickLines)
+          .add(title, listId: 'buy', templateId: 'lidl');
+      await h.settled();
+    }
+    final watched = h.container.read(watchedPlacesProvider);
+    expect(watched, hasLength(2));
+    expect({for (final w in watched) fenceOf(h.tree, w.$1)}, {'shop/enter'});
+
+    await h.container.read(commands)('place:shop/enter');
+    expect(notes.log, ['show Lidl betreten · 2 Tasks']);
+    expect(notes.last!.body, 'Milch, Eier');
+    expect(notes.last!.payload, 'view:list:buy');
+    expect(h.tree.tasks, hasLength(2));
   });
 
   test('only places of existing templates are watched', () async {

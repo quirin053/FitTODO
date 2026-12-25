@@ -15,6 +15,7 @@ import 'rewards_page.dart';
 import 'search_page.dart';
 import 'selection.dart';
 import 'task_tile.dart';
+import 'templates_page.dart';
 
 /// A list, a saved filter or a fixed selection of tasks.
 class TaskView {
@@ -347,6 +348,14 @@ class _OptionsForm extends ConsumerWidget {
                 : 'Aus den letzten ${ref.watch(archiveDaysProvider)} Tagen',
           ),
         toggle('dense', 'Kompakt'),
+        if (view.open != false) ...[
+          toggle('plain', 'Knöpfe für Vorlagen ausblenden'),
+          SheetAction(
+            Icons.copy_all_outlined,
+            view.listId == null ? 'Vorlagen …' : 'Vorlagen dieser Liste …',
+            () => openTemplates(context, listId: view.listId),
+          ),
+        ],
         const SectionTitle('Angaben'),
         Wrap(
           spacing: 8,

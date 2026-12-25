@@ -88,13 +88,18 @@ class Harness {
 class FakeNotifications extends Notifications {
   FakeNotifications(super.store);
   final log = <String>[];
+  Note? last;
 
   @override
   Future<void> init([void Function(String payload)? onOpen]) async {}
   @override
   Future<void> cancel(int id) async => log.add('cancel');
   @override
-  Future<void> post(Note n) async => log.add('show ${n.title}');
+  Future<void> post(Note n) async {
+    last = n;
+    log.add('show ${n.title}');
+  }
+
   @override
   Future<void> plan(Note n, int at) async => log.add('plan ${n.title}');
 }

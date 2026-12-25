@@ -136,9 +136,19 @@ class Tasks extends Table with Synced, InProfile {
       textEnum<Backlog>().withDefault(const Constant('replace'))();
   TextColumn get pausedUntil => text().nullable()();
 
+  /// Name of the template if its tasks are called differently, see
+  /// [TemplateName.name].
+  TextColumn get label => text().withDefault(const Constant(''))();
+
   // Instances only.
   TextColumn get templateId => text().nullable()();
   TextColumn get occurrence => text().nullable()();
+}
+
+extension TemplateName on Task {
+  /// What a template is called. Its title may be empty, then every task gets
+  /// its own.
+  String get name => label.isEmpty ? title : label;
 }
 
 /// The folder of a sublist is that of its topmost parent.
@@ -352,13 +362,15 @@ enum Crossing {
 }
 
 /// Starts a template on arriving at a place, leaving it, or after staying
-/// there for some [minutes]. With the id of a task it reminds instead.
+/// there for some [minutes]. With the id of a task it reminds instead, and with
+/// [passOn] the tasks made from the template do.
 class PlaceTriggers extends Table with Synced {
   TextColumn get templateId => text().withDefault(const Constant(''))();
   TextColumn get placeId => text().withDefault(const Constant(''))();
   TextColumn get event =>
       textEnum<Crossing>().withDefault(const Constant('enter'))();
   IntColumn get minutes => integer().withDefault(const Constant(10))();
+  BoolColumn get passOn => boolean().withDefault(const Constant(false))();
 }
 
 enum AccountKind { currency, skill }
@@ -603,7 +615,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

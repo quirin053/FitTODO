@@ -348,6 +348,7 @@ class Notifications {
         // Otherwise Android bundles them, and a tap on the bundle opens the
         // app but not the task.
         groupKey: n.key,
+        styleInformation: BigTextStyleInformation(n.body ?? ''),
         ongoing: n.lasting,
         autoCancel: !n.lasting,
         // A Live Update from Android 16 on: a chip in the status bar, on top

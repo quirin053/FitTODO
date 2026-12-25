@@ -63,6 +63,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | TPL-10 | Umwandeln | Task zu Template und zurück | E | Base | S | TPL-01 | So entstehen Templates in der Praxis |
 | TPL-12 | NFC-Auslöser | NFC-Tag löst Template aus oder öffnet ein Tracking-Fenster | E | Fertig | M | TPL-01, TRK-01 | Auf deinen Wunsch aufgenommen. Training startet mit einer Berührung |
 | TPL-14 | Auslöse-Protokoll | Wann, wodurch und auf welchem Gerät ausgelöst wurde | P | Fertig | S | TPL-01 | Nötig, um Hintergrundprobleme zu verstehen |
+| TPL-20 | Vorlagen beim Anlegen | Knöpfe über dem Eingabefeld, eigene je Liste, und `/Name` in der Kurzsyntax füllen einen neuen Task aus. Offen bleibt nur, was in der Vorlage leer ist, etwa der Titel. Die Vorlage hat einen eigenen Namen und gibt auch Orte weiter | N | Fertig | M | TPL-01, INP-02, LST-01, DAT-13 | Ausdrücklich gefordert. Einkaufsliste mit einer Vorlage je Laden |
 
 ### 3. Termine, Priorität und Erinnerung
 
@@ -77,7 +78,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | DAT-07 | Aktionen in der Erinnerung | Erledigt und Schlummern ohne App-Start | S | Fertig | S | DAT-06 | Häufige Aktion muss schnell gehen |
 | DAT-08 | Tageswechsel einstellen | Neuer Tag beginnt z. B. um 4 Uhr | S | Base | S | – | Verhindert falsche Serien nach Mitternacht |
 | DAT-09 | Dringlichkeit | Score aus Priorität und Fälligkeit. Farbige Leiste am rechten Rand jeder Zeile, auch als Sortierung | N, L | Base | S | DAT-01, DAT-05 | Von dir festgelegt |
-| DAT-13 | Erinnerung am Ort | Ein offener Task erinnert beim Betreten, Verlassen oder Verweilen, bei jedem Besuch bis er erledigt ist | E | Fertig | S | DAT-06, TPL-06, TPL-07 | „Batterien kaufen“ hat keine Uhrzeit, aber einen Ort. Nutzt die Überwachung der Vorlagen mit |
+| DAT-13 | Erinnerung am Ort | Ein offener Task erinnert beim Betreten, Verlassen oder Verweilen, bei jedem Besuch bis er erledigt ist. Mehrere Tasks am selben Ort teilen sich eine Benachrichtigung | E | Fertig | S | DAT-06, TPL-06, TPL-07 | „Batterien kaufen“ hat keine Uhrzeit, aber einen Ort. Nutzt die Überwachung der Vorlagen mit |
 | DAT-16 | Hartnäckige Erinnerungen | Klingeln im gewählten Abstand wieder, bis der Task erledigt ist. Eine oder zwei Schlummerzeiten frei wählbar | E | Fertig | S | DAT-06, DAT-07 | Eine weggewischte Erinnerung ist sonst verloren |
 
 ### 4. Listen und Ansichten

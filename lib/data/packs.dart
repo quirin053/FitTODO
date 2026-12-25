@@ -196,7 +196,10 @@ class Pack {
               _ =>
                 row['is_template'] == 1 ? PackKind.templates : PackKind.tasks,
             },
-            name: '${row['name'] ?? row['title'] ?? ''}',
+            name: switch (row['label']) {
+              final String label when label.isNotEmpty => label,
+              _ => '${row['name'] ?? row['title'] ?? ''}',
+            },
             row: row,
           ),
   };

@@ -4,13 +4,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/dates.dart';
 import '../core/quick_add.dart';
+import '../core/units.dart';
+import '../data/db.dart';
+import '../data/places.dart';
 import '../data/providers.dart';
 import '../data/quick_tasks.dart';
 import '../data/store.dart';
 import '../platform/notifications.dart';
 import 'common.dart';
+import 'task_menu.dart';
+import 'task_tile.dart';
 import 'task_view.dart';
+import 'templates_page.dart';
 
 /// Counts requests from outside, such as from the widget.
 final quickAddRequests = NotifierProvider(QuickAddRequests.new);
@@ -37,6 +44,15 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
 
   /// Recognised parts that were turned back into text.
   final _ignored = <String>{};
+
+  /// Id of the template that fills in the next tasks.
+  String? _chosen;
+
+  /// Null as well once it was deleted.
+  Task? get _template => switch (ref.read(hereProvider).byId[_chosen]) {
+    final t? when t.isTemplate => t,
+    _ => null,
+  };
 
   @override
   void initState() {
@@ -69,8 +85,9 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     ignored: _ignored,
   );
 
-  QuickEntry? _entry(String text) =>
-      ref.read(quickLines).entryIn(text, ignored: _ignored);
+  QuickEntry? _entry(String text) => _template != null
+      ? null
+      : ref.read(quickLines).entryIn(text, ignored: _ignored);
 
   List<Token> _tokens(String text) =>
       _entry(text)?.tokens ?? _parse(text).tokens;
@@ -78,11 +95,23 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
   Future<void> _submit() async {
     _focus.requestFocus();
     final text = _controller.text, ignored = {..._ignored};
-    final shown = _tokens(text).isNotEmpty;
-    if (_entry(text) == null && _parse(text).title.isEmpty) return;
+    final shown =
+        _tokens(text).isNotEmpty ||
+        _template != null && widget.view.listId == null;
+    if (_entry(text) == null) {
+      final q = _parse(text);
+      final named = ref.read(hereProvider).templateOf(q);
+      // An emptied title is no wish for the one of the template.
+      if (q.titleWith(named).isEmpty) return;
+    }
+    final template = _template;
     _controller.clear();
     _ignored.clear();
-    final added = await _create(text, ignored);
+    final added = await _create(text, ignored, template);
+    // Without a title of its own it waits for the next task.
+    if (template != null && template.title.isNotEmpty && mounted) {
+      setState(() => _chosen = null);
+    }
     // The new task may not be part of what is on screen.
     if (added != null && shown && mounted) {
       showUndo(context, added.label, added.change);
@@ -98,7 +127,7 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     _controller.clear();
     Change? all;
     for (final l in lines) {
-      final change = (await _create(l, const {}))?.change;
+      final change = (await _create(l, const {}, _template))?.change;
       if (change != null) all = all?.then(change) ?? change;
     }
     if (all != null && mounted) {
@@ -112,6 +141,75 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     _write('${text.substring(0, start)}$suggestion ');
   }
 
+  /// Uses [t] for the next tasks, a second time puts it away again.
+  void _choose(Task t) {
+    final old = _template, text = _controller.text.trim();
+    setState(() => _chosen = old?.id == t.id ? null : t.id);
+    // What was typed is kept.
+    if (text.isEmpty || text == old?.title) _write(_template?.title ?? '');
+    _focus.requestFocus();
+  }
+
+  void _pick() => showSheet<void>(
+    context,
+    title: 'Vorlagen',
+    builder: (sheet) => Column(
+      children: [
+        for (final t in ref.read(hereProvider).templates)
+          HoldAction(
+            () {
+              Navigator.pop(sheet);
+              showTaskMenu(context, ref, t);
+            },
+            (menu) => ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              leading: const Icon(Icons.copy_all_outlined),
+              title: Text(t.name),
+              subtitle: switch (_presets(t)) {
+                '' => null,
+                final presets => Text(presets),
+              },
+              selected: t.id == _chosen,
+              onLongPress: menu,
+              onTap: () {
+                Navigator.pop(sheet);
+                _choose(t);
+              },
+            ),
+          ),
+        SheetAction(
+          Icons.add,
+          'Neue Vorlage …',
+          () => newTemplate(context, ref, listId: widget.view.listId),
+        ),
+      ],
+    ),
+  );
+
+  /// Everything [t] fills in besides the title.
+  String _presets(Task t) {
+    final tree = ref.read(hereProvider), today = tree.today;
+    String day(String when) => whenLabel(resolveWhen(when, today)!, today);
+    final lists = {for (final e in tree.entriesOf(t)) e.listId};
+    final parts = tree.childrenOf(t).length, targets = tree.targetsOf(t).length;
+    return [
+      if (t.priority > 0) 'Priorität ${priorityLabels[t.priority]}',
+      if (t.start case final w?) 'Beginn ${day(w)}',
+      if (t.plannedStart case final w?) 'Geplant ${day(w)}',
+      if (t.due case final w?) 'Fällig ${day(w)}',
+      if (t.estimate case final s?) durationLabel(s),
+      for (final (trigger, place) in ref.read(placesOfProvider(t.id)))
+        if (trigger.passOn) trigger.describe(place),
+      for (final l in tree.lists)
+        if (lists.contains(l.id) && l.id != widget.view.listId) '# ${l.name}',
+      for (final id in tree.tagsOn(t.id)) ?tree.tags[id]?.name,
+      if (parts > 0) '$parts Subtasks',
+      if (targets > 0) targets == 1 ? '1 Ziel' : '$targets Ziele',
+      if (tree.remindersOf(t).isNotEmpty) 'Erinnerung',
+      if (t.notes.isNotEmpty) 'Beschreibung',
+    ].join(' · ');
+  }
+
   void _write(String next) {
     _controller.value = TextEditingValue(
       text: next,
@@ -120,7 +218,11 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     _focus.requestFocus();
   }
 
-  Future<Added?> _create(String text, Set<String> ignored) async {
+  Future<Added?> _create(
+    String text,
+    Set<String> ignored,
+    Task? template,
+  ) async {
     final view = widget.view;
     final today = view.id == TaskView.today.id ? ref.read(todayProvider) : null;
     final timed =
@@ -129,17 +231,40 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
         [
           _parse(text).planned,
           _parse(text).due,
+          template?.plannedStart,
+          template?.due,
         ].any((w) => w?.contains('T') ?? false);
     final added = await ref
         .read(quickLines)
-        .add(text, ignored: ignored, planned: today, listId: view.listId);
+        .add(
+          text,
+          ignored: ignored,
+          planned: today,
+          listId: view.listId,
+          templateId: template?.id,
+        );
     if (timed) await ref.read(notificationsProvider)?.askPermission();
     return added;
   }
 
   @override
   Widget build(BuildContext context) {
-    final names = ref.watch(namesProvider);
+    final names = ref.watch(namesProvider), tree = ref.watch(hereProvider);
+    final template = _template;
+    if (template != null) ref.watch(placesOfProvider(template.id));
+    final offered = widget.view.options(ref).flags.contains('plain')
+        ? <Task>[]
+        : [
+            for (final t in tree.templatesIn(widget.view.listId))
+              if (t.rrule == null) t,
+          ];
+    final buttons = [
+      // One from somewhere else comes first.
+      if (template != null && !offered.any((t) => t.id == template.id))
+        template,
+      ...offered,
+    ];
+    final presets = template == null ? '' : _presets(template);
     final entry = _entry(_controller.text);
     final task = _parse(_controller.text);
     final tokens = entry?.tokens ?? task.tokens;
@@ -158,6 +283,45 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (buttons.isNotEmpty)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      for (final t in buttons)
+                        HoldAction(
+                          () => showTaskMenu(context, ref, t),
+                          (menu) => GestureDetector(
+                            onLongPress: menu,
+                            child: ChoiceChip(
+                              key: ValueKey('template-${t.id}'),
+                              label: Text(t.name),
+                              selected: t.id == template?.id,
+                              onSelected: (_) => _choose(t),
+                            ),
+                          ),
+                        ),
+                      if (widget.view.listId case final id?
+                          when offered.isNotEmpty)
+                        IconButton(
+                          tooltip: 'Vorlagen dieser Liste',
+                          icon: const Icon(Icons.tune, size: 20),
+                          onPressed: () => openTemplates(context, listId: id),
+                        ),
+                    ],
+                  ),
+                ),
+              if (presets.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+                  child: Text(
+                    presets,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
               if (tokens.isNotEmpty)
                 Wrap(
                   spacing: 8,
@@ -210,11 +374,16 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
                 // Keeps the keyboard open.
                 onEditingComplete: _submit,
                 decoration: InputDecoration(
-                  hintText: 'Task hinzufügen',
-                  prefixIcon: IconButton(
-                    tooltip: 'Kurzsyntax',
-                    icon: const Icon(Icons.add),
-                    onPressed: () => _help(context),
+                  hintText: template == null
+                      ? 'Task hinzufügen'
+                      : 'Titel für „${template.name}“',
+                  prefixIcon: HoldAction(
+                    _pick,
+                    (pick) => IconButton(
+                      icon: const Icon(Icons.add, semanticLabel: 'Kurzsyntax'),
+                      onPressed: () => _help(context),
+                      onLongPress: pick,
+                    ),
                   ),
                   suffixIcon: IconButton(
                     tooltip: 'Anlegen',
@@ -250,8 +419,13 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
           'Gleich als Eintrag. Mit = am Anfang auch von heute oder @mo 18:00',
         ),
         _Help('>Projekt', 'Als Subtask anlegen'),
+        _Help('/Name', 'Alles andere aus dieser Vorlage übernehmen'),
         _Help('~45min', 'Erwartete Dauer. Auch ~1,5h'),
         _Help('+20xp  +5 Münzen  +Skill', 'Belohnung'),
+        _Help(
+          'Langes Tippen auf das Plus',
+          'Alle Vorlagen. Die einer Liste stehen über dem Eingabefeld',
+        ),
       ],
     ),
   );

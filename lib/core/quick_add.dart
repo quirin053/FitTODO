@@ -19,9 +19,11 @@ class Names {
     this.skills = const {},
     this.tags = const {},
     this.answers = const {},
+    this.templates = const {},
   });
 
   final Map<String, String> lists, tasks, activities, currencies, skills, tags;
+  final Map<String, String> templates;
 
   /// By activity id.
   final Map<String, List<Quantity>> quantities;
@@ -84,7 +86,8 @@ List<String> taskLines(String text) {
 /// `@morgen 18:00` planned, `!fr` due, `p1` priority, `#Liste` list or tag,
 /// `*mo,mi` or `*3t` repeats, `*3t!` repeats after completion,
 /// `>Projekt` parent, `~30min` duration, `+20xp`, `+5 Münzen` or `+Fitness`
-/// reward, `30min 5km` targets next to the name of an activity.
+/// reward, `30min 5km` targets next to the name of an activity, `/Lidl` takes
+/// everything else from a template.
 /// Everything that is not recognised stays in the title.
 class QuickAdd {
   QuickAdd._(this.title, this.tokens);
@@ -92,7 +95,7 @@ class QuickAdd {
   final String title;
   final List<Token> tokens;
   int priority = 0;
-  String? planned, due, listId, parentId, activityId;
+  String? planned, due, listId, parentId, activityId, templateId;
   Repeat? repeat;
   bool afterDone = false;
   int? xp;
@@ -138,7 +141,7 @@ class QuickAdd {
       apply.add(set);
     }
 
-    final words = RegExp(r'(?<=^|\s)([@!#*>+~]\S+|[pP][123])(?=\s|$)')
+    final words = RegExp(r'(?<=^|\s)([@!#*>+~/]\S+|[pP][123])(?=\s|$)')
         .allMatches(text)
         .toList();
 
@@ -189,6 +192,13 @@ class QuickAdd {
             final end = w.start + 1 + tag.length;
             add('tag:${tag.id}', w.start, end, 'Tag: ${tag.name}', (q) {
               q.tags.add(tag.id);
+            });
+          }
+        case '/':
+          if (_nameAt(after, names.templates) case final t?) {
+            final end = w.start + 1 + t.length;
+            add('template', w.start, end, 'Vorlage: ${t.name}', (q) {
+              q.templateId = t.id;
             });
           }
         // Repeated tasks stand on their own.
@@ -444,6 +454,7 @@ List<String> suggest(String text, Names names) {
   final result = switch (word[0]) {
     '#' => from({...names.lists.values, ...names.tags.values}),
     '>' => from(names.tasks.values),
+    '/' => from(names.templates.values),
     '@' || '!' => from(const [
       'heute', 'morgen', 'übermorgen', 'mo', 'di', 'mi', 'do', 'fr', 'sa', //
       'so', '1w', '2w',
