@@ -259,7 +259,7 @@ Add-Content eingang\notiz.txt 'Steuer abgeben !31.12. #Büro ~2h'
 - **Ring am Haken:** Zeigt den Anteil erledigter Subtasks und Ziele. Mit „Automatisch abschließen“ schließt sich der Task, sobald alles erfüllt ist.
 - **Ziele:** Lege unter „Ziele“ eine Activity mit Werten fest. „Außerhalb Erfasstes zählt mit“ rechnet auch Einträge an, die frei oder aus anderen Tasks getrackt wurden.
 - **Ort (Android):** „Ort“ auf der Task-Seite erinnert dich beim Betreten, Verlassen oder Verweilen, zum Beispiel an Batterien beim Einkaufen. Das gilt bei jedem Besuch, bis der Task erledigt ist, und erst ab seinem „Beginn“. Einrichten geht auf jedem Gerät. Wiederholst du den Task, bleibt der Ort nur an diesem einen.
-- **Hartnäckige Erinnerung:** „Wieder klingeln, bis erledigt“ wiederholt sie im gewählten Abstand, auch nach dem Wegwischen und nach einem Neustart. Android kennt bis zu 40 Wiederholungen im Voraus, jeder Lauf der App füllt sie auf. Erledigst du den Task auf einem anderen Gerät, kann es bis zum nächsten Abgleich noch klingeln.
+- **Hartnäckige Erinnerung:** „Wieder klingeln, bis erledigt“ wiederholt sie im gewählten Abstand, auch nach dem Wegwischen und nach einem Neustart. Was klingeln sollte, während das Handy aus war, holt sie nicht nach, sondern macht beim nächsten Termin weiter. Erledigst du den Task auf einem anderen Gerät, kann es bis zum nächsten Abgleich noch klingeln.
 - **Beschreibung:** Markdown, speichert von selbst. Checklisten lassen sich direkt abhaken.
 - **Mehrere auswählen:** In einer Ansicht lange tippen und „Mehrere auswählen“ wählen. Danach genügt ein Tipp je Task.
 

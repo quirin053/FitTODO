@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,6 +41,7 @@ class Note {
     this.chip,
     this.progress,
     this.inputs = const {},
+    this.every,
     this.expires,
   });
 
@@ -62,6 +64,9 @@ class Note {
   /// Commands that take a text, with its suggestions. What was entered follows
   /// after a colon.
   final Map<String, List<String>> inputs;
+
+  /// Minutes after which it rings again, over and over until it is cancelled.
+  final int? every;
 
   /// Milliseconds after which it disappears.
   final int? expires;
@@ -87,7 +92,7 @@ class Note {
 
   /// Stays the same as long as nothing visible changes.
   String get signature =>
-      '$at|$title|$body|${actions.keys}|$clock|$chip|$progress|$expires|'
+      '$at|$title|$body|${actions.keys}|$clock|$chip|$progress|$every|'
       '$inputs';
 
   /// Fowler–Noll–Vo. The hash of a Dart string may differ between isolates.
@@ -196,15 +201,15 @@ class Notifications {
       final before = old[n.key], at = n.at;
       if (_shown[n.key] == n.signature) continue;
       _shown[n.key] = n.signature;
+      final fresh = before == null || !before.startsWith('$at|');
       if (at == null) {
         await post(n);
-      } else if (at > now) {
+      } else if (at > now || n.every != null) {
         // Planned again once per run, the system may have dropped it.
         if (before != n.signature) await cancel(n.id);
         await plan(n, at);
-      } else if (before == null || !before.startsWith('$at|')) {
-        if (late) await post(n);
       }
+      if (at != null && at <= now && fresh && late) await post(n);
     }
     await store.setLocal(
       'notes',
@@ -237,8 +242,31 @@ class Notifications {
     if (!isAndroid) {
       // Windows cannot take back planned notes of an unpackaged app, browsers
       // cannot plan any.
-      final wait = at - DateTime.now().millisecondsSinceEpoch;
-      _timers[n.id] = Timer(Duration(milliseconds: wait), () => post(n));
+      final now = DateTime.now().millisecondsSinceEpoch, every = n.every;
+      final next = every == null || at > now
+          ? at
+          : at + ((now - at) ~/ (every * 60000) + 1) * every * 60000;
+      _timers[n.id] = Timer(Duration(milliseconds: next - now), () {
+        post(n);
+        if (every != null) plan(n, at);
+      });
+      return;
+    }
+    if (n.every case final every?) {
+      // Rings at [at] and then in steps from there. Times that pass while the
+      // phone is off are left out.
+      await withClock(
+        Clock.fixed(DateTime.fromMillisecondsSinceEpoch(at)),
+        () => _plugin.periodicallyShowWithDuration(
+          id: n.id,
+          title: n.title,
+          body: n.body,
+          payload: n.payload,
+          repeatDurationInterval: Duration(minutes: every),
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          notificationDetails: _details(n),
+        ),
+      );
       return;
     }
     await _plugin.zonedSchedule(
@@ -285,7 +313,7 @@ class Notifications {
         showWhen: clock != null || !n.lasting,
         usesChronometer: clock != null,
         chronometerCountDown: clock?.down ?? false,
-        when: clock?.when ?? n.at,
+        when: clock?.when ?? (n.every == null ? n.at : null),
         timeoutAfter: clock?.end == null
             ? n.expires
             : clock!.end! - DateTime.now().millisecondsSinceEpoch,

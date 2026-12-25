@@ -88,35 +88,20 @@ class Publisher {
             'snooze:${a.id}:$m': 'In ${spanLabel(m)}',
         },
     };
-    Note reminder(Alarm a, int at, {bool again = false, bool last = true}) =>
-        Note(
-          again ? 'remind:${a.id}:$at' : 'remind:${a.id}',
-          Channel.reminder,
-          a.title,
-          body: a.body.isEmpty ? null : a.body,
-          at: at,
-          payload: 'task:${a.taskId}',
-          actions: actions[a.id]!,
-          // The next one takes its place.
-          expires: last ? null : a.every! * 60000,
-        );
-    final again = [
-      for (final a in all)
-        if (repeatsOf(a, now).toList() case final times)
-          for (final at in times)
-            (
-              at: at,
-              note: reminder(a, at, again: true, last: at == times.last),
-            ),
-    ]..sort((a, b) => a.at.compareTo(b.at));
     return [
       for (final s in ref.read(sessionsProvider).value ?? <Session>[])
         ..._session(s, now),
       for (final a in [...all.where((a) => a.at <= now), ...next.take(100)])
-        // Once it rang again, the first one is gone.
-        if ((a.every ?? 0) <= 0 || now - a.at < a.every! * 60000)
-          reminder(a, a.at, last: (a.every ?? 0) <= 0),
-      for (final r in again.take(150)) r.note,
+        Note(
+          'remind:${a.id}',
+          Channel.reminder,
+          a.title,
+          body: a.body.isEmpty ? null : a.body,
+          at: a.at,
+          every: (a.every ?? 0) > 0 ? a.every : null,
+          payload: 'task:${a.taskId}',
+          actions: actions[a.id]!,
+        ),
       for (final s in ref.read(prompter).open().take(50)) ?questionNote(ref, s),
       ?await _quickInput(now),
     ];

@@ -55,19 +55,14 @@ void main() {
         every: const Value(10),
       ),
     ]);
-    var all = await notes('remind:');
-    expect(all, hasLength(41));
-    // The last one that rang, the next one takes its place.
-    expect(all.first.at, lessThanOrEqualTo(now));
-    expect(all[1].at! - all[0].at!, 10 * 60000);
-    expect(all.first.expires, 10 * 60000);
-    expect(all.last.expires, null);
-    expect({for (final n in all) n.id}, hasLength(41));
+    var note = (await notes('remind:')).single;
+    expect(note.at, lessThanOrEqualTo(now));
+    expect(note.every, 10);
 
     await runAlone(c, 'snooze:r:30');
-    all = await notes('remind:');
-    expect(all.first.key, 'remind:r');
-    expect(all.first.at, greaterThan(now + 29 * 60000));
+    note = (await notes('remind:')).single;
+    expect(note.at, greaterThan(now + 29 * 60000));
+    expect(note.every, 10);
 
     await runAlone(c, 'done:$id');
     expect(await notes('remind:'), isEmpty);

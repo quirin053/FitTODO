@@ -18,17 +18,6 @@ typedef Alarm = ({
   int? every,
 });
 
-/// When [a] rings again: the last time before [now] and up to [ahead] later
-/// ones. Android rings on its own only for as long as it knows them.
-Iterable<int> repeatsOf(Alarm a, int now, {int ahead = 40}) sync* {
-  final step = (a.every ?? 0) * 60000;
-  if (step <= 0) return;
-  final last = max(0, (now - a.at) ~/ step);
-  for (var i = max(1, last); i <= last + ahead; i++) {
-    yield a.at + i * step;
-  }
-}
-
 /// Reminders of open tasks, also those that already rang. Instances of the
 /// next week are included, although they do not exist yet: nothing may run on
 /// the phone between midnight and an early reminder.
