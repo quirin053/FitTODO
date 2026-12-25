@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/dates.dart';
+import '../core/derived.dart';
+import '../core/routine.dart';
 import '../core/units.dart';
 import '../data/db.dart';
 import '../data/importer.dart';
@@ -22,6 +24,7 @@ import 'nfc.dart';
 import 'prompts.dart';
 import 'tags.dart';
 import 'tracking_sheet.dart';
+import 'training_page.dart';
 
 /// Setup and history of an activity.
 class ActivityPage extends ConsumerWidget {
@@ -36,7 +39,8 @@ class ActivityPage extends ConsumerWidget {
         .firstOrNull;
     if (activity == null) return const Scaffold();
     final store = ref.watch(storeProvider);
-    final measures = ref.watch(measuresProvider)[id] ?? const [];
+    final measures = ref.watch(measuresProvider)[id] ?? const <Measure>[];
+    final derived = DerivedMeasure.all(measures);
     void save(ActivitiesCompanion c) =>
         store.write([c.copyWith(id: Value(id))]);
 
@@ -130,6 +134,8 @@ class ActivityPage extends ConsumerWidget {
                                 answers.labels.join(' · ')
                               else
                                 'Tasten ${m.steps.map((s) => '+${formatNumber(s)}').join(' ')}',
+                              if (m.setup?.raise case final raise?)
+                                'Steigern um ${m.format(raise)}',
                             ].join(' · '),
                           ),
                           onTap: () => _editMeasure(context, ref, m),
@@ -143,9 +149,45 @@ class ActivityPage extends ConsumerWidget {
                         onChanged: (v) =>
                             save(ActivitiesCompanion(useSets: Value(v))),
                       ),
+                    if (usesSets(activity, measures))
+                      ListTile(
+                        title: const Text('Satzpause'),
+                        subtitle: const Text(
+                          'Läuft nach „Satz fertig“ und meldet ihr Ende',
+                        ),
+                        trailing: Text(switch (activity.rest) {
+                          final rest? => shortTime(rest),
+                          null => 'Keine',
+                        }),
+                        onTap: () => editRest(context, ref, activity),
+                      ),
                   ],
                 ),
               ),
+              if (derived.isNotEmpty) ...[
+                const SectionTitle('Berechnet'),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final m in derived)
+                      FilterChip(
+                        label: Text(m.title),
+                        selected: activity.shows(m.derived),
+                        onSelected: (on) => save(
+                          ActivitiesCompanion(
+                            derived: Value(
+                              [
+                                for (final d in Derived.values)
+                                  if (d == m.derived ? on : activity.shows(d))
+                                    d.name,
+                              ].join(' '),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
               const SectionTitle('Tags'),
               Wrap(
                 spacing: 8,
@@ -208,6 +250,10 @@ class ActivityPage extends ConsumerWidget {
     void save(ActivityMetricsCompanion c) =>
         store.write([c.copyWith(id: Value(setup.id))]);
     var unit = m.unit, mode = m.mode, overflow = m.overflow;
+    final effort = effortOf(
+      m,
+      ref.read(measuresProvider)[id] ?? const <Measure>[],
+    );
     void changeMetric() => editMetric(context, ref, m.metric);
     return showSheet<void>(
       context,
@@ -256,6 +302,7 @@ class ActivityPage extends ConsumerWidget {
                 },
               ),
             ],
+            if (m.answers == null && !m.isTime) _RaiseFields(m, effort, save),
             if (m.answers == null)
               TextFormField(
                 initialValue: setup.steps,
@@ -297,6 +344,85 @@ class ActivityPage extends ConsumerWidget {
   }
 }
 
+/// When the tracking window suggests more than last time.
+class _RaiseFields extends StatelessWidget {
+  const _RaiseFields(this.measure, this.effort, this.save);
+
+  /// [effort] tells how full a set was, such as the repetitions with a weight.
+  final Measure measure, effort;
+  final void Function(ActivityMetricsCompanion) save;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = measure, setup = m.setup!;
+    Widget field(
+      String label,
+      String unit,
+      double? value,
+      void Function(double?) onChanged, {
+      bool signed = false,
+    }) => Expanded(
+      child: TextFormField(
+        initialValue: value == null ? '' : formatNumber(value),
+        inputFormatters: signed ? signedInput : numberInput,
+        keyboardType: TextInputType.numberWithOptions(
+          decimal: true,
+          signed: signed,
+        ),
+        decoration: InputDecoration(labelText: label, suffixText: unit),
+        onChanged: (v) => onChanged(parseNumber(v)),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        Text(
+          'Steigerung vorschlagen',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        Row(
+          spacing: 8,
+          children: [
+            field(
+              'Steigern um',
+              m.unit,
+              setup.raise == null ? null : m.toShown(setup.raise!),
+              (v) => save(
+                ActivityMetricsCompanion(
+                  raise: Value(v == null || v == 0 ? null : m.toBase(v)),
+                ),
+              ),
+              signed: true,
+            ),
+            field(
+              'Nach Sätzen',
+              '',
+              setup.raiseSets.toDouble(),
+              (v) => save(
+                ActivityMetricsCompanion(raiseSets: Value((v ?? 0).round())),
+              ),
+            ),
+            field(
+              'Mit mindestens',
+              effort.unit.isEmpty ? effort.name : effort.unit,
+              setup.raiseAt == 0 ? null : effort.toShown(setup.raiseAt),
+              (v) => save(
+                ActivityMetricsCompanion(raiseAt: Value(effort.toBase(v ?? 0))),
+              ),
+            ),
+          ],
+        ),
+        Text(
+          'Ohne „Steigern um“ gibt es keinen Vorschlag. Mit einem Minus gilt '
+          'weniger als besser.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
 /// Entries grouped by day. Tap to edit, swipe to delete.
 class EntryList extends ConsumerWidget {
   const EntryList(this.entries, this.measures, {super.key});
@@ -317,7 +443,7 @@ class EntryList extends ConsumerWidget {
       for (final a in ref.watch(activitiesProvider).value ?? <Activity>[])
         a.id: a.name,
     };
-    final all = ref.watch(measuresProvider);
+    final all = ref.watch(shownMeasuresProvider);
     final tags = ref.watch(treeProvider).tags;
     return Column(
       children: [
@@ -423,6 +549,11 @@ Future<void> editEntry(
   Values read(Map<Measure, TextEditingController> all) => {
     for (final MapEntry(key: m, value: c) in all.entries)
       if (parseNumber(c.text) case final v?) m.id: m.toBase(v),
+  };
+  // Such as the time of a routine, which the activity does not measure.
+  final hidden = {
+    for (final MapEntry(:key, :value) in (old?.values ?? const {}).entries)
+      if (!measures.any((m) => m.id == key)) key: value,
   };
   final note = TextEditingController(text: old?.entry.note);
   final tree = ref.read(treeProvider), task = tree.byId[taskId];
@@ -532,7 +663,10 @@ Future<void> editEntry(
         tags: tags,
         sets: [
           for (final (i, s) in sets.indexed)
-            {if (i == 0) ...read(time), ...read(s)},
+            {
+              if (i == 0) ...{...hidden, ...read(time)},
+              ...read(s),
+            },
         ],
       );
   if (context.mounted) showUndo(context, 'Eintrag gespeichert', change);

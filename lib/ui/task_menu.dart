@@ -11,6 +11,7 @@ import '../data/recurrence.dart';
 import 'common.dart';
 import 'profiles.dart';
 import 'repeat_sheet.dart';
+import 'routine_page.dart';
 import 'tags.dart';
 import 'task_tile.dart';
 import 'templates_page.dart';
@@ -236,6 +237,13 @@ Future<void> showTaskMenu(
             Icons.redo,
             'Auf morgen verschieben',
             () => postpone(context, ref, task),
+          ),
+        if (task.status == Status.open && !task.isTemplate)
+          SheetAction(
+            Icons.loop,
+            'Routine starten …',
+            () => pickRoutine(context, ref, taskId: task.id),
+            hint: 'Pomodoro oder Zirkel für diesen Task',
           ),
         SheetAction(
           Icons.folder_outlined,

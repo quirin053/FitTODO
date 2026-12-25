@@ -9,6 +9,7 @@ import '../core/match.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
 import '../data/quick_tasks.dart';
+import '../data/routines.dart';
 import '../data/sync_runner.dart';
 import '../data/tracking.dart';
 import 'activities_page.dart';
@@ -20,6 +21,7 @@ import 'lists_page.dart';
 import 'profiles.dart';
 import 'quick_add.dart';
 import 'rewards_page.dart';
+import 'routine_page.dart';
 import 'search_page.dart';
 import 'settings_page.dart';
 import 'shell.dart';
@@ -28,6 +30,7 @@ import 'task_tile.dart';
 import 'task_view.dart';
 import 'templates_page.dart';
 import 'tracking_sheet.dart';
+import 'training_page.dart';
 
 /// Back to one of the main areas.
 void showArea(BuildContext context, WidgetRef ref, int i) {
@@ -61,7 +64,7 @@ List<Command> _commands(BuildContext context, WidgetRef ref) {
       Command(
         Icons.timer_outlined,
         ref.read(trackingActions).titleOf(s),
-        () => showTracking(context, activityId: s.activityId, taskId: s.taskId),
+        () => openSession(context, s),
         hint: s.running ? 'Läuft gerade' : 'Pausiert',
       ),
     Command(
@@ -99,6 +102,7 @@ List<Command> _commands(BuildContext context, WidgetRef ref) {
     Command(Icons.bar_chart, 'Verlauf', () => push(const HistoryPage())),
     Command(Icons.playlist_add, 'Neue Liste …', () => newList(context, ref)),
     Command(Icons.bolt, 'Neue Activity …', () => newActivity(context)),
+    Command(Icons.loop, 'Neue Routine …', () => newRoutine(context)),
     Command(Icons.redeem, 'Neuer Reward …', () => editReward(context, ref)),
     for (final (kind, title) in [
       (AccountKind.skill, 'Neuer Skill …'),
@@ -144,6 +148,20 @@ List<Command> _commands(BuildContext context, WidgetRef ref) {
           hint: 'Activity',
         ),
       ],
+    for (final r in ref.read(ownRoutinesProvider)) ...[
+      Command(
+        Icons.play_arrow,
+        '${r.name} starten',
+        () => startRoutine(context, ref, r),
+        hint: 'Routine',
+      ),
+      Command(
+        appIcons[r.icon] ?? Icons.loop,
+        r.name,
+        () => openRoutine(context, r.id),
+        hint: 'Routine',
+      ),
+    ],
     for (final t in tree.templates) ...[
       Command(
         Icons.play_arrow,

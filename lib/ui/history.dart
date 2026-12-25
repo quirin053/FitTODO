@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/derived.dart';
 import '../core/period.dart';
 import '../core/units.dart';
 import '../data/db.dart';
@@ -60,7 +61,8 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context), today = ref.watch(todayProvider);
     final measures =
-        ref.watch(measuresProvider)[widget.activityId] ?? const <Measure>[];
+        ref.watch(shownMeasuresProvider)[widget.activityId] ??
+        const <Measure>[];
     if (measures.isEmpty) return const SizedBox();
     final measure = measures.firstWhere(
       (m) => m.id == _metric,
@@ -96,10 +98,14 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
       for (final t in all)
         if (tag == null || t.tags.contains(tag.id)) t,
     ];
-    final totals = totalsBy(_period, [
-      for (final t in entries.reversed)
-        for (final v in t.all(measure.id)) (t.entry.day, v),
-    ], measure.metric.aggregation);
+    final spans = <String, List<Tracked>>{};
+    for (final t in entries.reversed) {
+      (spans[_period.startOf(t.entry.day)] ??= []).add(t);
+    }
+    final totals = {
+      for (final MapEntry(:key, :value) in spans.entries)
+        key: ?amountOf(value, measure),
+    };
     final chosen = _period.shift(present, -_ago);
     bool isInside(Tracked t) => _period.startOf(t.entry.day) == chosen;
     final inside = entries.where(isInside).toList();
@@ -113,7 +119,10 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
     final unit = measure.isTime
         ? (highest >= 7200 ? 'h' : 'min')
         : measure.unit;
-    final factor = measure.dimension.factor(unit);
+    double shown(double base) => measure.isTime
+        ? base / measure.dimension.factor(unit)
+        : measure.toShown(base);
+    final paced = measure is DerivedMeasure && measure.derived == Derived.pace;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,7 +185,7 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
                     );
                   },
                   child: HistoryChart(
-                    values: [for (final s in starts) (totals[s] ?? 0) / factor],
+                    values: [for (final s in starts) shown(totals[s] ?? 0)],
                     labels: [for (final s in starts) _short(s)],
                     hints: [
                       for (final s in starts)
@@ -184,18 +193,18 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
                             '${measure.show(totals[s] ?? 0)}',
                     ],
                     chosen: starts.indexOf(chosen),
+                    format: paced
+                        ? (v) => formatDuration((v * 60).round())
+                        : null,
                     line: measure.metric.aggregation != Aggregation.sum,
                     goals: [
                       if (goal != null && goal.value > 0)
                         (
-                          goal.value / factor,
-                          'Goal ${formatNumber(goal.value / factor)}',
+                          shown(goal.value),
+                          'Goal ${formatNumber(shown(goal.value))}',
                         ),
                       if (goal?.most case final most?)
-                        (
-                          most / factor,
-                          'Höchstens ${formatNumber(most / factor)}',
-                        ),
+                        (shown(most), 'Höchstens ${formatNumber(shown(most))}'),
                     ],
                     onChosen: (i) =>
                         setState(() => _ago = page * _count + _count - 1 - i),
@@ -260,11 +269,9 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
     );
   }
 
-  double? _total(Iterable<Tracked> entries, Measure m) {
-    // They come latest first.
-    final all = [for (final t in entries.toList().reversed) ...t.all(m.id)];
-    return all.isEmpty ? null : m.metric.aggregation.of(all);
-  }
+  /// The entries come latest first.
+  double? _total(Iterable<Tracked> entries, Measure m) =>
+      amountOf(entries.toList().reversed, m);
 
   /// How the chosen span is made up. An entry with two tags counts for both. A
   /// tap shows one tag alone.
@@ -323,7 +330,7 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
   }
 
   List<Widget> _byActivity(List<Tracked> inside) {
-    final all = ref.watch(measuresProvider);
+    final all = ref.watch(shownMeasuresProvider);
     final activities = {
       for (final a in ref.watch(activitiesProvider).value ?? <Activity>[])
         a.id: a,
@@ -387,9 +394,13 @@ class HistoryChart extends StatelessWidget {
     required this.line,
     required this.goals,
     required this.onChosen,
+    this.format,
   });
 
   final List<double> values;
+
+  /// Instead of plain numbers, such as "5:00".
+  final String Function(double value)? format;
 
   /// Shown below the axis and on hover, one for each value.
   final List<String> labels, hints;
@@ -470,7 +481,8 @@ class _ChartPainter extends CustomPainter {
     low = lowest == highest ? 0 : (lowest / step).floor() * step;
     lines = max(1, ((highest - low) / step).ceil());
     ticks = [
-      for (var i = 0; i <= lines; i++) _label(formatNumber(low + i * step)),
+      for (var i = 0; i <= lines; i++)
+        _label((chart.format ?? formatNumber)(low + i * step)),
     ];
     left = ticks.map((t) => t.width).reduce(max) + 8;
   }
@@ -583,7 +595,8 @@ class _ChartPainter extends CustomPainter {
     // Only the chosen value is written out, the others follow on demand.
     if (values[chart.chosen] case final v when v > 0) {
       final label = _label(
-        formatNumber(v >= 10 ? (v * 10).round() / 10 : v),
+        chart.format?.call(v) ??
+            formatNumber(v >= 10 ? (v * 10).round() / 10 : v),
         text.copyWith(fontWeight: FontWeight.w700),
       );
       label.paint(

@@ -43,7 +43,7 @@ void main() {
 
     await tester.tap(find.text('Bankdrücken'));
     await tester.pumpAndSettle();
-    final entry = find.text('2 × 20 Wdh. mit 10 kg');
+    final entry = find.textContaining('2 × 20 Wdh. mit 10 kg · Volumen 400 kg');
     await tester.scrollUntilVisible(
       entry,
       200,
@@ -58,7 +58,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Speichern'));
     await tester.pumpAndSettle();
-    expect(find.text('20 Wdh. · 10 kg'), findsOneWidget);
+    expect(find.textContaining('20 Wdh. · 10 kg'), findsOneWidget);
   });
 
   appTest('a goal shows its progress and the chart its history', (

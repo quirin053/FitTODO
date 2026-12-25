@@ -13,6 +13,7 @@ import 'goals.dart';
 import 'history.dart';
 import 'icons.dart';
 import 'profiles.dart';
+import 'routine_page.dart';
 import 'tracking_sheet.dart';
 
 class ActivitiesPage extends ConsumerWidget {
@@ -84,6 +85,12 @@ class ActivitiesPage extends ConsumerWidget {
                     'Nachtragen …',
                     () => editEntry(context, ref, activityId: a.id),
                   ),
+                  if (!a.archived)
+                    SheetAction(
+                      Icons.loop,
+                      'Intervalle …',
+                      () => newRoutine(context, first: a.id),
+                    ),
                   SheetAction(
                     Icons.tune,
                     'Bearbeiten und Verlauf',
@@ -197,6 +204,7 @@ class ActivitiesPage extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
                   children: [
                     ...foldered.build(context, ref, tile),
+                    const RoutineSection(),
                     if (archived.isNotEmpty)
                       ExpansionTile(
                         title: Text('Archiviert (${archived.length})'),
