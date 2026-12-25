@@ -19,6 +19,7 @@ import 'when_picker.dart';
 
 /// What a swipe over a task can do.
 enum SwipeAction {
+  today('Zu heute hinzufügen', Icons.today_outlined, Colors.teal),
   done('Erledigen', Icons.check, Colors.green),
   plan('Planen', Icons.event_outlined, Colors.indigo),
   tomorrow('Auf morgen', Icons.redo, Colors.indigo),
@@ -35,9 +36,11 @@ enum SwipeAction {
 
   Future<void> run(BuildContext context, WidgetRef ref, Task task) async {
     switch (this) {
-      case done when task.isTemplate && task.parentId == null:
+      case today || done when task.isTemplate && task.parentId == null:
         await trigger(context, ref, task);
-      case done when !task.isTemplate:
+      case today when task.status == Status.open && !task.isTemplate:
+        await addToday(context, ref, task);
+      case today || done when !task.isTemplate:
         await toggleTask(context, ref, task);
       case plan:
         await planTask(context, ref, task);
@@ -68,7 +71,7 @@ final swipeProvider = Provider((ref) {
   final s = ref.watch(settingsProvider).value ?? const {};
   final actions = SwipeAction.values.asNameMap();
   return (
-    right: actions[s['swipeRight']] ?? SwipeAction.done,
+    right: actions[s['swipeRight']] ?? SwipeAction.today,
     left: actions[s['swipeLeft']] ?? SwipeAction.plan,
   );
 });
@@ -115,22 +118,52 @@ Future<void> toggleTask(BuildContext context, WidgetRef ref, Task task) async {
   if (context.mounted) showUndo(context, 'Erledigt', change);
 }
 
-/// Moves the planned day to tomorrow and keeps the time of day.
-Future<void> postpone(BuildContext context, WidgetRef ref, Task task) async {
+/// Moves the planned day to tomorrow.
+Future<void> postpone(BuildContext context, WidgetRef ref, Task task) =>
+    _planOn(
+      context,
+      ref,
+      task,
+      addDays(ref.read(todayProvider), 1),
+      'Auf morgen verschoben',
+    );
+
+/// Plans the task for today, so that it shows up in "Heute".
+Future<void> addToday(BuildContext context, WidgetRef ref, Task task) async {
+  final tree = ref.read(treeProvider);
+  if (tree.isStarted(task) &&
+      task.plannedStart != null &&
+      dayPart(task.plannedStart!) == tree.today) {
+    return showMessage(context, 'Steht schon in „Heute“');
+  }
+  await _planOn(context, ref, task, tree.today, 'Zu heute hinzugefügt');
+}
+
+/// Keeps the time of day. A task that begins later begins on [day].
+Future<void> _planOn(
+  BuildContext context,
+  WidgetRef ref,
+  Task task,
+  String day,
+  String text,
+) async {
   final time = switch (task.plannedStart) {
     final w? => timePart(w),
     _ => null,
   };
-  final day = addDays(ref.read(todayProvider), 1);
   final change = await ref
       .read(taskActions)
       .update(
         task,
         TasksCompanion(
           plannedStart: Value(time == null ? day : '${day}T$time'),
+          start: switch (task.start) {
+            final s? when dayPart(s).compareTo(day) > 0 => Value(day),
+            _ => const Value.absent(),
+          },
         ),
       );
-  if (context.mounted) showUndo(context, 'Auf morgen verschoben', change);
+  if (context.mounted) showUndo(context, text, change);
 }
 
 Future<void> planTask(BuildContext context, WidgetRef ref, Task task) async {

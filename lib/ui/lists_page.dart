@@ -7,6 +7,7 @@ import '../data/providers.dart';
 import '../data/task_actions.dart';
 import '../data/tree.dart';
 import 'common.dart';
+import 'folders.dart';
 import 'icons.dart';
 import 'profiles.dart';
 import 'search_page.dart';
@@ -20,6 +21,19 @@ class ListsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tree = ref.watch(hereProvider);
     final lists = flattenLists(tree.lists);
+    // A folder takes the topmost lists, each with everything below it.
+    final below = <String, List<(TaskList, int)>>{};
+    for (final (list, depth) in lists) {
+      (depth == 0 ? below[list.id] = [] : below.values.last).add((list, depth));
+    }
+    final foldered = Foldered<TaskList>(
+      FolderKind.lists,
+      [for (final l in below.values) l.first.$1],
+      id: (l) => l.id,
+      name: (l) => l.name,
+      folder: (l) => l.folderId,
+      move: (id, f) => TaskListsCompanion(id: Value(id), folderId: f),
+    );
     final actions = ref.watch(taskActions);
     int count(TaskView v) => v.select(tree, v.options(ref)).length;
     final views = [
@@ -36,6 +50,41 @@ class ListsPage extends ConsumerWidget {
     void open(TaskView v) => Navigator.push(
       context,
       MaterialPageRoute<void>(builder: (_) => TaskViewPage(v)),
+    );
+
+    void viewMenu(SavedView v) => showSheet<void>(
+      context,
+      title: v.name,
+      builder: (_) => Column(
+        children: [
+          SheetAction(
+            Icons.filter_alt_outlined,
+            'Filter ändern …',
+            () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => SearchPage(view: v)),
+            ),
+          ),
+          SheetAction(Icons.edit_outlined, 'Umbenennen …', () async {
+            final name = await askText(context, 'Name', initial: v.name);
+            if (name == null || name.trim().isEmpty) return;
+            await saveView(
+              v,
+              ViewsCompanion(name: Value(name.trim())),
+              'Ansicht umbenannt',
+            );
+          }),
+          SheetAction(
+            Icons.delete_outline,
+            'Löschen',
+            () => saveView(
+              v,
+              const ViewsCompanion(deleted: Value(true)),
+              'Ansicht gelöscht',
+            ),
+          ),
+        ],
+      ),
     );
 
     return Scaffold(
@@ -57,7 +106,7 @@ class ListsPage extends ConsumerWidget {
         heroTag: null,
         tooltip: 'Neue Liste',
         onPressed: () => _create(context, ref, null),
-        child: const Icon(Icons.create_new_folder_outlined),
+        child: const Icon(Icons.playlist_add),
       ),
       body: Center(
         child: ConstrainedBox(
@@ -66,149 +115,126 @@ class ListsPage extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
             children: [
               Card(
-                child: Column(
-                  children: [
-                    for (final v in [
-                      TaskView.upcoming,
-                      TaskView.all,
-                      TaskView.unassigned,
-                      TaskView.closed,
-                    ])
-                      ListTile(
-                        leading: Icon(v.icon),
-                        title: Text(v.title),
-                        trailing: v == TaskView.closed
-                            ? null
-                            : Text('${count(v)}'),
-                        onTap: () => open(v),
-                      ),
-                    ListTile(
-                      leading: const Icon(Icons.copy_all_outlined),
-                      title: const Text('Vorlagen'),
-                      trailing: Text('${tree.templates.length}'),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => const TemplatesPage(),
+                child: LayoutBuilder(
+                  builder: (context, box) => Wrap(
+                    children: [
+                      for (final v in [
+                        TaskView.upcoming,
+                        TaskView.all,
+                        TaskView.unassigned,
+                        TaskView.closed,
+                      ])
+                        SizedBox(
+                          width: box.maxWidth / 2,
+                          child: _Row(
+                            leading: Icon(v.icon, size: 20),
+                            title: v.title,
+                            count: v == TaskView.closed ? null : count(v),
+                            onTap: () => open(v),
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (views.isNotEmpty) const SectionTitle('Ansichten'),
-              for (final v in views)
-                Padding(
-                  key: ValueKey(v.id),
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Dismissible(
-                    key: ValueKey('swipe-${v.id}'),
-                    direction: DismissDirection.endToStart,
-                    background: const _DeleteHint(),
-                    confirmDismiss: (_) async {
-                      await saveView(
-                        v,
-                        const ViewsCompanion(deleted: Value(true)),
-                        'Ansicht gelöscht',
-                      );
-                      return false;
-                    },
-                    child: Card(
-                      child: ListTile(
-                        leading: IconBadge(
-                          v.icon,
-                          v.color,
-                          onPick: (icon, color) => saveView(
-                            v,
-                            ViewsCompanion(
-                              icon: Value(icon),
-                              color: Value(color),
+                      SizedBox(
+                        width: box.maxWidth / 2,
+                        child: _Row(
+                          leading: const Icon(
+                            Icons.copy_all_outlined,
+                            size: 20,
+                          ),
+                          title: 'Vorlagen',
+                          count: tree.templates.length,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => const TemplatesPage(),
                             ),
-                            'Symbol geändert',
-                          ),
-                        ),
-                        title: Text(v.name),
-                        trailing: Text('${count(TaskView.saved(v))}'),
-                        onTap: () => open(TaskView.saved(v)),
-                        onLongPress: () => showSheet<void>(
-                          context,
-                          title: v.name,
-                          builder: (_) => Column(
-                            children: [
-                              SheetAction(
-                                Icons.filter_alt_outlined,
-                                'Filter ändern …',
-                                () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => SearchPage(view: v),
-                                  ),
-                                ),
-                              ),
-                              SheetAction(
-                                Icons.edit_outlined,
-                                'Umbenennen …',
-                                () async {
-                                  final name = await askText(
-                                    context,
-                                    'Name',
-                                    initial: v.name,
-                                  );
-                                  if (name == null || name.trim().isEmpty) {
-                                    return;
-                                  }
-                                  await saveView(
-                                    v,
-                                    ViewsCompanion(name: Value(name.trim())),
-                                    'Ansicht umbenannt',
-                                  );
-                                },
-                              ),
-                            ],
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-              const SectionTitle('Meine Listen'),
-              if (lists.isEmpty)
-                const EmptyHint(
-                  Icons.create_new_folder_outlined,
-                  'Lege unten rechts deine erste Liste an.',
-                ),
-              for (final (list, depth) in lists)
-                Padding(
-                  key: ValueKey(list.id),
-                  padding: EdgeInsets.only(left: depth * 24, bottom: 6),
-                  child: Dismissible(
-                    key: ValueKey('swipe-${list.id}'),
-                    direction: DismissDirection.endToStart,
-                    background: const _DeleteHint(),
-                    confirmDismiss: (_) async {
-                      final change = await actions.deleteList(list);
-                      if (context.mounted) {
-                        showUndo(context, 'Liste gelöscht', change);
-                      }
-                      return false;
-                    },
-                    child: Card(
-                      child: ListTile(
-                        leading: IconBadge(
-                          list.icon,
-                          list.color,
-                          onPick: (icon, color) => actions.saveList(
-                            TaskListsCompanion(
-                              id: Value(list.id),
-                              icon: Value(icon),
-                              color: Value(color),
+              ),
+              if (views.isNotEmpty) ...[
+                const SectionTitle('Ansichten'),
+                Card(
+                  child: Column(
+                    children: [
+                      for (final v in views)
+                        _Row(
+                          key: ValueKey(v.id),
+                          leading: IconBadge(
+                            v.icon,
+                            v.color,
+                            radius: 14,
+                            onPick: (icon, color) => saveView(
+                              v,
+                              ViewsCompanion(
+                                icon: Value(icon),
+                                color: Value(color),
+                              ),
+                              'Symbol geändert',
                             ),
                           ),
+                          title: v.name,
+                          count: count(TaskView.saved(v)),
+                          onTap: () => open(TaskView.saved(v)),
+                          onLongPress: () => viewMenu(v),
                         ),
-                        title: Text(list.name),
-                        trailing: Text('${count(TaskView.list(list))}'),
-                        onTap: () => open(TaskView.list(list)),
-                        onLongPress: () => _menu(context, ref, list),
+                    ],
+                  ),
+                ),
+              ],
+              SectionTitle(
+                'Meine Listen',
+                trailing: lists.isEmpty
+                    ? null
+                    : foldered.newButton(context, ref),
+              ),
+              if (lists.isEmpty)
+                const EmptyHint(
+                  Icons.playlist_add,
+                  'Lege unten rechts deine erste Liste an.',
+                ),
+              if (lists.isNotEmpty)
+                Card(
+                  child: Column(
+                    children: foldered.build(
+                      context,
+                      ref,
+                      compact: true,
+                      (top) => Column(
+                        key: ValueKey(top.id),
+                        children: [
+                          for (final (list, depth) in below[top.id]!)
+                            Padding(
+                              padding: EdgeInsets.only(left: depth * 20),
+                              child: _Row(
+                                leading: IconBadge(
+                                  list.icon,
+                                  list.color,
+                                  radius: 14,
+                                  onPick: (icon, color) => actions.saveList(
+                                    TaskListsCompanion(
+                                      id: Value(list.id),
+                                      icon: Value(icon),
+                                      color: Value(color),
+                                    ),
+                                  ),
+                                ),
+                                title: list.name,
+                                count: count(TaskView.list(list)),
+                                onTap: () => open(TaskView.list(list)),
+                                onLongPress: () => _menu(
+                                  context,
+                                  ref,
+                                  list,
+                                  depth == 0
+                                      ? foldered.action(context, ref, list)
+                                      : null,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ),
@@ -241,7 +267,12 @@ class ListsPage extends ConsumerWidget {
         );
   }
 
-  void _menu(BuildContext context, WidgetRef ref, TaskList list) {
+  void _menu(
+    BuildContext context,
+    WidgetRef ref,
+    TaskList list,
+    Widget? folder,
+  ) {
     final actions = ref.read(taskActions);
     final all = flattenLists(ref.read(hereProvider).lists);
     final inside = ref.read(treeProvider).inside(list.id);
@@ -262,10 +293,11 @@ class ListsPage extends ConsumerWidget {
             }
           }),
           SheetAction(
-            Icons.create_new_folder_outlined,
+            Icons.playlist_add,
             'Unterliste anlegen …',
             () => _create(context, ref, list),
           ),
+          ?folder,
           SheetAction(Icons.drive_file_move_outline, 'Verschieben …', () {
             showSheet<void>(
               context,
@@ -304,13 +336,39 @@ class ListsPage extends ConsumerWidget {
   }
 }
 
-class _DeleteHint extends StatelessWidget {
-  const _DeleteHint();
+class _Row extends StatelessWidget {
+  const _Row({
+    super.key,
+    required this.leading,
+    required this.title,
+    this.count,
+    required this.onTap,
+    this.onLongPress,
+  });
+
+  final Widget leading;
+  final String title;
+  final int? count;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
-  Widget build(BuildContext context) => Container(
-    alignment: Alignment.centerRight,
-    padding: const EdgeInsets.only(right: 20),
-    child: const Icon(Icons.delete_outline),
+  Widget build(BuildContext context) => ListTile(
+    dense: true,
+    minTileHeight: 40,
+    minVerticalPadding: 0,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+    horizontalTitleGap: 10,
+    minLeadingWidth: 20,
+    leading: leading,
+    title: Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.bodyMedium,
+    ),
+    trailing: count == null ? null : Text('$count'),
+    onTap: onTap,
+    onLongPress: onLongPress,
   );
 }

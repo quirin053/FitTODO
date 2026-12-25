@@ -69,10 +69,17 @@ const appColors = [
 
 /// Coloured icon. A long press opens the picker.
 class IconBadge extends StatelessWidget {
-  const IconBadge(this.icon, this.color, {super.key, this.onPick});
+  const IconBadge(
+    this.icon,
+    this.color, {
+    super.key,
+    this.onPick,
+    this.radius = 20,
+  });
 
   final String icon;
   final int color;
+  final double radius;
   final void Function(String icon, int color)? onPick;
 
   @override
@@ -86,14 +93,17 @@ class IconBadge extends StatelessWidget {
               if (picked != null) onPick!(picked.$1, picked.$2);
             },
       child: CircleAvatar(
-        radius: 20,
+        radius: radius,
         backgroundColor: tint.withValues(alpha: .16),
         foregroundColor: Color.lerp(
           tint,
           Theme.of(context).colorScheme.onSurface,
           .15,
         ),
-        child: Icon(appIcons[icon] ?? Icons.circle_outlined, size: 22),
+        child: Icon(
+          appIcons[icon] ?? Icons.circle_outlined,
+          size: radius * 1.1,
+        ),
       ),
     );
   }

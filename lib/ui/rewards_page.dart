@@ -11,6 +11,7 @@ import '../data/providers.dart';
 import '../data/task_actions.dart';
 import 'common.dart';
 import 'fields.dart';
+import 'folders.dart';
 import 'icons.dart';
 import 'profiles.dart';
 
@@ -53,6 +54,92 @@ class RewardsPage extends ConsumerWidget {
         showUndo(context, '„${r.name}“ eingelöst', change);
       }
     }
+
+    final shop = Foldered<Offer>(
+      FolderKind.rewards,
+      offers,
+      id: (o) => o.reward.id,
+      name: (o) => o.reward.name,
+      folder: (o) => o.reward.folderId,
+      move: (id, f) => RewardsCompanion(id: Value(id), folderId: f),
+    );
+    Widget offer(Offer o) => _Swipe(
+      key: ValueKey('offer-${o.reward.id}'),
+      right: Icons.shopping_cart_outlined,
+      left: Icons.delete_outline,
+      onRight: () => buy(o),
+      onLeft: () => _delete(
+        context,
+        ref,
+        RewardsCompanion(id: Value(o.reward.id), deleted: const Value(true)),
+      ),
+      child: ListTile(
+        leading: IconBadge(
+          o.reward.icon,
+          o.reward.color,
+          onPick: (icon, color) => ref.read(storeProvider).write([
+            RewardsCompanion(
+              id: Value(o.reward.id),
+              icon: Value(icon),
+              color: Value(color),
+            ),
+          ]),
+        ),
+        title: Text(o.reward.name),
+        subtitle: o.left == null ? null : Text('Noch ${o.left}'),
+        trailing: FilledButton.tonal(
+          onPressed: () => buy(o),
+          child: PriceLabel(o.cost()),
+        ),
+        onTap: () => editReward(context, ref, o),
+        onLongPress: () => showSheet<void>(
+          context,
+          title: o.reward.name,
+          builder: (_) => Column(
+            children: [
+              SheetAction(
+                Icons.edit_outlined,
+                'Bearbeiten',
+                () => editReward(context, ref, o),
+              ),
+              shop.action(context, ref, o),
+              ...shareWithProfiles(
+                context,
+                ref,
+                o.reward.profiles,
+                (p) => RewardsCompanion(id: Value(o.reward.id), profiles: p),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final skills = Foldered<Account>(
+      FolderKind.skills,
+      [
+        for (final a in accounts)
+          if (a.kind == AccountKind.skill) a,
+      ],
+      id: (a) => a.id,
+      name: (a) => a.name,
+      folder: (a) => a.folderId,
+      move: (id, f) => AccountsCompanion(id: Value(id), folderId: f),
+    );
+    Widget account(Account a) => _Swipe(
+      key: ValueKey(a.id),
+      left: Icons.delete_outline,
+      onLeft: () => _delete(
+        context,
+        ref,
+        AccountsCompanion(id: Value(a.id), deleted: const Value(true)),
+      ),
+      child: _AccountTile(
+        a,
+        folder: a.kind == AccountKind.skill
+            ? skills.action(context, ref, a)
+            : null,
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -129,92 +216,27 @@ class RewardsPage extends ConsumerWidget {
                     ),
                   ),
                 ),
-              const SectionTitle('Shop'),
+              SectionTitle(
+                'Shop',
+                trailing: offers.isEmpty ? null : shop.newButton(context, ref),
+              ),
               if (offers.isEmpty)
                 const EmptyHint(
                   Icons.card_giftcard,
                   'Lege erst eine Währung und dann einen Reward an, zum '
                   'Beispiel einen Kinoabend.',
                 ),
-              for (final o in offers)
-                _Swipe(
-                  key: ValueKey('offer-${o.reward.id}'),
-                  right: Icons.shopping_cart_outlined,
-                  left: Icons.delete_outline,
-                  onRight: () => buy(o),
-                  onLeft: () => _delete(
-                    context,
-                    ref,
-                    RewardsCompanion(
-                      id: Value(o.reward.id),
-                      deleted: const Value(true),
-                    ),
-                  ),
-                  child: ListTile(
-                    leading: IconBadge(
-                      o.reward.icon,
-                      o.reward.color,
-                      onPick: (icon, color) => ref.read(storeProvider).write([
-                        RewardsCompanion(
-                          id: Value(o.reward.id),
-                          icon: Value(icon),
-                          color: Value(color),
-                        ),
-                      ]),
-                    ),
-                    title: Text(o.reward.name),
-                    subtitle: o.left == null ? null : Text('Noch ${o.left}'),
-                    trailing: FilledButton.tonal(
-                      onPressed: () => buy(o),
-                      child: PriceLabel(o.cost()),
-                    ),
-                    onTap: () => editReward(context, ref, o),
-                    onLongPress: () => showSheet<void>(
-                      context,
-                      title: o.reward.name,
-                      builder: (_) => Column(
-                        children: [
-                          SheetAction(
-                            Icons.edit_outlined,
-                            'Bearbeiten',
-                            () => editReward(context, ref, o),
-                          ),
-                          ...shareWithProfiles(
-                            context,
-                            ref,
-                            o.reward.profiles,
-                            (p) => RewardsCompanion(
-                              id: Value(o.reward.id),
-                              profiles: p,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+              ...shop.build(context, ref, offer),
+              if (skills.items.isNotEmpty)
+                SectionTitle(
+                  'Skills',
+                  trailing: skills.newButton(context, ref),
                 ),
-              for (final (kind, title) in const [
-                (AccountKind.skill, 'Skills'),
-                (AccountKind.currency, 'Währungen'),
-              ])
-                if (accounts.any((a) => a.kind == kind)) ...[
-                  SectionTitle(title),
-                  for (final a in accounts)
-                    if (a.kind == kind)
-                      _Swipe(
-                        key: ValueKey(a.id),
-                        left: Icons.delete_outline,
-                        onLeft: () => _delete(
-                          context,
-                          ref,
-                          AccountsCompanion(
-                            id: Value(a.id),
-                            deleted: const Value(true),
-                          ),
-                        ),
-                        child: _AccountTile(a),
-                      ),
-                ],
+              ...skills.build(context, ref, account),
+              if (accounts.any((a) => a.kind == AccountKind.currency))
+                const SectionTitle('Währungen'),
+              for (final a in accounts)
+                if (a.kind == AccountKind.currency) account(a),
             ],
           ),
         ),
@@ -229,9 +251,12 @@ class RewardsPage extends ConsumerWidget {
 }
 
 class _AccountTile extends ConsumerWidget {
-  const _AccountTile(this.account);
+  const _AccountTile(this.account, {this.folder});
 
   final Account account;
+
+  /// Menu entry that moves it into a folder.
+  final Widget? folder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -276,6 +301,7 @@ class _AccountTile extends ConsumerWidget {
               a.profiles,
               (p) => AccountsCompanion(id: Value(a.id), profiles: p),
             ),
+            ?folder,
           ],
         ),
       ),

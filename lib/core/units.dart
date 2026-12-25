@@ -49,6 +49,15 @@ String durationLabel(int seconds) {
   return [if (h > 0) '$h h', if (m > 0 || h == 0) '$m min'].join(' ');
 }
 
+/// "12 / 30 min" for the time spent on something and what was expected.
+String effortLabel(double spent, int? estimate) {
+  if (estimate == null && spent >= 60) return durationLabel(spent.round());
+  final done = spent > 0 && spent < 60 ? '< 1' : '${(spent / 60).round()}';
+  return estimate == null
+      ? '$done min'
+      : '$done / ${(estimate / 60).round()} min';
+}
+
 /// "1:05:09" or "5:09". Negative while a timer runs past zero.
 String formatDuration(num seconds) {
   final s = seconds.abs().floor();

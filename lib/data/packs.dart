@@ -24,6 +24,7 @@ enum PackKind {
   rewards('Rewards'),
   views('Ansichten'),
   tags('Tags'),
+  folders('Ordner'),
   metrics('Eigene Metriken');
 
   const PackKind(this.label);
@@ -56,14 +57,15 @@ const _parts = {
 };
 
 const _elements = [
-  'metrics', 'tags', 'accounts', 'activities', 'task_lists', 'tasks', //
-  'views', 'rewards',
+  'metrics', 'tags', 'folders', 'accounts', 'activities', 'task_lists', //
+  'tasks', 'views', 'rewards',
 ];
 
 /// State of this device or profile, never part of a pack.
 const _state = {
   'meta', 'deleted', 'profile', 'profiles', 'status', 'closed_at', 'since', //
-  'template_id', 'occurrence', 'snoozed', 'paused_until', 'archived',
+  'template_id', 'occurrence', 'snoozed', 'paused_until', 'archived', //
+  'collapsed',
 };
 const _dates = ['start', 'planned_start', 'planned_end', 'due'];
 
@@ -115,7 +117,9 @@ class Pack {
     bool belongs(String table, Json r) => switch (table) {
       'metrics' => !seedMetrics.contains(r['id']),
       'activities' => r['archived'] == 0 && here.shows(r['profiles'] as String),
-      'accounts' || 'rewards' => here.shows(r['profiles'] as String),
+      'accounts' ||
+      'rewards' ||
+      'folders' => here.shows(r['profiles'] as String),
       'task_lists' ||
       'views' => here.home(r['profile'] as String) == here.profile,
       // Instances come from their template.
@@ -173,6 +177,7 @@ class Pack {
             kind: switch (table) {
               'metrics' => PackKind.metrics,
               'tags' => PackKind.tags,
+              'folders' => PackKind.folders,
               'accounts' =>
                 row['kind'] == AccountKind.skill.name
                     ? PackKind.skills
@@ -203,6 +208,11 @@ class Pack {
       if (table == 'list_entries') continue;
       for (final row in rows[table] ?? const <Json>[]) {
         add(_root(row[owner]), _refs(row, owner));
+      }
+    }
+    for (final table in _elements) {
+      for (final row in rows[table] ?? const <Json>[]) {
+        if (row['folder_id'] case final folder?) add(row['id'], [folder]);
       }
     }
     for (final v in rows['views'] ?? const <Json>[]) {
@@ -241,10 +251,11 @@ class Pack {
               })
                 {...row}..removeWhere(
                   (column, id) =>
+                      column == 'folder_id' && !has(id) ||
                       column == 'parent_id' &&
-                      !(table == 'tasks'
-                          ? _parents.containsKey(row['id'])
-                          : has(id)),
+                          !(table == 'tasks'
+                              ? _parents.containsKey(row['id'])
+                              : has(id)),
                 ),
           ],
       }..removeWhere((_, rows) => rows.isEmpty),
@@ -265,6 +276,7 @@ class Pack {
   Map<String, String> matches(Pack present, String profile) {
     bool same(PackItem a, PackItem b) =>
         a.kind == b.kind &&
+        a.row['kind'] == b.row['kind'] &&
         a.name.trim().toLowerCase() == b.name.trim().toLowerCase() &&
         a.row['dimension'] == b.row['dimension'];
     return {

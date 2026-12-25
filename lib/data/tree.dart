@@ -78,6 +78,7 @@ class Tree {
     List<Tagging> taggings = const [],
     this.profiles = const [],
     this.tracked = const {},
+    this.spent = const {},
   }) : profile = null,
        _lists = lists,
        byId = {for (final t in tasks) t.id: t},
@@ -122,6 +123,7 @@ class Tree {
   Tree._(Tree other, this.today, this.profile)
     : byId = other.byId,
       tracked = other.tracked,
+      spent = other.spent,
       _children = other._children,
       _entries = other._entries,
       _targets = other._targets,
@@ -146,6 +148,9 @@ class Tree {
 
   /// Tracked amount per target id, in the base unit.
   final Map<String, double> tracked;
+
+  /// Seconds tracked from a task, by its id.
+  final Map<String, double> spent;
   final Map<String?, List<Task>> _children;
   final Map<String, List<ListEntry>> _entries;
   final Map<String, List<Target>> _targets;

@@ -84,7 +84,7 @@ class TaskView {
   );
   static final unassigned = TaskView(
     'unassigned',
-    'Nicht zugeordnet',
+    'Ohne Liste',
     Icons.inbox_outlined,
     (tree, t, _) => tree.listsOf(t).isEmpty,
   );

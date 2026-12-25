@@ -37,7 +37,7 @@ Stand: 25.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | TSK-11 | Mehrfachauswahl | Mehrere Tasks verschieben, planen, abhaken | S | Fertig | M | UIX-02 | Häufige Aktion von Power-Usern |
 | TSK-12 | Anhänge | Bilder, Dateien und Links am Task | M, S | Optional | M | TSK-01 | Dateien machen den Ordner-Sync deutlich schwerer |
 | TSK-13 | Abhängigkeiten | Task ist blockiert, bis ein anderer fertig ist | S | Optional | M | TSK-01 | Reihenfolge und Subtasks decken viel ab |
-| TSK-14 | Zeitschätzung | Erwartete Dauer, Vergleich mit getrackter Zeit | S, L | Fertig | S | TRK-08 | Kleine Ergänzung mit Planungsnutzen, kein Zielwert |
+| TSK-14 | Zeitschätzung | Erwartete Dauer, Vergleich mit getrackter Zeit („12 / 30 min“). Tasks mit Dauer oder getrackter Zeit haben die Tracken-Taste | S, L | Fertig | S | TRK-08 | Kleine Ergänzung mit Planungsnutzen, kein Zielwert |
 | TSK-15 | Zusammenarbeit | Geteilte Listen, Zuweisung an Personen | M | Aktiv dagegen | L | – | Bräuchte Konten, Rechte und Server. Ordner-Sync kennt keine Personen |
 
 ## 2. Templates, Auslöser und Wiederholung
@@ -84,7 +84,7 @@ Stand: 25.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | LST-01 | Listen verwalten | Name, Farbe, Symbol, Reihenfolge | N, P, M | Base | S | TSK-01 | Kernstruktur |
 | LST-02 | Unterlisten | Beliebig verschachtelt, umhängbar | N | Base | M | LST-01 | Ausdrücklich gefordert |
 | LST-03 | Task in mehreren Listen | Zusätzlich zur Hauptliste in weiteren Listen zeigen | P | Base | S | LST-01 | Kostet kaum mehr als eine Liste pro Task |
-| LST-04 | Nicht zugeordnet | Eigene Liste für Tasks ohne Liste, mit Filter für Subtasks | N, P | Base | S | LST-01, TSK-05 | Ausdrücklich gefordert, zugleich Ziel von Quick Add |
+| LST-04 | Ohne Liste | Eigene Liste für Tasks ohne Liste, mit Filter für Subtasks | N, P | Base | S | LST-01, TSK-05 | Ausdrücklich gefordert, zugleich Ziel von Quick Add |
 | LST-05 | Bereich für Templates | Eigener Bereich für inaktive Tasks, nach Auslöser gruppiert | N | Base | S | TPL-01 | Ausdrücklich gefordert |
 | LST-06 | Feste Ansichten | Heute (inkl. überfällig), Demnächst, Alle, Erledigt | L, S, M | Base | M | DAT-01, DAT-02 | Ohne „Heute“ ist die App im Alltag nicht nutzbar |
 | LST-07 | Sortieren | Manuell per Ziehen, nach Termin, nach Priorität | M, S | Base | M | LST-01, DAT-01, DAT-05 | Manuelle Ordnung gehört zu Listen |
@@ -97,6 +97,7 @@ Stand: 25.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | LST-14 | „Mein Tag“ | Täglich geleerte, von Hand gefüllte Liste | M | Nicht geplant | M | – | „Heute“ plus schnelles Planen auf heute leistet dasselbe ohne zweites Konzept |
 | LST-15 | Erledigte archivieren | Alte erledigte Tasks aus Listen ausblenden, durchsuchbar lassen | S | Fertig | S | LST-06 | Hält Listen klein, reine Filterregel |
 | LST-16 | Abschnitte | Überschriften innerhalb einer Liste | S | Optional | S | LST-01 | Unterlisten erfüllen den Zweck meist |
+| LST-17 | Ordner | Listen, Activities, Rewards und Skills in auf- und zuklappbare Ordner legen, mit Symbol und Farbe | N | Fertig | M | LST-01, ACT-01, RPG-01 | Ausdrücklich gefordert. Eine Ebene, darunter ordnen bei Listen die Unterlisten |
 
 ## 5. Activities, Metriken und Goals
 
@@ -164,7 +165,7 @@ Stand: 25.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 |---|---|---|---|---|---|---|---|
 | UIX-01 | Navigation | Heute, Listen, Activities, Mehr. Weitere Bereiche kommen mit ihren Features | P, L | Base | S | PLT-01 | Grundgerüst |
 | UIX-02 | Langes Tippen | Öffnet überall das Aktionsmenü des Elements | N | Base | S | TSK-01 | Durchgängiges Prinzip, muss von Anfang an gelten |
-| UIX-03 | Swipe-Aktionen | Rechts erledigen, links planen und weitere Aktionen | N, M | Base | S | TSK-01, TSK-07 | Durchgängiges Prinzip |
+| UIX-03 | Swipe-Aktionen | Tasks: rechts zu heute hinzufügen, links planen, weitere Aktionen wählbar. Listen und Ansichten haben keine | N, M | Base | S | TSK-01, TSK-07 | Durchgängiges Prinzip |
 | UIX-04 | Swipe anpassen | Aktionen je Richtung wählbar | E | Fertig | S | UIX-03 | Power-User-Wunsch, Vorgabe reicht zuerst |
 | UIX-05 | Gestaltung | Hell und dunkel, angelehnt an den Prototyp | P | Base | S | PLT-01 | Gefällt dir bereits |
 | UIX-06 | Dichte und Felder | Pro Ansicht wählen, welche Angaben eine Zeile zeigt | P, L | Fertig | M | LST-06 | Mächtigkeit ohne überladene Vorgabe |

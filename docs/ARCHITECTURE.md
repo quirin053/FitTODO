@@ -110,6 +110,7 @@ erDiagram
 | `goals` | Zielwert je Activity, Metrik und Zeitraum |
 | `places`, `place_triggers` | Orte und welche Templates sie auslösen |
 | `tags`, `taggings` | Name und Farbe, dazu wer welches Tag trägt. Die ID `<Träger>:<Tag>` verhindert doppelte |
+| `folders` | Ordner für genau eine Art: Listen, Activities, Rewards oder Skills. Die Elemente verweisen mit `folder_id` darauf |
 | Nur lokal: `locals`, `outbox`, `imported`, `logs` | Geräte-ID und Ordner, noch nicht geschriebene Änderungen, gelesene Dateien, Diagnose, Zugangsschlüssel der Verbindungen |
 
 **Schema erweitern.** Tabellen wachsen nur. Beim Update legt die App alles an, was in der Datei noch fehlt. Es genügt, die Tabelle zu ändern und `schemaVersion` zu erhöhen. Mitgelieferte Metriken und das Standardprofil sind auf allen Geräten gleich und werden erst mitgeschrieben, wenn sie geändert sind. Ein Backup setzt sie deshalb auf ihren Ausgangswert zurück, statt sie zu löschen.
@@ -162,6 +163,11 @@ erDiagram
 - Jedes Profil hat sein eigenes Gesamtlevel. Geteilte Skills und Währungen haben überall denselben Stand.
 - Welches Profil zu sehen ist, merkt sich jedes Gerät für sich. Erinnerungen, Wiederholungen und Auslöser arbeiten für alle Profile. Öffnet man einen Task aus einer Benachrichtigung, wechselt die App in sein Profil.
 
+**Ordner**
+- Ein gelöschter Ordner wird in den Elementen nicht ausgetragen. Fehlt der Ordner, stehen sie wieder für sich. So genügt eine Änderung, auch beim Rückgängigmachen.
+- Bei Listen zählt nur der Ordner der obersten Liste, Unterlisten folgen ihr.
+- Ein Ordner erscheint in seinem Profil und überall, wo er etwas Geteiltes enthält. Auf- und zugeklappt ist er auf allen Geräten gleich.
+
 **Tags**
 - Die Tags einer Activity sind ihre Auswahl im Tracking-Fenster. Beim Tracken aus einem Task sind dessen Tags vorgewählt.
 - Ein Eintrag hat eigene Tags. Ändert sich später der Task oder die Activity, bleibt der Eintrag, wie er war.
@@ -169,7 +175,7 @@ erDiagram
 
 **Packs**
 - Ein Pack ist eine JSON-Datei mit Zeilen der Tabellen, ohne Zeitstempel und ohne Zustand. Einträge, Buchungen, Orte und Verbindungen sind nie dabei.
-- Was ein gewähltes Element braucht, kommt mit: zu einem Ziel die Activity, zu ihr Metriken, Skills und Tags. Eine Liste nicht, sie muss selbst gewählt sein.
+- Was ein gewähltes Element braucht, kommt mit: zu einem Ziel die Activity, zu ihr Metriken, Skills und Tags. Ebenso sein Ordner. Eine Liste nicht, sie muss selbst gewählt sein.
 - Vorlagen behalten ihre relativen Termine, normale Tasks verlieren ihre. Wiederholungen beginnen am Tag des Imports, holen also nichts nach.
 - Die neuen IDs folgen aus Pack, Profil und alter ID. Ein zweiter Import legt nichts doppelt an, auch nicht auf einem anderen Gerät. Gleichnamige Elemente derselben Art werden verwendet, nicht überschrieben.
 - Ein Import ist eine einzige Änderung und lässt sich am Stück zurücknehmen. Dateien werden vorher geprüft: unbekannte Tabellen, Felder und falsche Werte lehnt die App ab.

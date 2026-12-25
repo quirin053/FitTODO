@@ -60,6 +60,8 @@ class TaskTile extends ConsumerWidget {
         .where((t) => tree.targetProgress(t) < 1)
         .firstOrNull
         ?.activityId;
+    final spent = tree.spent[task.id] ?? 0;
+    final timed = task.estimate != null || spent > 0 && !task.isTemplate;
     final root = task.isTemplate && task.parentId == null;
     final selected = ref.watch(
       selectionProvider.select((s) => s.contains(task.id)),
@@ -89,8 +91,15 @@ class TaskTile extends ConsumerWidget {
           whenLabel(w, tree.today),
           color: overdue ? scheme.error : null,
         ),
-      if (task.estimate case final s? when options.shows(Field.estimate))
-        _Meta(Icons.timelapse, durationLabel(s)),
+      if (timed && options.shows(Field.estimate))
+        // A time target already shows both numbers.
+        if (task.estimate != null || !targets.any((t) => t.metricId == 'time'))
+          _Meta(
+            Icons.timelapse,
+            task.isTemplate
+                ? durationLabel(task.estimate!)
+                : effortLabel(spent, task.estimate),
+          ),
       if (options.shows(Field.targets))
         for (final t in targets)
           _Meta(
@@ -127,13 +136,13 @@ class TaskTile extends ConsumerWidget {
     ];
     final swipe = ref.watch(swipeProvider);
     Widget hint(SwipeAction a, Alignment alignment) => switch (a) {
-      SwipeAction.done when root => _SwipeHint(
+      SwipeAction.today || SwipeAction.done when root => _SwipeHint(
         Icons.play_arrow,
         'Auslösen',
         a.color,
         alignment,
       ),
-      SwipeAction.done when closed => _SwipeHint(
+      SwipeAction.today || SwipeAction.done when closed => _SwipeHint(
         Icons.undo,
         'Öffnen',
         a.color,
@@ -242,13 +251,13 @@ class TaskTile extends ConsumerWidget {
                     icon: const Icon(Icons.play_arrow),
                     onPressed: () => trigger(context, ref, task),
                   )
-                else if (next != null && !closed && !task.isTemplate)
+                else if ((next != null || timed) && !closed && !task.isTemplate)
                   IconButton(
                     tooltip: 'Tracken',
                     icon: const Icon(Icons.play_arrow),
                     onPressed: () => showTracking(
                       context,
-                      activityId: next,
+                      activityId: next ?? targets.firstOrNull?.activityId,
                       taskId: task.id,
                     ),
                   ),

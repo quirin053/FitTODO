@@ -72,6 +72,25 @@ mixin InProfiles on Table {
   TextColumn get profiles => text().withDefault(const Constant(mainProfile))();
 }
 
+enum FolderKind { lists, activities, rewards, skills }
+
+/// Groups elements of one kind. Those of a deleted folder stand on their own
+/// again, so nothing has to be changed in them.
+@DataClassName('ItemFolder')
+class Folders extends Table with Synced, InProfiles {
+  TextColumn get kind =>
+      textEnum<FolderKind>().withDefault(const Constant('lists'))();
+  TextColumn get name => text().withDefault(const Constant(''))();
+  TextColumn get icon => text().withDefault(const Constant('folder'))();
+  IntColumn get color => integer().withDefault(const Constant(0xFF64748B))();
+  BoolColumn get collapsed => boolean().withDefault(const Constant(false))();
+  RealColumn get sort => real().withDefault(const Constant(0))();
+}
+
+mixin InFolder on Table {
+  TextColumn get folderId => text().nullable()();
+}
+
 @TableIndex(name: 'tasks_parent', columns: {#parentId})
 @TableIndex(name: 'tasks_template', columns: {#templateId})
 class Tasks extends Table with Synced, InProfile {
@@ -117,7 +136,8 @@ class Tasks extends Table with Synced, InProfile {
   TextColumn get occurrence => text().nullable()();
 }
 
-class TaskLists extends Table with Synced, InProfile {
+/// The folder of a sublist is that of its topmost parent.
+class TaskLists extends Table with Synced, InProfile, InFolder {
   TextColumn get name => text().withDefault(const Constant(''))();
   TextColumn get icon => text().withDefault(const Constant('list'))();
   IntColumn get color => integer().withDefault(const Constant(0xFF0F766E))();
@@ -133,7 +153,7 @@ class ListEntries extends Table with Synced {
   RealColumn get sort => real().withDefault(const Constant(0))();
 }
 
-class Activities extends Table with Synced, InProfiles {
+class Activities extends Table with Synced, InProfiles, InFolder {
   TextColumn get name => text().withDefault(const Constant(''))();
   TextColumn get notes => text().withDefault(const Constant(''))();
   TextColumn get icon => text().withDefault(const Constant('run'))();
@@ -282,7 +302,7 @@ class Taggings extends Table with Synced {
 }
 
 /// Something that can be earned: a currency or the experience of a skill.
-class Accounts extends Table with Synced, InProfiles {
+class Accounts extends Table with Synced, InProfiles, InFolder {
   TextColumn get kind =>
       textEnum<AccountKind>().withDefault(const Constant('currency'))();
   TextColumn get name => text().withDefault(const Constant(''))();
@@ -320,7 +340,7 @@ class Bookings extends Table with Synced {
 }
 
 /// Can be bought in the shop.
-class Rewards extends Table with Synced, InProfiles {
+class Rewards extends Table with Synced, InProfiles, InFolder {
   TextColumn get name => text().withDefault(const Constant(''))();
   TextColumn get icon => text().withDefault(const Constant('gift'))();
   IntColumn get color => integer().withDefault(const Constant(0xFF7C3AED))();
@@ -463,6 +483,7 @@ class Logs extends Table {
     Links,
     Tags,
     Taggings,
+    Folders,
     Locals,
     Outbox,
     Imported,
@@ -488,7 +509,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

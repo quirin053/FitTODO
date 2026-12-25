@@ -419,6 +419,7 @@ class TaskActions {
           id: Value(id),
           profile: Value(profile),
           parentId: id == list.id ? const Value(null) : const Value.absent(),
+          folderId: const Value(null),
         ),
       for (final t in {for (final t in tasks) t.id: t}.values)
         ..._inProfile(t, profile),
@@ -434,7 +435,11 @@ class TaskActions {
     return store.write([
       TaskListsCompanion(id: Value(list.id), deleted: const Value(true)),
       for (final l in tree.lists.where((l) => l.parentId == list.id))
-        TaskListsCompanion(id: Value(l.id), parentId: Value(list.parentId)),
+        TaskListsCompanion(
+          id: Value(l.id),
+          parentId: Value(list.parentId),
+          folderId: Value(list.folderId),
+        ),
       for (final e in entries) entry(e.taskId, e.listId, deleted: true),
     ]);
   }

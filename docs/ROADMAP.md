@@ -147,7 +147,7 @@ Stand: 25.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 ### M13: Tags, Packs, Live Updates, Browser
 
-**Features:** RPG-14, LST-11, SYN-16, TRK-12, PLT-10
+**Features:** RPG-14, LST-11, LST-17, SYN-16, TRK-12, PLT-10
 
 Der Branch baut auf M12 auf, weil sein Datenbankschema (Version 9) auf dem von M12 aufsetzt.
 
@@ -156,4 +156,5 @@ Der Branch baut auf M12 auf, weil sein Datenbankschema (Version 9) auf dem von M
 - [x] Ein Pack aus einem Profil lässt sich in ein anderes importieren, auch zweimal, ohne Doppeltes. Ein Import lässt sich zurücknehmen.
 - [x] Die Browser-Version gleicht in beide Richtungen mit einem nativen Gerät ab. Geprüft mit einem Ordner im Speicher des Browsers und seinen Dateien.
 - [ ] Der Ordnerdialog von Chrome oder Edge öffnet den echten Syncthing-Ordner und behält den Zugriff nach einem Neustart.
-- [ ] Die laufende Sitzung erscheint auf einem Gerät ab Android 16 als Chip. **Offen:** nur noch der Blick auf den Chip selbst. Auf einem Gerät mit Android 17 stuft das System die Benachrichtigung als Live Update ein (`PROMOTED_ONGOING`), laufend, pausiert und mit Fortschritt zum Ziel.
+- [x] Die laufende Sitzung erscheint auf einem Gerät ab Android 16 als Chip. Geprüft auf einem Smartphone mit Android 17: laufend, pausiert und mit Fortschritt zum Ziel.
+- [x] Listen, Activities, Rewards und Skills lassen sich in Ordner legen. Vorhandene Daten überstehen das Update auf Schema 10, geprüft am Emulator.

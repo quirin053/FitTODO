@@ -68,6 +68,14 @@ final viewsProvider = StreamProvider((ref) {
       .watch();
 });
 
+final foldersProvider = StreamProvider((ref) {
+  final db = ref.watch(storeProvider).db;
+  return (db.select(db.folders)
+        ..where((f) => f.deleted.not())
+        ..orderBy([(f) => OrderingTerm(expression: f.sort)]))
+      .watch();
+});
+
 /// Every task, for searching what is no longer loaded.
 final allTasksProvider = StreamProvider.autoDispose((ref) {
   final db = ref.watch(storeProvider).db;
@@ -174,6 +182,10 @@ final rowsProvider = StreamProvider((ref) {
         for (final r in await db.customSelect(_trackedSql).get())
           r.read<String>('id'): r.read<double>('amount'),
       },
+      spent: {
+        for (final r in await db.customSelect(_spentSql).get())
+          r.read<String>('id'): r.read<double>('amount'),
+      },
     ),
   );
   return db
@@ -210,6 +222,15 @@ FROM hits h
 JOIN metrics m ON m.id = h.metric_id
 JOIN entry_values v ON v.entry_id = h.entry AND v.metric_id = h.metric_id AND v.deleted = 0
 GROUP BY h.id''';
+
+/// Seconds tracked from each task, no matter with which activity.
+const _spentSql = '''
+SELECT e.task_id id, SUM(v.value) amount
+FROM entries e
+JOIN entry_values v ON v.entry_id = e.id AND v.deleted = 0
+JOIN metrics m ON m.id = v.metric_id AND m.dimension = 'time'
+WHERE e.task_id IS NOT NULL AND e.deleted = 0
+GROUP BY e.task_id''';
 
 final treeProvider = Provider(
   (ref) =>
