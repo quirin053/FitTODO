@@ -52,7 +52,7 @@ dart run tool/check.dart           # Format, Analyse, Tests
 dart run build_runner build        # nach Änderungen an lib/data/db.dart
 flutter run                        # auf angeschlossenem Gerät
 flutter build apk --release
-flutter build windows              # braucht Visual Studio mit C++ und den Entwicklermodus
+flutter build windows              # braucht Visual Studio mit C++ und den Entwicklermodus, oder auf GitHub: gh workflow run windows.yml
 dart run tool/web.dart --build     # Browser-Version bauen und auf http://localhost:8642 zeigen
 ```
 
