@@ -14,7 +14,7 @@ Jeder Teil hat dieselben Kapitel mit denselben Nummern, Kapitel ohne Eintrag feh
 - **Base:** für die erste nutzbare Version nötig, umgesetzt
 - **Fertig:** nach Base umgesetzt
 - **Aktiv dagegen:** aktiv dagegen entschieden, passt bewusst nicht zum Konzept
-- **Geplant (M18):** von dir freigegeben und diesem Meilenstein der Roadmap zugeordnet
+- **Geplant (M16):** von dir freigegeben und diesem Meilenstein der Roadmap zugeordnet
 - **Optional:** sinnvoll, noch offen
 - **Nicht geplant:** derzeit kein Bedarf, aber nicht ausgeschlossen
 
@@ -78,6 +78,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | DAT-08 | Tageswechsel einstellen | Neuer Tag beginnt z. B. um 4 Uhr | S | Base | S | – | Verhindert falsche Serien nach Mitternacht |
 | DAT-09 | Dringlichkeit | Score aus Priorität und Fälligkeit. Farbige Leiste am rechten Rand jeder Zeile, auch als Sortierung | N, L | Base | S | DAT-01, DAT-05 | Von dir festgelegt |
 | DAT-13 | Erinnerung am Ort | Ein offener Task erinnert beim Betreten, Verlassen oder Verweilen, bei jedem Besuch bis er erledigt ist | E | Fertig | S | DAT-06, TPL-06, TPL-07 | „Batterien kaufen“ hat keine Uhrzeit, aber einen Ort. Nutzt die Überwachung der Vorlagen mit |
+| DAT-16 | Hartnäckige Erinnerungen | Klingeln im gewählten Abstand wieder, bis der Task erledigt ist. Eine oder zwei Schlummerzeiten frei wählbar | E | Fertig | S | DAT-06, DAT-07 | Eine weggewischte Erinnerung ist sonst verloren |
 
 ### 4. Listen und Ansichten
 
@@ -113,6 +114,8 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | ACT-11 | Letztes Mal und Bestwert | Im Tracking-Fenster den vorigen Wert und den Rekord zeigen | E | Fertig | S | TRK-01, ACT-06 | Auf deinen Wunsch aufgenommen. Motiviert im richtigen Moment |
 | ACT-14 | Höchstens und Bereiche | Goals mit Untergrenze, Obergrenze oder beidem, samt Serie | E | Fertig | S | ACT-07, STA-03 | „Höchstens 2 Kaffee“ und „7 bis 9 h Schlaf“ ließen sich nicht ausdrücken |
 | ACT-15 | Durchschnitt, Minimum, letzter Wert | Weitere Arten, mehrere Werte einer Metrik zusammenzufassen | E | Fertig | S | ACT-03 | Körpergewicht, Ruhepuls und Rundenzeit sind weder Summe noch Höchstwert |
+| ACT-16 | Skala, Ja/Nein und Auswahl | Weitere Arten von Metriken: Stimmung 1 bis 5, Schmerz ja oder nein, Anstrengung je Satz | E | Fertig | M | ACT-03 | Nicht alles Trackbare ist eine Menge |
+| ACT-21 | Abfrage per Benachrichtigung | Fragt zu festen Zeiten und Wochentagen einen Wert ab, die Antwort wird ohne App-Start zum Eintrag. Bis drei Antworten als Tasten, sonst als Textfeld mit Vorschlägen | E | Fertig | M | ACT-16, DAT-07 | Stimmung oder Gewicht trägt man nur ein, wenn es eine Sekunde dauert |
 
 ### 6. Tracking
 
@@ -144,9 +147,13 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | INP-05 | Teilen-Menü | Text und Links übernehmen, ohne die App zu öffnen | N, S | Fertig | M | INP-01 | Ausdrücklich gefordert, unabhängig von Base |
 | INP-07 | Beschreibung in Markdown | Direkt bearbeitbares Feld, formatiert angezeigt, speichert automatisch | N, M | Base | S | TSK-01 | Text ist von Anfang an Markdown |
 | INP-08 | Formatierung beim Schreiben | Formatierung sichtbar während der Eingabe, antippbare Checklisten, Werkzeugleiste | N, M, S | Fertig | L | INP-07 | Volles Bediengefühl. Kein Paket passt ohne Kompromiss |
-| INP-10 | Widgets | Quick Add und „Heute“ auf dem Startbildschirm | M, L, S | Fertig | M | INP-01, LST-06 | Schnellster Zugang auf Android |
+| INP-10 | Widget „Heute“ | Quick Add und „Heute“ auf dem Startbildschirm | M, L, S | Fertig | M | INP-01, LST-06 | Schnellster Zugang auf Android |
+| INP-11 | Schnellzugriffe | Kachel in den Schnelleinstellungen, App-Verknüpfungen für einen neuen Task und die drei zuletzt getrackten Activities | S | Fertig | S | INP-01 | Ein Wisch von überall, auch ohne freien Platz auf dem Startbildschirm |
 | INP-14 | Mehrzeilig einfügen | Eingefügte Zeilen werden einzelne Tasks | E | Fertig | S | INP-01 | Klein und oft nützlich |
 | INP-15 | Eingangsdatei | Zeilen von Textdateien im Unterordner `eingang` des Sync-Ordners werden Tasks, mit Kurzsyntax | E | Fertig | M | INP-02, SYN-05 | Skripte und fremde Programme legen Tasks an, ohne Dienst und Schnittstelle |
+| INP-16 | Einträge per Kurzsyntax | „Laufen 5km 30min gestern“ direkt als Eintrag speichern, mit `=` am Anfang auch für heute und jeden früheren Tag | E | Fertig | M | INP-03, ACT-06 | Der schnellste Weg zum Nachtragen |
+| INP-17 | Weitere Widgets | Jede Liste und Ansicht, Goals mit Fortschritt, Schnellstart für Activities | E | Fertig | M | INP-10, LST-08, ACT-07 | Jeder braucht etwas anderes auf dem Startbildschirm |
+| INP-18 | Eingabe in der Benachrichtigung | Dauerhafte Benachrichtigung mit Textfeld, legt Tasks und Einträge mit Kurzsyntax an | E | Fertig | S | INP-02, DAT-07 | Erfassen aus jeder App heraus, ohne sie zu verlassen |
 
 ### 8. Bedienung und Darstellung
 
@@ -201,6 +208,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | INT-04 | Garmin Personal API | Eigene Daten direkt abrufen, mit selbst erzeugtem Schlüssel | N | Fertig | M | INT-01, INT-03 | Von dir gewünscht |
 | INT-06 | Doppelte erkennen | Manueller und importierter Eintrag zur gleichen Zeit werden zusammengeführt | P, E | Fertig | M | INT-02 | Sonst doppelte Belohnung |
 | INT-07 | Strava | Eigene Anbindung | P | Fertig | L | INT-01, INT-03 | Von dir als Verbindung genannt |
+| INT-12 | Bildschirmzeit | Nutzungszeit einzelner Apps oder aller zusammen als Quelle, Zuordnung wie bei anderen Statistiken | E | Fertig | M | INT-03, ACT-14, PLT-02 | „Höchstens 1 h Social Media“ misst sich selbst. Braucht den Nutzungszugriff von Android |
 
 ### 13. Daten, Backup und Sync
 
@@ -321,7 +329,6 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | DAT-12 | Energiestand | Energiebalken beeinflusst die Sortierung | L | Nicht geplant | M | DAT-09 | Zusätzlicher Pflegeaufwand, in deinen Notizen nicht erwähnt |
 | DAT-14 | Dringlichkeit einstellen | Gewicht von Priorität und Frist sowie den Vorlauf wählen | E | Optional | S | DAT-09 | Halb und halb und 14 Tage sind bisher fest |
 | DAT-15 | Tagesbudget | „Heute“ zeigt die Summe der erwarteten Dauern gegen deine verfügbare Zeit | E | Optional | S | TSK-14, LST-06 | Zeigt morgens, ob der Tag überladen ist |
-| DAT-16 | Hartnäckige Erinnerungen | Wiederholen sich bis zum Abhaken, Schlummerzeiten frei wählbar | E | Geplant (M18) | S | DAT-06, DAT-07 | Eine weggewischte Erinnerung ist sonst verloren. Bisher fest 10 min und 1 h |
 | DAT-17 | Auszeit | Zeitraum für Urlaub oder Krankheit: Wiederholungen ruhen, Serien von Vorlagen und Goals reißen nicht | E | Geplant (M17) | M | TPL-08, STA-03, ACT-07 | TPL-08 pausiert nur einzelne Vorlagen, Goals lassen sich gar nicht pausieren |
 
 ### 4. Listen und Ansichten
@@ -340,12 +347,10 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | ID | Feature | Kurzbeschreibung | Quelle | Rang | Aufwand | Abhängigkeiten | Begründung |
 |---|---|---|---|---|---|---|---|
 | ACT-13 | Berechnete Metriken | Pace aus Zeit und Distanz, Volumen und geschätztes Maximalgewicht aus Sätzen | E | Geplant (M16) | M | ACT-03, ACT-08 | Statistik und Sätze sind fertig, es fehlt nur die Rechnung |
-| ACT-16 | Skala, Ja/Nein und Auswahl | Weitere Arten von Metriken: Stimmung 1 bis 5, Schmerz ja oder nein, Anstrengung je Satz | E | Geplant (M18) | M | ACT-03 | Nicht alles Trackbare ist eine Menge |
 | ACT-17 | Steigerung vorschlagen | Das nächste Training schlägt Werte nach deiner Regel vor, etwa +2,5 kg nach drei vollen Sätzen | E | Geplant (M16) | M | ACT-08, ACT-11 | Der letzte Wert steht schon da, der nächste Schritt fehlt |
 | ACT-18 | Häufigkeits-Goals | „3-mal pro Woche“: zählt Einträge oder Tage statt einer Menge | E | Geplant (M17) | S | ACT-07 | Goals brauchen bisher eine Metrik, die häufigste Art von Gewohnheit fehlt damit |
 | ACT-19 | Goals über mehrere Activities | Ein Goal für mehrere Activities, einen Ordner oder ein Tag | E | Geplant (M17) | M | ACT-07, LST-11, LST-17 | „5 h Sport pro Woche“ verteilt sich auf Laufen, Rad und Kraft |
 | ACT-20 | Zeitraum Jahr | Goals und Verlauf auch pro Jahr | E | Geplant (M17) | S | ACT-07, STA-01 | „1000 km im Jahr“. Bisher Tag, Woche, Monat und insgesamt |
-| ACT-21 | Abfrage per Benachrichtigung | Fragt zu festen Zeiten einen Wert ab, die Antwort wird ohne App-Start zum Eintrag | E | Geplant (M18) | M | ACT-16, DAT-07 | Stimmung oder Gewicht trägt man nur ein, wenn es eine Sekunde dauert |
 
 ### 6. Tracking
 
@@ -367,12 +372,8 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 |---|---|---|---|---|---|---|---|
 | INP-06 | Bilder und Dateien teilen | Als Anhang übernehmen | M | Optional | S | INP-05, TSK-12 | Hängt an der Entscheidung zu Anhängen |
 | INP-09 | Checkliste zu Subtasks | Zeilen einer Checkliste umwandeln | E | Optional | S | INP-08, TSK-02 | Aus Notiz wird Plan |
-| INP-11 | Schnellzugriffe | Kachel in den Schnelleinstellungen, App-Verknüpfungen | S | Geplant (M18) | S | INP-01 | Ein Wisch von überall, auch ohne freien Platz auf dem Startbildschirm |
 | INP-12 | Spracheingabe | Eigene Spracherkennung | E | Nicht geplant | L | – | Die Tastatur bringt ein Mikrofon mit |
 | INP-13 | KI-Erfassung | Tasks aus freiem Text erzeugen | S | Nicht geplant | L | – | Widerspricht Offline-First, solange sie einen Dienst braucht |
-| INP-16 | Einträge per Kurzsyntax | „Laufen 5km 30min gestern“ direkt als Eintrag speichern | E | Geplant (M18) | M | INP-03, ACT-06 | Der schnellste Weg zum Nachtragen. Bisher entsteht daraus ein Task mit Zielen |
-| INP-17 | Weitere Widgets | Jede gespeicherte Ansicht, Goals mit Fortschritt, Schnellstart für Activities | E | Geplant (M18) | M | INP-10, LST-08, ACT-07 | Bisher gibt es nur „Heute“ |
-| INP-18 | Eingabe in der Benachrichtigung | Dauerhafte Benachrichtigung mit Textfeld, legt Tasks mit Kurzsyntax an | E | Geplant (M18) | S | INP-02, DAT-07 | Erfassen aus jeder App heraus, ohne sie zu verlassen |
 
 ### 8. Bedienung und Darstellung
 
@@ -415,7 +416,6 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | INT-09 | Import aus anderen Apps | Microsoft To Do, Todoist, Super Productivity | S | Optional | M | TSK-02, LST-01 | Einmaliger Nutzen beim Umstieg |
 | INT-10 | Issue-Tracker und CalDAV | Jira, GitHub, Kalenderserver | S | Nicht geplant | L | – | Anderes Einsatzgebiet |
 | INT-11 | Schnittstelle für Automatisierung | Tasker und ähnliche Apps dürfen Templates auslösen und Einträge anlegen | E | Nicht geplant | M | TPL-02, ACT-06 | Von dir als nicht geplant festgelegt. Skripte legen Tasks über die Eingangsdatei an (INP-15) |
-| INT-12 | Bildschirmzeit | Nutzungszeit einzelner Apps als Quelle, Zuordnung wie bei anderen Statistiken | E | Geplant (M18) | M | INT-03, ACT-14, PLT-02 | „Höchstens 1 h Social Media“ misst sich selbst. Braucht den Nutzungszugriff von Android |
 | INT-13 | Aufruf durch Gemini | Tasks und Einträge über AppFunctions von Android anlegen | E | Nicht geplant | M | INP-02 | Google verlangt eine Anmeldung und ein Bundle in einem Testkanal, dazu ist die Schnittstelle noch experimentell |
 
 ### 12. Erweiterbarkeit

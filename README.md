@@ -20,12 +20,12 @@ Die App ist für den privaten Gebrauch gedacht und erscheint in keinem Store. Vi
 
 - **Tasks:** Subtasks in beliebiger Tiefe, Beginn, Planung und Fälligkeit getrennt, Dringlichkeit, Erinnerungen, Beschreibung in Markdown
 - **Vorlagen:** Wiederholung nach Kalender oder ab Erledigung, Auslöser per Ort und NFC-Tag
-- **Schnelle Eingabe:** Kurzsyntax, Befehlspalette mit Strg+K, Textdateien im Sync-Ordner
-- **Tracking:** Stoppuhr, Timer, Zähler und Sätze, frei oder als Ziel eines Tasks
+- **Schnelle Eingabe:** Kurzsyntax für Tasks und Einträge, Befehlspalette mit Strg+K, Kachel, Widgets, Textfeld in der Benachrichtigung, Textdateien im Sync-Ordner
+- **Tracking:** Stoppuhr, Timer, Zähler, Sätze, Skalen und Auswahl, frei oder als Ziel eines Tasks, dazu Abfragen per Benachrichtigung
 - **Auswertung:** Verlauf, Diagramme, Goals, Serien, Tags, Export als CSV und JSON
 - **Belohnungen:** XP, Skills, eigene Währungen, Shop mit steigenden Preisen, Inventar
 - **Ordnung:** Listen, Unterlisten, Ordner, gespeicherte Ansichten, getrennte Profile
-- **Austausch:** Abgleich über einen Ordner, Backups, Packs, Import aus Health Connect, Garmin und Strava
+- **Austausch:** Abgleich über einen Ordner, Backups, Packs, Import aus Health Connect, Garmin, Strava und der Bildschirmzeit
 
 Jede Funktion mit Rang und Begründung steht in [docs/FEATURES.md](docs/FEATURES.md).
 
@@ -37,8 +37,8 @@ Jede Funktion mit Rang und Begründung steht in [docs/FEATURES.md](docs/FEATURES
 | Abgleich über einen Ordner | ja, auch im Hintergrund | solange die App offen ist | nur Chrome und Edge am PC, solange der Tab offen ist |
 | Dynamische Farben | ab Android 12 aus dem Hintergrundbild | Akzentfarbe von Windows | nein |
 | Erinnerungen und Timer-Ende | ja, auch bei geschlossener App | solange die App offen ist | solange der Tab offen ist |
-| Widget, Teilen-Menü, NFC, Orte als Auslöser und Erinnerung, Zählen per Sensor | ja | nein | nein |
-| Health Connect | ja | nein | nein |
+| Widgets, Kachel, Schnelleingabe, Abfragen, Teilen-Menü, NFC, Orte als Auslöser und Erinnerung, Zählen per Sensor | ja | nein | nein |
+| Health Connect, Bildschirmzeit | ja | nein | nein |
 | Garmin und Strava | ja | ja | nein, Einträge kommen über den Abgleich |
 
 Die Windows-Version ist noch nicht in der Praxis geprüft, siehe [ROADMAP](docs/ROADMAP.md).
@@ -156,7 +156,7 @@ Swipe und langes Tippen haben oft keinen sichtbaren zweiten Weg. Ein Rechtsklick
 | Reward im Shop | Kaufen | Löschen |
 | Reward im Inventar | Einlösen | – |
 | Skill, Währung | – | Löschen |
-| Eintrag, Goal, Ort, Ort als Auslöser an einer Vorlage, Profil | – | Löschen (das Standardprofil bleibt) |
+| Eintrag, Goal, Abfrage, Ort, Ort als Auslöser an einer Vorlage, Profil | – | Löschen (das Standardprofil bleibt) |
 | Diagramm im Verlauf | Frühere Zeiträume | Spätere Zeiträume |
 
 Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bedienung“. Zur Wahl stehen: Zu heute hinzufügen, Erledigen, Planen, Auf morgen, Tracken, Listen, Menü, Löschen und Nichts. Listen und Ansichten haben keine Swipe-Aktionen.
@@ -188,6 +188,7 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 - **Tippen auf den Pfad** oben auf einer Task-Seite öffnet den übergeordneten Task.
 - **Tippen auf einen Tag** in der Aufschlüsselung des Verlaufs zeigt nur dessen Einträge.
 - **Tippen auf das Plus** links im Eingabefeld zeigt die Kurzsyntax.
+- **Tippen auf eine Erinnerung** auf der Task-Seite legt fest, wie oft sie wieder klingelt. **Tippen auf eine Abfrage** auf der Seite einer Activity ändert sie.
 
 ### Tastatur
 
@@ -222,6 +223,20 @@ Beispiel: `Laufen 30min 5km @morgen 18:00 p2 #Sport +20xp`
 
 Listen, Tags, Activities, Währungen und Skills müssen schon existieren. In „Heute“ angelegte Tasks sind ohne eigene Angabe für heute geplant. Tasks mit Uhrzeit bekommen automatisch eine Erinnerung, abschaltbar unter „Mehr“.
 
+### Einträge per Kurzsyntax
+
+Dasselbe Eingabefeld speichert auch, was du schon getan hast. Dafür braucht es den Namen einer Activity, mindestens einen Wert und einen vergangenen Tag oder ein `=` am Anfang. Vor dem Speichern steht am Feld, was erkannt wurde.
+
+| Eingabe | Bedeutung |
+|---|---|
+| `Laufen 5km 30min gestern` | Eintrag von gestern. Auch `vorgestern` und `gestern 18:30` |
+| `= Kaffee 1` | Eintrag von heute. Ohne `=` entsteht ein Task mit Zielen |
+| `= Laufen 5km @mo 18:00` | Eintrag vom letzten Montag. Auch `@20.12.` und `@2026-12-20` |
+| `= Stimmung 4` | Antwort einer Skala oder Auswahl, nach Namen oder Stelle. Bei Ja/Nein `= Schmerz ja` |
+| `#Tag` | Tag am Eintrag |
+
+Was sonst noch dasteht, wird zur Notiz. Gehört eine Zahl ohne Einheit eindeutig zu einer Metrik, etwa die Anzahl, genügt die Zahl. Soll doch ein Task daraus werden, entferne den Chip „Eintrag: …“. Umgekehrt macht der Chip „Als Eintrag speichern“ aus `Laufen 5km` einen Eintrag von heute. Die Kurzsyntax für Einträge gilt auch in der Befehlspalette und in der [Schnelleingabe](#außerhalb-der-app-android), nicht in Textdateien.
+
 ### Tasks aus Textdateien
 
 Lege im Sync-Ordner einen Unterordner `eingang` an. Jede Zeile einer `.txt`- oder `.md`-Datei darin wird zu einem Task, mit der ganzen Kurzsyntax. Danach löscht die App die Datei. So schreiben auch Skripte und andere Programme Tasks:
@@ -244,6 +259,7 @@ Add-Content eingang\notiz.txt 'Steuer abgeben !31.12. #Büro ~2h'
 - **Ring am Haken:** Zeigt den Anteil erledigter Subtasks und Ziele. Mit „Automatisch abschließen“ schließt sich der Task, sobald alles erfüllt ist.
 - **Ziele:** Lege unter „Ziele“ eine Activity mit Werten fest. „Außerhalb Erfasstes zählt mit“ rechnet auch Einträge an, die frei oder aus anderen Tasks getrackt wurden.
 - **Ort (Android):** „Ort“ auf der Task-Seite erinnert dich beim Betreten, Verlassen oder Verweilen, zum Beispiel an Batterien beim Einkaufen. Das gilt bei jedem Besuch, bis der Task erledigt ist, und erst ab seinem „Beginn“. Einrichten geht auf jedem Gerät. Wiederholst du den Task, bleibt der Ort nur an diesem einen.
+- **Hartnäckige Erinnerung:** „Wieder klingeln, bis erledigt“ wiederholt sie im gewählten Abstand, auch nach dem Wegwischen und nach einem Neustart. Android kennt bis zu 40 Wiederholungen im Voraus, jeder Lauf der App füllt sie auf. Erledigst du den Task auf einem anderen Gerät, kann es bis zum nächsten Abgleich noch klingeln.
 - **Beschreibung:** Markdown, speichert von selbst. Checklisten lassen sich direkt abhaken.
 - **Mehrere auswählen:** In einer Ansicht lange tippen und „Mehrere auswählen“ wählen. Danach genügt ein Tipp je Task.
 
@@ -273,6 +289,8 @@ Mit „Ab Erledigung zählen“ beginnt der Abstand erst, wenn du fertig bist. A
 - **Fenster anpassen** (Regler oben rechts im Tracking-Fenster) ordnet Bereiche, blendet sie aus und ändert die Größe.
 - **Sätze** schaltest du auf der Seite der Activity mit „In Sätzen tracken“ ein. „Satz fertig“ schließt einen Satz ab.
 - **Per Sensor zählen (Android):** Das Sensorsymbol an einer Zählmetrik zählt, sobald etwas dem Handy nahekommt, zum Beispiel die Brust bei Liegestützen.
+- **Skala, Ja/Nein und Auswahl** sind weitere Arten von Metriken, zum Beispiel Stimmung 😣 bis 😀, Schmerz ja oder nein, Ort Halle oder Draußen. Die Antworten legst du unter „Mehr“ → „Metriken“ fest. Bei einer Skala zählt die Stelle: Der erste Wert ist 1. „Stimmung“ ist schon dabei.
+- **Abfragen (Android)** auf der Seite der Activity fragen zu festen Zeiten nach einem Wert, etwa um 21:00 nach der Stimmung. Bei bis zu drei Antworten gibt es Tasten, sonst ein Textfeld mit Vorschlägen. Die Antwort wird zum Eintrag, ohne dass die App aufgeht. Ein Tipp auf die Frage öffnet stattdessen das Fenster zum Nachtragen.
 - **Nachtragen** geht über langes Tippen auf die Activity. Ein Tipp auf einen Eintrag ändert ihn.
 - **Goals** auf der Seite der Activity gelten pro Tag, Woche, Monat oder insgesamt, ganz ohne Task. „Mindestens“ und „Höchstens“ gehen einzeln oder zusammen als Bereich: höchstens 2 Kaffee, 7 bis 9 h Schlaf.
 - **Serie mit Höchstwert:** Ein Tag zählt erst, wenn er vorbei ist. Wird die Grenze überschritten, reißt die Serie sofort. Tage ohne Eintrag gelten bei einer Summe als eingehalten, ab dem ersten Eintrag. „Höchstens 0“ zählt so die Tage seit dem letzten Mal.
@@ -296,10 +314,16 @@ Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne K�
 
 ### Außerhalb der App (Android)
 
-- **Widget „Heute“:** Der Kreis hakt ab, der Titel öffnet den Task, das Plus öffnet das Eingabefeld.
+- **Widgets „Heute“ und „Liste oder Ansicht“:** Der Kreis hakt ab, der Titel öffnet den Task, das Plus legt einen neuen darin an.
+- **Widget „Goal“:** Stand, Balken und Serie. Ein Tipp öffnet die Activity.
+- **Widget „Activity“:** Startet, pausiert und speichert, ohne die App zu öffnen. Ohne Zeitmessung zählt die Taste den ersten Schritt der Schnelltasten. Ein Tipp daneben öffnet das Tracking-Fenster.
+- Was ein Widget zeigt, wählst du beim Ablegen. Ab Android 12 änderst du es später mit langem Tippen auf das Widget.
+- **Kachel „Neuer Task“** in den Schnelleinstellungen öffnet das Eingabefeld. Du musst sie dort einmal über „Bearbeiten“ hinzufügen.
+- **Langes Tippen auf das App-Symbol** bietet „Neuer Task“ und die drei zuletzt getrackten Activities.
+- **Schnelleingabe** („Mehr“ → „Schnelleingabe“): eine stille, dauerhafte Benachrichtigung mit Textfeld für Tasks und Einträge. Ab Android 14 lässt sie sich wegwischen und kommt beim nächsten Lauf im Hintergrund wieder.
 - **App-Icon:** Schaltest du im Launcher „Themen-Icons“ ein (ab Android 13), nimmt es die Farben des Hintergrundbilds an.
 - **Teilen-Menü:** „Als Task ablegen“ legt Text oder Links unter „Ohne Liste“ ab, ohne die App zu öffnen.
-- **Erinnerungen** haben die Tasten „Erledigt“, „In 10 min“ und „In 1 h“.
+- **Erinnerungen** haben die Taste „Erledigt“ und eine oder zwei Schlummerzeiten, ab Werk 10 min und 1 h.
 - **Laufende Sitzung:** Die Benachrichtigung bietet Pause, Speichern und bei Zählmetriken eine Plus-Taste. Ab Android 16 erscheint sie als Live Update in der Statusleiste und auf dem Sperrbildschirm.
 
 ### Wichtige Einstellungen
@@ -310,6 +334,8 @@ Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne K�
 | Offene Subtasks beim Abhaken | Fragen |
 | Erledigte archivieren nach | 7 Tagen, danach nur noch in „Erledigt“ und der Suche |
 | Uhrzeit für ganze Tage (Erinnerungen) | 09:00 |
+| Schlummerzeiten | 10 min und 1 h |
+| Schnelleingabe (Android) | Aus, gilt nur für dieses Gerät |
 | XP für neue Tasks | 10 |
 | Belohnungen → Erweitert | Levelkurve ändern, XP von Hand anpassen |
 
@@ -342,7 +368,10 @@ Unter „Mehr“ → „Verbindungen“. Nach dem Verbinden ordnest du jeden Wer
 |---|---|
 | **Health Connect** | Freigabe auf dem Handy |
 | **Garmin** | Persönlicher API-Schlüssel aus Garmin Connect, 30 Tage bis ein Jahr gültig |
+| **Bildschirmzeit** | „Nutzungsdatenzugriff“ in den Einstellungen von Android |
 | **Strava** | Eigene API-Anwendung mit Client-ID und Client-Secret. Als „Authorization Callback Domain“ `localhost` eintragen. Neue Entwickler brauchen ein Strava-Abo |
+
+**Bildschirmzeit** liefert je Tag, wie lange jede App vorne war, dazu „Alle Apps“. Ordnest du mehrere Apps derselben Activity zu, etwa „Social Media“, zählen sie zusammen. Mit einem Goal „Höchstens 1 h“ misst sich das Limit selbst. Verbinde jedes Handy einzeln, ihre Zeiten werden addiert. Android merkt sich die Nutzung nur etwa eine Woche, weiter zurück reicht der erste Abruf nicht. Startbildschirm und Systemoberfläche zählen nicht. Der Name einer App und ihre Zeit gelangen nur bei zugeordneten Apps in den Abgleich.
 
 Mit echten Garmin- und Strava-Konten ist der Import noch nicht geprüft.
 
@@ -359,7 +388,7 @@ dart run build_runner build        # nach Änderungen an lib/data/db.dart
 lib/
 ├─ core/       Reines Dart: Termine, Wiederholung, Einheiten, Kurzsyntax
 ├─ data/       Datenbank (drift/SQLite), Schreibweg, Abgleich, Anwendungsfälle
-├─ platform/   Benachrichtigungen, Widget, Orte, Verbindungen, Hintergrund
+├─ platform/   Benachrichtigungen, Widgets, Orte, Verbindungen, Hintergrund
 └─ ui/         Seiten und Widgets (Riverpod)
 assets/packs/  Mitgelieferte Packs
 assets/icon/   Vorlagen der App-Icons
@@ -381,6 +410,7 @@ tool/          check.dart und web.dart
 |---|---|
 | Erinnerungen fehlen oder kommen zu spät | „Mehr“ → „Berechtigungen“ prüfen, „Akku nicht einschränken“ erlauben. Herstellertipps stehen auf [dontkillmyapp.com](https://dontkillmyapp.com) |
 | Unklar, was im Hintergrund passiert | „Mehr“ → „Diagnose“ zeigt geplante Benachrichtigungen, überwachte Orte und das Protokoll |
+| Ein Widget bleibt bei „Wird geladen …“ | Die App einmal öffnen, danach aktualisiert es sich selbst |
 | APK lässt sich nicht über die alte installieren | Anderer Signaturschlüssel. Backup speichern, App deinstallieren, neu installieren, Backup einspielen |
 | Browser zeigt nach einem Neustart keinen Abgleich | Einmal in die App klicken und den Ordnerzugriff erneut erlauben |
 | Browserdaten gelöscht | Den Ordner erneut wählen, der Abgleich holt alles zurück. Ohne Ordner hilft nur ein Backup |
