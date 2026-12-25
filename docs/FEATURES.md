@@ -182,6 +182,7 @@ Stand: 25.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | UIX-13 | Tastenkürzel | Bereiche, Suche, neuer Task und zurück per Tastatur | E | Fertig | S | UIX-01 | Am PC schneller als die Maus |
 | UIX-14 | Befehlspalette | Strg+K findet Aktionen, Listen, Activities, Vorlagen und Tasks nach Namen und legt neue an | E | Fertig | M | INP-02, UIX-13 | Ein Weg zu allem, ohne ihn zu kennen |
 | UIX-15 | Rechtsklick | Macht überall dasselbe wie langes Tippen | E | Fertig | S | UIX-02 | Lange zu drücken ist mit der Maus umständlich |
+| UIX-16 | Dynamische Farben | App, Widget und Themen-Icon in den Farben des Systems: Hintergrundbild ab Android 12, Akzentfarbe unter Windows, sonst Teal. Gewählte Farben und die mit Bedeutung (Priorität, Dringlichkeit, Swipes) bleiben | N | Fertig | S | UIX-05 | Von dir festgelegt |
 
 ## 9. Belohnungen und Erfahrung
 

@@ -51,13 +51,15 @@ Future<void> main() async {
         notificationsProvider.overrideWithValue(Notifications(store)),
         connectorsProvider.overrideWithValue(allConnectors(store)),
       ],
-      child: const App(),
+      child: App(colors: await systemColors()),
     ),
   );
 }
 
 class App extends ConsumerStatefulWidget {
-  const App({super.key});
+  const App({super.key, this.colors = ownColors});
+
+  final AppColors colors;
 
   @override
   ConsumerState<App> createState() => _AppState();
@@ -189,8 +191,8 @@ class _AppState extends ConsumerState<App> {
     title: 'FitTODO',
     navigatorKey: navigatorKey,
     debugShowCheckedModeBanner: false,
-    theme: appTheme(Brightness.light),
-    darkTheme: appTheme(Brightness.dark),
+    theme: appTheme(widget.colors(Brightness.light)),
+    darkTheme: appTheme(widget.colors(Brightness.dark)),
     locale: const Locale('de'),
     supportedLocales: const [Locale('de')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
