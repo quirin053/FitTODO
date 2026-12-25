@@ -67,6 +67,7 @@ jobs:
       - name: APK
         run: |
           # The project asks for 8 GB, more than the runner has to spare.
+          mkdir -p "$HOME/.gradle"
           echo "org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G" >> "$HOME/.gradle/gradle.properties"
           flutter build apk --release --target-platform android-arm64
           mv build/app/outputs/flutter-apk/app-release.apk "fittodo-${GITHUB_SHA::7}.apk"
