@@ -169,5 +169,6 @@ Der Branch baut auf M12 auf, weil sein Datenbankschema (Version 9) auf dem von M
 - [x] Verlauf, Goals und Ziele im Task zeigen bei Durchschnitt, Minimum und letztem Wert dieselbe Zahl.
 - [x] Eine Zeile in `eingang/notiz.txt` wird auf zwei Geräten zu einem einzigen Task, auch wenn er auf dem einen schon erledigt ist.
 - [x] Strg+K öffnet Listen, Activities und Tasks, startet Aktionen und legt Tasks an. Rechtsklick öffnet jedes Menü, das langes Tippen öffnet.
-- [ ] Ein offener Task erinnert beim Betreten eines Orts, auch bei beendeter App. Die Regeln sind getestet, auf einem Gerät ist es noch nicht geprüft.
-- [ ] Eine Datei, die Syncthing in den Eingang eines echten Handys legt, wird im Hintergrund gelesen.
+- [x] Ein offener Task erinnert beim Betreten eines Orts, auch bei beendeter App, und schweigt nach dem Erledigen. Am Emulator mit Android 15 geprüft.
+- [x] Eine Datei im Eingang wird bei offener App und im Hintergrund gelesen. Am Emulator mit Android 15 geprüft.
+- [ ] Beides auf einem echten Handy, die Datei kommt über Syncthing.
