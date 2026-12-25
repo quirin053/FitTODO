@@ -4,7 +4,7 @@ Anweisungen für Coding-Agenten in diesem Repo.
 
 ## Ziel
 
-FitTODO ist eine private Offline-First-App für Android und Windows: Tasks, Activity-Tracking und Belohnungen für Power-User. Mächtigkeit geht vor Einfachheit, häufige Aktionen müssen schnell gehen. Alle Geräte haben über einen Syncthing-Ordner denselben Stand.
+FitTODO ist eine private Offline-First-App für Android, Windows und den Browser: Tasks, Activity-Tracking und Belohnungen für Power-User. Mächtigkeit geht vor Einfachheit, häufige Aktionen müssen schnell gehen. Alle Geräte haben über einen Syncthing-Ordner denselben Stand.
 
 ## Dokumente
 
@@ -31,6 +31,7 @@ FitTODO ist eine private Offline-First-App für Android und Windows: Tasks, Acti
 - Bezeichner und Kommentare Englisch, sichtbare Texte Deutsch direkt im Widget.
 - `material_ui` statt `flutter/material.dart`.
 - Uhrzeit in Regeln als Parameter übergeben.
+- `isAndroid` statt `Platform.isAndroid`, denn im Browser gibt es kein `Platform`. Dateien außerhalb der App über `Folder`.
 - Generierte Dateien (`*.g.dart`) einchecken, nicht von Hand ändern.
 
 ## Tests
@@ -52,6 +53,7 @@ dart run build_runner build        # nach Änderungen an lib/data/db.dart
 flutter run                        # auf angeschlossenem Gerät
 flutter build apk --release
 flutter build windows              # braucht Visual Studio mit C++ und den Entwicklermodus
+dart run tool/web.dart --build     # Browser-Version bauen und auf http://localhost:8642 zeigen
 ```
 
 Flutter vom **Master-Kanal**. Zuletzt geprüft: 3.52.0-1.0.pre-376, Revision `34f1c24b35`.

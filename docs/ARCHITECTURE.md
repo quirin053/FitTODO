@@ -3,7 +3,7 @@
 Stand: 24.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 **Leitlinien**
-- Alle Geräte (mehrere Android-Geräte und Windows) haben über Syncthing denselben Stand. Das gilt ab dem ersten Meilenstein.
+- Alle Geräte (mehrere Android-Geräte, Windows und Browser) haben über Syncthing denselben Stand. Das gilt ab dem ersten Meilenstein.
 - Der Code bleibt schlank: ein Flutter-Paket, ein Schreibweg, wenige Abhängigkeiten.
 - Private App. Store-Regeln und Lizenzfragen spielen keine Rolle.
 
@@ -30,6 +30,8 @@ Stand: 24.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf
 | Verbindung | Fest eingebaute Datenquelle, je Gerät verbunden | `Connector` |
 | Messwert | Ein Training oder die Summen eines Tages, wie der Dienst sie liefert | `Reading` |
 | Zuordnung | Welcher Metrik welcher Activity ein Wert einer Verbindung zählt | `Link` |
+| Tag | Schlagwort an Task, Activity, Sitzung oder Eintrag | `Tag`, `Tagging` |
+| Pack | Datei mit ausgewählten Elementen eines Profils zum Weitergeben | `Pack` |
 
 ## 2. Datenmodell
 
@@ -107,6 +109,7 @@ erDiagram
 | `rewards`, `prices`, `purchases` | Shop und Inventar |
 | `goals` | Zielwert je Activity, Metrik und Zeitraum |
 | `places`, `place_triggers` | Orte und welche Templates sie auslösen |
+| `tags`, `taggings` | Name und Farbe, dazu wer welches Tag trägt. Die ID `<Träger>:<Tag>` verhindert doppelte |
 | Nur lokal: `locals`, `outbox`, `imported`, `logs` | Geräte-ID und Ordner, noch nicht geschriebene Änderungen, gelesene Dateien, Diagnose, Zugangsschlüssel der Verbindungen |
 
 **Schema erweitern.** Tabellen wachsen nur. Beim Update legt die App alles an, was in der Datei noch fehlt. Es genügt, die Tabelle zu ändern und `schemaVersion` zu erhöhen. Mitgelieferte Metriken und das Standardprofil sind auf allen Geräten gleich und werden erst mitgeschrieben, wenn sie geändert sind. Ein Backup setzt sie deshalb auf ihren Ausgangswert zurück, statt sie zu löschen.
@@ -153,11 +156,24 @@ erDiagram
 
 **Profile**
 - Tasks, Listen und Ansichten gehören zu genau einem Profil. Activities, Skills, Währungen und Rewards gibt es in beliebig vielen, mindestens in einem.
-- Metriken, Orte und Einstellungen gelten überall.
+- Metriken, Tags, Orte und Einstellungen gelten überall.
 - Subtasks folgen immer ihrem obersten Elternteil. Liegt ein Task noch in der Liste eines anderen Profils, ruht diese Zuordnung und gilt wieder, sobald er zurückkommt.
 - Fehlt ein Profil, weil es gelöscht wurde, erscheint sein Inhalt im Standardprofil. Es geht nichts verloren.
 - Jedes Profil hat sein eigenes Gesamtlevel. Geteilte Skills und Währungen haben überall denselben Stand.
 - Welches Profil zu sehen ist, merkt sich jedes Gerät für sich. Erinnerungen, Wiederholungen und Auslöser arbeiten für alle Profile. Öffnet man einen Task aus einer Benachrichtigung, wechselt die App in sein Profil.
+
+**Tags**
+- Die Tags einer Activity sind ihre Auswahl im Tracking-Fenster. Beim Tracken aus einem Task sind dessen Tags vorgewählt.
+- Ein Eintrag hat eigene Tags. Ändert sich später der Task oder die Activity, bleibt der Eintrag, wie er war.
+- Trägt ein Eintrag zwei Tags, zählt er in der Aufschlüsselung bei beiden. Die Anteile können zusammen also über 100 % liegen.
+
+**Packs**
+- Ein Pack ist eine JSON-Datei mit Zeilen der Tabellen, ohne Zeitstempel und ohne Zustand. Einträge, Buchungen, Orte und Verbindungen sind nie dabei.
+- Was ein gewähltes Element braucht, kommt mit: zu einem Ziel die Activity, zu ihr Metriken, Skills und Tags. Eine Liste nicht, sie muss selbst gewählt sein.
+- Vorlagen behalten ihre relativen Termine, normale Tasks verlieren ihre. Wiederholungen beginnen am Tag des Imports, holen also nichts nach.
+- Die neuen IDs folgen aus Pack, Profil und alter ID. Ein zweiter Import legt nichts doppelt an, auch nicht auf einem anderen Gerät. Gleichnamige Elemente derselben Art werden verwendet, nicht überschrieben.
+- Ein Import ist eine einzige Änderung und lässt sich am Stück zurücknehmen. Dateien werden vorher geprüft: unbekannte Tabellen, Felder und falsche Werte lehnt die App ab.
+- Mitgelieferte Packs liegen in `assets/packs` und erscheinen dort ohne weiteren Code.
 
 **Sätze, Goals und Verlauf**
 - Jeder Satz hat eigene Werte. Die Zeit gilt für alle zusammen und steht beim ersten.
@@ -173,7 +189,7 @@ erDiagram
 lib/
 ├─ core/       Reines Dart: Uhr, Einheiten, Termine, Wiederholung, Quick Add
 ├─ data/       Datenbank, Schreibweg, Sync, Anwendungsfälle
-├─ platform/   Benachrichtigungen, Widget, Orte, Arbeit im Hintergrund
+├─ platform/   Benachrichtigungen, Widget, Orte, Verbindungen, Arbeit im Hintergrund
 └─ ui/         Theme, Seiten, Widgets
 ```
 
@@ -223,17 +239,29 @@ Syncthing überträgt nur Dateien. Die App sorgt dafür, dass nie zwei Geräte d
 ## 6. Android
 
 - Eine laufende Sitzung ist ein Startzeitpunkt plus gesammelte Zeit. Es läuft kein Zähler. Android zeigt die Zeit in der Benachrichtigung selbst weiter, das Timer-Ende ist ein exakter Alarm.
+- **Live Update.** Ab Android 16 bittet die Benachrichtigung der Sitzung um den Platz als Live Update. Android zählt auch im Chip selbst weiter. Bei Pause steht dort die gesammelte Zeit, ohne Zeitmessung die Anzahl. Einen Balken gibt es nur für Gezähltes: Für die Zeit müsste die App ihn laufend nachführen, und im Hintergrund stünde er still. Ob das Gerät es erlaubt, zeigt die Diagnose.
 - Exakte Alarme laufen über `USE_EXACT_ALARM`, ohne Nachfrage beim Nutzer.
 - **Kommandos.** Knöpfe in Benachrichtigungen, Widget, Teilen-Menü, Orte und NFC-Tags schicken alle ein kurzes Kommando wie `done:<id>` an `runCommand`. Läuft die App, erledigt sie es selbst. Sonst öffnet ein eigener Isolate die Datenbank, damit nie zwei zugleich daran arbeiten.
 - **Benachrichtigungen.** `Publisher` berechnet, was sichtbar oder geplant sein soll. `Notifications` überträgt nur die Unterschiede. Jeder Hinweis bildet eine eigene Gruppe. Sonst fasst Android sie zusammen, und ein Tipp öffnet nur die App statt des Tasks. Nach einem Neustart stellt Android die Alarme wieder her.
 - `RelayActivity` ist unsichtbar und nimmt geteilte Texte, Tipps auf das Widget und NFC-Tags an.
 - **Orte** überwachen die Google-Play-Dienste, auch bei beendeter App. Sie lösen typischerweise erst nach 2 bis 6 Minuten aus. Android vergisst sie bei Neustart und App-Update, dann meldet ein Empfänger sie sofort neu an. Zusätzlich erneuert die App sie täglich.
-- Die **Karte** lädt Kacheln von OpenStreetMap, der Server sieht also den gezeigten Ausschnitt. Sonst geht nur ins Netz, was eine verbundene Quelle abruft (Abschnitt 7).
+- Die **Karte** lädt Kacheln von OpenStreetMap, der Server sieht also den gezeigten Ausschnitt. Sonst geht nur ins Netz, was eine verbundene Quelle abruft (Abschnitt 8).
 - **NFC-Tags** tragen eine Adresse: `fittodo://start/<template>` oder `fittodo://track/<activity>`. Sie gelten damit auf allen Geräten.
 - Release-Builds laufen ohne Verkleinerung (`isMinifyEnabled = false`), sonst fehlen Klassen der Hintergrunddienste.
 - **Windows** erinnert nur, solange die App offen ist. Widget, Orte, NFC und Sensor gibt es dort nicht.
 
-## 7. Verbindungen
+## 7. Browser
+
+Dieselbe App, gebaut mit `flutter build web` und gestartet mit `dart run tool/web.dart`. Der Server lauscht nur auf dem eigenen PC unter `http://localhost:8642`. Browser speichern Daten je Adresse, deshalb bleibt der Port fest.
+
+- **Datenbank.** SQLite als WebAssembly. Dafür liegen in `web/` zwei fertige Dateien aus dem Paket drift: `drift_worker.js` und `sqlite3.wasm` (aus `extension/devtools/build`). Nach einem Update von drift beide neu kopieren.
+- **Abgleich.** `Folder` hat zwei Fassungen: Dateien (`folder_io.dart`) und die File System Access API (`folder_web.dart` mit `web/folders.js`). Diese gibt es nur in Chrome und Edge am PC. Nach einem Neustart kann der Browser den Zugriff erneut erfragen, die App bittet beim ersten Klick darum. Andere Browser haben nur Backup und Import.
+- **Ein Tab.** Zwei Tabs wären dasselbe Gerät und würden sich in die Quere kommen. Der zweite wartet, bis der erste geschlossen ist.
+- **Nur mit offenem Tab** erinnert und synchronisiert der Browser. Widget, Orte als Auslöser, NFC und Sensor fehlen wie unter Windows. Garmin und Strava beantworten keine Anfragen fremder Webseiten, ihre Einträge kommen über den Abgleich der anderen Geräte.
+- **Ohne Netz.** Schriften und Laufzeit sind dabei. Nur Kartenkacheln und Emojis lädt der Browser nach.
+- Wer die Browserdaten löscht, löscht auch die Datenbank. Mit gewähltem Ordner holt der nächste Abgleich alles zurück.
+
+## 8. Verbindungen
 
 Health Connect (nur Android), Garmin und Strava sind fest eingebaut. Sie liefern nur Werte, keine Activities: Erst eine **Zuordnung** macht aus einem Wert einen Eintrag. Zugangswege und Eigenheiten der Dienste stehen in [REFERENCES.md](REFERENCES.md#garmin-strava-und-health-connect).
 
@@ -264,12 +292,13 @@ flowchart LR
 - Geprüft wird nach jedem Import und nach jedem Eintrag von Hand. Rückgängig nimmt beides zurück.
 - Wer den sichtbaren Eintrag löscht, löscht das Training. Der ausgeblendete erscheint dann nicht wieder.
 
-## 8. Risiken
+## 9. Risiken
 
 | Risiko | Gegenmaßnahme |
 |---|---|
 | Hersteller bremst Alarme oder Benachrichtigungen | Auf deinen Geräten prüfen, Hinweis zur Akkuoptimierung (PLT-04) |
 | Geräte mit falsch gehender Uhr | Die Uhr läuft nie hinter bereits Gesehenem zurück |
 | Unterschiedliche App-Versionen | Neue Felder nur ergänzen, nie umdeuten |
+| Browser räumt bei wenig Speicher auf | Die App bittet um dauerhaften Speicher, der Ordner hält eine zweite Kopie |
 | Master-Kanal bricht etwas | Funktionierende Flutter-Revision in AGENTS.md festhalten |
 | Syncthing auf Android ist ein Fork mit neuem Betreuer | Das Format hängt nicht an Syncthing, jeder Ordnerabgleich genügt |

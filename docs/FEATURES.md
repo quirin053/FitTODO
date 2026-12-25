@@ -1,6 +1,6 @@
 # Feature-Liste
 
-Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARCHITECTURE.md](ARCHITECTURE.md#1-begriffe) definiert, die Reihenfolge steht in [ROADMAP.md](ROADMAP.md).
+Stand: 25.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARCHITECTURE.md](ARCHITECTURE.md#1-begriffe) definiert, die Reihenfolge steht in [ROADMAP.md](ROADMAP.md).
 
 ## Legende
 
@@ -83,7 +83,7 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 |---|---|---|---|---|---|---|---|
 | LST-01 | Listen verwalten | Name, Farbe, Symbol, Reihenfolge | N, P, M | Base | S | TSK-01 | Kernstruktur |
 | LST-02 | Unterlisten | Beliebig verschachtelt, umhängbar | N | Base | M | LST-01 | Ausdrücklich gefordert |
-| LST-03 | Task in mehreren Listen | Zusätzlich zur Hauptliste in weiteren Listen zeigen | P | Base | S | LST-01 | Kostet kaum mehr als eine Liste pro Task und ersetzt Tags |
+| LST-03 | Task in mehreren Listen | Zusätzlich zur Hauptliste in weiteren Listen zeigen | P | Base | S | LST-01 | Kostet kaum mehr als eine Liste pro Task |
 | LST-04 | Nicht zugeordnet | Eigene Liste für Tasks ohne Liste, mit Filter für Subtasks | N, P | Base | S | LST-01, TSK-05 | Ausdrücklich gefordert, zugleich Ziel von Quick Add |
 | LST-05 | Bereich für Templates | Eigener Bereich für inaktive Tasks, nach Auslöser gruppiert | N | Base | S | TPL-01 | Ausdrücklich gefordert |
 | LST-06 | Feste Ansichten | Heute (inkl. überfällig), Demnächst, Alle, Erledigt | L, S, M | Base | M | DAT-01, DAT-02 | Ohne „Heute“ ist die App im Alltag nicht nutzbar |
@@ -91,7 +91,7 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | LST-08 | Filter und eigene Ansichten | Filter kombinieren und als Ansicht speichern | S, P | Fertig | M | LST-06 | Hoher Nutzen für Power-User |
 | LST-09 | Volltextsuche | Titel und Beschreibung | P, S, M | Fertig | M | TSK-01, INP-07 | Wird mit wachsendem Bestand wichtig |
 | LST-10 | Unterlisten einbeziehen | Elternliste zeigt auf Wunsch die Tasks aller Unterlisten | E | Fertig | S | LST-02 | Folgefrage aus LST-02 |
-| LST-11 | Tags | Freie Schlagworte quer zu Listen | S, M | Optional | M | TSK-01 | Mehrere Listen pro Task (LST-03) decken das meiste ab |
+| LST-11 | Tags | Freie Schlagworte mit Farbe für Tasks, Activities und Einträge. Ein Tag am Task gilt auch für seine Subtasks. Der Verlauf schlüsselt eine Activity danach auf, etwa Lernen nach Fächern | N, S, M | Fertig | M | TSK-01, ACT-06, STA-01 | Ausdrücklich gefordert. Listen ordnen Tasks, Tags werten zusätzlich Einträge aus |
 | LST-12 | Vorgaben pro Liste | Neue Tasks erben Priorität, Belohnung und Ähnliches | E | Optional | S | LST-01 | Spart Eingaben, aber nicht dringend |
 | LST-13 | Boards | Kanban oder Eisenhower-Matrix | S | Optional | L | LST-08 | Auf dem Handy wenig Platz |
 | LST-14 | „Mein Tag“ | Täglich geleerte, von Hand gefüllte Liste | M | Nicht geplant | M | – | „Heute“ plus schnelles Planen auf heute leistet dasselbe ohne zweites Konzept |
@@ -128,7 +128,7 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | TRK-09 | Sitzungsleiste | Laufende Sitzung ist überall in der App sichtbar | P, S | Base | S | TRK-02 | Verhindert vergessene Sitzungen |
 | TRK-10 | Laufende Benachrichtigung | Zeigt die laufende Zeit, Tipp öffnet das Fenster | S | Base | M | TRK-02, PLT-02 | Ohne sie ist der Stand außerhalb der App unsichtbar |
 | TRK-11 | Aktionen in der Benachrichtigung | Pause, Stopp, +1 | S | Fertig | M | TRK-10 | Schneller, braucht Code im Hintergrund |
-| TRK-12 | Live Update | Laufzeit als Chip in der Statusleiste ab Android 16 | E | Optional | S | TRK-10 | Komfort auf neuen Geräten |
+| TRK-12 | Live Update | Laufende Sitzung als Chip in der Statusleiste und oben auf dem Sperrbildschirm ab Android 16. Zählt Zeit, Timer und Wiederholungen, mit Balken bis zum Ziel des Tasks | N, E | Fertig | S | TRK-10 | Ausdrücklich gefordert. Ältere Versionen zeigen dieselbe Benachrichtigung ohne Chip |
 | TRK-13 | Parallele Sitzungen | Mehrere Stoppuhren gleichzeitig | E | Optional | M | TRK-02 | Standard ist eine Sitzung. Das Modell erlaubt mehr |
 | TRK-14 | Intervalle | Pomodoro und Intervalltraining mit Runden | S | Optional | M | TRK-03 | Ein gemeinsamer Baustein für Fokus und Sport |
 | TRK-15 | Satzpause | Pausen-Timer startet nach jedem Satz | E | Optional | S | ACT-08, TRK-03 | Sinnvoll, sobald Sätze da sind |
@@ -191,6 +191,8 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | RPG-10 | Stückzahl | Begrenzt oder unbegrenzt kaufbar | L, P | Fertig | S | RPG-06 | Kleine Ergänzung |
 | RPG-11 | XP-Slider | Ein einzelner Regler pro Task bestimmt die XP, keine getrennten Faktoren | N, L | Fertig | S | RPG-03 | Von dir festgelegt, statt Schwierigkeit, Dringlichkeit und Angst |
 | RPG-12 | Charakterkopf | Gesamtlevel, XP-Balken und Guthaben kompakt oben | L, P | Fertig | S | RPG-01, RPG-04 | Macht Fortschritt sichtbar, ausblendbar |
+| RPG-13 | Erträge nach Tag | Eigener Skill oder Betrag je Tag, etwa XP für Mathe | E | Optional | M | LST-11, RPG-02 | Naheliegend, sobald Fächer eigene Skills bekommen sollen |
+| RPG-14 | XP anpassen | XP je Skill und ohne Skill von Hand setzen, unter „Erweitert“ in den Einstellungen | N | Fertig | S | RPG-02 | Ausdrücklich gefordert. Gebucht wird nur der Unterschied, der Verlauf bleibt |
 | RPG-15 | Strafen | Abzug für verpasste Tasks | E | Nicht geplant | S | RPG-02, TPL-04 | Bestraft Krankheit und Urlaub. Belohnen passt besser zu deinen Notizen |
 | RPG-16 | Erfolge | Abzeichen für Meilensteine | E | Optional | M | STA-02 | Nett, trägt aber nicht |
 | RPG-17 | Echtgeld-Käufe | Inhalte gegen Geld | E | Aktiv dagegen | L | – | Verfälscht ein System, das eigene Leistung belohnt |
@@ -247,6 +249,7 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | SYN-13 | Änderungsverlauf | Frühere Stände eines Tasks ansehen | E | Optional | S | SYN-02 | Fällt fast nebenbei ab |
 | SYN-14 | Nutzungsdaten sammeln | Telemetrie oder Werbung | E | Aktiv dagegen | S | – | Gesundheits- und Standortdaten bleiben auf deinen Geräten |
 | SYN-15 | Abgleich im Hintergrund | Android liest den Ordner auch bei geschlossener App ein | E | Fertig | M | SYN-05 | Base gleicht beim Öffnen und im Vordergrund ab. Für Erinnerungen auf mehreren Geräten reicht das nicht |
+| SYN-16 | Packs | Ausgewählte Listen, Tasks, Vorlagen, Activities, Skills, Rewards, Ansichten und Tags eines Profils als Datei weitergeben und importieren. Sechs sind dabei, vier zum Einstieg und zwei zum Testen | N | Fertig | L | SYN-02, PRF-01 | Ausdrücklich gefordert, macht fertige Konfigurationen austauschbar |
 
 ## 14. Statistik und Rückblick
 
@@ -268,7 +271,8 @@ Stand: 24.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | PLT-03 | Neustart und Update | Alarme und Geofences wiederherstellen | S | Fertig | S | PLT-02 | Android löscht beide beim Neustart |
 | PLT-04 | Hinweis zur Akkuoptimierung | Anleitung je Hersteller | E | Fertig | S | PLT-02 | Häufige Ursache ausbleibender Alarme |
 | PLT-05 | Windows-Version | Desktop als zweites Gerät | N, P | Base | M | SYN-05, UIX-12 | Von dir festgelegt: mehrere Android-Geräte und Windows |
-| PLT-06 | iOS, Web, macOS, Linux | Weitere Plattformen | P, S | Nicht geplant | L | – | Android und Windows reichen |
+| PLT-06 | iOS, macOS, Linux | Weitere Plattformen | P, S | Nicht geplant | L | – | Android, Windows und Browser reichen |
 | PLT-07 | Uhren-App | Eigene App für Wear OS oder Garmin | E | Nicht geplant | L | – | Health Connect liefert die Uhrdaten |
 | PLT-08 | Play-Store-Tauglichkeit | Erklärungen, Videos und Datenschutzseite für die Prüfung | E | Aktiv dagegen | M | – | Nur für den Privatgebrauch, Store-Regeln spielen keine Rolle |
 | PLT-09 | Diagnoseseite | Anstehende Alarme, Geofences, letzte Importe, Fehler | E | Fertig | S | PLT-03 | Macht Hintergrundverhalten sichtbar und testbar |
+| PLT-10 | Browser-Version | Dieselbe App im Browser. Chrome und Edge gleichen über denselben Ordner ab, andere Browser über Backups | N | Fertig | L | SYN-05, PLT-05 | Ausdrücklich gefordert. Läuft am PC auch ohne Visual Studio |

@@ -145,5 +145,8 @@ Das Garmin-Programm für Firmen (Starter, Enterprise) scheidet aus: Es richtet s
 - [Typen von Vordergrunddiensten](https://developer.android.com/develop/background-work/services/fgs/service-types)
 - [Entlassbare Dauerbenachrichtigungen ab Android 14](https://developer.android.com/about/versions/14/behavior-changes-all), [Live Updates](https://developer.android.com/develop/ui/views/notifications/live-update)
 
+**Browser**
+- [drift im Browser](https://drift.simonbinder.eu/platforms/web/), [Ordner öffnen: showDirectoryPicker](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker), [File System Access](https://wicg.github.io/file-system-access/)
+
 **Syncthing**
 - [Ende der offiziellen Android-App](https://github.com/syncthing/syncthing-android), [Syncthing-Fork bei F-Droid](https://f-droid.org/en/packages/com.github.catfriend1.syncthingfork)
