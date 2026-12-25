@@ -5,6 +5,7 @@ Stand: 25.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 - Jeder Meilenstein endet mit einer lauffähigen App und wird auf einem eigenen Branch entwickelt.
 - **Base** umfasst M0 bis M5. Die Reihenfolge danach lässt sich tauschen.
 - Abgehakt ist nur, was geprüft wurde.
+- *Kursiv* sind geplante Meilensteine. M15 bis M21 sind ein Vorschlag und noch nicht freigegeben, siehe [Geplant](#geplant).
 
 | Meilenstein | Inhalt |
 |---|---|
@@ -22,6 +23,14 @@ Stand: 25.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 | M11 | Profile |
 | M12 | Verbindungen: Health Connect, Garmin, Strava |
 | M13 | Tags, Packs, Live Updates, Browser-Version |
+| M14 | Tastatur, Eingangsdatei, Ort am Task, Grenzen für Goals |
+| *M15* | Ansichten und Anpassung |
+| *M16* | Training |
+| *M17* | Goals und Motivation |
+| *M18* | Schneller Zugriff auf Android |
+| *M19* | Automatisierung |
+| *M20* | Daten und Sicherheit |
+| *M21* | Auswertung |
 
 ## Base
 
@@ -159,3 +168,114 @@ Der Branch baut auf M12 auf, weil sein Datenbankschema (Version 9) auf dem von M
 - [x] Die laufende Sitzung erscheint auf einem Gerät ab Android 16 als Chip. Geprüft auf einem Smartphone mit Android 17: laufend, pausiert und mit Fortschritt zum Ziel.
 - [x] Listen, Activities, Rewards und Skills lassen sich in Ordner legen. Vorhandene Daten überstehen das Update auf Schema 10, geprüft am Emulator.
 - [x] Ein von Hand in „Heute“ gelegter Task behält seine Termine und bleibt auch an den Folgetagen dort.
+
+### M14: Tastatur, Eingang, Orte, Grenzen
+
+**Features:** ACT-14, ACT-15, DAT-13, INP-15, UIX-13, UIX-14, UIX-15
+
+- [x] „Höchstens 2 Kaffee“ und „7 bis 9 h Schlaf“ sind Goals mit Serie. Vorhandene Goals überstehen das Update auf Schema 12.
+- [x] Verlauf, Goals und Ziele im Task zeigen bei Durchschnitt, Minimum und letztem Wert dieselbe Zahl.
+- [x] Eine Zeile in `eingang/notiz.txt` wird auf zwei Geräten zu einem einzigen Task, auch wenn er auf dem einen schon erledigt ist.
+- [x] Strg+K öffnet Listen, Activities und Tasks, startet Aktionen und legt Tasks an. Rechtsklick öffnet jedes Menü, das langes Tippen öffnet.
+- [ ] Ein offener Task erinnert beim Betreten eines Orts, auch bei beendeter App. Die Regeln sind getestet, auf einem Gerät ist es noch nicht geprüft.
+- [ ] Eine Datei, die Syncthing in den Eingang eines echten Handys legt, wird im Hintergrund gelesen.
+
+## Geplant
+
+Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.
+
+- **Reihenfolge:** M15 zuerst, weil es jeden Tag hilft und nichts Neues voraussetzt. M16 bis M18 bauen nicht aufeinander auf und lassen sich tauschen. Die Regeln in M19 werden mit den Goals aus M17 am nützlichsten.
+- **Datenbank:** Jede neue Schema-Version verlangt ein Update auf allen Geräten. Deshalb höchstens eine je Meilenstein.
+- **Gesten:** Neue Gesten stehen im README, einen sichtbaren zweiten Weg brauchen sie nicht.
+- Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“.
+
+### M15: Ansichten und Anpassung
+
+**Features:** LST-18, LST-19, LST-20, DAT-14, UIX-17, UIX-19, UIX-20, UIX-21
+
+- [ ] „#Arbeit, nicht #Warten, unter 30 min“ lässt sich als Ansicht speichern. Vorhandene Ansichten zeigen nach dem Update dieselben Tasks.
+- [ ] Eine Ansicht gruppiert nach Liste und sortiert darin nach Termin, dann nach Priorität.
+- [ ] Geänderte Gewichte der Dringlichkeit wirken auf Leiste und Sortierung, auf allen Geräten gleich.
+- [ ] Eine eigene Ansicht liegt als Bereich in der Navigation und ist der Startbereich.
+- [ ] Die Befehlspalette öffnet sich auf dem Handy ohne Tastatur und erreicht auch ausgeblendete Bereiche.
+- [ ] Jedes Profil hat auf Wunsch seine eigene Leitfarbe, das dunkle Design auf Wunsch reines Schwarz.
+
+### M16: Training
+
+**Features:** TRK-14, TRK-15, TRK-20, TRK-22, TRK-24, ACT-13, ACT-17
+
+- [ ] Nach „Satz fertig“ läuft der Pausen-Timer und meldet sich auch bei gesperrtem Bildschirm.
+- [ ] Ein Zirkel aus drei Activities mit 40 s Arbeit und 20 s Pause läuft ohne Berührung durch, sagt Wechsel an und speichert je Activity einen Eintrag.
+- [ ] Im Trainingsmodus zählt die Lautstärketaste, außerhalb regelt sie die Lautstärke.
+- [ ] 5 km in 25 min ergeben 5:00 min/km, 3 × 12 mit 20 kg ein Volumen von 720 kg.
+- [ ] Nach drei vollen Sätzen schlägt das Fenster 2,5 kg mehr vor. Übernommen wird der Wert erst mit einem Tipp.
+
+### M17: Goals und Motivation
+
+**Features:** ACT-18, ACT-19, ACT-20, DAT-17, STA-07, RPG-13, RPG-19, RPG-21
+
+- [ ] „3-mal pro Woche Sport“ zählt Tage mit Einträgen aus Laufen, Rad und Kraft zusammen.
+- [ ] „1000 km im Jahr“ nennt das voraussichtliche Datum. Eine Korrektur am Eintrag ändert es sofort.
+- [ ] Ein erreichtes Goal bucht seine Belohnung genau einmal, auch wenn zwei Geräte es offline erreichen. Wird der Eintrag gelöscht, verschwindet die Buchung.
+- [ ] Eine Woche Auszeit lässt die Serien von Vorlagen und Goals unverändert und legt danach nichts gesammelt an.
+- [ ] „Lernen“ mit dem Tag „Mathe“ bringt XP im Skill „Mathe“.
+- [ ] „1 h Zocken“ einlösen startet einen Timer über eine Stunde.
+
+### M18: Schneller Zugriff auf Android
+
+**Features:** INP-11, INP-16, INP-17, INP-18, DAT-16, ACT-16, ACT-21, INT-12
+
+- [ ] Ein Task entsteht über die Kachel, das App-Symbol und das Textfeld in der Benachrichtigung, jeweils mit Kurzsyntax.
+- [ ] „Laufen 5km 30min gestern“ wird ein Eintrag von gestern.
+- [ ] Je ein Widget zeigt eine eigene Ansicht, den Stand eines Goals und den Schnellstart einer Activity. Sie stimmen auch nach einem Abgleich im Hintergrund.
+- [ ] Um 21 Uhr fragt eine Benachrichtigung nach der Stimmung. Die Antwort wird ein Eintrag, ohne dass die App aufgeht.
+- [ ] Eine hartnäckige Erinnerung kommt wieder, bis der Task erledigt ist, auch nach dem Wegwischen und nach einem Neustart.
+- [ ] Die Nutzungszeit einer App zählt für ein Goal mit „Höchstens“. Zwei Handys zählen zusammen und nichts doppelt.
+
+### M19: Automatisierung
+
+**Features:** INT-11, PLG-02, TPL-13, TPL-17, TPL-18, TPL-19
+
+- [ ] Tasker löst eine Vorlage aus und legt einen Eintrag an, auch bei beendeter App.
+- [ ] „10 Tage nicht trainiert“ startet eine Vorlage, und zwar auf mehreren Geräten nur einmal.
+- [ ] Zwei Vorlagen, die sich gegenseitig auslösen, laufen nicht endlos. Das Protokoll nennt den Grund.
+- [ ] Eine Vorlage für 8, 14 und 20 Uhr legt drei Instanzen am Tag an. Ersetzen, Behalten und Stapeln gelten je Uhrzeit wie bisher je Tag.
+- [ ] Die Verbindung mit dem Autoradio öffnet das Tracking-Fenster, auch bei beendeter App.
+
+### M20: Daten und Sicherheit
+
+**Features:** TSK-16, SYN-13, SYN-17, SYN-18, SYN-19, PLT-11
+
+- [ ] Ein vor Wochen gelöschter Task kommt mit Subtasks, Zielen und Einträgen zurück.
+- [ ] Ein Task zeigt, wann welches Feld auf welchem Gerät geändert wurde.
+- [ ] Eine einzelne Liste kommt aus einem Backup zurück, ohne dass sich sonst etwas ändert.
+- [ ] Schweigt ein Gerät drei Tage oder hat es eine ältere Version, sagt die App das von sich aus.
+- [ ] Gemessen und festgehalten: Start, „Heute“, Verlauf und erster Abgleich mit 10.000 Tasks und 100.000 Einträgen auf einem echten Handy.
+
+### M21: Auswertung
+
+**Features:** TRK-23, STA-06, STA-08, STA-09, STA-10
+
+- [ ] Die Zeitachse zeigt einen Tag lückenlos, ein Tipp auf eine Lücke öffnet das Nachtragen mit Anfang und Ende.
+- [ ] Die Jahresübersicht stimmt mit den Summen im Verlauf überein.
+- [ ] Schlaf und Trainingsleistung stehen in einem Diagramm. Es nennt die Zahl der Tage und warnt bei zu wenigen.
+- [ ] Eine eigene Abfrage lässt sich speichern und als Diagramm zeigen. Schreibende Abfragen lehnt die App ab.
+- [ ] Pünktlichkeit und geschätzte gegen getrackte Zeit sind je Liste und Tag sichtbar.
+
+## Noch auf Geräten zu prüfen
+
+Sammelt die offenen Punkte der fertigen Meilensteine.
+
+| Aus | Was |
+|---|---|
+| M10 | NFC-Tag beschreiben, Liegestütze per Näherungssensor zählen, Ort als Auslöser außerhalb des Emulators |
+| M12 | Garmin und Strava mit echten Konten |
+| M14 | Erinnerung am Ort, Eingangsdatei über Syncthing im Hintergrund |
+| Ruht | M5: Windows-App im Abgleich mit Android. M13: Ordnerdialog in Chrome und Edge |
+
+## Von außen
+
+Stand der Quellen: 25.12.2026.
+
+- **Entwicklerprüfung von Android:** Ab 2027 lassen sich Apps nicht registrierter Entwickler weltweit nur noch über `adb` oder nach einer einmaligen Freigabe („Advanced Flow“, mit einem Tag Wartezeit) installieren und aktualisieren, [laut heise](https://www.heise.de/en/news/Starting-January-2027-Google-expands-Android-developer-verification-worldwide-11534186.html) beginnend im Januar und über mehrere Monate verteilt. Das trifft die APK von GitHub, wenn sie direkt auf dem Handy geöffnet wird. `adb install` und `flutter run` bleiben [laut Google](https://developer.android.com/developer-verification/guides/faq) unberührt. Alternative ohne Ausweis und Gebühr: ein Konto mit begrenzter Verteilung für bis zu 50 Geräte.
+- **Strava:** Die Adresse der Schnittstelle ändert sich 2027. Der Stand ist widersprüchlich, siehe [REFERENCES.md](REFERENCES.md#garmin-strava-und-health-connect). Bis Strava ein Datum bestätigt, bleibt die bisherige.
