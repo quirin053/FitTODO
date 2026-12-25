@@ -38,10 +38,11 @@ FitTODO ist eine private Offline-First-App für Android, Windows und den Browser
 
 - Regeln in `core` und `data` als Unit-Tests, mit Randfällen für Termine, Wiederholung und Sync.
 - Widget-Tests für die Hauptwege.
+- `schema_test.dart` prüft das Update von jeder Version in `test/schemas/`, beginnend mit 11. Nach dem Erhöhen von `schemaVersion` legt der erste Testlauf die neue Datei an, sie gehört in den Commit. Bestehende Dateien nie ändern. Wurde eine Version vor über einem Jahr abgelöst, darf ihre Datei weg.
 - Alarme und Hintergrundverhalten auf einem Gerät prüfen und nennen, was nicht geprüft wurde.
 - Auslöser am Emulator:
   - Ort: Google Maps im Vordergrund offen halten, sonst fragt der Emulator keine Position ab. Dann `adb emu geo fix <länge> <breite>` erst außerhalb, dann innerhalb.
-  - NFC: `adb shell am start -a android.nfc.action.NDEF_DISCOVERED -d fittodo://start/<id>`
+  - NFC: `adb shell am start -a android.nfc.action.NDEF_DISCOVERED -d fittodo-dev://start/<id>`, bei der Release-Version `fittodo://`
   - Näherungssensor: `adb emu sensor set proximity 0` (nah) oder `5` (fern)
 - Garmin und Strava ohne Konto: mit `--dart-define=GARMIN=http://10.0.2.2:<port>` und `--dart-define=STRAVA=…` gegen einen eigenen Server auf dem PC bauen. Echte Schlüssel gibt nur der Nutzer selbst ein.
 
@@ -58,16 +59,22 @@ dart run tool/web.dart --build     # Browser-Version bauen und auf http://localh
 
 Flutter vom **Master-Kanal**. Zuletzt geprüft: 3.52.0-1.0.pre-376, Revision `34f1c24b35`.
 
+Debug und Profile sind auf Android eine eigene App „FitTODO Dev“ (`app.fittodo.dev`) neben der Alltags-App, mit eigenen Daten und Adressen unter `fittodo-dev://`. Unter Windows und im Browser nutzen sie die Datenbank `fittodo_dev`. Nur `--release` arbeitet mit den echten Daten. Den Sync-Ordner mit echten Daten nie in der Dev-Version wählen.
+
+In der Cloud installiert das Setup-Skript der Umgebung Flutter, `check.dart` läuft dort nach `flutter pub get`. Das Android SDK fehlt dort.
+
 ## GitHub Actions
 
 [android.yml](.github/workflows/android.yml) führt bei jedem Push `check.dart` aus (außer bei reinen `.md`-Änderungen). Eine Release-APK für arm64 baut GitHub nur, wenn der Lauf von Hand gestartet wird: auf GitHub unter Actions → „Test und APK“ → „Run workflow“ oder mit `gh workflow run android.yml --ref <branch>`. Der Download steht 14 Tage in der Zusammenfassung des Laufs.
 
-- Die Flutter-Revision steht fest im Workflow. Nach einem Flutter-Update dort und oben anpassen.
+- Die Flutter-Revision steht fest in beiden Workflows und im Setup-Skript der Cloud-Umgebung. Nach einem Flutter-Update dort, oben und im README anpassen.
 - Damit die APK eine installierte App aktualisiert, muss das Secret `DEBUG_KEYSTORE` den Debug-Schlüssel des PCs enthalten. Ohne das Secret hat jede APK einen neuen Schlüssel. Einmalig in PowerShell:
 
 ```powershell
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\.android\debug.keystore")) | gh secret set DEBUG_KEYSTORE --repo quirin053/FitTODO
 ```
+
+- Das Secret lässt sich nicht wieder auslesen. Eine Kopie von `debug.keystore` gehört deshalb an einen Ort außerhalb des PCs, aber nie ins Repository.
 
 ## Git
 

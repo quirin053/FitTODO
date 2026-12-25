@@ -48,7 +48,7 @@ class ActivityPage extends ConsumerWidget {
               icon: const Icon(Icons.nfc),
               onPressed: () => writeTag(
                 context,
-                'fittodo://track/$id',
+                '$appScheme://track/$id',
                 'öffnet er „${activity.name}“ im Tracking-Fenster',
               ),
             ),

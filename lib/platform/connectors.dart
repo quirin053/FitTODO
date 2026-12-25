@@ -265,7 +265,7 @@ class Strava extends Connector {
               queryParameters: {
                 'client_id': client,
                 'redirect_uri': server == null
-                    ? 'fittodo://localhost/strava'
+                    ? '$appScheme://localhost/strava'
                     : 'http://localhost:${server.port}/strava',
                 'response_type': 'code',
                 'approval_prompt': 'auto',
