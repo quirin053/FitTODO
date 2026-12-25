@@ -6,6 +6,7 @@ import '../data/db.dart';
 import '../data/providers.dart';
 import '../data/tracking.dart';
 import 'activity_page.dart';
+import 'amounts.dart';
 import 'common.dart';
 import 'folders.dart';
 import 'goals.dart';
@@ -88,7 +89,14 @@ class ActivitiesPage extends ConsumerWidget {
                     'Bearbeiten und Verlauf',
                     () => open(a),
                   ),
-                  if (!a.archived) foldered.action(context, ref, a),
+                  if (!a.archived) ...[
+                    SheetAction(
+                      Icons.date_range,
+                      'Werte in der Liste …',
+                      () => editAmounts(context, a),
+                    ),
+                    foldered.action(context, ref, a),
+                  ],
                   ...shareWithProfiles(
                     context,
                     ref,
@@ -121,7 +129,7 @@ class ActivitiesPage extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 6,
                 children: [
-                  Text((measures[a.id] ?? []).map((m) => m.name).join(' · ')),
+                  AmountLine(a, measures[a.id] ?? const []),
                   for (final g in goals[a.id] ?? const <Goal>[])
                     if ((measures[a.id] ?? [])
                             .where((m) => m.id == g.metricId)
@@ -160,6 +168,7 @@ class ActivitiesPage extends ConsumerWidget {
         title: const Text('Activities'),
         actions: [
           foldered.newButton(context, ref),
+          const AmountButton(),
           IconButton(
             tooltip: 'Verlauf',
             icon: const Icon(Icons.bar_chart),

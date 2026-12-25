@@ -116,6 +116,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | ACT-15 | Durchschnitt, Minimum, letzter Wert | Weitere Arten, mehrere Werte einer Metrik zusammenzufassen | E | Fertig | S | ACT-03 | Körpergewicht, Ruhepuls und Rundenzeit sind weder Summe noch Höchstwert |
 | ACT-16 | Skala, Ja/Nein und Auswahl | Weitere Arten von Metriken: Stimmung 1 bis 5, Schmerz ja oder nein, Anstrengung je Satz | E | Fertig | M | ACT-03 | Nicht alles Trackbare ist eine Menge |
 | ACT-21 | Abfrage per Benachrichtigung | Fragt zu festen Zeiten und Wochentagen einen Wert ab, die Antwort wird ohne App-Start zum Eintrag. Bis drei Antworten als Tasten, sonst als Textfeld mit Vorschlägen | E | Fertig | M | ACT-16, DAT-07 | Stimmung oder Gewicht trägt man nur ein, wenn es eine Sekunde dauert |
+| ACT-22 | Werte in der Liste | Jede Activity zeigt in der Liste, was heute, diese Woche, diesen Monat oder insgesamt zusammenkam. Zeitraum für alle oder einzeln, Metriken ausblendbar | N | Fertig | S | ACT-06, ACT-15 | Ausdrücklich gefordert. Schritte und Zeiten sieht man so ohne Öffnen |
 
 ### 6. Tracking
 

@@ -135,7 +135,7 @@ Unten, in breiten Fenstern links, liegen fünf Bereiche:
 |---|---|
 | **Heute** | Geplantes, Fälliges, Überfälliges und von Hand Hinzugefügtes. Oben stehen Level und Guthaben |
 | **Listen** | Demnächst, Alle offenen, Ohne Liste, Erledigt, Vorlagen, eigene Ansichten und Listen |
-| **Activities** | Alles Trackbare mit Goals, oben rechts der Verlauf |
+| **Activities** | Alles Trackbare mit den Werten von heute und Goals, oben rechts der Zeitraum der Werte und der Verlauf |
 | **Belohnung** | Inventar, Shop, Skills und Währungen |
 | **Mehr** | Abgleich, Daten, Einstellungen, Verbindungen, Berechtigungen, Diagnose |
 
@@ -170,7 +170,7 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 | Liste | Umbenennen, Unterliste, Ordner, Verschieben, Löschen |
 | Eigene Ansicht | Filter ändern, Umbenennen, Löschen |
 | Ordner | Inhalt wählen, Umbenennen, Löschen |
-| Activity | Tracken, Nachtragen, Bearbeiten, Ordner, Profile, Entfernen |
+| Activity | Tracken, Nachtragen, Bearbeiten, Werte in der Liste, Ordner, Profile, Entfernen |
 | Farbiges Symbol von Liste, Ansicht, Ordner, Activity, Reward, Skill, Währung oder Profil | Symbol und Farbe wählen |
 | Schnelltaste im Tracking-Fenster | Zieht den Wert ab, statt ihn zu addieren |
 | Metrik auf der Seite einer Activity | Metrik selbst bearbeiten. Kurzes Tippen ändert nur Einheit, Modus und Tasten für diese Activity |
@@ -292,6 +292,7 @@ Mit „Ab Erledigung zählen“ beginnt der Abstand erst, wenn du fertig bist. A
 - **Skala, Ja/Nein und Auswahl** sind weitere Arten von Metriken, zum Beispiel Stimmung 😣 bis 😀, Schmerz ja oder nein, Ort Halle oder Draußen. Die Antworten legst du unter „Mehr“ → „Metriken“ fest. Bei einer Skala zählt die Stelle: Der erste Wert ist 1. „Stimmung“ ist schon dabei.
 - **Abfragen (Android)** auf der Seite der Activity fragen zu festen Zeiten nach einem Wert, etwa um 21:00 nach der Stimmung. Bei bis zu drei Antworten gibt es Tasten, sonst ein Textfeld mit Vorschlägen. Die Antwort wird zum Eintrag, ohne dass die App aufgeht. Ein Tipp auf die Frage öffnet stattdessen das Fenster zum Nachtragen.
 - **Nachtragen** geht über langes Tippen auf die Activity. Ein Tipp auf einen Eintrag ändert ihn.
+- **Werte in der Liste:** Unter jeder Activity steht, was heute zusammenkam, etwa „8432 Schritte“. Das Kalendersymbol oben stellt für alle auf diese Woche, diesen Monat, insgesamt oder nur die Namen der Metriken um. Langes Tippen auf eine Activity → „Werte in der Liste“ gibt ihr einen eigenen Zeitraum und blendet Metriken aus. Eine laufende Sitzung zählt erst nach dem Speichern.
 - **Goals** auf der Seite der Activity gelten pro Tag, Woche, Monat oder insgesamt, ganz ohne Task. „Mindestens“ und „Höchstens“ gehen einzeln oder zusammen als Bereich: höchstens 2 Kaffee, 7 bis 9 h Schlaf.
 - **Serie mit Höchstwert:** Ein Tag zählt erst, wenn er vorbei ist. Wird die Grenze überschritten, reißt die Serie sofort. Tage ohne Eintrag gelten bei einer Summe als eingehalten, ab dem ersten Eintrag. „Höchstens 0“ zählt so die Tage seit dem letzten Mal.
 - **Mehrere Werte einer Metrik** werden je nach Metrik zusammengefasst: Summe, Höchstwert, Durchschnitt, Minimum oder letzter Wert. Einstellbar unter „Mehr“ → „Metriken“. Der Durchschnitt einer Woche zählt jeden einzelnen Wert gleich, nicht die Tage. Beim Minimum ist der kleinste Wert der Rekord.
