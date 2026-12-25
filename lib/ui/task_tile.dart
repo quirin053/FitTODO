@@ -161,6 +161,14 @@ class TaskTile extends ConsumerWidget {
       ),
       _ => _SwipeHint(a.icon, a.label, a.color, alignment),
     };
+    void hold() => selecting
+        ? select()
+        : showTaskMenu(
+            context,
+            ref,
+            task,
+            select: inParent || task.isTemplate ? null : select,
+          );
     return Dismissible(
       key: ValueKey(task.id),
       direction: selecting
@@ -187,14 +195,8 @@ class TaskTile extends ConsumerWidget {
             }
             openTask(context, task.id);
           },
-          onLongPress: () => selecting
-              ? select()
-              : showTaskMenu(
-                  context,
-                  ref,
-                  task,
-                  select: inParent || task.isTemplate ? null : select,
-                ),
+          onLongPress: hold,
+          onSecondaryTap: hold,
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,

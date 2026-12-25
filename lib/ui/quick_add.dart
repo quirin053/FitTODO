@@ -48,7 +48,10 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     if (widget.view.id == TaskView.today.id) {
       ref.listenManual(
         quickAddRequests,
-        (_, count) => count > 0 ? _focus.requestFocus() : null,
+        // Hidden behind another area it cannot take the focus yet.
+        (_, _) => WidgetsBinding.instance.endOfFrame.then((_) {
+          if (mounted) _focus.requestFocus();
+        }),
       );
     }
   }

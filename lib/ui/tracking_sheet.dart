@@ -840,13 +840,16 @@ class _StepButtons extends StatelessWidget {
     children: [
       for (final step in measure.steps)
         Expanded(
-          child: OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              padding: EdgeInsets.symmetric(vertical: 14 * scale),
+          child: HoldAction(
+            () => onStep(-measure.toBase(step)),
+            (subtract) => OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                padding: EdgeInsets.symmetric(vertical: 14 * scale),
+              ),
+              onPressed: () => onStep(measure.toBase(step)),
+              onLongPress: subtract,
+              child: Text('+${formatNumber(step)}'),
             ),
-            onPressed: () => onStep(measure.toBase(step)),
-            onLongPress: () => onStep(-measure.toBase(step)),
-            child: Text('+${formatNumber(step)}'),
           ),
         ),
     ],

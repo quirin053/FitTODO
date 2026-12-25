@@ -105,7 +105,7 @@ class ListsPage extends ConsumerWidget {
       floatingActionButton: FloatingActionButton(
         heroTag: null,
         tooltip: 'Neue Liste',
-        onPressed: () => _create(context, ref, null),
+        onPressed: () => newList(context, ref),
         child: const Icon(Icons.playlist_add),
       ),
       body: Center(
@@ -246,27 +246,6 @@ class ListsPage extends ConsumerWidget {
     );
   }
 
-  Future<void> _create(
-    BuildContext context,
-    WidgetRef ref,
-    TaskList? parent,
-  ) async {
-    final name = await askText(
-      context,
-      parent == null ? 'Neue Liste' : 'Neue Unterliste',
-    );
-    if (name == null || name.trim().isEmpty) return;
-    await ref
-        .read(taskActions)
-        .saveList(
-          TaskListsCompanion(
-            name: Value(name.trim()),
-            parentId: Value(parent?.id),
-            color: Value.absentIfNull(parent?.color),
-          ),
-        );
-  }
-
   void _menu(
     BuildContext context,
     WidgetRef ref,
@@ -295,7 +274,7 @@ class ListsPage extends ConsumerWidget {
           SheetAction(
             Icons.playlist_add,
             'Unterliste anlegen …',
-            () => _create(context, ref, list),
+            () => newList(context, ref, list),
           ),
           ?folder,
           SheetAction(Icons.drive_file_move_outline, 'Verschieben …', () {
@@ -336,6 +315,27 @@ class ListsPage extends ConsumerWidget {
   }
 }
 
+Future<void> newList(
+  BuildContext context,
+  WidgetRef ref, [
+  TaskList? parent,
+]) async {
+  final name = await askText(
+    context,
+    parent == null ? 'Neue Liste' : 'Neue Unterliste',
+  );
+  if (name == null || name.trim().isEmpty) return;
+  await ref
+      .read(taskActions)
+      .saveList(
+        TaskListsCompanion(
+          name: Value(name.trim()),
+          parentId: Value(parent?.id),
+          color: Value.absentIfNull(parent?.color),
+        ),
+      );
+}
+
 class _Row extends StatelessWidget {
   const _Row({
     super.key,
@@ -353,22 +353,25 @@ class _Row extends StatelessWidget {
   final VoidCallback? onLongPress;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    dense: true,
-    minTileHeight: 40,
-    minVerticalPadding: 0,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-    horizontalTitleGap: 10,
-    minLeadingWidth: 20,
-    leading: leading,
-    title: Text(
-      title,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: Theme.of(context).textTheme.bodyMedium,
+  Widget build(BuildContext context) => HoldAction(
+    onLongPress,
+    (menu) => ListTile(
+      dense: true,
+      minTileHeight: 40,
+      minVerticalPadding: 0,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      horizontalTitleGap: 10,
+      minLeadingWidth: 20,
+      leading: leading,
+      title: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
+      trailing: count == null ? null : Text('$count'),
+      onTap: onTap,
+      onLongPress: menu,
     ),
-    trailing: count == null ? null : Text('$count'),
-    onTap: onTap,
-    onLongPress: onLongPress,
   );
 }

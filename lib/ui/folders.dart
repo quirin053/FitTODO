@@ -81,39 +81,8 @@ class Foldered<T> {
       if (text != null && context.mounted) showUndo(context, text, change);
     }
 
-    return ListTile(
-      key: ValueKey(f.id),
-      dense: true,
-      minTileHeight: compact ? 40 : 48,
-      minVerticalPadding: 0,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(18)),
-      ),
-      leading: IconBadge(
-        f.icon,
-        f.color,
-        radius: 14,
-        onPick: (icon, color) => save(
-          FoldersCompanion(icon: Value(icon), color: Value(color)),
-          'Symbol geändert',
-        ),
-      ),
-      title: Text(f.name, style: Theme.of(context).textTheme.titleSmall),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 4,
-        children: [
-          Text('${items.where((x) => folder(x) == f.id).length}'),
-          Icon(
-            f.collapsed ? Icons.expand_more : Icons.expand_less,
-            size: 20,
-            semanticLabel: f.collapsed ? 'Aufklappen' : 'Zuklappen',
-          ),
-        ],
-      ),
-      onTap: () => save(FoldersCompanion(collapsed: Value(!f.collapsed))),
-      onLongPress: () => showSheet<void>(
+    return HoldAction(
+      () => showSheet<void>(
         context,
         title: f.name,
         builder: (_) => Column(
@@ -144,6 +113,40 @@ class Foldered<T> {
           ],
         ),
       ),
+      (menu) => ListTile(
+        dense: true,
+        minTileHeight: compact ? 40 : 48,
+        minVerticalPadding: 0,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(18)),
+        ),
+        leading: IconBadge(
+          f.icon,
+          f.color,
+          radius: 14,
+          onPick: (icon, color) => save(
+            FoldersCompanion(icon: Value(icon), color: Value(color)),
+            'Symbol geändert',
+          ),
+        ),
+        title: Text(f.name, style: Theme.of(context).textTheme.titleSmall),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            Text('${items.where((x) => folder(x) == f.id).length}'),
+            Icon(
+              f.collapsed ? Icons.expand_more : Icons.expand_less,
+              size: 20,
+              semanticLabel: f.collapsed ? 'Aufklappen' : 'Zuklappen',
+            ),
+          ],
+        ),
+        onTap: () => save(FoldersCompanion(collapsed: Value(!f.collapsed))),
+        onLongPress: menu,
+      ),
+      key: ValueKey(f.id),
     );
   }
 
