@@ -167,6 +167,13 @@ class Activities extends Table with Synced, InProfiles, InFolder {
 
   /// Whether the tracking window offers sets, null lets the metrics decide.
   BoolColumn get useSets => boolean().nullable()();
+
+  /// Seconds to rest after each set, null for no break.
+  IntColumn get rest => integer().nullable()();
+
+  /// Names of the [Derived] values it shows, separated by spaces. Null for the
+  /// usual ones.
+  TextColumn get derived => text().nullable()();
   RealColumn get sort => real().withDefault(const Constant(0))();
 }
 
@@ -203,6 +210,45 @@ class ActivityMetrics extends Table with Synced {
   TextColumn get steps => text().withDefault(const Constant('1 10'))();
   BoolColumn get overflow => boolean().withDefault(const Constant(true))();
   RealColumn get sort => real().withDefault(const Constant(0))();
+
+  /// How much more is suggested once [raiseSets] sets were full, see
+  /// `suggest`. Null for no suggestion.
+  RealColumn get raise => real().nullable()();
+  IntColumn get raiseSets => integer().withDefault(const Constant(3))();
+
+  /// What makes a set full, such as 12 repetitions.
+  RealColumn get raiseAt => real().withDefault(const Constant(0))();
+}
+
+/// Several activities one after another, or one in intervals.
+class Routines extends Table with Synced, InProfiles {
+  TextColumn get name => text().withDefault(const Constant(''))();
+  TextColumn get icon => text().withDefault(const Constant('fire'))();
+  IntColumn get color => integer().withDefault(const Constant(0xFFEA580C))();
+  RealColumn get sort => real().withDefault(const Constant(0))();
+  IntColumn get rounds => integer().withDefault(const Constant(1))();
+
+  /// Seconds before the first step, and between two rounds. Without the latter
+  /// the last step rests as usual.
+  IntColumn get lead => integer().withDefault(const Constant(10))();
+  IntColumn get roundRest => integer().nullable()();
+}
+
+/// Without an activity only time is tracked.
+@TableIndex(name: 'routine_steps_routine', columns: {#routineId})
+class RoutineSteps extends Table with Synced {
+  TextColumn get routineId => text().withDefault(const Constant(''))();
+  TextColumn get activityId => text().nullable()();
+  RealColumn get sort => real().withDefault(const Constant(0))();
+
+  /// How often it is repeated before the next step.
+  IntColumn get sets => integer().withDefault(const Constant(1))();
+
+  /// Seconds of work, null until somebody goes on by hand.
+  IntColumn get seconds => integer().nullable()();
+
+  /// Seconds afterwards.
+  IntColumn get rest => integer().withDefault(const Constant(0))();
 }
 
 /// Target value of an activity inside a task.
@@ -463,6 +509,19 @@ class Sessions extends Table with Synced {
 
   /// Finished sets, a JSON list of objects like [draft].
   TextColumn get sets => text().withDefault(const Constant('[]'))();
+
+  /// End of the break after a set (UTC milliseconds).
+  IntColumn get restUntil => integer().nullable()();
+
+  // Routines only. The clock then counts from the start of [phase].
+  TextColumn get routineId => text().nullable()();
+
+  /// All phases as they were at the start, see `Phase`.
+  TextColumn get plan => text().withDefault(const Constant('[]'))();
+  IntColumn get phase => integer().withDefault(const Constant(0))();
+
+  /// JSON object: position in [plan] to what was done there, see `Done`.
+  TextColumn get log => text().withDefault(const Constant('{}'))();
 }
 
 /// Shared settings, id is the key.
@@ -508,6 +567,8 @@ class Logs extends Table {
     Views, Triggers, Accounts, Yields, Bookings, Rewards, Prices, Purchases, //
     Goals,
     Prompts,
+    Routines,
+    RoutineSteps,
     Places,
     PlaceTriggers,
     Profiles,
@@ -542,7 +603,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

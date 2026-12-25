@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/repeat.dart';
+import '../core/routine.dart';
 import 'db.dart';
 import 'filter.dart';
 import 'providers.dart';
@@ -16,6 +17,7 @@ import 'tree.dart';
 /// What can be chosen in a pack.
 enum PackKind {
   activities('Activities'),
+  routines('Routinen'),
   templates('Vorlagen'),
   tasks('Tasks'),
   lists('Listen'),
@@ -48,6 +50,7 @@ const _parts = {
   'activity_metrics': 'activity_id',
   'goals': 'activity_id',
   'prompts': 'activity_id',
+  'routine_steps': 'routine_id',
   'targets': 'task_id',
   'reminders': 'task_id',
   'yields': 'owner',
@@ -59,7 +62,7 @@ const _parts = {
 
 const _elements = [
   'metrics', 'tags', 'folders', 'accounts', 'activities', 'task_lists', //
-  'tasks', 'views', 'rewards',
+  'tasks', 'views', 'rewards', 'routines',
 ];
 
 /// State of this device or profile, never part of a pack.
@@ -68,6 +71,7 @@ const _state = {
   'template_id', 'occurrence', 'snoozed', 'paused_until', 'archived', //
   'collapsed', 'in_today',
 };
+const _day = 86400;
 const _dates = ['start', 'planned_start', 'planned_end', 'due'];
 
 bool _isRef(String column) =>
@@ -120,6 +124,7 @@ class Pack {
       'activities' => r['archived'] == 0 && here.shows(r['profiles'] as String),
       'accounts' ||
       'rewards' ||
+      'routines' ||
       'folders' => here.shows(r['profiles'] as String),
       'task_lists' ||
       'views' => here.home(r['profile'] as String) == here.profile,
@@ -187,6 +192,7 @@ class Pack {
               'task_lists' => PackKind.lists,
               'views' => PackKind.views,
               'rewards' => PackKind.rewards,
+              'routines' => PackKind.routines,
               _ =>
                 row['is_template'] == 1 ? PackKind.templates : PackKind.tasks,
             },
@@ -387,6 +393,21 @@ class Pack {
                 row['is_template'] != 1) {
               throw _damaged;
             }
+          }
+          bool isCount(String column, int from, int to) =>
+              switch (row[column]) {
+                null => true,
+                final int n => n >= from && n <= to,
+                _ => false,
+              };
+          if (table.startsWith('routine') &&
+              !(isCount('rounds', 1, maxRepeats) &&
+                  isCount('sets', 1, maxRepeats) &&
+                  isCount('seconds', 1, _day) &&
+                  isCount('rest', 0, _day) &&
+                  isCount('round_rest', 0, _day) &&
+                  isCount('lead', 0, _day))) {
+            throw _damaged;
           }
           if (table == 'views') _filterOf(row);
           _sort(row);

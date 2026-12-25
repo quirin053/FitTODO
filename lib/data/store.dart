@@ -251,6 +251,8 @@ class Store {
     EntriesCompanion() => db.entries,
     EntryValuesCompanion() => db.entryValues,
     SessionsCompanion() => db.sessions,
+    RoutinesCompanion() => db.routines,
+    RoutineStepsCompanion() => db.routineSteps,
     SettingsCompanion() => db.settings,
     RemindersCompanion() => db.reminders,
     ViewsCompanion() => db.views,

@@ -55,6 +55,9 @@ void main() {
       overflow: overflow,
       draft: '{}',
       sets: '[]',
+      plan: '[]',
+      phase: 0,
+      log: '{}',
     );
     const hour = 3600 * 1000;
     expect(s(since: 0).elapsed(hour), 3600);
