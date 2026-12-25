@@ -315,6 +315,16 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _templateIdMeta = const VerificationMeta(
     'templateId',
   );
@@ -366,6 +376,7 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     afterDone,
     backlog,
     pausedUntil,
+    label,
     templateId,
     occurrence,
   ];
@@ -539,6 +550,12 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         ),
       );
     }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    }
     if (data.containsKey('template_id')) {
       context.handle(
         _templateIdMeta,
@@ -672,6 +689,10 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.string,
         data['${effectivePrefix}paused_until'],
       ),
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
       templateId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}template_id'],
@@ -731,6 +752,10 @@ class Task extends DataClass implements Insertable<Task> {
   final bool afterDone;
   final Backlog backlog;
   final String? pausedUntil;
+
+  /// Name of the template if its tasks are called differently, see
+  /// [TemplateName.name].
+  final String label;
   final String? templateId;
   final String? occurrence;
   const Task({
@@ -761,6 +786,7 @@ class Task extends DataClass implements Insertable<Task> {
     required this.afterDone,
     required this.backlog,
     this.pausedUntil,
+    required this.label,
     this.templateId,
     this.occurrence,
   });
@@ -822,6 +848,7 @@ class Task extends DataClass implements Insertable<Task> {
     if (!nullToAbsent || pausedUntil != null) {
       map['paused_until'] = Variable<String>(pausedUntil);
     }
+    map['label'] = Variable<String>(label);
     if (!nullToAbsent || templateId != null) {
       map['template_id'] = Variable<String>(templateId);
     }
@@ -878,6 +905,7 @@ class Task extends DataClass implements Insertable<Task> {
       pausedUntil: pausedUntil == null && nullToAbsent
           ? const Value.absent()
           : Value(pausedUntil),
+      label: Value(label),
       templateId: templateId == null && nullToAbsent
           ? const Value.absent()
           : Value(templateId),
@@ -924,6 +952,7 @@ class Task extends DataClass implements Insertable<Task> {
         serializer.fromJson<String>(json['backlog']),
       ),
       pausedUntil: serializer.fromJson<String?>(json['pausedUntil']),
+      label: serializer.fromJson<String>(json['label']),
       templateId: serializer.fromJson<String?>(json['templateId']),
       occurrence: serializer.fromJson<String?>(json['occurrence']),
     );
@@ -963,6 +992,7 @@ class Task extends DataClass implements Insertable<Task> {
         $TasksTable.$converterbacklog.toJson(backlog),
       ),
       'pausedUntil': serializer.toJson<String?>(pausedUntil),
+      'label': serializer.toJson<String>(label),
       'templateId': serializer.toJson<String?>(templateId),
       'occurrence': serializer.toJson<String?>(occurrence),
     };
@@ -996,6 +1026,7 @@ class Task extends DataClass implements Insertable<Task> {
     bool? afterDone,
     Backlog? backlog,
     Value<String?> pausedUntil = const Value.absent(),
+    String? label,
     Value<String?> templateId = const Value.absent(),
     Value<String?> occurrence = const Value.absent(),
   }) => Task(
@@ -1026,6 +1057,7 @@ class Task extends DataClass implements Insertable<Task> {
     afterDone: afterDone ?? this.afterDone,
     backlog: backlog ?? this.backlog,
     pausedUntil: pausedUntil.present ? pausedUntil.value : this.pausedUntil,
+    label: label ?? this.label,
     templateId: templateId.present ? templateId.value : this.templateId,
     occurrence: occurrence.present ? occurrence.value : this.occurrence,
   );
@@ -1072,6 +1104,7 @@ class Task extends DataClass implements Insertable<Task> {
       pausedUntil: data.pausedUntil.present
           ? data.pausedUntil.value
           : this.pausedUntil,
+      label: data.label.present ? data.label.value : this.label,
       templateId: data.templateId.present
           ? data.templateId.value
           : this.templateId,
@@ -1111,6 +1144,7 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('afterDone: $afterDone, ')
           ..write('backlog: $backlog, ')
           ..write('pausedUntil: $pausedUntil, ')
+          ..write('label: $label, ')
           ..write('templateId: $templateId, ')
           ..write('occurrence: $occurrence')
           ..write(')'))
@@ -1146,6 +1180,7 @@ class Task extends DataClass implements Insertable<Task> {
     afterDone,
     backlog,
     pausedUntil,
+    label,
     templateId,
     occurrence,
   ]);
@@ -1180,6 +1215,7 @@ class Task extends DataClass implements Insertable<Task> {
           other.afterDone == this.afterDone &&
           other.backlog == this.backlog &&
           other.pausedUntil == this.pausedUntil &&
+          other.label == this.label &&
           other.templateId == this.templateId &&
           other.occurrence == this.occurrence);
 }
@@ -1212,6 +1248,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<bool> afterDone;
   final Value<Backlog> backlog;
   final Value<String?> pausedUntil;
+  final Value<String> label;
   final Value<String?> templateId;
   final Value<String?> occurrence;
   final Value<int> rowid;
@@ -1243,6 +1280,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.afterDone = const Value.absent(),
     this.backlog = const Value.absent(),
     this.pausedUntil = const Value.absent(),
+    this.label = const Value.absent(),
     this.templateId = const Value.absent(),
     this.occurrence = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1275,6 +1313,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.afterDone = const Value.absent(),
     this.backlog = const Value.absent(),
     this.pausedUntil = const Value.absent(),
+    this.label = const Value.absent(),
     this.templateId = const Value.absent(),
     this.occurrence = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1307,6 +1346,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<bool>? afterDone,
     Expression<String>? backlog,
     Expression<String>? pausedUntil,
+    Expression<String>? label,
     Expression<String>? templateId,
     Expression<String>? occurrence,
     Expression<int>? rowid,
@@ -1339,6 +1379,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (afterDone != null) 'after_done': afterDone,
       if (backlog != null) 'backlog': backlog,
       if (pausedUntil != null) 'paused_until': pausedUntil,
+      if (label != null) 'label': label,
       if (templateId != null) 'template_id': templateId,
       if (occurrence != null) 'occurrence': occurrence,
       if (rowid != null) 'rowid': rowid,
@@ -1373,6 +1414,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<bool>? afterDone,
     Value<Backlog>? backlog,
     Value<String?>? pausedUntil,
+    Value<String>? label,
     Value<String?>? templateId,
     Value<String?>? occurrence,
     Value<int>? rowid,
@@ -1405,6 +1447,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       afterDone: afterDone ?? this.afterDone,
       backlog: backlog ?? this.backlog,
       pausedUntil: pausedUntil ?? this.pausedUntil,
+      label: label ?? this.label,
       templateId: templateId ?? this.templateId,
       occurrence: occurrence ?? this.occurrence,
       rowid: rowid ?? this.rowid,
@@ -1499,6 +1542,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (pausedUntil.present) {
       map['paused_until'] = Variable<String>(pausedUntil.value);
     }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
     if (templateId.present) {
       map['template_id'] = Variable<String>(templateId.value);
     }
@@ -1541,6 +1587,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('afterDone: $afterDone, ')
           ..write('backlog: $backlog, ')
           ..write('pausedUntil: $pausedUntil, ')
+          ..write('label: $label, ')
           ..write('templateId: $templateId, ')
           ..write('occurrence: $occurrence, ')
           ..write('rowid: $rowid')
@@ -14865,6 +14912,19 @@ class $PlaceTriggersTable extends PlaceTriggers
     requiredDuringInsert: false,
     defaultValue: const Constant(10),
   );
+  static const VerificationMeta _passOnMeta = const VerificationMeta('passOn');
+  @override
+  late final GeneratedColumn<bool> passOn = GeneratedColumn<bool>(
+    'pass_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pass_on" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -14874,6 +14934,7 @@ class $PlaceTriggersTable extends PlaceTriggers
     placeId,
     event,
     minutes,
+    passOn,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -14922,6 +14983,12 @@ class $PlaceTriggersTable extends PlaceTriggers
         minutes.isAcceptableOrUnknown(data['minutes']!, _minutesMeta),
       );
     }
+    if (data.containsKey('pass_on')) {
+      context.handle(
+        _passOnMeta,
+        passOn.isAcceptableOrUnknown(data['pass_on']!, _passOnMeta),
+      );
+    }
     return context;
   }
 
@@ -14961,6 +15028,10 @@ class $PlaceTriggersTable extends PlaceTriggers
         DriftSqlType.int,
         data['${effectivePrefix}minutes'],
       )!,
+      passOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pass_on'],
+      )!,
     );
   }
 
@@ -14981,6 +15052,7 @@ class PlaceTrigger extends DataClass implements Insertable<PlaceTrigger> {
   final String placeId;
   final Crossing event;
   final int minutes;
+  final bool passOn;
   const PlaceTrigger({
     required this.id,
     required this.deleted,
@@ -14989,6 +15061,7 @@ class PlaceTrigger extends DataClass implements Insertable<PlaceTrigger> {
     required this.placeId,
     required this.event,
     required this.minutes,
+    required this.passOn,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -15004,6 +15077,7 @@ class PlaceTrigger extends DataClass implements Insertable<PlaceTrigger> {
       );
     }
     map['minutes'] = Variable<int>(minutes);
+    map['pass_on'] = Variable<bool>(passOn);
     return map;
   }
 
@@ -15016,6 +15090,7 @@ class PlaceTrigger extends DataClass implements Insertable<PlaceTrigger> {
       placeId: Value(placeId),
       event: Value(event),
       minutes: Value(minutes),
+      passOn: Value(passOn),
     );
   }
 
@@ -15034,6 +15109,7 @@ class PlaceTrigger extends DataClass implements Insertable<PlaceTrigger> {
         serializer.fromJson<String>(json['event']),
       ),
       minutes: serializer.fromJson<int>(json['minutes']),
+      passOn: serializer.fromJson<bool>(json['passOn']),
     );
   }
   @override
@@ -15049,6 +15125,7 @@ class PlaceTrigger extends DataClass implements Insertable<PlaceTrigger> {
         $PlaceTriggersTable.$converterevent.toJson(event),
       ),
       'minutes': serializer.toJson<int>(minutes),
+      'passOn': serializer.toJson<bool>(passOn),
     };
   }
 
@@ -15060,6 +15137,7 @@ class PlaceTrigger extends DataClass implements Insertable<PlaceTrigger> {
     String? placeId,
     Crossing? event,
     int? minutes,
+    bool? passOn,
   }) => PlaceTrigger(
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
@@ -15068,6 +15146,7 @@ class PlaceTrigger extends DataClass implements Insertable<PlaceTrigger> {
     placeId: placeId ?? this.placeId,
     event: event ?? this.event,
     minutes: minutes ?? this.minutes,
+    passOn: passOn ?? this.passOn,
   );
   PlaceTrigger copyWithCompanion(PlaceTriggersCompanion data) {
     return PlaceTrigger(
@@ -15080,6 +15159,7 @@ class PlaceTrigger extends DataClass implements Insertable<PlaceTrigger> {
       placeId: data.placeId.present ? data.placeId.value : this.placeId,
       event: data.event.present ? data.event.value : this.event,
       minutes: data.minutes.present ? data.minutes.value : this.minutes,
+      passOn: data.passOn.present ? data.passOn.value : this.passOn,
     );
   }
 
@@ -15092,14 +15172,23 @@ class PlaceTrigger extends DataClass implements Insertable<PlaceTrigger> {
           ..write('templateId: $templateId, ')
           ..write('placeId: $placeId, ')
           ..write('event: $event, ')
-          ..write('minutes: $minutes')
+          ..write('minutes: $minutes, ')
+          ..write('passOn: $passOn')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, deleted, meta, templateId, placeId, event, minutes);
+  int get hashCode => Object.hash(
+    id,
+    deleted,
+    meta,
+    templateId,
+    placeId,
+    event,
+    minutes,
+    passOn,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -15110,7 +15199,8 @@ class PlaceTrigger extends DataClass implements Insertable<PlaceTrigger> {
           other.templateId == this.templateId &&
           other.placeId == this.placeId &&
           other.event == this.event &&
-          other.minutes == this.minutes);
+          other.minutes == this.minutes &&
+          other.passOn == this.passOn);
 }
 
 class PlaceTriggersCompanion extends UpdateCompanion<PlaceTrigger> {
@@ -15121,6 +15211,7 @@ class PlaceTriggersCompanion extends UpdateCompanion<PlaceTrigger> {
   final Value<String> placeId;
   final Value<Crossing> event;
   final Value<int> minutes;
+  final Value<bool> passOn;
   final Value<int> rowid;
   const PlaceTriggersCompanion({
     this.id = const Value.absent(),
@@ -15130,6 +15221,7 @@ class PlaceTriggersCompanion extends UpdateCompanion<PlaceTrigger> {
     this.placeId = const Value.absent(),
     this.event = const Value.absent(),
     this.minutes = const Value.absent(),
+    this.passOn = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PlaceTriggersCompanion.insert({
@@ -15140,6 +15232,7 @@ class PlaceTriggersCompanion extends UpdateCompanion<PlaceTrigger> {
     this.placeId = const Value.absent(),
     this.event = const Value.absent(),
     this.minutes = const Value.absent(),
+    this.passOn = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<PlaceTrigger> custom({
@@ -15150,6 +15243,7 @@ class PlaceTriggersCompanion extends UpdateCompanion<PlaceTrigger> {
     Expression<String>? placeId,
     Expression<String>? event,
     Expression<int>? minutes,
+    Expression<bool>? passOn,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -15160,6 +15254,7 @@ class PlaceTriggersCompanion extends UpdateCompanion<PlaceTrigger> {
       if (placeId != null) 'place_id': placeId,
       if (event != null) 'event': event,
       if (minutes != null) 'minutes': minutes,
+      if (passOn != null) 'pass_on': passOn,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -15172,6 +15267,7 @@ class PlaceTriggersCompanion extends UpdateCompanion<PlaceTrigger> {
     Value<String>? placeId,
     Value<Crossing>? event,
     Value<int>? minutes,
+    Value<bool>? passOn,
     Value<int>? rowid,
   }) {
     return PlaceTriggersCompanion(
@@ -15182,6 +15278,7 @@ class PlaceTriggersCompanion extends UpdateCompanion<PlaceTrigger> {
       placeId: placeId ?? this.placeId,
       event: event ?? this.event,
       minutes: minutes ?? this.minutes,
+      passOn: passOn ?? this.passOn,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -15212,6 +15309,9 @@ class PlaceTriggersCompanion extends UpdateCompanion<PlaceTrigger> {
     if (minutes.present) {
       map['minutes'] = Variable<int>(minutes.value);
     }
+    if (passOn.present) {
+      map['pass_on'] = Variable<bool>(passOn.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -15228,6 +15328,7 @@ class PlaceTriggersCompanion extends UpdateCompanion<PlaceTrigger> {
           ..write('placeId: $placeId, ')
           ..write('event: $event, ')
           ..write('minutes: $minutes, ')
+          ..write('passOn: $passOn, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -18350,6 +18451,7 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   Value<bool> afterDone,
   Value<Backlog> backlog,
   Value<String?> pausedUntil,
+  Value<String> label,
   Value<String?> templateId,
   Value<String?> occurrence,
   Value<int> rowid,
@@ -18382,6 +18484,7 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<bool> afterDone,
   Value<Backlog> backlog,
   Value<String?> pausedUntil,
+  Value<String> label,
   Value<String?> templateId,
   Value<String?> occurrence,
   Value<int> rowid,
@@ -18529,6 +18632,11 @@ class $$TasksTableFilterComposer extends Composer<_$Db, $TasksTable> {
 
   ColumnFilters<String> get pausedUntil => $composableBuilder(
     column: $table.pausedUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -18686,6 +18794,11 @@ class $$TasksTableOrderingComposer extends Composer<_$Db, $TasksTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get templateId => $composableBuilder(
     column: $table.templateId,
     builder: (column) => ColumnOrderings(column),
@@ -18800,6 +18913,9 @@ class $$TasksTableAnnotationComposer extends Composer<_$Db, $TasksTable> {
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
   GeneratedColumn<String> get templateId => $composableBuilder(
     column: $table.templateId,
     builder: (column) => column,
@@ -18866,6 +18982,7 @@ class $$TasksTableTableManager
                 Value<bool> afterDone = const Value.absent(),
                 Value<Backlog> backlog = const Value.absent(),
                 Value<String?> pausedUntil = const Value.absent(),
+                Value<String> label = const Value.absent(),
                 Value<String?> templateId = const Value.absent(),
                 Value<String?> occurrence = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -18897,6 +19014,7 @@ class $$TasksTableTableManager
                 afterDone: afterDone,
                 backlog: backlog,
                 pausedUntil: pausedUntil,
+                label: label,
                 templateId: templateId,
                 occurrence: occurrence,
                 rowid: rowid,
@@ -18930,6 +19048,7 @@ class $$TasksTableTableManager
                 Value<bool> afterDone = const Value.absent(),
                 Value<Backlog> backlog = const Value.absent(),
                 Value<String?> pausedUntil = const Value.absent(),
+                Value<String> label = const Value.absent(),
                 Value<String?> templateId = const Value.absent(),
                 Value<String?> occurrence = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -18961,6 +19080,7 @@ class $$TasksTableTableManager
                 afterDone: afterDone,
                 backlog: backlog,
                 pausedUntil: pausedUntil,
+                label: label,
                 templateId: templateId,
                 occurrence: occurrence,
                 rowid: rowid,
@@ -25644,6 +25764,7 @@ typedef $$PlaceTriggersTableCreateCompanionBuilder =
       Value<String> placeId,
       Value<Crossing> event,
       Value<int> minutes,
+      Value<bool> passOn,
       Value<int> rowid,
     });
 typedef $$PlaceTriggersTableUpdateCompanionBuilder =
@@ -25655,6 +25776,7 @@ typedef $$PlaceTriggersTableUpdateCompanionBuilder =
       Value<String> placeId,
       Value<Crossing> event,
       Value<int> minutes,
+      Value<bool> passOn,
       Value<int> rowid,
     });
 
@@ -25702,6 +25824,11 @@ class $$PlaceTriggersTableFilterComposer
     column: $table.minutes,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<bool> get passOn => $composableBuilder(
+    column: $table.passOn,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$PlaceTriggersTableOrderingComposer
@@ -25747,6 +25874,11 @@ class $$PlaceTriggersTableOrderingComposer
     column: $table.minutes,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get passOn => $composableBuilder(
+    column: $table.passOn,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PlaceTriggersTableAnnotationComposer
@@ -25780,6 +25912,9 @@ class $$PlaceTriggersTableAnnotationComposer
 
   GeneratedColumn<int> get minutes =>
       $composableBuilder(column: $table.minutes, builder: (column) => column);
+
+  GeneratedColumn<bool> get passOn =>
+      $composableBuilder(column: $table.passOn, builder: (column) => column);
 }
 
 class $$PlaceTriggersTableTableManager
@@ -25820,6 +25955,7 @@ class $$PlaceTriggersTableTableManager
                 Value<String> placeId = const Value.absent(),
                 Value<Crossing> event = const Value.absent(),
                 Value<int> minutes = const Value.absent(),
+                Value<bool> passOn = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PlaceTriggersCompanion(
                 id: id,
@@ -25829,6 +25965,7 @@ class $$PlaceTriggersTableTableManager
                 placeId: placeId,
                 event: event,
                 minutes: minutes,
+                passOn: passOn,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -25840,6 +25977,7 @@ class $$PlaceTriggersTableTableManager
                 Value<String> placeId = const Value.absent(),
                 Value<Crossing> event = const Value.absent(),
                 Value<int> minutes = const Value.absent(),
+                Value<bool> passOn = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PlaceTriggersCompanion.insert(
                 id: id,
@@ -25849,6 +25987,7 @@ class $$PlaceTriggersTableTableManager
                 placeId: placeId,
                 event: event,
                 minutes: minutes,
+                passOn: passOn,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

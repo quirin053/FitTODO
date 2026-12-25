@@ -205,6 +205,16 @@ Der Branch baut auf M12 auf, weil sein Datenbankschema (Version 9) auf dem von M
 
 Geprüft am Emulator mit Android 15 und am 25.12.2026 mit „FitTODO Dev“ auf einem Handy mit Android 17. Dort sind die Ansagen auch mit gesperrtem Bildschirm und geschlossener App zu hören.
 
+### Vorlagen beim Anlegen
+
+**Features:** TPL-20. Von dir am 25.12.2026 vor M17 eingeschoben.
+
+- [x] In der Einkaufsliste füllt der Knopf „Lidl“ neue Tasks aus, auch mit dem Ort. Eingegeben wird nur der Titel, mehrere hintereinander.
+- [x] Eingetipptes geht vor der Vorlage. `/Lidl` wirkt in der Kurzsyntax überall.
+- [x] Mehrere Tasks am selben Laden ergeben eine Benachrichtigung, auch bei geschlossener App. Am Emulator mit Android 15 geprüft.
+- [x] Vorhandene Daten überstehen das Update auf Schema 15. Am Emulator über den Stand von M16 geprüft.
+- [ ] Beides auf einem echten Handy.
+
 ## Geplant
 
 Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.

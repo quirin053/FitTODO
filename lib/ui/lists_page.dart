@@ -142,12 +142,7 @@ class ListsPage extends ConsumerWidget {
                           ),
                           title: 'Vorlagen',
                           count: tree.templates.length,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => const TemplatesPage(),
-                            ),
-                          ),
+                          onTap: () => openTemplates(context),
                         ),
                       ),
                     ],
@@ -275,6 +270,12 @@ class ListsPage extends ConsumerWidget {
             Icons.playlist_add,
             'Unterliste anlegen …',
             () => newList(context, ref, list),
+          ),
+          SheetAction(
+            Icons.copy_all_outlined,
+            'Vorlagen …',
+            () => openTemplates(context, listId: list.id),
+            hint: 'Knöpfe über dem Eingabefeld dieser Liste',
           ),
           ?folder,
           SheetAction(Icons.drive_file_move_outline, 'Verschieben …', () {

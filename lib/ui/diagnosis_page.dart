@@ -93,7 +93,7 @@ class DiagnosisPage extends ConsumerWidget {
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  leading: fences.contains(trigger.id)
+                  leading: fences.contains(fenceOf(tree, trigger))
                       ? const Icon(Icons.location_on_outlined)
                       : Icon(
                           Icons.location_off_outlined,
@@ -101,8 +101,8 @@ class DiagnosisPage extends ConsumerWidget {
                         ),
                   title: Text(trigger.describe(place)),
                   subtitle: Text(
-                    fences.contains(trigger.id)
-                        ? tree.byId[trigger.templateId]!.title
+                    fences.contains(fenceOf(tree, trigger))
+                        ? tree.byId[trigger.templateId]!.name
                         : 'Auf diesem Gerät nicht angemeldet',
                   ),
                 ),

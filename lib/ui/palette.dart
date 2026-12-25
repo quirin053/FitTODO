@@ -165,14 +165,14 @@ List<Command> _commands(BuildContext context, WidgetRef ref) {
     for (final t in tree.templates) ...[
       Command(
         Icons.play_arrow,
-        '${t.title} auslösen',
+        '${t.name} auslösen',
         () => trigger(context, ref, t),
         hint: 'Vorlage',
         menu: () => showTaskMenu(context, ref, t),
       ),
       Command(
         Icons.copy_all_outlined,
-        t.title,
+        t.name,
         () => openTask(context, t.id),
         hint: 'Vorlage',
         menu: () => showTaskMenu(context, ref, t),

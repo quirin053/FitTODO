@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import 'db.dart';
 import 'ledger.dart';
+import 'places.dart';
 import 'providers.dart';
 import 'store.dart';
 import 'tree.dart';
@@ -23,16 +24,17 @@ class TaskActions {
   /// Behind all others. Milliseconds leave room between neighbours.
   double get _last => now.toDouble();
 
-  /// [remind] rings at the planned or due time. Several devices may create the
-  /// task [id] on their own, whatever the user does with it wins.
+  /// [remind] rings at the planned or due time. With [auto] several devices may
+  /// create the task [id] on their own, whatever the user does with it wins.
   Future<(String, Change)> add(
     TasksCompanion task, {
     String? id,
+    bool auto = false,
     Set<String> lists = const {},
     bool remind = false,
     List<Insertable> Function(String id)? attached,
   }) async {
-    final auto = id != null, own = id ??= newId();
+    final own = id ?? newId();
     final sort = task.sort.present ? task.sort.value : _last;
     final anchor = [
       (Anchor.plannedStart, task.plannedStart),
@@ -110,7 +112,8 @@ class TaskActions {
     for (final t in old.difference(next)) tag(owner, t, deleted: true),
   ];
 
-  /// Rows for a copy of [root] with everything below and attached to it.
+  /// Rows for a copy of [root] with everything below and attached to it, the
+  /// one of [root] itself first. A title in [more] replaces the original one.
   static List<Insertable> copy(
     Tree tree,
     Task root, {
@@ -119,10 +122,10 @@ class TaskActions {
     String? Function(String?) when = _unchanged,
     double? sort,
   }) => [
-    for (final t in tree.subtreeOf(root)) ...[
-      more(t).copyWith(
+    for (final (t, own) in tree.subtreeOf(root).map((t) => (t, more(t)))) ...[
+      own.copyWith(
         id: Value(idOf(t)),
-        title: Value(t.title),
+        title: own.title.present ? null : Value(t.title),
         notes: Value(t.notes),
         profile: Value(tree.profileOf(t)),
         parentId: Value(t.id == root.id ? null : idOf(tree.parentOf(t)!)),
@@ -180,10 +183,19 @@ class TaskActions {
         repeatFrom: Value(x.rrule == null ? null : tree.today),
         afterDone: Value(x.afterDone),
         backlog: Value(x.backlog),
+        label: Value(x.label),
       ),
     );
     final change = await store.write([
       ...rows,
+      if (t.isTemplate)
+        ...await copyPlaces(
+          store.db,
+          tree,
+          t,
+          idOf: (x) => ids[x.id]!,
+          toTemplate: true,
+        ),
       if (tree.parentOf(t) case final p?)
         TasksCompanion(id: Value(ids[t.id]!), parentId: Value(p.id)),
     ]);

@@ -13,7 +13,7 @@ Stand: 25.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf
 |---|---|---|
 | Task | Etwas zu Erledigendes, kann Subtasks und Ziele enthalten | `Task` |
 | Subtask | Ein Task mit Elternteil, sonst ohne Unterschied | `Task.parentId` |
-| Template | Inaktive Vorlage mit Wiederholungsregel | `Task.isTemplate` |
+| Template | Inaktive Vorlage, mit oder ohne Wiederholungsregel. Ihr Name kann vom Titel ihrer Tasks abweichen | `Task.isTemplate`, `Task.label`, `Task.name` |
 | Instanz | Normaler Task, der aus einem Template entstanden ist | `Task.templateId`, `Task.occurrence` |
 | Activity | Etwas Ausführbares wie Laufen, auch ohne Task trackbar | `Activity` |
 | Metrik | Messbare Größe wie Zeit oder Distanz | `Metric` |
@@ -121,7 +121,7 @@ erDiagram
 | `accounts`, `yields`, `bookings` | Währungen und Skills, Erträge, Buchungen |
 | `rewards`, `prices`, `purchases` | Shop und Inventar |
 | `goals` | `value` (mindestens, 0 = ohne) und `most` (höchstens, leer = ohne) je Activity, Metrik und Zeitraum |
-| `places`, `place_triggers` | Orte und was an ihnen passiert. `template_id` ist ein Template, das ausgelöst wird, oder ein Task, der erinnert |
+| `places`, `place_triggers` | Orte und was an ihnen passiert. `template_id` ist ein Template, das ausgelöst wird, oder ein Task, der erinnert. Mit `pass_on` löst das Template nicht aus, sondern gibt den Ort an seine Tasks weiter |
 | `tags`, `taggings` | Name und Farbe, dazu wer welches Tag trägt. Die ID `<Träger>:<Tag>` verhindert doppelte |
 | `folders` | Ordner für genau eine Art: Listen, Activities, Rewards oder Skills. Die Elemente verweisen mit `folder_id` darauf |
 | Nur lokal: `locals`, `outbox`, `imported`, `logs` | Geräte-ID und Ordner, noch nicht geschriebene Änderungen, gelesene Dateien, Diagnose, Zugangsschlüssel der Verbindungen |
@@ -157,10 +157,16 @@ erDiagram
 
 - Ändert sich ein Template, bietet es an, offene Instanzen anzupassen. Felder, die danach an der Instanz geändert wurden, bleiben.
 
+**Vorlagen beim Anlegen**
+- Ein Task, der über einen Knopf oder `/Name` entsteht, ist eine Kopie ohne Verbindung zur Vorlage. Als Instanz würde er zum Rhythmus und zur Serie zählen, ein offener würde Ort und NFC-Tag blockieren, und zwei Tasks derselben Minute wären einer.
+- Eingetipptes geht vor der Vorlage, sie geht vor der Ansicht. Listen der Ansicht und der Vorlage gelten zusammen, eine mit `#` genannte ersetzt beide.
+- Ein leerer Titel heißt „beim Anlegen eingeben“. Entsteht der Task ohne Eingabe, wird der Name der Vorlage sein Titel.
+
 **Auslöser**
 - Ein Ort legt nichts an, solange eine Instanz offen ist (außer bei „stapeln“) oder der Ort in den letzten 15 Minuten schon ausgelöst hat. An der Grenze eines Umkreises springt die Position hin und her.
 - Kommen zwei Handys gemeinsam an, entsteht trotzdem ein Task: Seine ID hängt an der angefangenen Viertelstunde, und er wird als automatische Änderung geschrieben. Nur wenn beide knapp vor und nach einer Viertelstunde auslösen, ohne sich abzugleichen, werden es zwei.
 - Ein NFC-Tag zeigt bei offener Instanz diese an.
+- Android überwacht höchstens 100 Orte je App. Tasks mit demselben Ort, Ereignis und derselben Dauer teilen sich deshalb eine Überwachung und eine Benachrichtigung (`fenceOf`).
 - Ein Ort an einem Task erinnert, solange der Task offen ist und begonnen hat. Jedes Gerät erinnert für sich und merkt sich lokal, wann. Innerhalb von 15 Minuten erinnert es nicht noch einmal.
 
 **Belohnungen**

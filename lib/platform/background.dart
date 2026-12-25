@@ -28,6 +28,7 @@ import '../data/store.dart';
 import '../data/sync.dart';
 import '../data/task_actions.dart';
 import '../data/tracking.dart';
+import '../data/tree.dart';
 import 'connectors.dart';
 import 'notifications.dart';
 import 'publisher.dart';
@@ -242,13 +243,20 @@ final commands = Provider(
       case 'tag':
         await _fire(ref, id, Source.tag, 'NFC-Tag');
       case 'place':
-        final watched = ref.read(watchedPlacesProvider);
-        for (final (t, place) in watched.where((w) => w.$1.id == id)) {
-          final task = ref.read(treeProvider).byId[t.templateId];
-          task == null || task.isTemplate
-              ? await _fire(ref, task?.id, Source.place, t.describe(place))
-              : await _remind(ref, task, t, place);
+        final tree = ref.read(treeProvider);
+        final tasks = <Task>[];
+        String? why;
+        for (final (t, place) in ref.read(watchedPlacesProvider)) {
+          if (fenceOf(tree, t) != id) continue;
+          final task = tree.byId[t.templateId]!;
+          if (task.isTemplate) {
+            await _fire(ref, task.id, Source.place, t.describe(place));
+          } else if (!tasks.contains(task)) {
+            tasks.add(task);
+            why = t.describe(place);
+          }
         }
+        if (why != null) await _remind(ref, id!, tasks, why);
     }
   },
 );
@@ -289,8 +297,14 @@ Future<void> _answer(Ref ref, String key, String text) async {
   );
 }
 
-/// Every device reminds on its own, like at a time.
-Future<void> _remind(Ref ref, Task task, PlaceTrigger t, Place place) async {
+/// Every device reminds on its own, like at a time. All [tasks] of the [fence]
+/// share one note.
+Future<void> _remind(
+  Ref ref,
+  String fence,
+  List<Task> tasks,
+  String why,
+) async {
   final store = ref.read(storeProvider);
   final now = DateTime.now().millisecondsSinceEpoch;
   // At the border of a place the position jumps back and forth.
@@ -299,19 +313,33 @@ Future<void> _remind(Ref ref, Task task, PlaceTrigger t, Place place) async {
         in (jsonDecode(await store.local('reminded') ?? '{}') as Map).entries)
       if (now - (value as int) < 15 * 60000) key: value,
   };
-  if (recent.containsKey(t.id)) return;
-  await store.setLocal('reminded', jsonEncode({...recent, t.id: now}));
+  if (recent.containsKey(fence)) return;
+  await store.setLocal('reminded', jsonEncode({...recent, fence: now}));
+  final tree = ref.read(treeProvider), task = tasks.first;
+  final list = tasks
+      .map(tree.listsOf)
+      .reduce((a, b) => a.intersection(b))
+      .firstOrNull;
+  tasks.sort(tree.comparator(SortMode.manual, list));
   await ref
       .read(notificationsProvider)
       ?.post(
-        Note(
-          'place:${t.id}',
-          Channel.reminder,
-          task.title,
-          body: t.describe(place),
-          payload: 'task:${task.id}',
-          actions: {'done:${task.id}': 'Erledigt'},
-        ),
+        tasks.length == 1
+            ? Note(
+                'place:$fence',
+                Channel.reminder,
+                task.title,
+                body: why,
+                payload: 'task:${task.id}',
+                actions: {'done:${task.id}': 'Erledigt'},
+              )
+            : Note(
+                'place:$fence',
+                Channel.reminder,
+                '$why · ${tasks.length} Tasks',
+                body: tasks.map((t) => t.title).join(', '),
+                payload: list == null ? 'view:all' : 'view:list:$list',
+              ),
       );
 }
 
@@ -329,7 +357,7 @@ Future<void> _fire(Ref ref, String? id, Source source, String why) async {
         Note(
           'fired:${task.id}',
           Channel.reminder,
-          template.title,
+          template.name,
           body: task.created ? why : '$why · ist schon offen',
           payload: 'task:${task.id}',
           actions: {'done:${task.id}': 'Erledigt'},

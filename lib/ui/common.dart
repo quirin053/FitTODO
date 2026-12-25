@@ -6,6 +6,30 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
 
+/// Keeps notes above the bar with this [bar] key, so that it can be used
+/// meanwhile.
+class NotesAbove extends InheritedWidget {
+  const NotesAbove(this.bar, {super.key, required super.child});
+
+  final GlobalKey bar;
+
+  /// Null for the usual place at the bottom.
+  static EdgeInsets? _margin(BuildContext context) {
+    final bar = context
+        .getInheritedWidgetOfExactType<NotesAbove>()
+        ?.bar
+        .currentContext
+        ?.findRenderObject();
+    if (bar is! RenderBox || !bar.hasSize) return null;
+    // There may be no room left between the keyboard and the top.
+    if (bar.localToGlobal(Offset.zero).dy < 160) return null;
+    return EdgeInsets.fromLTRB(15, 5, 15, bar.size.height + 4);
+  }
+
+  @override
+  bool updateShouldNotify(NotesAbove old) => bar != old.bar;
+}
+
 /// [undo] replaces what the button does.
 void showUndo(
   BuildContext context,
@@ -20,6 +44,7 @@ void showUndo(
       SnackBar(
         content: Text(change.gain.isEmpty ? text : '$text · ${change.gain}'),
         persist: false,
+        margin: NotesAbove._margin(context),
         action: SnackBarAction(
           label: 'Rückgängig',
           onPressed: undo ?? change.undo,
@@ -31,7 +56,9 @@ void showUndo(
 void showMessage(BuildContext context, String text) =>
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(text)));
+      ..showSnackBar(
+        SnackBar(content: Text(text), margin: NotesAbove._margin(context)),
+      );
 
 /// Asks where to save, and returns whether that happened. The browser only
 /// downloads and never tells a path.

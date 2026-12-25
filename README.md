@@ -19,7 +19,7 @@ Die App ist für den privaten Gebrauch gedacht und erscheint in keinem Store. Vi
 ## Funktionen
 
 - **Tasks:** Subtasks in beliebiger Tiefe, Beginn, Planung und Fälligkeit getrennt, Dringlichkeit, Erinnerungen, Beschreibung in Markdown
-- **Vorlagen:** Wiederholung nach Kalender oder ab Erledigung, Auslöser per Ort und NFC-Tag
+- **Vorlagen:** Knöpfe je Liste für vorausgefüllte Tasks, Wiederholung nach Kalender oder ab Erledigung, Auslöser per Ort und NFC-Tag
 - **Schnelle Eingabe:** Kurzsyntax für Tasks und Einträge, Befehlspalette mit Strg+K, Kachel, Widgets, Textfeld in der Benachrichtigung, Textdateien im Sync-Ordner
 - **Tracking:** Stoppuhr, Timer, Zähler, Sätze, Skalen und Auswahl, frei oder als Ziel eines Tasks, dazu Abfragen per Benachrichtigung
 - **Training:** Satzpausen, Routinen für Zirkel, Intervalle und Pomodoro, Ansagen, Trainingsmodus mit großen Tasten, Vorschläge zum Steigern
@@ -169,7 +169,7 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 |---|---|
 | Task, Vorlage | Aktionsmenü: Priorität, Planen, Listen, Tags, Wiederholen, Duplizieren, übergeordneter Task und mehr |
 | Task während einer Mehrfachauswahl | Task aus- oder abwählen |
-| Liste | Umbenennen, Unterliste, Ordner, Verschieben, Löschen |
+| Liste | Umbenennen, Unterliste, Vorlagen, Ordner, Verschieben, Löschen |
 | Eigene Ansicht | Filter ändern, Umbenennen, Löschen |
 | Ordner | Inhalt wählen, Umbenennen, Löschen |
 | Activity | Tracken, Nachtragen, Intervalle, Bearbeiten, Werte in der Liste, Ordner, Profile, Entfernen |
@@ -183,10 +183,12 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 | Skill, Währung | Umbenennen, Profile, bei Skills auch Ordner |
 | Profilsymbol oben links | Zum nächsten Profil wechseln. Kurzes Tippen zeigt alle |
 | Task oder Vorlage in der Befehlspalette | Aktionsmenü, statt zu öffnen |
+| Knopf einer Vorlage über dem Eingabefeld | Aktionsmenü der Vorlage |
+| Plus links im Eingabefeld | Alle Vorlagen zur Auswahl, auch die anderer Listen |
 
 **Weitere Griffe**
 
-- **Ziehen am Griff** ordnet Subtasks, Tasks in Ansichten mit der Sortierung „Manuell“, die Schritte einer Routine und die Bereiche des Tracking-Fensters.
+- **Ziehen am Griff** ordnet Subtasks, Tasks in Ansichten mit der Sortierung „Manuell“, Vorlagen, die Schritte einer Routine und die Bereiche des Tracking-Fensters.
 - **Lautstärketasten** zählen im [Trainingsmodus](#training).
 - **Tippen auf Zeit oder Wert** im Tracking-Fenster gibt ihn direkt ein.
 - **Tippen auf den Pfad** oben auf einer Task-Seite öffnet den übergeordneten Task.
@@ -219,13 +221,14 @@ Das Eingabefeld unten in jeder Ansicht bleibt offen, so legst du mehrere Tasks h
 | `*täglich` | Wiederholen. Auch `*werktags`, `*wöchentlich`, `*mo,mi`, `*2w`, `*6m`, `*1j` |
 | `*3t!` | Mit `!` zählt der Abstand ab Erledigung |
 | `>Projekt` | Als Subtask eines vorhandenen Tasks anlegen |
+| `/Lidl` | Alles andere aus dieser [Vorlage](#vorlagen-beim-anlegen) übernehmen |
 | `~45min` | Erwartete Dauer. Auch `~1,5h` |
 | `Laufen 30min 5km` | Ziele, sobald der Name einer Activity im Text steht |
 | `+20xp` `+5 Münzen` `+Fitness` | XP, Betrag einer Währung oder Skill |
 
 Beispiel: `Laufen 30min 5km @morgen 18:00 p2 #Sport +20xp`
 
-Listen, Tags, Activities, Währungen und Skills müssen schon existieren. In „Heute“ angelegte Tasks sind ohne eigene Angabe für heute geplant. Tasks mit Uhrzeit bekommen automatisch eine Erinnerung, abschaltbar unter „Mehr“.
+Listen, Tags, Vorlagen, Activities, Währungen und Skills müssen schon existieren. In „Heute“ angelegte Tasks sind ohne eigene Angabe für heute geplant. Tasks mit Uhrzeit bekommen automatisch eine Erinnerung, abschaltbar unter „Mehr“.
 
 ### Einträge per Kurzsyntax
 
@@ -262,7 +265,7 @@ Add-Content eingang\notiz.txt 'Steuer abgeben !31.12. #Büro ~2h'
 - **Dringlichkeit:** Die Leiste am rechten Rand geht von Grün nach Rot. Sie ergibt sich je zur Hälfte aus Priorität und Nähe zur Fälligkeit.
 - **Ring am Haken:** Zeigt den Anteil erledigter Subtasks und Ziele. Mit „Automatisch abschließen“ schließt sich der Task, sobald alles erfüllt ist.
 - **Ziele:** Lege unter „Ziele“ eine Activity mit Werten fest. „Außerhalb Erfasstes zählt mit“ rechnet auch Einträge an, die frei oder aus anderen Tasks getrackt wurden.
-- **Ort (Android):** „Ort“ auf der Task-Seite erinnert dich beim Betreten, Verlassen oder Verweilen, zum Beispiel an Batterien beim Einkaufen. Das gilt bei jedem Besuch, bis der Task erledigt ist, und erst ab seinem „Beginn“. Einrichten geht auf jedem Gerät. Wiederholst du den Task, bleibt der Ort nur an diesem einen.
+- **Ort (Android):** „Ort“ auf der Task-Seite erinnert dich beim Betreten, Verlassen oder Verweilen, zum Beispiel an Batterien beim Einkaufen. Das gilt bei jedem Besuch, bis der Task erledigt ist, und erst ab seinem „Beginn“. Warten mehrere Tasks am selben Ort, kommt nur eine Benachrichtigung mit allen. Einrichten geht auf jedem Gerät. Wiederholst du den Task oder speicherst ihn als Vorlage, bekommen auch die neuen Tasks den Ort.
 - **Hartnäckige Erinnerung:** „Wieder klingeln, bis erledigt“ wiederholt sie im gewählten Abstand, auch nach dem Wegwischen und nach einem Neustart. Was klingeln sollte, während das Handy aus war, holt sie nicht nach, sondern macht beim nächsten Termin weiter. Erledigst du den Task auf einem anderen Gerät, kann es bis zum nächsten Abgleich noch klingeln.
 - **Beschreibung:** Markdown, speichert von selbst. Checklisten lassen sich direkt abhaken.
 - **Mehrere auswählen:** In einer Ansicht lange tippen und „Mehrere auswählen“ wählen. Danach genügt ein Tipp je Task.
@@ -281,7 +284,24 @@ Ist beim nächsten Termin die letzte Instanz noch offen, gilt:
 
 Mit „Ab Erledigung zählen“ beginnt der Abstand erst, wenn du fertig bist. Auf der Seite der Vorlage kannst du außerdem das nächste Mal überspringen, im Wiederholungsfenster die Serie pausieren.
 
-**Auslöser (Android):** Auf der Seite der Vorlage richtest du „Ort als Auslöser“ (Betreten, Verlassen, Verweilen) oder einen „NFC-Tag“ ein. Orte brauchen den Standortzugriff „Immer“ und reagieren meist erst nach 2 bis 6 Minuten. Ein NFC-Tag kann auch das Tracking-Fenster einer Activity öffnen oder eine Routine starten, über das NFC-Symbol auf ihrer Seite.
+#### Vorlagen beim Anlegen
+
+Vorlagen füllen neue Tasks aus. Beispiel Einkaufsliste mit einer Vorlage je Laden:
+
+1. Halte die Liste gedrückt, wähle „Vorlagen …“ und lege mit dem Plus „Lidl“ an.
+2. Stelle auf der Seite der Vorlage ein, was jeder Task bekommen soll: Priorität, Termine, Tags, Subtasks, Belohnung und unter „Ort“ den Laden. Lass den Titel leer.
+3. Über dem Eingabefeld der Liste steht jetzt der Knopf „Lidl“. Tippe ihn an und gib nur noch die Titel ein. Darunter steht, was die Vorlage ausfüllt.
+
+- Mit leerem Titel bleibt die Vorlage gewählt, bis du den Knopf noch einmal antippst. So legst du mehrere Tasks hintereinander an. Hat sie einen Titel, steht er im Eingabefeld, und sie gilt für einen Task.
+- Was du eintippst, geht vor: `Milch p1 !morgen` ändert Priorität und Frist. Eine Liste mit `#` ersetzt die der Vorlage, Tags kommen dazu.
+- Vorlagen ohne Liste erscheinen in „Heute“ und den anderen Ansichten. Wiederholte Vorlagen haben keinen Knopf. Über langes Tippen auf das Plus und mit `/Name` erreichst du alle, mit `/Name` auch in Befehlspalette, Benachrichtigung und Textdateien.
+- Die Reihenfolge der Knöpfe änderst du durch Ziehen auf der Seite „Vorlagen“ der Liste. Ausblenden kannst du sie je Ansicht unter „Ansicht anpassen“.
+- Der neue Task steht für sich. Änderst du die Vorlage später, bleibt er, wie er ist.
+- Löst ein Ort, ein NFC-Tag oder ein Zeitplan eine Vorlage ohne Titel aus, heißt der Task wie die Vorlage.
+
+#### Auslöser
+
+Nur auf Android. „Ort“ gibt den Tasks einen Ort mit, an dem sie erinnern. Etwas anderes ist „Ort als Auslöser“: Dort legt die Vorlage selbst einen Task an. Auf der Seite der Vorlage richtest du „Ort als Auslöser“ (Betreten, Verlassen, Verweilen) oder einen „NFC-Tag“ ein. Orte brauchen den Standortzugriff „Immer“ und reagieren meist erst nach 2 bis 6 Minuten. Ein NFC-Tag kann auch das Tracking-Fenster einer Activity öffnen oder eine Routine starten, über das NFC-Symbol auf ihrer Seite.
 
 ### Tracking
 

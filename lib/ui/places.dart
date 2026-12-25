@@ -291,7 +291,7 @@ class TemplateTriggers extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final (t, place) in own)
+        for (final (t, place) in own.where((w) => !w.$1.passOn))
           Dismissible(
             key: ValueKey(t.id),
             direction: DismissDirection.endToStart,
@@ -307,7 +307,8 @@ class TemplateTriggers extends ConsumerWidget {
             child: ListTile(
               leading: const Icon(Icons.place_outlined),
               title: Text(t.describe(place)),
-              onTap: () => editPlaceOf(context, ref, template, t),
+              onTap: () =>
+                  editPlaceOf(context, ref, template, old: t, starts: true),
             ),
           ),
         Padding(
@@ -318,7 +319,8 @@ class TemplateTriggers extends ConsumerWidget {
               ActionChip(
                 avatar: const Icon(Icons.add_location_alt_outlined, size: 18),
                 label: const Text('Ort als Auslöser'),
-                onPressed: () => editPlaceOf(context, ref, template),
+                onPressed: () =>
+                    editPlaceOf(context, ref, template, starts: true),
               ),
               if (isAndroid)
                 ActionChip(
@@ -327,7 +329,7 @@ class TemplateTriggers extends ConsumerWidget {
                   onPressed: () => writeTag(
                     context,
                     '$appScheme://start/${template.id}',
-                    'legt er „${template.title}“ an',
+                    'legt er „${template.name}“ an',
                   ),
                 ),
             ],
@@ -338,13 +340,15 @@ class TemplateTriggers extends ConsumerWidget {
   }
 }
 
-/// Where [task] reminds, or where it starts as a template.
+/// Where [task] reminds, for a template where its tasks will. With [starts] the
+/// template creates one there instead.
 Future<void> editPlaceOf(
   BuildContext context,
   WidgetRef ref,
-  Task task, [
+  Task task, {
   PlaceTrigger? old,
-]) async {
+  bool starts = false,
+}) async {
   var place = old?.placeId ?? ref.read(placesProvider).value?.firstOrNull?.id;
   if (place == null) {
     place = await editPlace(context);
@@ -353,7 +357,7 @@ Future<void> editPlaceOf(
   var event = old?.event ?? Crossing.enter, minutes = old?.minutes ?? 10;
   final saved = await showSheet<bool>(
     context,
-    title: task.isTemplate ? 'Ort als Auslöser' : 'Am Ort erinnern',
+    title: starts ? 'Ort als Auslöser' : 'Am Ort erinnern',
     builder: (sheet) => StatefulBuilder(
       builder: (context, setState) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -419,9 +423,10 @@ Future<void> editPlaceOf(
       placeId: Value(place!),
       event: Value(event),
       minutes: Value(minutes),
+      passOn: Value(task.isTemplate && !starts),
     ),
   ]);
-  if (!task.isTemplate) await ref.read(notificationsProvider)?.askPermission();
+  if (!starts) await ref.read(notificationsProvider)?.askPermission();
   if (context.mounted) await askForLocation(context);
 }
 

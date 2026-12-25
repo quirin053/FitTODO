@@ -43,7 +43,7 @@ Future<List<Alarm>> _alarms(Ref ref) async {
       yield (
         id: day == null ? r.id : Recurrence.reminderIn(taskId, r),
         taskId: taskId,
-        title: t.title,
+        title: t.name,
         body: [
           for (final a in [Anchor.plannedStart, Anchor.due])
             if (resolve(a.of(t)) case final w?)

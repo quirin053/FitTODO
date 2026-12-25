@@ -11,10 +11,12 @@ import '../core/quick_add.dart';
 import 'db.dart';
 import 'folder.dart';
 import 'ledger.dart';
+import 'places.dart';
 import 'providers.dart';
 import 'store.dart';
 import 'task_actions.dart';
 import 'tracking.dart';
+import 'tree.dart';
 
 /// Everything the short syntax can refer to in a profile.
 final namesIn = Provider.family<Names, String>((ref, profile) {
@@ -48,6 +50,7 @@ final namesIn = Provider.family<Names, String>((ref, profile) {
         if (a.kind == AccountKind.currency) a.id: a.name,
     },
     tags: {for (final t in tree.tags.values) t.id: t.name},
+    templates: {for (final t in tree.templates) t.id: t.name},
     skills: {
       for (final a in accounts)
         if (a.kind == AccountKind.skill) a.id: a.name,
@@ -61,35 +64,78 @@ final namesProvider = Provider(
 
 extension QuickTasks on TaskActions {
   /// Creates what [q] says. [planned] and [listId] are used where it says
-  /// nothing itself, for [id] see [TaskActions.add].
+  /// nothing itself, for [id] see [TaskActions.add]. A template fills in
+  /// everything else, the new task then stands on its own.
   Future<(String, Change)> addQuick(
     QuickAdd q, {
     String? planned,
     String? listId,
     String? id,
     TasksCompanion more = const TasksCompanion(),
-  }) {
+  }) async {
     final String base = q.base ?? ref.read(todayProvider);
-    final repeats = q.repeat != null;
+    final repeats = q.repeat != null, tree = this.tree;
     String? when(String? w) => repeats ? toRelative(w, base) : w;
+    final template = tree.templateOf(q);
+    final own = id ?? newId();
+    String idOf(Task t) =>
+        t.id == template!.id ? own : TaskActions.copyId(own, t.id);
+    final copy = template == null
+        ? const <Insertable>[]
+        : TaskActions.copy(
+            tree,
+            template,
+            idOf: idOf,
+            when: (w) => repeats ? w : resolveWhen(w, base),
+            sort: more.sort.present ? more.sort.value : now.toDouble(),
+            more: (_) =>
+                TasksCompanion(since: Value(now), isTemplate: Value(repeats)),
+          );
+    final places = template == null
+        ? const <Insertable>[]
+        : await copyPlaces(
+            store.db,
+            tree,
+            template,
+            idOf: idOf,
+            toTemplate: repeats,
+          );
+    final root = copy.firstOrNull as TasksCompanion? ?? const TasksCompanion();
+    final from = [
+      if (template != null)
+        for (final e in tree.entriesOf(template)) e.listId,
+    ];
     return add(
-      id: id,
-      more.copyWith(
-        title: more.title.present ? null : Value(q.title),
-        priority: Value(q.priority),
-        plannedStart: Value(when(q.planned ?? planned)),
-        due: Value(when(q.due)),
+      id: own,
+      auto: id != null,
+      root.copyWith(
+        title: more.title.present ? more.title : Value(q.titleWith(template)),
+        profile: more.profile.present ? more.profile : const Value.absent(),
+        sort: more.sort.present ? more.sort : const Value.absent(),
+        priority: Value(q.priority > 0 ? q.priority : template?.priority ?? 0),
+        plannedStart: Value(
+          when(q.planned) ?? root.plannedStart.value ?? when(planned),
+        ),
+        due: Value(when(q.due) ?? root.due.value),
         isTemplate: Value(repeats),
         rrule: Value(q.repeat?.rule),
         repeatFrom: Value(repeats ? base : null),
         afterDone: Value(q.afterDone),
         parentId: Value(q.parentId),
-        estimate: Value(q.estimate),
+        estimate: Value(q.estimate ?? template?.estimate),
         xp: q.xp == null ? null : Value(q.xp!),
       ),
-      lists: {?q.listId ?? (q.parentId == null ? listId : null)},
-      remind: ref.read(autoRemindProvider),
+      lists: q.listId != null
+          ? {q.listId!}
+          : {...from, if (q.parentId == null) ?listId},
+      // Its own reminders already know the time.
+      remind:
+          ref.read(autoRemindProvider) &&
+          (template == null || tree.remindersOf(template).isEmpty),
       attached: (id) => [
+        for (final row in copy.skip(1))
+          if (row is! ListEntriesCompanion || row.taskId.value != id) row,
+        ...places,
         for (final MapEntry(:key, :value) in q.targets.entries)
           TaskActions.target(id, q.activityId!, key, value),
         for (final MapEntry(:key, :value) in q.rewards.entries)
@@ -100,8 +146,23 @@ extension QuickTasks on TaskActions {
   }
 }
 
-/// What one line of short syntax became, [label] describes it.
-typedef Added = ({String label, Change change});
+extension TemplateOf on Tree {
+  /// The template [q] names, null if there is none any more.
+  Task? templateOf(QuickAdd q) => switch (byId[q.templateId]) {
+    final t? when t.isTemplate => t,
+    _ => null,
+  };
+}
+
+extension TitleWith on QuickAdd {
+  /// Empty if neither the text nor [template] has one.
+  String titleWith(Task? template) =>
+      title.isEmpty ? template?.title ?? '' : title;
+}
+
+/// What one line of short syntax became, [label] describes it. Only a task
+/// has an [id].
+typedef Added = ({String? id, String label, Change change});
 
 final quickLines = Provider(QuickLines.new);
 
@@ -118,22 +179,28 @@ class QuickLines {
         ignored: ignored,
       );
 
-  /// Null if there is nothing to create.
+  /// Null if there is nothing to create. With [templateId] it always becomes a
+  /// task, a template in the text wins.
   Future<Added?> add(
     String text, {
     Set<String> ignored = const {},
     String? planned,
     String? listId,
+    String? templateId,
   }) async {
-    if (entryIn(text, ignored: ignored) case final e?) return addEntry(e);
+    if (templateId == null) {
+      if (entryIn(text, ignored: ignored) case final e?) return addEntry(e);
+    }
     final q = QuickAdd.parse(
       text,
       today: ref.read(todayProvider),
       names: ref.read(namesProvider),
       ignored: ignored,
     );
-    if (q.title.isEmpty) return null;
-    final (_, change) = await ref
+    q.templateId ??= templateId;
+    final title = q.titleWith(ref.read(treeProvider).templateOf(q));
+    if (title.isEmpty) return null;
+    final (id, change) = await ref
         .read(taskActions)
         .addQuick(
           q,
@@ -141,8 +208,9 @@ class QuickLines {
           listId: listId,
         );
     return (
+      id: id,
       label: [
-        q.title,
+        title,
         for (final t in q.tokens) t.label,
         if (q.repeat != null)
           'ab ${whenLabel(q.base!, ref.read(todayProvider))}',
@@ -168,6 +236,7 @@ class QuickLines {
           tags: e.tags,
         );
     return (
+      id: null,
       label: [
         for (final t in e.tokens) t.label,
         if (e.note.isNotEmpty) e.note,
@@ -237,11 +306,12 @@ class Inbox {
       final id = await _idFor(namespace, '$line\n$nth', written);
       if (id == null) continue;
       final q = QuickAdd.parse(line, today: today, names: names);
+      final title = q.titleWith(ref.read(treeProvider).templateOf(q));
       await tasks.addQuick(
         q,
         id: id,
         more: TasksCompanion(
-          title: Value(q.title.isEmpty ? line : q.title),
+          title: Value(title.isEmpty ? line : title),
           profile: Value(profile),
           sort: Value(tasks.now + i.toDouble()),
         ),

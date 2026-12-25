@@ -197,7 +197,7 @@ Future<void> showTaskMenu(
   final actions = ref.read(taskActions);
   return showSheet<void>(
     context,
-    title: task.title,
+    title: task.name,
     builder: (sheet) => Column(
       children: [
         SegmentedButton<int>(
@@ -435,13 +435,13 @@ Future<({Task? parent})?> chooseParent(
             ),
           for (final t
               in options
-                  .where((t) => t.title.toLowerCase().contains(filter))
+                  .where((t) => t.name.toLowerCase().contains(filter))
                   .take(30))
             ListTile(
-              title: Text(t.title),
+              title: Text(t.name),
               subtitle: tree.parentOf(t) == null
                   ? null
-                  : Text(tree.ancestorsOf(t).map((a) => a.title).join(' › ')),
+                  : Text(tree.ancestorsOf(t).map((a) => a.name).join(' › ')),
               onTap: () => Navigator.pop(context, (parent: t)),
             ),
         ],

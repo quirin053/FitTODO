@@ -8,6 +8,7 @@ import '../core/dates.dart';
 import '../core/period.dart';
 import '../core/repeat.dart';
 import 'db.dart';
+import 'places.dart';
 import 'providers.dart';
 import 'store.dart';
 import 'task_actions.dart';
@@ -180,6 +181,12 @@ class Recurrence {
     final id = _instanceId(template, occurrence), device = store.clock.device;
     final change = await store.write(auto: auto, at: begin, [
       ..._rows(tree, template, occurrence, begin),
+      ...await copyPlaces(
+        store.db,
+        tree,
+        template,
+        idOf: (t) => idIn(template, occurrence, t),
+      ),
       TriggersCompanion(
         id: Value('$id:$device'),
         templateId: Value(template.id),
@@ -239,6 +246,7 @@ class Recurrence {
     when: (w) => resolveWhen(w, dayPart(occurrence)),
     sort: begin.toDouble(),
     more: (t) => TasksCompanion(
+      title: Value(t.name),
       since: Value(begin),
       templateId: Value(t.id),
       occurrence: Value(t.id == template.id ? occurrence : null),
@@ -253,6 +261,7 @@ class Recurrence {
     'reminders': 'task_id',
     'yields': 'owner',
     'taggings': 'owner',
+    'place_triggers': 'template_id',
   };
 
   /// These belong to the instance alone.
@@ -275,7 +284,8 @@ class Recurrence {
                   variables: [Variable(template.id)],
                 )
                 .get())
-          (table, r.data),
+          // Where the template itself starts is no part of its tasks.
+          if (r.data['pass_on'] != 0) (table, r.data),
     ];
     final result = <(String, Json)>[];
     for (final x in tree.tasks) {
@@ -299,10 +309,13 @@ class Recurrence {
               _parts[table]!: copyOf(owner),
               'id': switch (table) {
                 'tasks' => copyOf(id),
-                'reminders' => TaskActions.copyId(copyOf(owner), id),
+                'reminders' ||
+                'place_triggers' => TaskActions.copyId(copyOf(owner), id),
                 _ => copyOf(owner) + id.substring(owner.length),
               },
+              if (table == 'place_triggers') 'pass_on': 0,
               if (table == 'tasks') ...{
+                if (source['title'] == '') 'title': source['label'],
                 'parent_id': id == template.id
                     ? null
                     : copyOf(source['parent_id']! as String),
@@ -323,7 +336,7 @@ class Recurrence {
             }..removeWhere(
               (c, _) => const {
                 'meta', 'rrule', 'repeat_from', 'after_done', 'backlog', //
-                'paused_until',
+                'paused_until', 'label',
               }.contains(c),
             );
         final own =
@@ -335,7 +348,9 @@ class Recurrence {
                     .getSingleOrNull())
                 ?.data;
         if (own == null) {
-          if (source['deleted'] == 0 && !(first && table == 'reminders')) {
+          if (source['deleted'] == 0 &&
+              !(first &&
+                  const {'reminders', 'place_triggers'}.contains(table))) {
             result.add((table, wanted));
           }
           continue;
@@ -391,6 +406,13 @@ class Recurrence {
                   ? Value(base)
                   : const Value.absent(),
             ),
+      ),
+      ...await copyPlaces(
+        store.db,
+        tree,
+        task,
+        idOf: (t) => ids[t.id]!,
+        toTemplate: true,
       ),
       if (repeat.rrule.present)
         for (final t in all)

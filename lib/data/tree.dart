@@ -215,6 +215,15 @@ class Tree {
       if (t.isTemplate && contains(t)) t,
   ];
 
+  /// Templates of a list in the order they have there, or those of no list.
+  List<Task> templatesIn(String? listId) => [
+    for (final t in templates)
+      if (listId == null
+          ? entriesOf(t).isEmpty
+          : entriesOf(t).any((e) => e.listId == listId))
+        t,
+  ]..sort(comparator(SortMode.manual, listId));
+
   List<Task> childrenOf(Task? t) =>
       (_children[t?.id] ?? [])..sort((a, b) => a.sort.compareTo(b.sort));
   List<Target> targetsOf(Task t) => _targets[t.id] ?? const [];
