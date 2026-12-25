@@ -212,4 +212,85 @@ void main() {
     expect(tracked(mine), 7000);
     expect(tracked(other), 2000);
   });
+
+  group('answers', () {
+    late String day;
+    setUp(() async {
+      await h.store.write([
+        const MetricsCompanion(
+          id: Value('done'),
+          name: Value('Gedehnt'),
+          dimension: Value(Dimension.count),
+          kind: Value(MetricKind.yesNo),
+        ),
+        const MetricsCompanion(
+          id: Value('place'),
+          name: Value('Ort'),
+          dimension: Value(Dimension.count),
+          kind: Value(MetricKind.choice),
+          aggregation: Value(Aggregation.last),
+          answers: Value('Zuhause\nBüro'),
+        ),
+      ]);
+      await h.settled();
+      day = run = await track().addActivity(
+        'Tag',
+        h.container
+            .read(metricsProvider)
+            .value!
+            .where((m) => {'mood', 'done', 'place', 'reps'}.contains(m.id)),
+      );
+      await h.settled();
+    });
+
+    Measure measure(String id) =>
+        h.container.read(measuresProvider)[day]!.firstWhere((m) => m.id == id);
+
+    test('names and what several make together', () {
+      expect(measure('mood').format(4), '🙂');
+      expect(measure('mood').format(3.4), '3,4 von 5');
+      expect(measure('done').format(0), 'Nein');
+      expect(measure('done').format(3), '3 × Ja');
+      expect(measure('place').parse('bü'), 2);
+      expect(measure('mood').parse('6'), isNull);
+      expect(measure('mood').parse('2'), 2);
+    });
+
+    test('a no is kept, an answer can be taken back', () async {
+      await track().saveEntry(
+        activityId: day,
+        at: DateTime(2027, 1, 4, 21),
+        sets: [
+          {'mood': 4, 'done': 0},
+        ],
+      );
+      var all = await history();
+      expect(all.single.values, {'mood': 4, 'done': 0});
+      await track().saveEntry(
+        old: all.single,
+        at: DateTime(2027, 1, 4, 21),
+        sets: [
+          {'mood': 5},
+        ],
+      );
+      all = await history();
+      expect(all.single.values, {'mood': 5});
+    });
+
+    test('answers belong to a set, alone to the last one', () async {
+      final id = await track().open(SessionsCompanion(activityId: Value(day)));
+      await track().count(id, 'reps', 10);
+      await track().answer(id, 'mood', 4);
+      await h.settled();
+      await track().addSet(sessions().single);
+      await h.settled();
+      await track().answer(id, 'done', 0);
+      await h.settled();
+      expect(track().hasOpenSet(sessions().single), isFalse);
+      await track().finish(sessions().single);
+      expect((await history()).single.sets, [
+        {'reps': 10, 'mood': 4, 'done': 0},
+      ]);
+    });
+  });
 }

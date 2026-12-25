@@ -11,19 +11,80 @@ import '../platform/publisher.dart';
 import 'common.dart';
 import 'when_picker.dart';
 
-String reminderLabel(Reminder r, String today) => r.at == null
-    ? '${r.anchor?.label}: ${beforeLabel(r.minutes)}'
-    : whenLabel(r.at!, today);
+String reminderLabel(Reminder r, String today) => [
+  r.at == null
+      ? '${r.anchor?.label}: ${beforeLabel(r.minutes)}'
+      : whenLabel(r.at!, today),
+  if ((r.every ?? 0) > 0) 'alle ${spanLabel(r.every!)}',
+].join(', ');
 
-Future<void> addReminder(BuildContext context, WidgetRef ref, Task task) =>
+/// How often a reminder comes back while the task is open.
+class _Again extends StatelessWidget {
+  const _Again(this.every, this.onChanged);
+
+  final int? every;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Text('Wieder klingeln, bis erledigt'),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final m in {null, 5, 10, 30, 60, ?every})
+            ChoiceChip(
+              label: Text(m == null ? 'Nie' : 'Alle ${spanLabel(m)}'),
+              selected: m == every,
+              onSelected: (_) => onChanged(m),
+            ),
+          ActionChip(
+            label: const Text('Eigener Abstand …'),
+            onPressed: () async {
+              final text = await askText(
+                context,
+                'Alle wie viele Minuten?',
+                keyboard: TextInputType.number,
+              );
+              final minutes = int.tryParse(text ?? '');
+              if (minutes != null && minutes > 0) onChanged(minutes);
+            },
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// Changes how often [r] comes back.
+Future<void> editReminder(BuildContext context, WidgetRef ref, Reminder r) =>
     showSheet<void>(
       context,
-      title: 'Erinnern',
-      builder: (sheet) {
+      title: reminderLabel(r, ref.read(todayProvider)),
+      builder: (sheet) => _Again((r.every ?? 0) > 0 ? r.every : null, (every) {
+        Navigator.pop(sheet);
+        ref.read(storeProvider).write([
+          RemindersCompanion(id: Value(r.id), every: Value(every)),
+        ]);
+      }),
+    );
+
+Future<void> addReminder(BuildContext context, WidgetRef ref, Task task) {
+  int? every;
+  return showSheet<void>(
+    context,
+    title: 'Erinnern',
+    builder: (sheet) => StatefulBuilder(
+      builder: (context, setState) {
         Future<void> add(RemindersCompanion r) async {
           Navigator.pop(sheet);
           await ref.read(storeProvider).write([
-            r.copyWith(id: Value(newId()), taskId: Value(task.id)),
+            r.copyWith(
+              id: Value(newId()),
+              taskId: Value(task.id),
+              every: Value(every),
+            ),
           ]);
           if (await ref.read(notificationsProvider)?.askPermission() ?? false) {
             await ref.read(publisher).run();
@@ -34,6 +95,8 @@ Future<void> addReminder(BuildContext context, WidgetRef ref, Task task) =>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _Again(every, (v) => setState(() => every = v)),
+            const SizedBox(height: 12),
             for (final a in Anchor.values)
               if (a.of(task) case final date?) ...[
                 Text('${a.label}: ${whenLabel(date, today)}'),
@@ -90,4 +153,6 @@ Future<void> addReminder(BuildContext context, WidgetRef ref, Task task) =>
           ],
         );
       },
-    );
+    ),
+  );
+}

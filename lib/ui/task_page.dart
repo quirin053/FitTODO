@@ -269,6 +269,7 @@ class _Details extends ConsumerWidget {
                     label: Text(reminderLabel(r, tree.today)),
                     selected: true,
                     showCheckmark: false,
+                    onPressed: () => editReminder(context, ref, r),
                     onDeleted: () async {
                       final change = await ref.read(storeProvider).write([
                         RemindersCompanion(
@@ -365,7 +366,7 @@ class _Template extends ConsumerWidget {
             TemplateTriggers(task),
             if (ref.watch(streakProvider(task.id)).value case final s?
                 when s.best > 0)
-              ListTile(title: StreakLabel(s, '')),
+              ListTile(title: StreakLabel('Serie ${s.now} · beste ${s.best}')),
             if (outdated.isNotEmpty)
               ListTile(
                 leading: const Icon(Icons.published_with_changes),

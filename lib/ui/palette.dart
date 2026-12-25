@@ -6,12 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/dates.dart';
 import '../core/match.dart';
-import '../core/quick_add.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
 import '../data/quick_tasks.dart';
 import '../data/sync_runner.dart';
-import '../data/task_actions.dart';
 import '../data/tracking.dart';
 import 'activities_page.dart';
 import 'activity_page.dart';
@@ -188,34 +186,29 @@ Future<void> showPalette(BuildContext context, WidgetRef ref) async {
   final all = _commands(context, ref);
   final chosen = await showDialog<VoidCallback>(
     context: context,
-    builder: (_) => _Palette(all, (text) => _create(context, ref, text)),
+    builder: (_) => _Palette(
+      all,
+      (text) => _create(context, ref, text),
+      (text) => ref.read(quickLines).entryIn(text) != null,
+    ),
   ).whenComplete(() => _open = false);
   chosen?.call();
 }
 
 Future<void> _create(BuildContext context, WidgetRef ref, String text) async {
-  final q = QuickAdd.parse(
-    text,
-    today: ref.read(todayProvider),
-    names: ref.read(namesProvider),
-  );
-  if (q.title.isEmpty) return;
-  final (_, change) = await ref.read(taskActions).addQuick(q);
-  if (context.mounted) {
-    showUndo(
-      context,
-      [q.title, for (final t in q.tokens) t.label].join(' · '),
-      change,
-    );
+  final added = await ref.read(quickLines).add(text);
+  if (added != null && context.mounted) {
+    showUndo(context, added.label, added.change);
   }
 }
 
 /// Closes with what should be done.
 class _Palette extends StatefulWidget {
-  const _Palette(this.all, this.create);
+  const _Palette(this.all, this.create, this.isEntry);
 
   final List<Command> all;
   final void Function(String text) create;
+  final bool Function(String text) isEntry;
 
   @override
   State<_Palette> createState() => _PaletteState();
@@ -254,7 +247,8 @@ class _PaletteState extends State<_Palette> {
         if (text.trim().isNotEmpty)
           Command(
             Icons.add_task,
-            'Task anlegen: ${text.trim()}',
+            '${widget.isEntry(text) ? 'Eintragen' : 'Task anlegen'}: '
+            '${text.trim()}',
             () => widget.create(text),
             hint: 'Mit Kurzsyntax',
           ),

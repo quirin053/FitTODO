@@ -43,8 +43,11 @@ class AmountLine extends ConsumerWidget {
     final shown = ref.watch(amountOptionsProvider(activity.id)).of(measures);
     String text(Measure m) => switch (amounts?[(activity.id, m.id)]) {
       final v? => m.show(v),
-      // Only a sum is known without entries.
-      null when amounts != null && m.metric.aggregation == Aggregation.sum =>
+      // Only a sum is known without entries, no answer does not mean "Nein".
+      null
+          when amounts != null &&
+              m.answers == null &&
+              m.metric.aggregation == Aggregation.sum =>
         m.show(0),
       null => '–',
     };

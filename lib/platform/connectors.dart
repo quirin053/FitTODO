@@ -9,9 +9,11 @@ import 'package:flutter/widgets.dart';
 import 'package:health/health.dart';
 import 'package:http/http.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:usage_stats/usage_stats.dart';
 
 import '../core/dates.dart';
 import '../core/readings.dart';
+import '../core/screen_time.dart';
 import '../data/importer.dart';
 import '../data/store.dart';
 import 'system.dart';
@@ -22,7 +24,7 @@ List<Connector> allConnectors(Store store) {
   if (kIsWeb) return const [];
   final http = Client();
   return [
-    if (isAndroid) HealthConnect(),
+    if (isAndroid) ...[HealthConnect(), ScreenTime(store)],
     Garmin(store, http),
     Strava(store, http),
   ];
@@ -149,9 +151,9 @@ class Garmin extends Connector {
 
 /// Totals of one day from different requests become one reading.
 List<Reading> joinDays(List<Reading> all) => [
-  ...all.where((r) => !r.isDay),
+  ...all.where((r) => r.day == null),
   for (final MapEntry(key: day, value: parts) in groupBy(
-    all.where((r) => r.isDay),
+    all.where((r) => r.day != null),
     (r) => r.id,
   ).entries)
     Reading.day(day, {for (final p in parts) ...p.values}),
@@ -459,6 +461,144 @@ class HealthConnect extends Connector {
 
   static DateTime _next(DateTime d) => DateTime(d.year, d.month, d.day + 1);
   static int _hours(DateTime d) => _next(d).difference(d).inHours;
+}
+
+/// How long each app was in front on this phone. Every phone adds its own
+/// share. Android only.
+class ScreenTime extends Connector {
+  ScreenTime(this.store);
+  final Store store;
+
+  /// Android forgets single events after about a week.
+  static const _reach = 10;
+
+  @override
+  String get id => 'screen';
+  @override
+  List<Stat> get daily => const [Stat.screen];
+
+  /// Opens the settings if needed and waits for the way back.
+  Future<bool> connect() async {
+    if (await UsageStats.checkUsagePermission() ?? false) return true;
+    final back = Completer<void>();
+    final listener = AppLifecycleListener(
+      onResume: () => back.isCompleted ? null : back.complete(),
+    );
+    await UsageStats.openUsageAccessSettings();
+    await back.future;
+    listener.dispose();
+    return await UsageStats.checkUsagePermission() ?? false;
+  }
+
+  @override
+  Future<List<Reading>> read(String from, String to) async {
+    if (!(await UsageStats.checkUsagePermission() ?? false)) {
+      throw const ConnectorException('Kein Nutzungszugriff erlaubt');
+    }
+    final db = store.db, now = DateTime.now();
+    final setting = await (db.select(
+      db.settings,
+    )..where((s) => s.id.equals('dayStart'))).getSingleOrNull();
+    final startHour = int.tryParse(setting?.value ?? '') ?? 0;
+    final today = todayAt(now, startHour);
+
+    // Days that are over stay as they were read first. Null if Android had
+    // already forgotten a part.
+    final days = <String, Map<String, double>?>{
+      for (final MapEntry(:key, :value) in (jsonDecode(
+        await store.local('screen.days') ?? '{}',
+      ) as Map).entries)
+        key as String: (value as Map?)?.map(
+          (app, seconds) =>
+              MapEntry(app as String, (seconds as num).toDouble()),
+        ),
+    };
+    final missing = [
+      for (var i = -_reach; i < 0; i++)
+        if (!days.containsKey(addDays(today, i))) addDays(today, i),
+      today,
+    ];
+    final first = startOf(missing.first, startHour);
+    final events = [
+      for (final e in await UsageStats.queryEvents(
+        // Something from before shows that nothing is missing.
+        DateTime.fromMillisecondsSinceEpoch(first - 2 * 86400000),
+        now,
+      ))
+        if (!_isHome(e.packageName ?? ''))
+          (
+            type: int.parse(e.eventType ?? '0'),
+            at: int.parse(e.timeStamp ?? '0'),
+            app: e.packageName ?? '',
+            screen: e.className ?? '',
+          ),
+    ];
+    final used = screenTime(
+      events,
+      now: now.millisecondsSinceEpoch,
+      startHour: startHour,
+    );
+    for (final day in missing) {
+      final whole =
+          events.isNotEmpty && events.first.at < startOf(day, startHour);
+      days[day] = whole || day == today
+          ? {
+              for (final MapEntry(:key, :value) in (used[day] ?? {}).entries)
+                key: value.floorToDouble(),
+            }
+          : null;
+    }
+    final oldest = addDays(today, -90);
+    await store.setLocal(
+      'screen.days',
+      jsonEncode({
+        for (final MapEntry(:key, :value) in days.entries)
+          if (key != today && key.compareTo(oldest) >= 0) key: value,
+      }),
+    );
+
+    final names = await _names({for (final d in days.values) ...?d?.keys});
+    final device = await store.local('device');
+    return [
+      for (final MapEntry(key: day, value: apps) in days.entries)
+        if (day.compareTo(from) >= 0 && day.compareTo(to) <= 0)
+          for (final MapEntry(key: app, value: seconds) in (apps ?? {}).entries)
+            Reading(
+              '$day/$device/${_kind(app)}',
+              _kind(app),
+              0,
+              0,
+              {app == allApps ? Stat.screen : Stat.time: seconds},
+              day: day,
+              note: names[_kind(app)] ?? '',
+            ),
+    ];
+  }
+
+  /// Dots separate parts of stored ids.
+  static String _kind(String app) =>
+      app == allApps ? Reading.dayKind : app.replaceAll('.', '-');
+
+  /// What is in front while nothing is open.
+  static bool _isHome(String app) =>
+      app.contains('launcher') || app == 'com.android.systemui';
+
+  Future<Map<String, String>> _names(Set<String> apps) async {
+    final names = (jsonDecode(await store.local('screen.names') ?? '{}') as Map)
+        .cast<String, String>();
+    final unknown = [
+      for (final a in apps)
+        if (a != allApps && !names.containsKey(_kind(a))) a,
+    ];
+    if (unknown.isEmpty) return names;
+    for (final app in unknown) {
+      final name = (await UsageStats.getAppInfo(app))?.appName;
+      // Not installed any more
+      names[_kind(app)] = name == null || name.isEmpty ? app : name;
+    }
+    await store.setLocal('screen.names', jsonEncode(names));
+    return names;
+  }
 }
 
 extension on HealthDataPoint {

@@ -111,7 +111,12 @@ void main() {
   ) async {
     await ui.store.write([
       const ActivitiesCompanion(id: Value('a'), name: Value('Alltag')),
-      for (final (i, m) in ['steps', 'distance', 'pulse'].indexed)
+      const MetricsCompanion(
+        id: Value('pain'),
+        name: Value('Schmerz'),
+        kind: Value(MetricKind.yesNo),
+      ),
+      for (final (i, m) in ['steps', 'distance', 'pulse', 'pain'].indexed)
         ActivityMetricsCompanion(
           id: Value('a:$m'),
           activityId: const Value('a'),
@@ -132,6 +137,7 @@ void main() {
     expect(line('8432 Schritte'), findsOneWidget);
     expect(line('Distanz 0 km'), findsOneWidget);
     expect(line('Puls –'), findsOneWidget);
+    expect(line('Schmerz –'), findsOneWidget);
 
     await tap(find.byTooltip('Zeitraum der Werte'));
     await tap(find.widgetWithText(CheckedPopupMenuItem<String>, 'Insgesamt'));

@@ -24,7 +24,7 @@ Stand: 25.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 | M12 | Verbindungen: Health Connect, Garmin, Strava |
 | M13 | Tags, Packs, Live Updates, Browser-Version |
 | M14 | Tastatur, Eingangsdatei, Ort am Task, Grenzen für Goals |
-| *M18* | Schneller Zugriff auf Android |
+| M18 | Schneller Zugriff auf Android |
 | *M16* | Training |
 | *M17* | Goals und Motivation |
 | *M20* | Daten und Sicherheit |
@@ -179,25 +179,27 @@ Der Branch baut auf M12 auf, weil sein Datenbankschema (Version 9) auf dem von M
 - [x] Eine Datei im Eingang wird bei offener App und im Hintergrund gelesen. Am Emulator mit Android 15 geprüft.
 - [ ] Beides auf einem echten Handy, die Datei kommt über Syncthing.
 
-## Geplant
-
-Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.
-
-- **Reihenfolge:** M18, M16, M17, M20, M21, von dir am 25.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
-- **Datenbank:** Jede neue Schema-Version verlangt ein Update auf allen Geräten. Deshalb höchstens eine je Meilenstein.
-- **Gesten:** Neue Gesten stehen im README, einen sichtbaren zweiten Weg brauchen sie nicht.
-- Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“ oder „Nicht geplant“.
-
 ### M18: Schneller Zugriff auf Android
 
 **Features:** INP-11, INP-16, INP-17, INP-18, DAT-16, ACT-16, ACT-21, INT-12
 
-- [ ] Ein Task entsteht über die Kachel, das App-Symbol und das Textfeld in der Benachrichtigung, jeweils mit Kurzsyntax.
-- [ ] „Laufen 5km 30min gestern“ wird ein Eintrag von gestern.
-- [ ] Je ein Widget zeigt eine eigene Ansicht, den Stand eines Goals und den Schnellstart einer Activity. Sie stimmen auch nach einem Abgleich im Hintergrund.
-- [ ] Um 21 Uhr fragt eine Benachrichtigung nach der Stimmung. Die Antwort wird ein Eintrag, ohne dass die App aufgeht.
-- [ ] Eine hartnäckige Erinnerung kommt wieder, bis der Task erledigt ist, auch nach dem Wegwischen und nach einem Neustart.
-- [ ] Die Nutzungszeit einer App zählt für ein Goal mit „Höchstens“. Zwei Handys zählen zusammen und nichts doppelt.
+- [x] Ein Task entsteht über die Kachel, das App-Symbol und das Textfeld in der Benachrichtigung, jeweils mit Kurzsyntax. Am Emulator mit Android 15 geprüft, bei offener und beendeter App.
+- [x] „Laufen 5km 30min gestern“ wird ein Eintrag von gestern.
+- [x] Je ein Widget zeigt eine eigene Ansicht, den Stand eines Goals und den Schnellstart einer Activity. Sie stimmen auch nach einem Abgleich im Hintergrund. Am Emulator mit Android 15 geprüft.
+- [x] Um 21 Uhr fragt eine Benachrichtigung nach der Stimmung. Die Antwort wird ein Eintrag, ohne dass die App aufgeht. Am Emulator mit Android 15 geprüft, mit einer anderen Uhrzeit.
+- [x] Eine hartnäckige Erinnerung kommt wieder, bis der Task erledigt ist, auch nach dem Wegwischen und nach einem Neustart. Neustart nur am Emulator geprüft.
+- [x] Die Nutzungszeit einer App zählt für ein Goal mit „Höchstens“. Zwei Handys zählen zusammen und nichts doppelt. Zwei Handys nur im Test geprüft.
+- [x] Kachel, Schnelleingabe, Abfrage, hartnäckige Erinnerung und Bildschirmzeit auf einem echten Handy mit Android 17, das Update von Schema 12 ebenso.
+- [ ] Widgets auf einem echten Handy, hartnäckige Erinnerung über Nacht ohne Ladekabel.
+
+## Geplant
+
+Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.
+
+- **Reihenfolge:** M18 (umgesetzt), M16, M17, M20, M21, von dir am 25.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
+- **Datenbank:** Jede neue Schema-Version verlangt ein Update auf allen Geräten. Deshalb höchstens eine je Meilenstein.
+- **Gesten:** Neue Gesten stehen im README, einen sichtbaren zweiten Weg brauchen sie nicht.
+- Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“ oder „Nicht geplant“.
 
 ### M16: Training
 

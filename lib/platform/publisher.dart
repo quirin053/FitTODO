@@ -1,31 +1,74 @@
-import 'dart:convert';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:home_widget/home_widget.dart';
-import 'package:material_ui/material_ui.dart' show ColorScheme;
 
+import '../core/dates.dart';
 import '../core/units.dart';
 import '../data/db.dart';
+import '../data/places.dart';
+import '../data/prompts.dart';
 import '../data/providers.dart';
 import '../data/reminders.dart';
 import '../data/tracking.dart';
-import '../data/tree.dart';
-import '../ui/theme.dart';
 import 'geofences.dart';
 import 'notifications.dart';
 import 'system.dart';
+import 'widgets.dart';
 
 final publisher = Provider(Publisher.new);
 
-/// Brings the present state out of the app: into notifications, alarms and the
-/// home screen widget.
+/// Waits for everything that is read from here. While the app starts, all of
+/// it would seem to be gone.
+final loaded = Provider(
+  (ref) =>
+      () => Future.wait([
+        ref.read(rowsProvider.future),
+        ref.read(sessionsProvider.future),
+        ref.read(activitiesProvider.future),
+        ref.read(metricsProvider.future),
+        ref.read(activityMetricsProvider.future),
+        ref.read(settingsProvider.future),
+        ref.read(chosenProfileProvider.future),
+        ref.read(placesProvider.future),
+        ref.read(placeTriggersProvider.future),
+        ref.read(prompter).ready(),
+      ]),
+);
+
+/// Asks for a value. Few answers become buttons, others are written.
+Note? questionNote(Ref ref, Slot slot) {
+  final ask = ref.read(prompter), measure = ask.measureOf(slot.prompt);
+  if (measure == null) return null;
+  final command = 'answer:${slot.key}';
+  final labels = measure.answers?.labels ?? const [];
+  final buttons = labels.isNotEmpty && labels.length <= 3;
+  return Note(
+    'ask:${slot.key}',
+    Channel.question,
+    ask.questionOf(slot.prompt),
+    body: buttons
+        ? null
+        : labels.isEmpty
+        ? (measure.unit.isEmpty ? null : 'In ${measure.unit}')
+        : labels.join('  '),
+    at: slot.at.millisecondsSinceEpoch,
+    payload: 'ask:${slot.key}',
+    actions: {
+      if (buttons)
+        for (final l in labels) '$command:$l': l
+      else
+        command: 'Antworten',
+    },
+    inputs: {if (!buttons) command: labels},
+  );
+}
+
+/// Brings the present state out of the app: into notifications, alarms, widgets
+/// and shortcuts.
 class Publisher {
   Publisher(this.ref);
   final Ref ref;
 
   bool _running = false, _again = false;
-  String? _widget;
 
   Future<void> run() async {
     final notifications = ref.read(notificationsProvider);
@@ -36,13 +79,14 @@ class Publisher {
     try {
       while (_again) {
         _again = false;
+        await ref.read(loaded)();
         await notifications.init();
         final state = WidgetsBinding.instance.lifecycleState;
         await notifications.show(
           await notes(),
           late: state != AppLifecycleState.resumed,
         );
-        if (isAndroid) await _updateWidget();
+        if (isAndroid) await ref.read(homeWidgets).run();
         await ref.read(geofences).run();
       }
     } finally {
@@ -56,6 +100,14 @@ class Publisher {
     // Android allows 500 alarms per app.
     final next = all.where((a) => a.at > now).toList()
       ..sort((a, b) => a.at.compareTo(b.at));
+    final actions = <String, Map<String, String>>{
+      for (final a in all)
+        a.id: {
+          'done:${a.taskId}': 'Erledigt',
+          for (final m in ref.read(snoozeProvider).take(2))
+            'snooze:${a.id}:$m': 'In ${spanLabel(m)}',
+        },
+    };
     return [
       for (final s in ref.read(sessionsProvider).value ?? <Session>[])
         ..._session(s, now),
@@ -66,14 +118,33 @@ class Publisher {
           a.title,
           body: a.body.isEmpty ? null : a.body,
           at: a.at,
+          every: (a.every ?? 0) > 0 ? a.every : null,
           payload: 'task:${a.taskId}',
-          actions: {
-            'done:${a.taskId}': 'Erledigt',
-            'snooze:${a.id}:10': 'In 10 min',
-            'snooze:${a.id}:60': 'In 1 h',
-          },
+          actions: actions[a.id]!,
         ),
+      for (final s in ref.read(prompter).open().take(50)) ?questionNote(ref, s),
+      ?await _quickInput(now),
     ];
+  }
+
+  Future<Note?> _quickInput(int now) async {
+    final store = ref.read(storeProvider);
+    if (await store.local('quickInput') == null) return null;
+    final [at, ...last] = (await store.local('quickInput.last') ?? '0').split(
+      ' ',
+    );
+    final label = last.join(' ');
+    return Note(
+      'quick',
+      Channel.quick,
+      'Neuer Task oder Eintrag',
+      body: label.isNotEmpty && now - int.parse(at) < 10 * 60000
+          ? 'Gespeichert: $label'
+          : 'Milch @morgen  ·  Laufen 5km gestern',
+      payload: 'add',
+      actions: {'add': 'Eingeben'},
+      inputs: {'add': []},
+    );
   }
 
   Iterable<Note> _session(Session s, int now) sync* {
@@ -163,28 +234,5 @@ class Publisher {
         actions: {'pause:${s.id}': 'Pause', ...save},
       );
     }
-  }
-
-  Future<void> _updateWidget() async {
-    final tree = ref.read(hereProvider);
-    final tasks = [
-      for (final t in tree.tasks)
-        if (tree.isToday(t) && (t.inToday || tree.parentOf(t) == null)) t,
-    ]..sort(tree.comparator(SortMode.urgency));
-    const scheme = ColorScheme.light();
-    final data = jsonEncode([
-      for (final t in tasks.take(50))
-        {
-          'id': t.id,
-          'title': t.title,
-          'color': urgencyColor(tree.urgencyOf(t), scheme).toARGB32(),
-        },
-    ]);
-    if (data == _widget) return;
-    _widget = data;
-    await HomeWidget.saveWidgetData('today', data);
-    await HomeWidget.updateWidget(
-      qualifiedAndroidName: 'app.fittodo.TodayWidget',
-    );
   }
 }

@@ -19,6 +19,7 @@ import 'history.dart';
 import 'icons.dart';
 import 'markdown.dart';
 import 'nfc.dart';
+import 'prompts.dart';
 import 'tags.dart';
 import 'tracking_sheet.dart';
 
@@ -120,12 +121,15 @@ class ActivityPage extends ConsumerWidget {
                       HoldAction(
                         () => editMetric(context, ref, m.metric),
                         (menu) => ListTile(
-                          title: Text('${m.name} in ${m.unit}'),
+                          title: Text(m.title),
                           subtitle: Text(
                             [
                               if (m.isTime)
                                 m.mode == TimeMode.timer ? 'Timer' : 'Stoppuhr',
-                              'Tasten ${m.steps.map((s) => '+${formatNumber(s)}').join(' ')}',
+                              if (m.answers case final answers?)
+                                answers.labels.join(' · ')
+                              else
+                                'Tasten ${m.steps.map((s) => '+${formatNumber(s)}').join(' ')}',
                             ].join(' · '),
                           ),
                           onTap: () => _editMeasure(context, ref, m),
@@ -158,6 +162,7 @@ class ActivityPage extends ConsumerWidget {
                 ),
               ActivityGains(id, measures),
               GoalSection(id, measures),
+              PromptSection(id, measures),
               const SectionTitle('Verlauf'),
               HistorySection(id),
             ],
@@ -203,6 +208,7 @@ class ActivityPage extends ConsumerWidget {
     void save(ActivityMetricsCompanion c) =>
         store.write([c.copyWith(id: Value(setup.id))]);
     var unit = m.unit, mode = m.mode, overflow = m.overflow;
+    void changeMetric() => editMetric(context, ref, m.metric);
     return showSheet<void>(
       context,
       title: m.name,
@@ -250,14 +256,24 @@ class ActivityPage extends ConsumerWidget {
                 },
               ),
             ],
-            TextFormField(
-              initialValue: setup.steps,
-              decoration: InputDecoration(
-                labelText: 'Schnelltasten in $unit, mit Leerzeichen getrennt',
+            if (m.answers == null)
+              TextFormField(
+                initialValue: setup.steps,
+                decoration: InputDecoration(
+                  labelText: 'Schnelltasten in $unit, mit Leerzeichen getrennt',
+                ),
+                onChanged: (v) =>
+                    save(ActivityMetricsCompanion(steps: Value(v.trim()))),
+              )
+            else
+              TextButton.icon(
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Antworten ändern'),
+                onPressed: () {
+                  Navigator.pop(sheet);
+                  changeMetric();
+                },
               ),
-              onChanged: (v) =>
-                  save(ActivityMetricsCompanion(steps: Value(v.trim()))),
-            ),
             TextButton.icon(
               icon: const Icon(Icons.delete_outline),
               label: const Text('Von dieser Activity entfernen'),
@@ -347,18 +363,21 @@ class EntryList extends ConsumerWidget {
   }
 }
 
-/// Adds an entry by hand or corrects an existing one.
+/// Adds an entry by hand or corrects an existing one. An [id] that is known
+/// elsewhere keeps a second device from adding it again.
 Future<void> editEntry(
   BuildContext context,
   WidgetRef ref, {
   Tracked? old,
   String? activityId,
   String? taskId,
+  DateTime? when,
+  String? id,
 }) async {
   final measures =
       ref.read(measuresProvider)[old?.entry.activityId ?? activityId] ?? [];
   var at = old == null
-      ? DateTime.now()
+      ? when ?? DateTime.now()
       : DateTime.fromMillisecondsSinceEpoch(old.entry.startedAt);
   final times = measures.where((m) => m.isTime),
       others = measures.where((m) => !m.isTime);
@@ -389,6 +408,18 @@ Future<void> editEntry(
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
     decoration: InputDecoration(labelText: m.name, suffixText: m.unit),
   );
+  Widget answer(Measure m, TextEditingController c, StateSetter setState) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(m.name),
+          AnswerChips(
+            m,
+            parseNumber(c.text),
+            (v) => setState(() => c.text = v == null ? '' : formatNumber(v)),
+          ),
+        ],
+      );
   Values read(Map<Measure, TextEditingController> all) => {
     for (final MapEntry(key: m, value: c) in all.entries)
       if (parseNumber(c.text) case final v?) m.id: m.toBase(v),
@@ -434,33 +465,25 @@ Future<void> editEntry(
                 avatar: const Icon(Icons.schedule, size: 18),
                 label: Text(DateFormat.Hm('de').format(at)),
                 onPressed: () async {
-                  final t = await showTimePicker(
-                    context: context,
-                    initialTime: TimeOfDay.fromDateTime(at),
+                  final t = await pickTime(
+                    context,
+                    DateFormat.Hm('de').format(at),
                   );
                   if (t != null) {
-                    setState(
-                      () => at = DateTime(
-                        at.year,
-                        at.month,
-                        at.day,
-                        t.hour,
-                        t.minute,
-                      ),
-                    );
+                    setState(() => at = DateTime.parse('${dayOf(at)} $t'));
                   }
                 },
               ),
             ],
           ),
           for (final MapEntry(:key, :value) in time.entries) field(key, value),
-          for (final (i, set) in sets.indexed)
+          for (final (i, set) in sets.indexed) ...[
             Row(
               spacing: 8,
               children: [
                 if (several) Text('${i + 1}.'),
                 for (final MapEntry(:key, :value) in set.entries)
-                  Expanded(child: field(key, value)),
+                  if (key.answers == null) Expanded(child: field(key, value)),
                 if (sets.length > 1)
                   IconButton(
                     tooltip: 'Satz entfernen',
@@ -469,6 +492,9 @@ Future<void> editEntry(
                   ),
               ],
             ),
+            for (final MapEntry(:key, :value) in set.entries)
+              if (key.answers != null) answer(key, value, setState),
+          ],
           if (several)
             TextButton.icon(
               icon: const Icon(Icons.add),
@@ -498,6 +524,7 @@ Future<void> editEntry(
       .read(trackingActions)
       .saveEntry(
         old: old,
+        id: id,
         activityId: activityId,
         taskId: taskId,
         at: at,
@@ -515,6 +542,10 @@ Future<void> editEntry(
 Future<String?> editMetric(BuildContext context, WidgetRef ref, [Metric? old]) {
   final name = TextEditingController(text: old?.name);
   final label = TextEditingController(text: old?.unit);
+  final answers = TextEditingController(
+    text: old?.answers.split('\n').join(', '),
+  );
+  var kind = old?.kind ?? MetricKind.amount;
   var dimension = old?.dimension ?? Dimension.count;
   var unit = old?.unit ?? '';
   var aggregation = old?.aggregation ?? Aggregation.sum;
@@ -531,8 +562,31 @@ Future<String?> editMetric(BuildContext context, WidgetRef ref, [Metric? old]) {
             autofocus: old == null,
             decoration: const InputDecoration(labelText: 'Name'),
           ),
-          // Stored values depend on the dimension, so it is fixed afterwards.
+          // Stored values depend on both, so they are fixed afterwards.
           if (old == null)
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final k in MetricKind.values)
+                  ChoiceChip(
+                    label: Text(k.label),
+                    selected: k == kind,
+                    onSelected: (_) => setState(() {
+                      kind = k;
+                      aggregation = switch (k) {
+                        MetricKind.scale => Aggregation.avg,
+                        MetricKind.choice => Aggregation.last,
+                        _ => Aggregation.sum,
+                      };
+                      if (k == MetricKind.amount) return;
+                      dimension = Dimension.count;
+                      unit = '';
+                      label.clear();
+                    }),
+                  ),
+              ],
+            ),
+          if (old == null && kind == MetricKind.amount)
             Wrap(
               spacing: 8,
               children: [
@@ -547,7 +601,25 @@ Future<String?> editMetric(BuildContext context, WidgetRef ref, [Metric? old]) {
                   ),
               ],
             ),
-          if (dimension.units.isEmpty)
+          if (kind == MetricKind.scale || kind == MetricKind.choice)
+            TextField(
+              controller: answers,
+              decoration: InputDecoration(
+                labelText: kind == MetricKind.scale
+                    ? 'Stufen von niedrig nach hoch, mit Komma getrennt'
+                    : 'Antworten, mit Komma getrennt',
+                hintText: kind == MetricKind.scale
+                    ? '😣, 🙁, 😐, 🙂, 😀'
+                    : 'Zuhause, Büro, Unterwegs',
+                helperText: old == null
+                    ? 'Auch Emojis oder 1, 2, 3 …'
+                    : 'Neue hinten anfügen: Einträge merken sich die Position',
+                helperMaxLines: 2,
+              ),
+            )
+          else if (kind == MetricKind.yesNo)
+            const SizedBox.shrink()
+          else if (dimension.units.isEmpty)
             TextField(
               controller: label,
               decoration: const InputDecoration(
@@ -564,20 +636,29 @@ Future<String?> editMetric(BuildContext context, WidgetRef ref, [Metric? old]) {
               selected: {unit},
               onSelectionChanged: (s) => setState(() => unit = s.single),
             ),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final a in Aggregation.values)
-                ChoiceChip(
-                  label: Text(a.label),
-                  selected: a == aggregation,
-                  onSelected: (_) => setState(() => aggregation = a),
-                ),
-            ],
-          ),
+          if (kind != MetricKind.choice)
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final a in Aggregation.values)
+                  ChoiceChip(
+                    label: Text(a.label),
+                    selected: a == aggregation,
+                    onSelected: (_) => setState(() => aggregation = a),
+                  ),
+              ],
+            ),
           FilledButton(
             onPressed: () async {
-              if (name.text.trim().isEmpty) return;
+              final labels = [
+                for (final l in answers.text.split(','))
+                  if (l.trim().isNotEmpty) l.trim(),
+              ];
+              final asks =
+                  kind == MetricKind.scale || kind == MetricKind.choice;
+              if (name.text.trim().isEmpty || asks && labels.length < 2) {
+                return;
+              }
               final id = old?.id ?? newId();
               await ref.read(storeProvider).write([
                 MetricsCompanion(
@@ -588,6 +669,8 @@ Future<String?> editMetric(BuildContext context, WidgetRef ref, [Metric? old]) {
                     dimension.units.isEmpty ? label.text.trim() : unit,
                   ),
                   aggregation: Value(aggregation),
+                  kind: Value(kind),
+                  answers: Value(asks ? labels.join('\n') : ''),
                   sort: old == null
                       ? Value(DateTime.now().millisecondsSinceEpoch.toDouble())
                       : const Value.absent(),

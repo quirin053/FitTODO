@@ -18,12 +18,16 @@ class Names {
     this.currencies = const {},
     this.skills = const {},
     this.tags = const {},
+    this.answers = const {},
   });
 
   final Map<String, String> lists, tasks, activities, currencies, skills, tags;
 
   /// By activity id.
   final Map<String, List<Quantity>> quantities;
+
+  /// By metric id, amounts have none.
+  final Map<String, Answers> answers;
 
   /// The activity whose name stands in [text].
   String? activityIn(String text) =>
@@ -63,6 +67,9 @@ List<MapEntry<String, String>> _longestFirst(Map<String, String> names) =>
 }
 
 final _number = RegExp(r'^\d+(?:[.,]\d+)?');
+
+/// A number with its unit, or whatever word follows.
+final _amount = RegExp(r'(?<=^|\s)(\d+(?:[.,]\d+)?)(?:\s?([^\s\d]+))?(?=\s|$)');
 
 /// Every line of [text] is a task, without its bullet.
 List<String> taskLines(String text) {
@@ -254,18 +261,13 @@ class QuickAdd {
 
     if (names.activityIn(text) case final activity?) {
       final name = Names._nameIn(text, names.activities[activity]!)!;
-      final amounts = RegExp(
-        r'(?<=^|\s)(\d+(?:[.,]\d+)?)(?:\s?([^\s\d]+))?(?=\s|$)',
-      ).allMatches(text);
-      for (final a in amounts) {
+      for (final a in _amount.allMatches(text)) {
         final value = parseNumber(a[1]!)!, unit = a[2];
         for (final q in names.quantities[activity] ?? const <Quantity>[]) {
           // "20 Liegestütze" counts, "Kapitel 3 lesen" does not.
           final counts = q.dimension == Dimension.count;
           final bare = counts && a.start == 0 && a[1]!.length + 1 == name.start;
-          final own = counts
-              ? {'x', '×', q.unit.toLowerCase()}.contains(unit?.toLowerCase())
-              : q.dimension.units.containsKey(unit);
+          final own = _isUnit(q, unit);
           if (!own && !bare) continue;
           final base = counts ? value : value * q.dimension.factor(unit!);
           final end = own ? a.end : a.start + a[1]!.length;
@@ -285,12 +287,8 @@ class QuickAdd {
       }
     }
 
-    var title = text;
-    for (final t in [...tokens]..sort((a, b) => b.start.compareTo(a.start))) {
-      title = title.replaceRange(t.start, t.end, ' ');
-    }
     final result = QuickAdd._(
-      title.replaceAll(RegExp(r'\s+'), ' ').trim(),
+      _without(text, tokens),
       tokens..sort((a, b) => a.start.compareTo(b.start)),
     );
     for (final set in apply) {
@@ -298,6 +296,137 @@ class QuickAdd {
     }
     return result;
   }
+}
+
+bool _isUnit(Quantity q, String? unit) => q.dimension == Dimension.count
+    ? {'x', '×', q.unit.toLowerCase()}.contains(unit?.toLowerCase())
+    : q.dimension.units.containsKey(unit);
+
+/// Something that was done already: "Laufen 5km 30min gestern", or with a
+/// leading = also today and on earlier days: "= Laufen 5km @mo 18:00".
+class QuickEntry {
+  QuickEntry._(this.activityId, this.day, this.time, this.tokens);
+
+  final String activityId, day;
+
+  /// "18:30", if one was given.
+  final String? time;
+  final List<Token> tokens;
+
+  /// Per metric, in the base unit.
+  final values = <String, double>{};
+  final tags = <String>{};
+  String note = '';
+
+  /// Null if [text] is a task: it takes a past day or =, an activity and at
+  /// least one value.
+  static QuickEntry? parse(
+    String text, {
+    required String today,
+    Names names = const Names(),
+    Set<String> ignored = const {},
+  }) {
+    final marked = text.startsWith('=');
+    if (marked) text = text.replaceRange(0, 1, ' ');
+    final activity = names.activityIn(text);
+    if (activity == null) return null;
+    final name = Names._nameIn(text, names.activities[activity]!)!;
+    if (ignored.contains(name[0])) return null;
+
+    final tokens = <Token>[];
+    bool add(int start, int end, String label) {
+      final part = text.substring(start, end);
+      if (ignored.contains(part) ||
+          tokens.any((t) => start < t.end && end > t.start)) {
+        return false;
+      }
+      tokens.add((start: start, end: end, text: part, label: label));
+      return true;
+    }
+
+    add(name.start, name.end, 'Eintrag: ${names.activities[activity]}');
+
+    String? day, time;
+    final after = RegExp(r'\s+(\d{1,2}:\d\d)(?=\s|$)');
+    for (final m in RegExp(r'(?<=^|\s)(@?)(\S+)').allMatches(text)) {
+      final word = m[2]!.toLowerCase(), clock = _time(word);
+      final past = word == 'gestern' || word == 'vorgestern';
+      if (!past && !(marked && (m[1] == '@' || clock != null))) continue;
+      final next = clock == null ? after.matchAsPrefix(text, m.end) : null;
+      final at = clock == null ? parseDay(word, today, past: true) : today;
+      final given = clock ?? _time(next?[1] ?? '');
+      if (at == null) continue;
+      final label = whenLabel('$at${given == null ? '' : 'T$given'}', today);
+      final end = given == null ? m.end : next?.end ?? m.end;
+      if (!add(m.start, end, label)) continue;
+      day = at;
+      time = given;
+      break;
+    }
+    if (day == null && !marked) return null;
+
+    final result = QuickEntry._(activity, day ?? today, time, tokens);
+    final quantities = names.quantities[activity] ?? const <Quantity>[];
+    final counts = quantities.where((q) => q.dimension == Dimension.count);
+    // Where a number without unit belongs.
+    final bare = quantities.length == 1
+        ? quantities.single
+        : counts.length == 1
+        ? counts.single
+        : null;
+    for (final a in _amount.allMatches(text)) {
+      final value = parseNumber(a[1]!)!, unit = a[2];
+      final own = quantities.where((q) => _isUnit(q, unit)).firstOrNull;
+      final q = own ?? bare;
+      if (q == null) continue;
+      final answers = names.answers[q.id];
+      final base = answers != null
+          ? answers.parse(a[1]!)
+          : value *
+                (q.dimension == Dimension.count
+                    ? 1
+                    : q.dimension.factor(own == null ? q.unit : unit!));
+      final end = own == null ? a.start + a[1]!.length : a.end;
+      if (base == null || !add(a.start, end, text.substring(a.start, end))) {
+        continue;
+      }
+      // "1h 30min" is one value.
+      result.values[q.id] = (result.values[q.id] ?? 0) + base;
+    }
+    for (final q in quantities) {
+      final answers = names.answers[q.id]?.all;
+      if (answers == null || result.values.containsKey(q.id)) continue;
+      final longest = answers.entries.toList()
+        ..sort((a, b) => b.value.length.compareTo(a.value.length));
+      for (final MapEntry(key: value, value: label) in longest) {
+        final m = Names._nameIn(text, label);
+        if (m != null && add(m.start, m.end, label)) {
+          result.values[q.id] = value;
+          break;
+        }
+      }
+    }
+    if (result.values.isEmpty) return null;
+
+    for (final m in RegExp(r'(?<=^|\s)#').allMatches(text)) {
+      final tag = _nameAt(text.substring(m.end), names.tags);
+      if (tag == null) continue;
+      if (add(m.start, m.end + tag.length, 'Tag: ${tag.name}')) {
+        result.tags.add(tag.id);
+      }
+    }
+    tokens.sort((a, b) => a.start.compareTo(b.start));
+    result.note = _without(text, tokens);
+    return result;
+  }
+}
+
+/// What remains of [text] next to the recognised parts.
+String _without(String text, List<Token> tokens) {
+  for (final t in [...tokens]..sort((a, b) => b.start.compareTo(a.start))) {
+    text = text.replaceRange(t.start, t.end, ' ');
+  }
+  return text.replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
 /// Completions for the last word of [text].
@@ -323,6 +452,7 @@ List<String> suggest(String text, Names names) {
       'täglich', 'werktags', 'wöchentlich', 'monatlich', 'jährlich', 'mo', //
       '3t', '3t!', '2w',
     ]),
+    '=' => from(names.activities.values),
     '~' =>
       number == null
           ? from(const ['15min', '30min', '1h', '2h'])
@@ -351,7 +481,10 @@ List<String> suggest(String text, Names names) {
   }
   return word.length < 2
       ? const []
-      : from(names.activities.values, word.toLowerCase()).take(8).toList();
+      : from([
+          if (names.activityIn(text) != null) ...['gestern', 'vorgestern'],
+          ...names.activities.values,
+        ], word.toLowerCase()).take(8).toList();
 }
 
 String? _time(String s) {
@@ -375,21 +508,25 @@ int? _weekday(String s) {
   return i < 0 ? null : i + 1;
 }
 
-/// "heute", "fr", "3t", "24.12.", "24.12.2027" or "2026-12-24".
-String? parseDay(String input, String today) {
-  final s = input.toLowerCase();
+/// "heute", "fr", "3t", "24.12.", "24.12.2027" or "2026-12-24". What could be
+/// both means the next such day, or the last one with [past].
+String? parseDay(String input, String today, {bool past = false}) {
+  final s = input.toLowerCase(), way = past ? -1 : 1;
   final fixed = switch (s) {
     'heute' || 'today' => 0,
     'morgen' || 'tomorrow' => 1,
     'übermorgen' => 2,
+    'gestern' when past => -1,
+    'vorgestern' when past => -2,
     _ => null,
   };
   if (fixed != null) return addDays(today, fixed);
   if (_weekday(s) case final weekday?) {
-    return addDays(today, (weekday - DateTime.parse(today).weekday) % 7);
+    final days = (weekday - DateTime.parse(today).weekday) * way % 7;
+    return addDays(today, days * way);
   }
   if (RegExp(r'^\+?(\d{1,3})([tdw])$').firstMatch(s) case final m?) {
-    return addDays(today, int.parse(m[1]!) * (m[2] == 'w' ? 7 : 1));
+    return addDays(today, int.parse(m[1]!) * (m[2] == 'w' ? 7 : 1) * way);
   }
   final date =
       RegExp(r'^(\d{1,2})\.(\d{1,2})\.(\d{4})?$').firstMatch(s) ??
@@ -407,10 +544,11 @@ String? parseDay(String input, String today) {
     final result = valid(int.parse(year));
     return result == null ? null : dayOf(result);
   }
-  // Without a year the next such day is meant, even 29.2.
+  // Even 29.2. needs no year.
   final now = DateTime.parse(today);
-  for (var y = now.year; y < now.year + 9; y++) {
-    if (valid(y) case final result? when !result.isBefore(now)) {
+  for (var i = 0; i < 9; i++) {
+    if (valid(now.year + i * way) case final result?
+        when past ? !result.isAfter(now) : !result.isBefore(now)) {
       return dayOf(result);
     }
   }

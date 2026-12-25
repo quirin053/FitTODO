@@ -4,12 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/dates.dart';
 import '../core/quick_add.dart';
 import '../data/providers.dart';
 import '../data/quick_tasks.dart';
 import '../data/store.dart';
-import '../data/task_actions.dart';
 import '../platform/notifications.dart';
 import 'common.dart';
 import 'task_view.dart';
@@ -25,9 +23,10 @@ class QuickAddRequests extends Notifier<int> {
 
 /// Stays open and keeps the keyboard, so several tasks can be added in a row.
 class QuickAddBar extends ConsumerStatefulWidget {
-  const QuickAddBar(this.view, {super.key});
+  const QuickAddBar(this.view, {super.key, this.autofocus = false});
 
   final TaskView view;
+  final bool autofocus;
 
   @override
   ConsumerState<QuickAddBar> createState() => _QuickAddBarState();
@@ -43,7 +42,7 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
   void initState() {
     super.initState();
     _controller
-      ..parse = _parse
+      ..tokens = _tokens
       ..addListener(() => setState(() {}));
     if (widget.view.id == TaskView.today.id) {
       ref.listenManual(
@@ -70,25 +69,23 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     ignored: _ignored,
   );
 
+  QuickEntry? _entry(String text) =>
+      ref.read(quickLines).entryIn(text, ignored: _ignored);
+
+  List<Token> _tokens(String text) =>
+      _entry(text)?.tokens ?? _parse(text).tokens;
+
   Future<void> _submit() async {
     _focus.requestFocus();
-    final q = _parse(_controller.text);
-    if (q.title.isEmpty) return;
+    final text = _controller.text, ignored = {..._ignored};
+    final shown = _tokens(text).isNotEmpty;
+    if (_entry(text) == null && _parse(text).title.isEmpty) return;
     _controller.clear();
     _ignored.clear();
-    final change = await _create(q);
+    final added = await _create(text, ignored);
     // The new task may not be part of what is on screen.
-    if (q.tokens.isNotEmpty && mounted) {
-      showUndo(
-        context,
-        [
-          q.title,
-          for (final t in q.tokens) t.label,
-          if (q.repeat != null)
-            'ab ${whenLabel(q.base!, ref.read(todayProvider))}',
-        ].join(' · '),
-        change,
-      );
+    if (added != null && shown && mounted) {
+      showUndo(context, added.label, added.change);
     }
   }
 
@@ -101,10 +98,8 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     _controller.clear();
     Change? all;
     for (final l in lines) {
-      final q = _parse(l);
-      if (q.title.isEmpty) continue;
-      final change = await _create(q);
-      all = all?.then(change) ?? change;
+      final change = (await _create(l, const {}))?.change;
+      if (change != null) all = all?.then(change) ?? change;
     }
     if (all != null && mounted) {
       showUndo(context, '${lines.length} Tasks angelegt', all);
@@ -114,7 +109,10 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
   void _complete(String suggestion) {
     final text = _controller.text;
     final start = text.length - text.split(RegExp(r'\s')).last.length;
-    final next = '${text.substring(0, start)}$suggestion ';
+    _write('${text.substring(0, start)}$suggestion ');
+  }
+
+  void _write(String next) {
     _controller.value = TextEditingValue(
       text: next,
       selection: TextSelection.collapsed(offset: next.length),
@@ -122,27 +120,29 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     _focus.requestFocus();
   }
 
-  Future<Change> _create(QuickAdd q) async {
+  Future<Added?> _create(String text, Set<String> ignored) async {
     final view = widget.view;
-    final planned =
-        q.planned ??
-        (view.id == TaskView.today.id && q.repeat == null
-            ? ref.read(todayProvider)
-            : null);
-    final (_, change) = await ref
-        .read(taskActions)
-        .addQuick(q, planned: planned, listId: view.listId);
-    if (ref.read(autoRemindProvider) &&
-        [planned, q.due].any((w) => w?.contains('T') ?? false)) {
-      await ref.read(notificationsProvider)?.askPermission();
-    }
-    return change;
+    final today = view.id == TaskView.today.id ? ref.read(todayProvider) : null;
+    final timed =
+        ref.read(autoRemindProvider) &&
+        _entry(text) == null &&
+        [
+          _parse(text).planned,
+          _parse(text).due,
+        ].any((w) => w?.contains('T') ?? false);
+    final added = await ref
+        .read(quickLines)
+        .add(text, ignored: ignored, planned: today, listId: view.listId);
+    if (timed) await ref.read(notificationsProvider)?.askPermission();
+    return added;
   }
 
   @override
   Widget build(BuildContext context) {
     final names = ref.watch(namesProvider);
-    final tokens = _parse(_controller.text).tokens;
+    final entry = _entry(_controller.text);
+    final task = _parse(_controller.text);
+    final tokens = entry?.tokens ?? task.tokens;
     final typing =
         _focus.hasFocus &&
         _controller.selection.baseOffset == _controller.text.length;
@@ -168,6 +168,12 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
                         deleteButtonTooltipMessage: 'Als Text behalten',
                         onDeleted: () => setState(() => _ignored.add(t.text)),
                       ),
+                    if (entry == null && task.targets.isNotEmpty)
+                      ActionChip(
+                        avatar: const Icon(Icons.done_all, size: 18),
+                        label: const Text('Als Eintrag speichern'),
+                        onPressed: () => _write('= ${_controller.text}'),
+                      ),
                   ],
                 ),
               if (suggestions.isNotEmpty)
@@ -187,6 +193,7 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
               TextField(
                 controller: _controller,
                 focusNode: _focus,
+                autofocus: widget.autofocus,
                 textCapitalization: TextCapitalization.sentences,
                 textInputAction: TextInputAction.done,
                 // Several lines only arrive by pasting.
@@ -238,6 +245,10 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
           'Laufen 30min 5km',
           'Ziele, sobald der Name einer Activity steht',
         ),
+        _Help(
+          'Laufen 5km gestern',
+          'Gleich als Eintrag. Mit = am Anfang auch von heute oder @mo 18:00',
+        ),
         _Help('>Projekt', 'Als Subtask anlegen'),
         _Help('~45min', 'Erwartete Dauer. Auch ~1,5h'),
         _Help('+20xp  +5 Münzen  +Skill', 'Belohnung'),
@@ -262,7 +273,7 @@ class _Help extends StatelessWidget {
 
 /// Highlights the recognised parts while typing.
 class _Controller extends TextEditingController {
-  late QuickAdd Function(String text) parse;
+  late List<Token> Function(String text) tokens;
 
   @override
   TextSpan buildTextSpan({
@@ -276,7 +287,7 @@ class _Controller extends TextEditingController {
     );
     final spans = <TextSpan>[];
     var at = 0;
-    for (final t in parse(text).tokens) {
+    for (final t in tokens(text)) {
       spans
         ..add(TextSpan(text: text.substring(at, t.start)))
         ..add(TextSpan(text: t.text, style: mark));

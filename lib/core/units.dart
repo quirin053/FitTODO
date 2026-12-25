@@ -49,6 +49,62 @@ enum Dimension {
       '${formatNumber(value / factor(unit))} $unit'.trimRight();
 }
 
+/// What a metric asks for.
+enum MetricKind {
+  amount('Menge'),
+  scale('Skala'),
+  yesNo('Ja/Nein'),
+  choice('Auswahl');
+
+  const MetricKind(this.label);
+  final String label;
+}
+
+/// The possible answers of a metric that is no amount. Entries hold numbers:
+/// 0 or 1 for no and yes, otherwise the position from 1.
+class Answers {
+  Answers(this.kind, String stored)
+    : labels = kind == MetricKind.yesNo
+          ? const ['Nein', 'Ja']
+          : [
+              for (final l in stored.split('\n'))
+                if (l.trim().isNotEmpty) l.trim(),
+            ];
+
+  final MetricKind kind;
+  final List<String> labels;
+
+  int get _first => kind == MetricKind.yesNo ? 0 : 1;
+
+  /// Every answer with its value.
+  Map<double, String> get all => {
+    for (final (i, l) in labels.indexed) (i + _first).toDouble(): l,
+  };
+
+  /// The name of the answer, or what several of them make together.
+  String format(double value) =>
+      all[value] ??
+      '${formatNumber(value)} '
+          '${kind == MetricKind.yesNo ? '× Ja' : 'von ${labels.length}'}';
+
+  /// Understands the name of an answer, its beginning or its number.
+  double? parse(String text) {
+    final wanted = text.trim().toLowerCase();
+    if (wanted.isEmpty) return null;
+    for (final MapEntry(key: value, value: label) in all.entries) {
+      if (label.toLowerCase() == wanted) return value;
+    }
+    if (parseNumber(wanted) case final number?) {
+      return all.containsKey(number) ? number : null;
+    }
+    final starts = [
+      for (final MapEntry(key: value, value: label) in all.entries)
+        if (label.toLowerCase().startsWith(wanted)) value,
+    ];
+    return starts.length == 1 ? starts.single : null;
+  }
+}
+
 String formatNumber(double v) {
   final s = v.toStringAsFixed(2);
   return s.replaceFirst(RegExp(r'\.?0+$'), '').replaceFirst('.', ',');

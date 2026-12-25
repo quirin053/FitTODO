@@ -180,6 +180,13 @@ class Metrics extends Table with Synced {
   TextColumn get aggregation =>
       textEnum<Aggregation>().withDefault(const Constant('sum'))();
   RealColumn get sort => real().withDefault(const Constant(0))();
+
+  /// Everything but amounts is answered, see `Answers`.
+  TextColumn get kind =>
+      textEnum<MetricKind>().withDefault(const Constant('amount'))();
+
+  /// Names of the answers, one per line. Entries hold their position.
+  TextColumn get answers => text().withDefault(const Constant(''))();
 }
 
 /// How an activity tracks a metric, id is "activity:metric".
@@ -229,6 +236,22 @@ class Reminders extends Table with Synced {
 
   /// Rings again at this time (UTC milliseconds).
   IntColumn get snoozed => integer().nullable()();
+
+  /// Rings again after so many minutes until the task is closed.
+  IntColumn get every => integer().nullable()();
+}
+
+/// Asks for a value of an activity at fixed times, the answer becomes an entry.
+@TableIndex(name: 'prompts_activity', columns: {#activityId})
+class Prompts extends Table with Synced {
+  TextColumn get activityId => text().withDefault(const Constant(''))();
+  TextColumn get metricId => text().withDefault(const Constant(''))();
+
+  /// Such as "08:00 21:00".
+  TextColumn get times => text().withDefault(const Constant('21:00'))();
+
+  /// 1 for Monday to 7, separated by spaces. Empty for every day.
+  TextColumn get weekdays => text().withDefault(const Constant(''))();
 }
 
 /// A saved filter, see `Filter`.
@@ -484,6 +507,7 @@ class Logs extends Table {
     Targets, Entries, EntryValues, Sessions, Settings, Reminders, //
     Views, Triggers, Accounts, Yields, Bookings, Rewards, Prices, Purchases, //
     Goals,
+    Prompts,
     Places,
     PlaceTriggers,
     Profiles,
@@ -518,7 +542,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -585,6 +609,8 @@ MetricsCompanion _seed(
   String unit,
   double sort, [
   Aggregation aggregation = Aggregation.sum,
+  MetricKind kind = MetricKind.amount,
+  String answers = '',
 ]) => MetricsCompanion.insert(
   id: id,
   name: Value(name),
@@ -592,6 +618,8 @@ MetricsCompanion _seed(
   unit: Value(unit),
   sort: Value(sort),
   aggregation: Value(aggregation),
+  kind: Value(kind),
+  answers: Value(answers),
 );
 
 /// Every device has these.
@@ -607,4 +635,14 @@ final _metrics = [
   _seed('energy', 'Kalorien', Dimension.energy, 'kcal', 6),
   _seed('climb', 'Höhenmeter', Dimension.distance, 'm', 7),
   _seed('pulse', 'Puls', Dimension.count, 'bpm', 8, Aggregation.max),
+  _seed(
+    'mood',
+    'Stimmung',
+    Dimension.count,
+    '',
+    9,
+    Aggregation.avg,
+    MetricKind.scale,
+    '😣\n🙁\n😐\n🙂\n😀',
+  ),
 ];

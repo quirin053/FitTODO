@@ -7,8 +7,16 @@ import 'db.dart';
 import 'providers.dart';
 import 'recurrence.dart';
 
-/// A reminder with the time it rings at (UTC milliseconds).
-typedef Alarm = ({String id, String taskId, String title, String body, int at});
+/// A reminder with the time it rings at (UTC milliseconds), and the minutes
+/// after which it rings again.
+typedef Alarm = ({
+  String id,
+  String taskId,
+  String title,
+  String body,
+  int at,
+  int? every,
+});
 
 /// Reminders of open tasks, also those that already rang. Instances of the
 /// next week are included, although they do not exist yet: nothing may run on
@@ -43,6 +51,7 @@ Future<List<Alarm>> _alarms(Ref ref) async {
                   '${whenLabel(w, dayOf(rings))}',
         ].join(' · '),
         at: max(rings.millisecondsSinceEpoch, r.snoozed ?? 0),
+        every: r.every,
       );
     }
   }
