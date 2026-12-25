@@ -248,6 +248,9 @@ void main() {
   ]) {
     appTest('the training mode fits on $name', (tester) async {
       tester.view.physicalSize = size;
+      if (size.width > size.height) {
+        tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+      }
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       await activity('Bank', ['reps', 'weight', 'time'], rest: 90, raise: 2500);
@@ -280,6 +283,17 @@ void main() {
       await tester.tap(find.byTooltip('Satz fertig'));
       await wait(tester);
       expect(find.text('Satzpause'), findsOneWidget);
+      if (size.width > size.height) {
+        final hint = find.text('Tippen beendet sie');
+        final area = find.ancestor(
+          of: hint,
+          matching: find.byType(SingleChildScrollView),
+        );
+        expect(
+          tester.getBottomLeft(hint).dy,
+          lessThan(tester.getBottomLeft(area).dy),
+        );
+      }
       await store.db.delete(store.db.sessions).go();
       await wait(tester);
     });

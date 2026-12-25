@@ -251,9 +251,17 @@ class _TrainingPageState extends ConsumerState<TrainingPage> {
     if (present == null && routine) return _summary(context, s);
     final now = _now, over = routine && s.isOver(now);
     final at = routine && !over ? s.workAt(now) : null;
+    final low = _isLow(context);
+    final sets = describeSets(
+      s.doneSets,
+      ref.read(measuresProvider)[s.activityId] ?? const [],
+    );
     return Scaffold(
       appBar: AppBar(
-        title: Text(_tracking.titleOf(s)),
+        toolbarHeight: low ? 48 : null,
+        title: Text(
+          [_tracking.titleOf(s), if (low && sets.isNotEmpty) sets].join(' · '),
+        ),
         actions: [
           IconButton(
             tooltip: 'Verwerfen',
@@ -269,9 +277,9 @@ class _TrainingPageState extends ConsumerState<TrainingPage> {
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          padding: EdgeInsets.fromLTRB(16, 0, 16, low ? 8 : 16),
           child: Column(
-            spacing: 12,
+            spacing: low ? 8 : 12,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (routine)
@@ -290,14 +298,8 @@ class _TrainingPageState extends ConsumerState<TrainingPage> {
                   _values(context, s, at),
                 ),
               ),
-              if (s.doneSets.isNotEmpty)
-                Text(
-                  describeSets(
-                    s.doneSets,
-                    ref.read(measuresProvider)[s.activityId] ?? const [],
-                  ),
-                  textAlign: TextAlign.center,
-                ),
+              if (!low && sets.isNotEmpty)
+                Text(sets, textAlign: TextAlign.center),
               _buttons(context, s, now, over),
             ],
           ),
@@ -305,6 +307,9 @@ class _TrainingPageState extends ConsumerState<TrainingPage> {
       ),
     );
   }
+
+  /// A phone on its side.
+  bool _isLow(BuildContext context) => MediaQuery.sizeOf(context).height < 500;
 
   /// Fills the screen, side by side if that is wide, even all values if they
   /// would be too low otherwise. What does not fit is reached by scrolling.
@@ -496,9 +501,7 @@ class _TrainingPageState extends ConsumerState<TrainingPage> {
           message: label,
           child: FilledButton(
             style: FilledButton.styleFrom(
-              minimumSize: Size.fromHeight(
-                MediaQuery.sizeOf(context).height < 500 ? 60 : 88,
-              ),
+              minimumSize: Size.fromHeight(_isLow(context) ? 56 : 88),
               backgroundColor: main
                   ? null
                   : Theme.of(context).colorScheme.secondaryContainer,

@@ -396,7 +396,7 @@ Jedes Gerät schreibt nur in seinen eigenen Unterordner, deshalb gibt es keine D
 **Backup**
 
 - „Backup speichern …“ schreibt den Gesamtstand in eine `.jsonl`-Datei. „Automatisches Backup …“ erledigt das täglich, wöchentlich oder monatlich und behält die letzten 3 bis 30 Dateien.
-- „Backup einspielen …“ setzt **alle abgeglichenen Geräte** auf den Stand der Datei zurück.
+- „Backup einspielen …“ setzt **alle abgeglichenen Geräte** auf den Stand der Datei zurück. Ein Backup einer leeren App leert sie alle.
 - Zugangsschlüssel der Verbindungen stehen in keinem Backup und werden nicht abgeglichen.
 - „Exportieren …“ ist zum Auswerten gedacht (CSV, JSON) und lässt sich nicht wieder einspielen.
 

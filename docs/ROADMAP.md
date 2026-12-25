@@ -198,12 +198,12 @@ Der Branch baut auf M12 auf, weil sein Datenbankschema (Version 9) auf dem von M
 
 - [x] Nach „Satz fertig“ läuft der Pausen-Timer und meldet sich auch bei gesperrtem Bildschirm.
 - [x] Ein Zirkel aus drei Activities mit 40 s Arbeit und 20 s Pause läuft ohne Berührung durch, sagt Wechsel an und speichert je Activity einen Eintrag.
-- [ ] Im Trainingsmodus zählt die Lautstärketaste, außerhalb regelt sie die Lautstärke.
+- [x] Im Trainingsmodus zählt die Lautstärketaste, außerhalb regelt sie die Lautstärke.
 - [x] 5 km in 25 min ergeben 5:00 min/km, 3 × 12 mit 20 kg ein Volumen von 720 kg.
 - [x] Nach drei vollen Sätzen schlägt das Fenster 2,5 kg mehr vor. Übernommen wird der Wert erst mit einem Tipp.
 - [x] Vorhandene Daten überstehen das Update auf Schema 14.
 
-Geprüft am Emulator mit Android 15, ohne hörbaren Ton: Ansagen und Töne sind über die Systemprotokolle belegt.
+Geprüft am Emulator mit Android 15 und am 25.12.2026 mit „FitTODO Dev“ auf einem Handy mit Android 17. Dort sind die Ansagen auch mit gesperrtem Bildschirm und geschlossener App zu hören.
 
 ## Geplant
 
@@ -254,7 +254,7 @@ Sammelt die offenen Punkte der fertigen Meilensteine.
 | M10 | NFC-Tag beschreiben, Liegestütze per Näherungssensor zählen, Ort als Auslöser außerhalb des Emulators |
 | M12 | Garmin und Strava mit echten Konten |
 | M14 | Erinnerung am Ort, Eingangsdatei über Syncthing im Hintergrund |
-| M16 | Ansagen, leisere Musik und Satzpause auf dem Handy mit Android 17 |
+| M16 | Die Tasten am Gehäuse im Trainingsmodus (geprüft per `adb`), Countdown und Knöpfe auf dem Sperrbildschirm mit Android 17, leisere Musik bei Ansagen |
 | Ruht | M5: Windows-App im Abgleich mit Android. M13: Ordnerdialog in Chrome und Edge |
 
 ## Von außen

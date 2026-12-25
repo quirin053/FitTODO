@@ -109,7 +109,7 @@ class FolderSync {
   }
 
   static String encode(Iterable<String> lines) =>
-      '${lines.join('\n')}\n{"n":${lines.length}}\n';
+      [...lines, '{"n":${lines.length}}', ''].join('\n');
 
   static List<Json>? decode(String text) {
     try {

@@ -508,7 +508,7 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
     lines = null;
   }
   if (!context.mounted) return;
-  if (lines == null || lines.isEmpty) {
+  if (lines == null) {
     return showMessage(context, 'Die Datei ist beschädigt oder kein Backup');
   }
   final count = lines.length;
@@ -517,8 +517,10 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
     builder: (context) => AlertDialog(
       title: const Text('Backup einspielen?'),
       content: Text(
-        'Alle Geräte erhalten den Stand aus dem Backup mit $count '
-        'Datensätzen. Spätere Änderungen gehen verloren.',
+        count == 0
+            ? 'Das Backup ist leer. Alle Geräte verlieren ihre Daten.'
+            : 'Alle Geräte erhalten den Stand aus dem Backup mit $count '
+                  'Datensätzen. Spätere Änderungen gehen verloren.',
       ),
       actions: [
         TextButton(
