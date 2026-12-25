@@ -61,17 +61,17 @@ DateTime? remindAt(String? when, int minutes, String time) {
   );
 }
 
+/// "10 min", "2 h", "1 Tag".
+String spanLabel(int minutes) => switch (minutes) {
+  1440 => '1 Tag',
+  _ when minutes % 1440 == 0 => '${minutes ~/ 1440} Tage',
+  _ when minutes % 60 == 0 => '${minutes ~/ 60} h',
+  _ => '$minutes min',
+};
+
 /// "Zur Zeit", "10 min vorher", "2 Tage vorher".
-String beforeLabel(int minutes) {
-  final (n, unit) = switch (minutes) {
-    0 => (0, ''),
-    _ when minutes % 1440 == 0 => (minutes ~/ 1440, 'Tage'),
-    _ when minutes % 60 == 0 => (minutes ~/ 60, 'h'),
-    _ => (minutes, 'min'),
-  };
-  if (n == 0) return 'Zur Zeit';
-  return '$n ${n == 1 && unit == 'Tage' ? 'Tag' : unit} vorher';
-}
+String beforeLabel(int minutes) =>
+    minutes == 0 ? 'Zur Zeit' : '${spanLabel(minutes)} vorher';
 
 /// "Heute", "Morgen 18:00", "Fr, 2.1.", "+4 Tage".
 String whenLabel(String when, String today) {

@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: 24.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf [FEATURES.md](FEATURES.md).
+Stand: 25.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 **Leitlinien**
 - Alle Geräte (mehrere Android-Geräte, Windows und Browser) haben über Syncthing denselben Stand. Das gilt ab dem ersten Meilenstein.
@@ -19,6 +19,8 @@ Stand: 24.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf
 | Metrik | Messbare Größe wie Zeit oder Distanz | `Metric` |
 | Ziel | Zielwert einer Activity in einem Task | `Target` |
 | Goal | Unter- oder Obergrenze einer Activity ohne Task, mit Zeitraum | `Goal`, `Bounds`, `Period` |
+| Antwort | Benannter Wert einer Skala, Ja/Nein- oder Auswahl-Metrik, gespeichert als Zahl | `MetricKind`, `Answers` |
+| Abfrage | Fragt zu festen Zeiten per Benachrichtigung nach einer Metrik | `Prompt`, `Slot` |
 | Eintrag | Eine getrackte Ausführung mit einem oder mehreren Werten | `Entry`, `EntryValue` |
 | Satz | Teil eines Eintrags mit eigenen Werten, etwa 12 Wdh. mit 20 kg | `EntryValue.setIndex` |
 | Sitzung | Laufendes Tracking, wird beim Speichern zum Eintrag | `Session` |
@@ -80,6 +82,8 @@ erDiagram
         text dimension "time, distance, mass, ..."
         text unit "Anzeige, z. B. km"
         text aggregation "sum, max, avg, min, last"
+        text kind "amount, scale, yesNo, choice"
+        text answers "eine je Zeile"
     }
     ACTIVITY_METRIC {
         text mode "stopwatch, timer"
@@ -104,7 +108,8 @@ erDiagram
 | `sessions`, `settings` | Laufendes Tracking, gemeinsame Einstellungen |
 | `profiles` | Name, Symbol und Farbe. Das Standardprofil `main` gibt es immer |
 | `links` | Zuordnung mit der ID `garmin:running.distance` zu Activity und Metrik |
-| `reminders` | Eigener Zeitpunkt oder Minuten vor einem Termin des Tasks |
+| `reminders` | Eigener Zeitpunkt oder Minuten vor einem Termin des Tasks, `every` = Minuten bis zum nächsten Klingeln |
+| `prompts` | Activity, Metrik, Uhrzeiten und Wochentage einer Abfrage |
 | `views`, `triggers` | Gespeicherte Filter, Auslöse-Protokoll je Gerät |
 | `accounts`, `yields`, `bookings` | Währungen und Skills, Erträge, Buchungen |
 | `rewards`, `prices`, `purchases` | Shop und Inventar |
@@ -192,6 +197,11 @@ erDiagram
 - Eine Serie reißt erst, wenn der laufende Zeitraum vorbei ist. Mit Obergrenze zählt er auch erst dann, und bei Summe oder Höchstwert reißt sie sofort, wenn die Grenze überschritten ist. Durchschnitt, Minimum und letzter Wert können sich noch ändern.
 - Ein Zeitraum ohne Eintrag hält eine Obergrenze nur bei einer Summe ein, und nur nach dem ersten Eintrag. Sonst ist nichts bekannt, und die Serie reißt. Bei Templates beendet eine verpasste Instanz die Serie, übersprungene zählen nicht.
 
+**Antworten**
+- Eine Skala speichert die Stelle ab 1 und lässt sich mitteln, Ja/Nein speichert 1 und 0. Eine Auswahl speichert ebenfalls die Stelle, die Zahl hat dort aber keine Bedeutung. Deshalb gibt es für sie weder Goals noch Ziele. Neue Antworten gehören ans Ende, sonst ändern alte Einträge ihre Bedeutung.
+- 0 zählt nur bei Ja/Nein als Wert, sonst heißt 0 „nichts erfasst“.
+- Die ID der Antwort auf eine Abfrage folgt aus Abfrage und Zeitpunkt. Antworten zwei Handys auf dieselbe Frage, bleibt ein Eintrag. Eine geänderte Uhrzeit fragt erst ab der Änderung.
+
 **Löschen** setzt nur eine Markierung. Rückgängig schreibt die vorherigen Werte zurück.
 
 ## 4. Aufbau
@@ -200,7 +210,7 @@ erDiagram
 lib/
 ├─ core/       Reines Dart: Uhr, Einheiten, Termine, Wiederholung, Quick Add
 ├─ data/       Datenbank, Schreibweg, Sync, Anwendungsfälle
-├─ platform/   Benachrichtigungen, Widget, Orte, Verbindungen, Arbeit im Hintergrund
+├─ platform/   Benachrichtigungen, Widgets, Orte, Verbindungen, Arbeit im Hintergrund
 └─ ui/         Theme, Seiten, Widgets
 ```
 
@@ -263,12 +273,15 @@ Syncthing überträgt nur Dateien. Die App sorgt dafür, dass nie zwei Geräte d
 - Exakte Alarme laufen über `USE_EXACT_ALARM`, ohne Nachfrage beim Nutzer.
 - **Kommandos.** Knöpfe in Benachrichtigungen, Widget, Teilen-Menü, Orte und NFC-Tags schicken alle ein kurzes Kommando wie `done:<id>` an `runCommand`. Läuft die App, erledigt sie es selbst. Sonst öffnet ein eigener Isolate die Datenbank, damit nie zwei zugleich daran arbeiten.
 - **Benachrichtigungen.** `Publisher` berechnet, was sichtbar oder geplant sein soll. `Notifications` überträgt nur die Unterschiede. Jeder Hinweis bildet eine eigene Gruppe. Sonst fasst Android sie zusammen, und ein Tipp öffnet nur die App statt des Tasks. Nach einem Neustart stellt Android die Alarme wieder her.
+- **Wiederholtes Klingeln** ist ein einziger wiederkehrender Alarm je Erinnerung, er läuft ohne die App weiter und ersetzt seine eigene Benachrichtigung. Einzeln geplante Wiederholungen kämen nach einem Neustart alle auf einmal, denn Android holt vergangene Alarme sofort nach. Abfragen stehen sieben Tage im Voraus.
+- **Schnelleingabe und Antworten** kommen als Kommandos `add:<text>` und `answer:<frage>:<text>` mit dem Text der Benachrichtigung.
+- **Widgets.** `widgets.dart` legt für jede getroffene Auswahl den fertigen Inhalt ab, `ChosenWidget.kt` zeichnet ihn nur. `WidgetSetup.kt` ist die Auswahl beim Ablegen und braucht dafür keine laufende App. Neu geschrieben wird nur, was sich geändert hat. Die laufende Zeit zählt Android selbst.
 - `RelayActivity` ist unsichtbar und nimmt geteilte Texte, Tipps auf das Widget und NFC-Tags an.
 - **Orte** überwachen die Google-Play-Dienste, auch bei beendeter App. Sie lösen typischerweise erst nach 2 bis 6 Minuten aus. Android vergisst sie bei Neustart und App-Update, dann meldet ein Empfänger sie sofort neu an. Zusätzlich erneuert die App sie täglich.
 - Die **Karte** lädt Kacheln von OpenStreetMap, der Server sieht also den gezeigten Ausschnitt. Sonst geht nur ins Netz, was eine verbundene Quelle abruft (Abschnitt 8).
 - **NFC-Tags** tragen eine Adresse: `fittodo://start/<template>` oder `fittodo://track/<activity>`. Sie gelten damit auf allen Geräten.
 - Release-Builds laufen ohne Verkleinerung (`isMinifyEnabled = false`), sonst fehlen Klassen der Hintergrunddienste.
-- **Windows** erinnert nur, solange die App offen ist. Widget, Orte, NFC und Sensor gibt es dort nicht.
+- **Windows** erinnert nur, solange die App offen ist. Widgets, Orte, NFC und Sensor gibt es dort nicht.
 
 ## 7. Browser
 
@@ -283,7 +296,7 @@ Dieselbe App, gebaut mit `flutter build web` und gestartet mit `dart run tool/we
 
 ## 8. Verbindungen
 
-Health Connect (nur Android), Garmin und Strava sind fest eingebaut. Sie liefern nur Werte, keine Activities: Erst eine **Zuordnung** macht aus einem Wert einen Eintrag. Zugangswege und Eigenheiten der Dienste stehen in [REFERENCES.md](REFERENCES.md#garmin-strava-und-health-connect).
+Health Connect und Bildschirmzeit (beide nur Android), Garmin und Strava sind fest eingebaut. Sie liefern nur Werte, keine Activities: Erst eine **Zuordnung** macht aus einem Wert einen Eintrag. Zugangswege und Eigenheiten der Dienste stehen in [REFERENCES.md](REFERENCES.md#garmin-strava-und-health-connect).
 
 ```mermaid
 flowchart LR
@@ -304,6 +317,8 @@ flowchart LR
 - Importierte Werte haben einen Zeitstempel ohne Datum. Daran erkennt der Import, was von Hand geändert wurde, und lässt es stehen. Gelöschte Importe kommen nicht wieder.
 - Wird eine Zuordnung geändert oder entfernt, ziehen die Einträge um oder verschwinden. Löscht der Dienst selbst ein Training, bleibt der Eintrag.
 - Tageswerte sind eigene Einträge ohne Uhrzeit und zählen zusätzlich zu Trainings. Liefern mehrere Dienste denselben Tageswert für dieselbe Metrik, zählt nur einer.
+
+**Bildschirmzeit.** Android nennt nur Ereignisse wie „App vorne“ und „Bildschirm aus“, daraus rechnet `screen_time.dart` die Zeit je App und Tag, mit dem eingestellten Tageswechsel. Anders als bei den Diensten ist jedes Handy eine eigene Quelle: Sein Gerät steht in der ID des Messwerts, deshalb addieren sich zwei Handys. Vergangene Tage merkt sich die App lokal, denn Android vergisst sie. Ging das Handy ohne Herunterfahren aus, endet die Nutzung beim letzten Ereignis davor. Ein Tag, dessen Anfang schon fehlt, wird ausgelassen statt zu klein gezählt.
 
 **Zusammenführen.** Zwei Einträge derselben Activity meinen dasselbe Training, wenn sie sich mindestens über die Hälfte des kürzeren überschneiden. Ein nachgetragener Eintrag ohne Dauer passt bis zu einer Stunde vor oder nach dem Training, und nur zu einem je Dienst.
 

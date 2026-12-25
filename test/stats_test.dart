@@ -288,6 +288,8 @@ void main() {
               dimension: Dimension.count,
               unit: '',
               aggregation: a,
+              kind: MetricKind.amount,
+              answers: '',
               sort: 0,
               deleted: false,
               meta: '{}',

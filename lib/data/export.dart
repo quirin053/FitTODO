@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:intl/intl.dart';
 
+import '../core/units.dart';
 import 'db.dart';
 import 'tracking.dart';
 
@@ -60,7 +61,7 @@ Future<String> exportCsv(Db db) async {
       c.contains(RegExp('[;"\r\n]')) ? '"${c.replaceAll('"', '""')}"' : c,
   ].join(';');
   return [
-    '\uFEFF${line(['Tag', 'Beginn', 'Ende', 'Activity', 'Task', 'Satz', for (final m in metrics) '${m.name} in ${m.unit}', 'Tags', 'Notiz'])}',
+    '\uFEFF${line(['Tag', 'Beginn', 'Ende', 'Activity', 'Task', 'Satz', for (final m in metrics) m.title, 'Tags', 'Notiz'])}',
     for (final t in data.entries.reversed)
       for (final (i, set) in t.sets.indexed)
         line([
@@ -72,6 +73,7 @@ Future<String> exportCsv(Db db) async {
           '${i + 1}',
           for (final m in metrics)
             switch (set[m.id]) {
+              final v? when m.metric.kind == MetricKind.choice => m.format(v),
               final v? => '${_clean(m.toShown(v))}'.replaceFirst('.', ','),
               null => '',
             },
@@ -92,6 +94,14 @@ Future<String> exportJson(Db db) async {
       : DateTime.fromMillisecondsSinceEpoch(at).toIso8601String();
   return const JsonEncoder.withIndent('  ').convert({
     'units': {for (final m in data.metrics) m.name: m.dimension.base ?? m.unit},
+    'answers': {
+      for (final m in data.metrics)
+        if (Measure(m).answers case final answers?)
+          m.name: {
+            for (final MapEntry(:key, :value) in answers.all.entries)
+              '${key.round()}': value,
+          },
+    },
     'entries': [
       for (final t in data.entries.reversed)
         {

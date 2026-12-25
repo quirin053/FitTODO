@@ -21,6 +21,7 @@ const connectorNames = {
   'garmin': 'Garmin',
   'strava': 'Strava',
   'health': 'Health Connect',
+  'screen': 'Bildschirmzeit',
 };
 
 final _ranks = [...connectorNames.keys];
@@ -66,6 +67,9 @@ typedef Connection = ({
 
   /// Latest value and its day by "kind.stat".
   Map<String, (double, String)> found,
+
+  /// What the service calls its kinds, where that is not known otherwise.
+  Map<String, String> names,
 });
 
 final connectionProvider = StreamProvider.autoDispose
@@ -83,6 +87,7 @@ final connectionProvider = StreamProvider.autoDispose
               : DateTime.fromMillisecondsSinceEpoch(last['at'] as int),
           error: all['error'],
           found: _found(all['found']),
+          names: (jsonDecode(all['names'] ?? '{}') as Map).cast(),
         );
       });
     });
@@ -288,12 +293,12 @@ class Importer {
         (wanted[link.activityId] ??= {})[link.metricId] = value;
       }
       final key = '$source:${r.id}';
-      final start = r.isDay
-          ? DateTime.parse(r.id)
+      final start = r.day == null
+          ? r.start
+          : DateTime.parse(r.day!)
                 .copyWith(hour: startHour)
-                .millisecondsSinceEpoch
-          : r.start;
-      final end = r.isDay ? start : r.end;
+                .millisecondsSinceEpoch;
+      final end = r.day == null ? r.end : start;
       for (final activity in {
         ...wanted.keys,
         for (final e in bySource[key] ?? <Entry>[]) ?e.activityId,
@@ -333,6 +338,7 @@ class Importer {
                       ),
                     ),
                     source: Value(key),
+                    note: Value(r.note),
                   )
                 : EntriesCompanion(id: Value(id), deleted: Value(gone)),
           )
@@ -347,7 +353,7 @@ class Importer {
     await store.write(rows, auto: true);
     final times = [
       for (final r in readings)
-        if (!r.isDay) r.start,
+        if (r.day == null) r.start,
     ];
     if (times.isNotEmpty) await settle(times.min, times.max);
   }
@@ -627,9 +633,7 @@ class Importer {
   Future<void> _remember(String id, List<Reading> readings) async {
     final found = _found(await store.local('$id.found'));
     for (final r in readings) {
-      final day = r.isDay
-          ? r.id
-          : dayOf(DateTime.fromMillisecondsSinceEpoch(r.start));
+      final day = r.day ?? dayOf(DateTime.fromMillisecondsSinceEpoch(r.start));
       for (final MapEntry(key: stat, :value) in r.values.entries) {
         final key = '${r.kind}.${stat.name}', old = found[key];
         if (old == null || day.compareTo(old.$2) >= 0) {

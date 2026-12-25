@@ -3309,6 +3309,28 @@ class $MetricsTable extends Metrics with TableInfo<$MetricsTable, Metric> {
     defaultValue: const Constant(0),
   );
   @override
+  late final GeneratedColumnWithTypeConverter<MetricKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('amount'),
+      ).withConverter<MetricKind>($MetricsTable.$converterkind);
+  static const VerificationMeta _answersMeta = const VerificationMeta(
+    'answers',
+  );
+  @override
+  late final GeneratedColumn<String> answers = GeneratedColumn<String>(
+    'answers',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     deleted,
@@ -3318,6 +3340,8 @@ class $MetricsTable extends Metrics with TableInfo<$MetricsTable, Metric> {
     unit,
     aggregation,
     sort,
+    kind,
+    answers,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3366,6 +3390,12 @@ class $MetricsTable extends Metrics with TableInfo<$MetricsTable, Metric> {
         sort.isAcceptableOrUnknown(data['sort']!, _sortMeta),
       );
     }
+    if (data.containsKey('answers')) {
+      context.handle(
+        _answersMeta,
+        answers.isAcceptableOrUnknown(data['answers']!, _answersMeta),
+      );
+    }
     return context;
   }
 
@@ -3411,6 +3441,16 @@ class $MetricsTable extends Metrics with TableInfo<$MetricsTable, Metric> {
         DriftSqlType.double,
         data['${effectivePrefix}sort'],
       )!,
+      kind: $MetricsTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      answers: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}answers'],
+      )!,
     );
   }
 
@@ -3423,6 +3463,8 @@ class $MetricsTable extends Metrics with TableInfo<$MetricsTable, Metric> {
       const EnumNameConverter<Dimension>(Dimension.values);
   static JsonTypeConverter2<Aggregation, String, String> $converteraggregation =
       const EnumNameConverter<Aggregation>(Aggregation.values);
+  static JsonTypeConverter2<MetricKind, String, String> $converterkind =
+      const EnumNameConverter<MetricKind>(MetricKind.values);
 }
 
 class Metric extends DataClass implements Insertable<Metric> {
@@ -3436,6 +3478,12 @@ class Metric extends DataClass implements Insertable<Metric> {
   final String unit;
   final Aggregation aggregation;
   final double sort;
+
+  /// Everything but amounts is answered, see `Answers`.
+  final MetricKind kind;
+
+  /// Names of the answers, one per line. Entries hold their position.
+  final String answers;
   const Metric({
     required this.id,
     required this.deleted,
@@ -3445,6 +3493,8 @@ class Metric extends DataClass implements Insertable<Metric> {
     required this.unit,
     required this.aggregation,
     required this.sort,
+    required this.kind,
+    required this.answers,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3465,6 +3515,10 @@ class Metric extends DataClass implements Insertable<Metric> {
       );
     }
     map['sort'] = Variable<double>(sort);
+    {
+      map['kind'] = Variable<String>($MetricsTable.$converterkind.toSql(kind));
+    }
+    map['answers'] = Variable<String>(answers);
     return map;
   }
 
@@ -3478,6 +3532,8 @@ class Metric extends DataClass implements Insertable<Metric> {
       unit: Value(unit),
       aggregation: Value(aggregation),
       sort: Value(sort),
+      kind: Value(kind),
+      answers: Value(answers),
     );
   }
 
@@ -3499,6 +3555,10 @@ class Metric extends DataClass implements Insertable<Metric> {
         serializer.fromJson<String>(json['aggregation']),
       ),
       sort: serializer.fromJson<double>(json['sort']),
+      kind: $MetricsTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      answers: serializer.fromJson<String>(json['answers']),
     );
   }
   @override
@@ -3517,6 +3577,10 @@ class Metric extends DataClass implements Insertable<Metric> {
         $MetricsTable.$converteraggregation.toJson(aggregation),
       ),
       'sort': serializer.toJson<double>(sort),
+      'kind': serializer.toJson<String>(
+        $MetricsTable.$converterkind.toJson(kind),
+      ),
+      'answers': serializer.toJson<String>(answers),
     };
   }
 
@@ -3529,6 +3593,8 @@ class Metric extends DataClass implements Insertable<Metric> {
     String? unit,
     Aggregation? aggregation,
     double? sort,
+    MetricKind? kind,
+    String? answers,
   }) => Metric(
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
@@ -3538,6 +3604,8 @@ class Metric extends DataClass implements Insertable<Metric> {
     unit: unit ?? this.unit,
     aggregation: aggregation ?? this.aggregation,
     sort: sort ?? this.sort,
+    kind: kind ?? this.kind,
+    answers: answers ?? this.answers,
   );
   Metric copyWithCompanion(MetricsCompanion data) {
     return Metric(
@@ -3551,6 +3619,8 @@ class Metric extends DataClass implements Insertable<Metric> {
           ? data.aggregation.value
           : this.aggregation,
       sort: data.sort.present ? data.sort.value : this.sort,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      answers: data.answers.present ? data.answers.value : this.answers,
     );
   }
 
@@ -3564,14 +3634,26 @@ class Metric extends DataClass implements Insertable<Metric> {
           ..write('dimension: $dimension, ')
           ..write('unit: $unit, ')
           ..write('aggregation: $aggregation, ')
-          ..write('sort: $sort')
+          ..write('sort: $sort, ')
+          ..write('kind: $kind, ')
+          ..write('answers: $answers')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, deleted, meta, name, dimension, unit, aggregation, sort);
+  int get hashCode => Object.hash(
+    id,
+    deleted,
+    meta,
+    name,
+    dimension,
+    unit,
+    aggregation,
+    sort,
+    kind,
+    answers,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3583,7 +3665,9 @@ class Metric extends DataClass implements Insertable<Metric> {
           other.dimension == this.dimension &&
           other.unit == this.unit &&
           other.aggregation == this.aggregation &&
-          other.sort == this.sort);
+          other.sort == this.sort &&
+          other.kind == this.kind &&
+          other.answers == this.answers);
 }
 
 class MetricsCompanion extends UpdateCompanion<Metric> {
@@ -3595,6 +3679,8 @@ class MetricsCompanion extends UpdateCompanion<Metric> {
   final Value<String> unit;
   final Value<Aggregation> aggregation;
   final Value<double> sort;
+  final Value<MetricKind> kind;
+  final Value<String> answers;
   final Value<int> rowid;
   const MetricsCompanion({
     this.id = const Value.absent(),
@@ -3605,6 +3691,8 @@ class MetricsCompanion extends UpdateCompanion<Metric> {
     this.unit = const Value.absent(),
     this.aggregation = const Value.absent(),
     this.sort = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.answers = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MetricsCompanion.insert({
@@ -3616,6 +3704,8 @@ class MetricsCompanion extends UpdateCompanion<Metric> {
     this.unit = const Value.absent(),
     this.aggregation = const Value.absent(),
     this.sort = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.answers = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<Metric> custom({
@@ -3627,6 +3717,8 @@ class MetricsCompanion extends UpdateCompanion<Metric> {
     Expression<String>? unit,
     Expression<String>? aggregation,
     Expression<double>? sort,
+    Expression<String>? kind,
+    Expression<String>? answers,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3638,6 +3730,8 @@ class MetricsCompanion extends UpdateCompanion<Metric> {
       if (unit != null) 'unit': unit,
       if (aggregation != null) 'aggregation': aggregation,
       if (sort != null) 'sort': sort,
+      if (kind != null) 'kind': kind,
+      if (answers != null) 'answers': answers,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3651,6 +3745,8 @@ class MetricsCompanion extends UpdateCompanion<Metric> {
     Value<String>? unit,
     Value<Aggregation>? aggregation,
     Value<double>? sort,
+    Value<MetricKind>? kind,
+    Value<String>? answers,
     Value<int>? rowid,
   }) {
     return MetricsCompanion(
@@ -3662,6 +3758,8 @@ class MetricsCompanion extends UpdateCompanion<Metric> {
       unit: unit ?? this.unit,
       aggregation: aggregation ?? this.aggregation,
       sort: sort ?? this.sort,
+      kind: kind ?? this.kind,
+      answers: answers ?? this.answers,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3697,6 +3795,14 @@ class MetricsCompanion extends UpdateCompanion<Metric> {
     if (sort.present) {
       map['sort'] = Variable<double>(sort.value);
     }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $MetricsTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (answers.present) {
+      map['answers'] = Variable<String>(answers.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3714,6 +3820,8 @@ class MetricsCompanion extends UpdateCompanion<Metric> {
           ..write('unit: $unit, ')
           ..write('aggregation: $aggregation, ')
           ..write('sort: $sort, ')
+          ..write('kind: $kind, ')
+          ..write('answers: $answers, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -7003,6 +7111,15 @@ class $RemindersTable extends Reminders
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _everyMeta = const VerificationMeta('every');
+  @override
+  late final GeneratedColumn<int> every = GeneratedColumn<int>(
+    'every',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -7013,6 +7130,7 @@ class $RemindersTable extends Reminders
     anchor,
     minutes,
     snoozed,
+    every,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -7064,6 +7182,12 @@ class $RemindersTable extends Reminders
         snoozed.isAcceptableOrUnknown(data['snoozed']!, _snoozedMeta),
       );
     }
+    if (data.containsKey('every')) {
+      context.handle(
+        _everyMeta,
+        every.isAcceptableOrUnknown(data['every']!, _everyMeta),
+      );
+    }
     return context;
   }
 
@@ -7107,6 +7231,10 @@ class $RemindersTable extends Reminders
         DriftSqlType.int,
         data['${effectivePrefix}snoozed'],
       ),
+      every: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}every'],
+      ),
     );
   }
 
@@ -7132,6 +7260,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
 
   /// Rings again at this time (UTC milliseconds).
   final int? snoozed;
+
+  /// Rings again after so many minutes until the task is closed.
+  final int? every;
   const Reminder({
     required this.id,
     required this.deleted,
@@ -7141,6 +7272,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     this.anchor,
     required this.minutes,
     this.snoozed,
+    this.every,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -7161,6 +7293,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     if (!nullToAbsent || snoozed != null) {
       map['snoozed'] = Variable<int>(snoozed);
     }
+    if (!nullToAbsent || every != null) {
+      map['every'] = Variable<int>(every);
+    }
     return map;
   }
 
@@ -7178,6 +7313,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       snoozed: snoozed == null && nullToAbsent
           ? const Value.absent()
           : Value(snoozed),
+      every: every == null && nullToAbsent
+          ? const Value.absent()
+          : Value(every),
     );
   }
 
@@ -7197,6 +7335,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       ),
       minutes: serializer.fromJson<int>(json['minutes']),
       snoozed: serializer.fromJson<int?>(json['snoozed']),
+      every: serializer.fromJson<int?>(json['every']),
     );
   }
   @override
@@ -7213,6 +7352,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       ),
       'minutes': serializer.toJson<int>(minutes),
       'snoozed': serializer.toJson<int?>(snoozed),
+      'every': serializer.toJson<int?>(every),
     };
   }
 
@@ -7225,6 +7365,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     Value<Anchor?> anchor = const Value.absent(),
     int? minutes,
     Value<int?> snoozed = const Value.absent(),
+    Value<int?> every = const Value.absent(),
   }) => Reminder(
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
@@ -7234,6 +7375,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     anchor: anchor.present ? anchor.value : this.anchor,
     minutes: minutes ?? this.minutes,
     snoozed: snoozed.present ? snoozed.value : this.snoozed,
+    every: every.present ? every.value : this.every,
   );
   Reminder copyWithCompanion(RemindersCompanion data) {
     return Reminder(
@@ -7245,6 +7387,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       anchor: data.anchor.present ? data.anchor.value : this.anchor,
       minutes: data.minutes.present ? data.minutes.value : this.minutes,
       snoozed: data.snoozed.present ? data.snoozed.value : this.snoozed,
+      every: data.every.present ? data.every.value : this.every,
     );
   }
 
@@ -7258,14 +7401,24 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ..write('at: $at, ')
           ..write('anchor: $anchor, ')
           ..write('minutes: $minutes, ')
-          ..write('snoozed: $snoozed')
+          ..write('snoozed: $snoozed, ')
+          ..write('every: $every')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, deleted, meta, taskId, at, anchor, minutes, snoozed);
+  int get hashCode => Object.hash(
+    id,
+    deleted,
+    meta,
+    taskId,
+    at,
+    anchor,
+    minutes,
+    snoozed,
+    every,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -7277,7 +7430,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           other.at == this.at &&
           other.anchor == this.anchor &&
           other.minutes == this.minutes &&
-          other.snoozed == this.snoozed);
+          other.snoozed == this.snoozed &&
+          other.every == this.every);
 }
 
 class RemindersCompanion extends UpdateCompanion<Reminder> {
@@ -7289,6 +7443,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   final Value<Anchor?> anchor;
   final Value<int> minutes;
   final Value<int?> snoozed;
+  final Value<int?> every;
   final Value<int> rowid;
   const RemindersCompanion({
     this.id = const Value.absent(),
@@ -7299,6 +7454,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.anchor = const Value.absent(),
     this.minutes = const Value.absent(),
     this.snoozed = const Value.absent(),
+    this.every = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RemindersCompanion.insert({
@@ -7310,6 +7466,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.anchor = const Value.absent(),
     this.minutes = const Value.absent(),
     this.snoozed = const Value.absent(),
+    this.every = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<Reminder> custom({
@@ -7321,6 +7478,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Expression<String>? anchor,
     Expression<int>? minutes,
     Expression<int>? snoozed,
+    Expression<int>? every,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -7332,6 +7490,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       if (anchor != null) 'anchor': anchor,
       if (minutes != null) 'minutes': minutes,
       if (snoozed != null) 'snoozed': snoozed,
+      if (every != null) 'every': every,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -7345,6 +7504,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Value<Anchor?>? anchor,
     Value<int>? minutes,
     Value<int?>? snoozed,
+    Value<int?>? every,
     Value<int>? rowid,
   }) {
     return RemindersCompanion(
@@ -7356,6 +7516,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       anchor: anchor ?? this.anchor,
       minutes: minutes ?? this.minutes,
       snoozed: snoozed ?? this.snoozed,
+      every: every ?? this.every,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -7389,6 +7550,9 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     if (snoozed.present) {
       map['snoozed'] = Variable<int>(snoozed.value);
     }
+    if (every.present) {
+      map['every'] = Variable<int>(every.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -7406,6 +7570,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
           ..write('anchor: $anchor, ')
           ..write('minutes: $minutes, ')
           ..write('snoozed: $snoozed, ')
+          ..write('every: $every, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -12060,6 +12225,455 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
   }
 }
 
+class $PromptsTable extends Prompts with TableInfo<$PromptsTable, Prompt> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PromptsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _activityIdMeta = const VerificationMeta(
+    'activityId',
+  );
+  @override
+  late final GeneratedColumn<String> activityId = GeneratedColumn<String>(
+    'activity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _metricIdMeta = const VerificationMeta(
+    'metricId',
+  );
+  @override
+  late final GeneratedColumn<String> metricId = GeneratedColumn<String>(
+    'metric_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _timesMeta = const VerificationMeta('times');
+  @override
+  late final GeneratedColumn<String> times = GeneratedColumn<String>(
+    'times',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('21:00'),
+  );
+  static const VerificationMeta _weekdaysMeta = const VerificationMeta(
+    'weekdays',
+  );
+  @override
+  late final GeneratedColumn<String> weekdays = GeneratedColumn<String>(
+    'weekdays',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    activityId,
+    metricId,
+    times,
+    weekdays,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'prompts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Prompt> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('activity_id')) {
+      context.handle(
+        _activityIdMeta,
+        activityId.isAcceptableOrUnknown(data['activity_id']!, _activityIdMeta),
+      );
+    }
+    if (data.containsKey('metric_id')) {
+      context.handle(
+        _metricIdMeta,
+        metricId.isAcceptableOrUnknown(data['metric_id']!, _metricIdMeta),
+      );
+    }
+    if (data.containsKey('times')) {
+      context.handle(
+        _timesMeta,
+        times.isAcceptableOrUnknown(data['times']!, _timesMeta),
+      );
+    }
+    if (data.containsKey('weekdays')) {
+      context.handle(
+        _weekdaysMeta,
+        weekdays.isAcceptableOrUnknown(data['weekdays']!, _weekdaysMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Prompt map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Prompt(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      activityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}activity_id'],
+      )!,
+      metricId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}metric_id'],
+      )!,
+      times: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}times'],
+      )!,
+      weekdays: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}weekdays'],
+      )!,
+    );
+  }
+
+  @override
+  $PromptsTable createAlias(String alias) {
+    return $PromptsTable(attachedDatabase, alias);
+  }
+}
+
+class Prompt extends DataClass implements Insertable<Prompt> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String activityId;
+  final String metricId;
+
+  /// Such as "08:00 21:00".
+  final String times;
+
+  /// 1 for Monday to 7, separated by spaces. Empty for every day.
+  final String weekdays;
+  const Prompt({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.activityId,
+    required this.metricId,
+    required this.times,
+    required this.weekdays,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['activity_id'] = Variable<String>(activityId);
+    map['metric_id'] = Variable<String>(metricId);
+    map['times'] = Variable<String>(times);
+    map['weekdays'] = Variable<String>(weekdays);
+    return map;
+  }
+
+  PromptsCompanion toCompanion(bool nullToAbsent) {
+    return PromptsCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      activityId: Value(activityId),
+      metricId: Value(metricId),
+      times: Value(times),
+      weekdays: Value(weekdays),
+    );
+  }
+
+  factory Prompt.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Prompt(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      activityId: serializer.fromJson<String>(json['activityId']),
+      metricId: serializer.fromJson<String>(json['metricId']),
+      times: serializer.fromJson<String>(json['times']),
+      weekdays: serializer.fromJson<String>(json['weekdays']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'activityId': serializer.toJson<String>(activityId),
+      'metricId': serializer.toJson<String>(metricId),
+      'times': serializer.toJson<String>(times),
+      'weekdays': serializer.toJson<String>(weekdays),
+    };
+  }
+
+  Prompt copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? activityId,
+    String? metricId,
+    String? times,
+    String? weekdays,
+  }) => Prompt(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    activityId: activityId ?? this.activityId,
+    metricId: metricId ?? this.metricId,
+    times: times ?? this.times,
+    weekdays: weekdays ?? this.weekdays,
+  );
+  Prompt copyWithCompanion(PromptsCompanion data) {
+    return Prompt(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      activityId: data.activityId.present
+          ? data.activityId.value
+          : this.activityId,
+      metricId: data.metricId.present ? data.metricId.value : this.metricId,
+      times: data.times.present ? data.times.value : this.times,
+      weekdays: data.weekdays.present ? data.weekdays.value : this.weekdays,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Prompt(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('activityId: $activityId, ')
+          ..write('metricId: $metricId, ')
+          ..write('times: $times, ')
+          ..write('weekdays: $weekdays')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, deleted, meta, activityId, metricId, times, weekdays);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Prompt &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.activityId == this.activityId &&
+          other.metricId == this.metricId &&
+          other.times == this.times &&
+          other.weekdays == this.weekdays);
+}
+
+class PromptsCompanion extends UpdateCompanion<Prompt> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> activityId;
+  final Value<String> metricId;
+  final Value<String> times;
+  final Value<String> weekdays;
+  final Value<int> rowid;
+  const PromptsCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.activityId = const Value.absent(),
+    this.metricId = const Value.absent(),
+    this.times = const Value.absent(),
+    this.weekdays = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PromptsCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.activityId = const Value.absent(),
+    this.metricId = const Value.absent(),
+    this.times = const Value.absent(),
+    this.weekdays = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<Prompt> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? activityId,
+    Expression<String>? metricId,
+    Expression<String>? times,
+    Expression<String>? weekdays,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (activityId != null) 'activity_id': activityId,
+      if (metricId != null) 'metric_id': metricId,
+      if (times != null) 'times': times,
+      if (weekdays != null) 'weekdays': weekdays,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PromptsCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? activityId,
+    Value<String>? metricId,
+    Value<String>? times,
+    Value<String>? weekdays,
+    Value<int>? rowid,
+  }) {
+    return PromptsCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      activityId: activityId ?? this.activityId,
+      metricId: metricId ?? this.metricId,
+      times: times ?? this.times,
+      weekdays: weekdays ?? this.weekdays,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (activityId.present) {
+      map['activity_id'] = Variable<String>(activityId.value);
+    }
+    if (metricId.present) {
+      map['metric_id'] = Variable<String>(metricId.value);
+    }
+    if (times.present) {
+      map['times'] = Variable<String>(times.value);
+    }
+    if (weekdays.present) {
+      map['weekdays'] = Variable<String>(weekdays.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PromptsCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('activityId: $activityId, ')
+          ..write('metricId: $metricId, ')
+          ..write('times: $times, ')
+          ..write('weekdays: $weekdays, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $PlacesTable extends Places with TableInfo<$PlacesTable, Place> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -15899,6 +16513,7 @@ abstract class _$Db extends GeneratedDatabase {
   late final $PricesTable prices = $PricesTable(this);
   late final $PurchasesTable purchases = $PurchasesTable(this);
   late final $GoalsTable goals = $GoalsTable(this);
+  late final $PromptsTable prompts = $PromptsTable(this);
   late final $PlacesTable places = $PlacesTable(this);
   late final $PlaceTriggersTable placeTriggers = $PlaceTriggersTable(this);
   late final $ProfilesTable profiles = $ProfilesTable(this);
@@ -15970,6 +16585,10 @@ abstract class _$Db extends GeneratedDatabase {
     'goals_activity',
     'CREATE INDEX goals_activity ON goals (activity_id)',
   );
+  late final Index promptsActivity = Index(
+    'prompts_activity',
+    'CREATE INDEX prompts_activity ON prompts (activity_id)',
+  );
   late final Index taggingsOwner = Index(
     'taggings_owner',
     'CREATE INDEX taggings_owner ON taggings (owner)',
@@ -16000,6 +16619,7 @@ abstract class _$Db extends GeneratedDatabase {
     prices,
     purchases,
     goals,
+    prompts,
     places,
     placeTriggers,
     profiles,
@@ -16026,6 +16646,7 @@ abstract class _$Db extends GeneratedDatabase {
     bookingsAccount,
     bookingsSource,
     goalsActivity,
+    promptsActivity,
     taggingsOwner,
   ];
 }
@@ -17554,6 +18175,8 @@ typedef $$MetricsTableCreateCompanionBuilder = MetricsCompanion Function({
   Value<String> unit,
   Value<Aggregation> aggregation,
   Value<double> sort,
+  Value<MetricKind> kind,
+  Value<String> answers,
   Value<int> rowid,
 });
 typedef $$MetricsTableUpdateCompanionBuilder = MetricsCompanion Function({
@@ -17565,6 +18188,8 @@ typedef $$MetricsTableUpdateCompanionBuilder = MetricsCompanion Function({
   Value<String> unit,
   Value<Aggregation> aggregation,
   Value<double> sort,
+  Value<MetricKind> kind,
+  Value<String> answers,
   Value<int> rowid,
 });
 
@@ -17617,6 +18242,17 @@ class $$MetricsTableFilterComposer extends Composer<_$Db, $MetricsTable> {
     column: $table.sort,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<MetricKind, MetricKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get answers => $composableBuilder(
+    column: $table.answers,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$MetricsTableOrderingComposer extends Composer<_$Db, $MetricsTable> {
@@ -17666,6 +18302,16 @@ class $$MetricsTableOrderingComposer extends Composer<_$Db, $MetricsTable> {
     column: $table.sort,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get answers => $composableBuilder(
+    column: $table.answers,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MetricsTableAnnotationComposer extends Composer<_$Db, $MetricsTable> {
@@ -17702,6 +18348,12 @@ class $$MetricsTableAnnotationComposer extends Composer<_$Db, $MetricsTable> {
 
   GeneratedColumn<double> get sort =>
       $composableBuilder(column: $table.sort, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<MetricKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get answers =>
+      $composableBuilder(column: $table.answers, builder: (column) => column);
 }
 
 class $$MetricsTableTableManager
@@ -17740,6 +18392,8 @@ class $$MetricsTableTableManager
                 Value<String> unit = const Value.absent(),
                 Value<Aggregation> aggregation = const Value.absent(),
                 Value<double> sort = const Value.absent(),
+                Value<MetricKind> kind = const Value.absent(),
+                Value<String> answers = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MetricsCompanion(
                 id: id,
@@ -17750,6 +18404,8 @@ class $$MetricsTableTableManager
                 unit: unit,
                 aggregation: aggregation,
                 sort: sort,
+                kind: kind,
+                answers: answers,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -17762,6 +18418,8 @@ class $$MetricsTableTableManager
                 Value<String> unit = const Value.absent(),
                 Value<Aggregation> aggregation = const Value.absent(),
                 Value<double> sort = const Value.absent(),
+                Value<MetricKind> kind = const Value.absent(),
+                Value<String> answers = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MetricsCompanion.insert(
                 id: id,
@@ -17772,6 +18430,8 @@ class $$MetricsTableTableManager
                 unit: unit,
                 aggregation: aggregation,
                 sort: sort,
+                kind: kind,
+                answers: answers,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -19430,6 +20090,7 @@ typedef $$RemindersTableCreateCompanionBuilder = RemindersCompanion Function({
   Value<Anchor?> anchor,
   Value<int> minutes,
   Value<int?> snoozed,
+  Value<int?> every,
   Value<int> rowid,
 });
 typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
@@ -19441,6 +20102,7 @@ typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
   Value<Anchor?> anchor,
   Value<int> minutes,
   Value<int?> snoozed,
+  Value<int?> every,
   Value<int> rowid,
 });
 
@@ -19492,6 +20154,11 @@ class $$RemindersTableFilterComposer extends Composer<_$Db, $RemindersTable> {
     column: $table.snoozed,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<int> get every => $composableBuilder(
+    column: $table.every,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$RemindersTableOrderingComposer extends Composer<_$Db, $RemindersTable> {
@@ -19541,6 +20208,11 @@ class $$RemindersTableOrderingComposer extends Composer<_$Db, $RemindersTable> {
     column: $table.snoozed,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get every => $composableBuilder(
+    column: $table.every,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RemindersTableAnnotationComposer
@@ -19575,6 +20247,9 @@ class $$RemindersTableAnnotationComposer
 
   GeneratedColumn<int> get snoozed =>
       $composableBuilder(column: $table.snoozed, builder: (column) => column);
+
+  GeneratedColumn<int> get every =>
+      $composableBuilder(column: $table.every, builder: (column) => column);
 }
 
 class $$RemindersTableTableManager
@@ -19613,6 +20288,7 @@ class $$RemindersTableTableManager
                 Value<Anchor?> anchor = const Value.absent(),
                 Value<int> minutes = const Value.absent(),
                 Value<int?> snoozed = const Value.absent(),
+                Value<int?> every = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RemindersCompanion(
                 id: id,
@@ -19623,6 +20299,7 @@ class $$RemindersTableTableManager
                 anchor: anchor,
                 minutes: minutes,
                 snoozed: snoozed,
+                every: every,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -19635,6 +20312,7 @@ class $$RemindersTableTableManager
                 Value<Anchor?> anchor = const Value.absent(),
                 Value<int> minutes = const Value.absent(),
                 Value<int?> snoozed = const Value.absent(),
+                Value<int?> every = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RemindersCompanion.insert(
                 id: id,
@@ -19645,6 +20323,7 @@ class $$RemindersTableTableManager
                 anchor: anchor,
                 minutes: minutes,
                 snoozed: snoozed,
+                every: every,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -22040,6 +22719,240 @@ typedef $$GoalsTableProcessedTableManager =
       Goal,
       PrefetchHooks Function()
     >;
+typedef $$PromptsTableCreateCompanionBuilder = PromptsCompanion Function({
+  required String id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> activityId,
+  Value<String> metricId,
+  Value<String> times,
+  Value<String> weekdays,
+  Value<int> rowid,
+});
+typedef $$PromptsTableUpdateCompanionBuilder = PromptsCompanion Function({
+  Value<String> id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> activityId,
+  Value<String> metricId,
+  Value<String> times,
+  Value<String> weekdays,
+  Value<int> rowid,
+});
+
+class $$PromptsTableFilterComposer extends Composer<_$Db, $PromptsTable> {
+  $$PromptsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get metricId => $composableBuilder(
+    column: $table.metricId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get times => $composableBuilder(
+    column: $table.times,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get weekdays => $composableBuilder(
+    column: $table.weekdays,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PromptsTableOrderingComposer extends Composer<_$Db, $PromptsTable> {
+  $$PromptsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get metricId => $composableBuilder(
+    column: $table.metricId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get times => $composableBuilder(
+    column: $table.times,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get weekdays => $composableBuilder(
+    column: $table.weekdays,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PromptsTableAnnotationComposer extends Composer<_$Db, $PromptsTable> {
+  $$PromptsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get metricId =>
+      $composableBuilder(column: $table.metricId, builder: (column) => column);
+
+  GeneratedColumn<String> get times =>
+      $composableBuilder(column: $table.times, builder: (column) => column);
+
+  GeneratedColumn<String> get weekdays =>
+      $composableBuilder(column: $table.weekdays, builder: (column) => column);
+}
+
+class $$PromptsTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $PromptsTable,
+          Prompt,
+          $$PromptsTableFilterComposer,
+          $$PromptsTableOrderingComposer,
+          $$PromptsTableAnnotationComposer,
+          $$PromptsTableCreateCompanionBuilder,
+          $$PromptsTableUpdateCompanionBuilder,
+          (Prompt, BaseReferences<_$Db, $PromptsTable, Prompt>),
+          Prompt,
+          PrefetchHooks Function()
+        > {
+  $$PromptsTableTableManager(_$Db db, $PromptsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PromptsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PromptsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PromptsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> activityId = const Value.absent(),
+                Value<String> metricId = const Value.absent(),
+                Value<String> times = const Value.absent(),
+                Value<String> weekdays = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PromptsCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                activityId: activityId,
+                metricId: metricId,
+                times: times,
+                weekdays: weekdays,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> activityId = const Value.absent(),
+                Value<String> metricId = const Value.absent(),
+                Value<String> times = const Value.absent(),
+                Value<String> weekdays = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PromptsCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                activityId: activityId,
+                metricId: metricId,
+                times: times,
+                weekdays: weekdays,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PromptsTable, Prompt>(table),
+                  BaseReferences<_$Db, $PromptsTable, Prompt>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PromptsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $PromptsTable,
+      Prompt,
+      $$PromptsTableFilterComposer,
+      $$PromptsTableOrderingComposer,
+      $$PromptsTableAnnotationComposer,
+      $$PromptsTableCreateCompanionBuilder,
+      $$PromptsTableUpdateCompanionBuilder,
+      (Prompt, BaseReferences<_$Db, $PromptsTable, Prompt>),
+      Prompt,
+      PrefetchHooks Function()
+    >;
 typedef $$PlacesTableCreateCompanionBuilder = PlacesCompanion Function({
   required String id,
   Value<bool> deleted,
@@ -24197,6 +25110,8 @@ class $DbManager {
       $$PurchasesTableTableManager(_db, _db.purchases);
   $$GoalsTableTableManager get goals =>
       $$GoalsTableTableManager(_db, _db.goals);
+  $$PromptsTableTableManager get prompts =>
+      $$PromptsTableTableManager(_db, _db.prompts);
   $$PlacesTableTableManager get places =>
       $$PlacesTableTableManager(_db, _db.places);
   $$PlaceTriggersTableTableManager get placeTriggers =>

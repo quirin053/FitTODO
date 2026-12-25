@@ -84,9 +84,9 @@ void main() {
 
     test('all pages, long ranges in parts, one token', () async {
       final all = await garmin(workouts: 150).read('2027-01-01', '2027-02-05');
-      expect(all.where((r) => !r.isDay), hasLength(150));
+      expect(all.where((r) => r.day == null), hasLength(150));
       expect(
-        {for (final r in all.where((r) => r.isDay)) r.id: r.values},
+        {for (final r in all.where((r) => r.day != null)) r.id: r.values},
         {
           '2027-01-30': {Stat.sleep: 60, Stat.water: 500},
           '2027-02-05': {Stat.sleep: 60, Stat.water: 500},

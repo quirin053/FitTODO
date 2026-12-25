@@ -47,6 +47,7 @@ const _newer = PackException('Das Pack stammt aus einer neueren App-Version');
 const _parts = {
   'activity_metrics': 'activity_id',
   'goals': 'activity_id',
+  'prompts': 'activity_id',
   'targets': 'task_id',
   'reminders': 'task_id',
   'yields': 'owner',

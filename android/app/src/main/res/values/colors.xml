@@ -5,4 +5,5 @@
     <color name="widget_hint">#3F4947</color>
     <color name="widget_accent">#0F766E</color>
     <color name="launcher_background">#FEF3C7</color>
+    <color name="widget_error">#B3261E</color>
 </resources>

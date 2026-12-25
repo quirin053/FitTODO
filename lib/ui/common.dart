@@ -44,6 +44,21 @@ Future<bool> saveFile(String title, String name, String text) async =>
         null ||
     kIsWeb;
 
+/// Asks for a time such as "18:30".
+Future<String?> pickTime(BuildContext context, String initial) async {
+  final [hour, minute] = initial.split(':').map(int.parse).toList();
+  final picked = await showTimePicker(
+    context: context,
+    initialTime: TimeOfDay(hour: hour, minute: minute),
+    // With smaller text the dialog falls below its own minimum and breaks.
+    builder: (context, child) =>
+        MediaQuery.withClampedTextScaling(minScaleFactor: 0.9, child: child!),
+  );
+  if (picked == null) return null;
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(picked.hour)}:${two(picked.minute)}';
+}
+
 Future<T?> showSheet<T>(
   BuildContext context, {
   required String title,

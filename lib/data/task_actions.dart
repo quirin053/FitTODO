@@ -148,6 +148,7 @@ class TaskActions {
           at: Value(when(r.at)),
           anchor: Value(r.anchor),
           minutes: Value(r.minutes),
+          every: Value(r.every),
         ),
       for (final y in tree.yieldsOf(t.id))
         Ledger.gives(idOf(t), y.account, amount: y.amount),

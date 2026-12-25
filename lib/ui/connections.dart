@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -8,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/dates.dart';
 import '../core/readings.dart';
+import '../core/units.dart';
 import '../data/db.dart';
 import '../data/importer.dart';
 import '../data/providers.dart';
@@ -29,7 +31,7 @@ class ConnectionTiles extends ConsumerWidget {
             leading: Icon(_icon(c)),
             title: Text(c.name),
             subtitle: Text(switch (ref.watch(connectionProvider(c.id)).value) {
-              (on: _, last: _, :final error?, found: _) => error,
+              Connection(:final error?) => error,
               Connection(on: true) => 'Verbunden',
               _ => 'Nicht verbunden',
             }),
@@ -46,6 +48,7 @@ class ConnectionTiles extends ConsumerWidget {
 IconData _icon(Connector c) => switch (c.id) {
   'garmin' => Icons.watch_outlined,
   'strava' => Icons.directions_bike,
+  'screen' => Icons.phone_android,
   _ => Icons.favorite_outline,
 };
 
@@ -94,6 +97,10 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
       case final HealthConnect health:
         if (await health.connect()) {
           await _wait(import.connect(health.id, '1'));
+        }
+      case final ScreenTime screen:
+        if (await screen.connect()) {
+          await _wait(import.connect(screen.id, '1'));
         }
       case final Strava strava:
         final login = await _askStrava();
@@ -152,7 +159,7 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
         {for (final k in known) k.split('.').first}
             .where((k) => k != Reading.dayKind)
             .toList()
-          ..sort((a, b) => kindLabel(a).compareTo(kindLabel(b)));
+          ..sort((a, b) => _label(a, state).compareTo(_label(b, state)));
     return Scaffold(
       appBar: AppBar(
         title: Text(c.name),
@@ -176,7 +183,7 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
                       leading: Icon(_icon(c)),
                       title: Text(on ? 'Verbunden' : 'Nicht verbunden'),
                       subtitle: Text(switch (state) {
-                        (on: _, last: _, :final error?, found: _) => error,
+                        Connection(:final error?) => error,
                         Connection(on: true, :final last?) =>
                           'Abgerufen ${DateFormat('d.M., HH:mm').format(last)}',
                         Connection(on: true) => 'Noch nichts abgerufen',
@@ -241,13 +248,21 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
                 ),
               ),
               if (on || known.isNotEmpty) ...[
-                for (final kind in kinds)
-                  ..._section(kind, state, links, [
-                    for (final s in Stat.values)
-                      if (known.contains('$kind.${s.name}')) s,
-                  ]),
+                if (c is ScreenTime)
+                  ..._section('Apps', state, links, [
+                    for (final kind in _byUse(kinds, state, links))
+                      (kind, Stat.time),
+                  ])
+                else
+                  for (final kind in kinds)
+                    ..._section(_label(kind, state), state, links, [
+                      for (final s in Stat.values)
+                        if (known.contains('$kind.${s.name}')) (kind, s),
+                    ]),
                 if (c.daily.isNotEmpty) ...[
-                  ..._section(Reading.dayKind, state, links, c.daily),
+                  ..._section(kindLabel(Reading.dayKind), state, links, [
+                    for (final s in c.daily) (Reading.dayKind, s),
+                  ]),
                   const Padding(
                     padding: EdgeInsets.all(8),
                     child: Text(
@@ -266,6 +281,9 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
 
   String get _hint => switch (_connector) {
     HealthConnect() => 'Liest, was andere Apps auf diesem Handy freigeben.',
+    ScreenTime() =>
+      'Liest, wie lange welche App offen war. Android fragt dafür nach dem '
+          'Nutzungszugriff. Verbinde jedes Handy, sie zählen zusammen.',
     Strava() =>
       'Braucht eine eigene API-Anwendung bei Strava. Als „Authorization '
           'Callback Domain“ dort localhost eintragen. Ein Gerät genügt.',
@@ -297,11 +315,30 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
     if (mounted) await _wait(ref.read(importer).run(only: _connector.id));
   }
 
-  List<Widget> _section(
-    String kind,
+  static String _label(String kind, Connection? state) =>
+      state?.names[kind] ?? kindLabel(kind);
+
+  /// Linked apps first, then those used most on their last day.
+  static List<String> _byUse(
+    List<String> kinds,
     Connection? state,
     Map<String, Link> links,
-    List<Stat> stats,
+  ) {
+    double rank(String kind) {
+      if (links.containsKey('screen:$kind.${Stat.time.name}')) {
+        return double.infinity;
+      }
+      return state?.found['$kind.${Stat.time.name}']?.$1 ?? 0;
+    }
+
+    return kinds.sorted((a, b) => rank(b).compareTo(rank(a)));
+  }
+
+  List<Widget> _section(
+    String title,
+    Connection? state,
+    Map<String, Link> links,
+    List<(String kind, Stat stat)> stats,
   ) {
     final activities = {
       for (final a in ref.watch(activitiesProvider).value ?? <Activity>[])
@@ -313,14 +350,18 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
     };
     final today = ref.watch(todayProvider);
     return [
-      SectionTitle(kindLabel(kind)),
+      SectionTitle(title),
       Card(
         child: Column(
           children: [
-            for (final s in stats)
+            for (final (kind, s) in stats)
               if (links['${_connector.id}:$kind.${s.name}'] case final link)
                 ListTile(
-                  title: Text(s.label),
+                  title: Text(
+                    _connector is ScreenTime && s == Stat.time
+                        ? _label(kind, state)
+                        : s.label,
+                  ),
                   subtitle: Text(
                     [
                       switch (state?.found['$kind.${s.name}']) {
@@ -340,7 +381,12 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
                           '${metrics[link.metricId] ?? '?'}',
                           textAlign: TextAlign.end,
                         ),
-                  onTap: () => _chooseActivity(kind, s, link),
+                  onTap: () => _chooseActivity(
+                    kind,
+                    s,
+                    link,
+                    kind == Reading.dayKind ? s.label : _label(kind, state),
+                  ),
                 ),
           ],
         ),
@@ -348,40 +394,41 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
     ];
   }
 
-  void _chooseActivity(String kind, Stat stat, Link? old) => showSheet<void>(
-    context,
-    title: '${stat.label}: welche Activity?',
-    builder: (_) => Column(
-      children: [
-        if (old != null)
-          SheetAction(Icons.link_off, 'Nicht übernehmen', () async {
-            final change = await ref.read(storeProvider).write([
-              LinksCompanion(id: Value(old.id), deleted: const Value(true)),
-            ]);
-            if (mounted) showUndo(context, 'Zuordnung entfernt', change);
-          }),
-        for (final a in ref.read(ownActivitiesProvider))
-          if (!a.archived)
-            SheetAction(
-              appIcons[a.icon] ?? Icons.bolt,
-              a.name,
-              () => _chooseMetric(kind, stat, a.id, a.name),
-            ),
-        SheetAction(Icons.add, 'Neue Activity …', () async {
-          final name = await askText(
-            context,
-            'Neue Activity',
-            initial: kind == Reading.dayKind ? stat.label : kindLabel(kind),
-          );
-          if (name == null || name.trim().isEmpty) return;
-          final id = await ref
-              .read(trackingActions)
-              .addActivity(name.trim(), const []);
-          if (mounted) _chooseMetric(kind, stat, id, name.trim());
-        }),
-      ],
-    ),
-  );
+  void _chooseActivity(String kind, Stat stat, Link? old, String label) =>
+      showSheet<void>(
+        context,
+        title: '$label: welche Activity?',
+        builder: (_) => Column(
+          children: [
+            if (old != null)
+              SheetAction(Icons.link_off, 'Nicht übernehmen', () async {
+                final change = await ref.read(storeProvider).write([
+                  LinksCompanion(id: Value(old.id), deleted: const Value(true)),
+                ]);
+                if (mounted) showUndo(context, 'Zuordnung entfernt', change);
+              }),
+            for (final a in ref.read(ownActivitiesProvider))
+              if (!a.archived)
+                SheetAction(
+                  appIcons[a.icon] ?? Icons.bolt,
+                  a.name,
+                  () => _chooseMetric(kind, stat, a.id, a.name),
+                ),
+            SheetAction(Icons.add, 'Neue Activity …', () async {
+              final name = await askText(
+                context,
+                'Neue Activity',
+                initial: label,
+              );
+              if (name == null || name.trim().isEmpty) return;
+              final id = await ref
+                  .read(trackingActions)
+                  .addActivity(name.trim(), const []);
+              if (mounted) _chooseMetric(kind, stat, id, name.trim());
+            }),
+          ],
+        ),
+      );
 
   /// Only metrics that can hold the value, those of the activity first.
   void _chooseMetric(String kind, Stat stat, String activity, String name) {
@@ -391,7 +438,7 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
     };
     final fitting = [
       for (final m in ref.read(metricsProvider).value ?? <Metric>[])
-        if (m.dimension == stat.dimension) m,
+        if (m.kind == MetricKind.amount && m.dimension == stat.dimension) m,
     ];
     showSheet<void>(
       context,

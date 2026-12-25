@@ -120,13 +120,16 @@ class TargetsSection extends ConsumerWidget {
   }
 
   Future<void> _edit(BuildContext context, WidgetRef ref, Activity a) async {
-    final measures = ref.read(measuresProvider)[a.id] ?? [];
+    final amounts = [
+      for (final m in ref.read(measuresProvider)[a.id] ?? <Measure>[])
+        if (m.metric.kind != MetricKind.choice) m,
+    ];
     final old = {
       for (final t in ref.read(treeProvider).targetsOf(task))
         if (t.activityId == a.id) t.metricId: t,
     };
     final fields = {
-      for (final m in measures)
+      for (final m in amounts)
         m.id: TextEditingController(
           text: old[m.id] == null
               ? ''
@@ -140,7 +143,7 @@ class TargetsSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          for (final (i, m) in measures.indexed)
+          for (final (i, m) in amounts.indexed)
             TextField(
               controller: fields[m.id],
               autofocus: i == 0,
@@ -179,7 +182,7 @@ class TargetsSection extends ConsumerWidget {
     );
     if (saved != true) return;
     final change = await ref.read(storeProvider).write([
-      for (final m in measures)
+      for (final m in amounts)
         if (parseNumber(fields[m.id]!.text) case final v? when v > 0)
           TaskActions.target(task.id, a.id, m.id, m.toBase(v))
         else if (old[m.id] case final t?)
@@ -197,6 +200,6 @@ String targetLabel(WidgetRef ref, Tree tree, Target t) {
   if (m == null) return '';
   final done = tree.tracked[t.id];
   return done == null || done == 0
-      ? m.format(t.value)
-      : '${formatNumber(m.toShown(done))}/${m.format(t.value)}';
+      ? m.amount(t.value)
+      : '${formatNumber(m.toShown(done))}/${m.amount(t.value)}';
 }

@@ -4,4 +4,5 @@
     <color name="widget_text">#DEE4E2</color>
     <color name="widget_hint">#BEC9C6</color>
     <color name="widget_accent">#80D5CB</color>
+    <color name="widget_error">#F2B8B5</color>
 </resources>

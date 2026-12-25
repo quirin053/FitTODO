@@ -6,10 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:quick_actions/quick_actions.dart';
 
 import 'data/db.dart';
 import 'data/importer.dart';
 import 'data/places.dart';
+import 'data/prompts.dart';
 import 'data/providers.dart';
 import 'data/recurrence.dart';
 import 'data/store.dart';
@@ -21,10 +23,12 @@ import 'platform/connectors.dart';
 import 'platform/notifications.dart';
 import 'platform/publisher.dart';
 import 'platform/system.dart';
+import 'ui/activity_page.dart';
 import 'ui/connections.dart';
 import 'ui/palette.dart';
 import 'ui/shell.dart';
 import 'ui/task_tile.dart';
+import 'ui/task_view.dart';
 import 'ui/theme.dart';
 import 'ui/tracking_sheet.dart';
 
@@ -105,6 +109,12 @@ class _AppState extends ConsumerState<App> {
       ..listenManual(measuresProvider, (_, _) => publish())
       ..listenManual(reminderTimeProvider, (_, _) => publish())
       ..listenManual(longSessionProvider, (_, _) => publish())
+      ..listenManual(snoozeProvider, (_, _) => publish())
+      ..listenManual(quickInputProvider, (_, _) => publish())
+      ..listenManual(goalsProvider, (_, _) => publish())
+      ..listenManual(viewsProvider, (_, _) => publish())
+      ..listenManual(promptsProvider, (_, _) => publish())
+      ..listenManual(answeredProvider, (_, _) => publish())
       ..listenManual(watchedPlacesProvider, (_, _) => publish())
       ..listenManual(syncProvider, (_, _) {})
       ..listenManual(linksProvider, (_, _) => ref.read(importer).run())
@@ -127,12 +137,14 @@ class _AppState extends ConsumerState<App> {
       );
     }
     await notifications.init(_open);
+    if (isAndroid) await const QuickActions().initialize(_open);
     await startBackgroundWork();
     await takeInbox(ref.read(storeProvider));
     await ref.read(importer).run();
   }
 
-  /// Opens "task:id", "session:id", "track:activity" or "add".
+  /// Opens "task:id", "session:id", "track:activity", "activity:id",
+  /// "view:id", "into:view" to add to it, "ask:slot" or "add".
   Future<void> _open(String target) async {
     final [kind, ...rest] = target.split(':');
     final id = rest.firstOrNull;
@@ -157,6 +169,45 @@ class _AppState extends ConsumerState<App> {
       case 'track' when id != null:
         await ref.read(activitiesProvider.future);
         if (context.mounted) showTracking(context, activityId: id);
+      case 'view' || 'into':
+        final saved = await ref.read(viewsProvider.future);
+        final tree = ref.read(treeProvider), viewId = rest.join(':');
+        final view = TaskView.find(viewId, tree, saved);
+        final profile = [
+          for (final l in tree.lists)
+            if (viewId == 'list:${l.id}') l.profile,
+          for (final v in saved)
+            if (viewId == 'saved:${v.id}') v.profile,
+        ].firstOrNull;
+        if (profile != null) {
+          await ref.read(storeProvider).setLocal('profile', tree.home(profile));
+        }
+        if (view != null && context.mounted) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => TaskViewPage(view, adding: kind == 'into'),
+            ),
+          );
+        }
+      case 'activity' when id != null:
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => ActivityPage(id)),
+        );
+      case 'ask' when id != null:
+        await ref.read(prompter).ready();
+        await ref.read(activitiesProvider.future);
+        final slot = ref.read(prompter).find(id);
+        if (slot != null && context.mounted) {
+          await editEntry(
+            context,
+            ref,
+            activityId: slot.prompt.activityId,
+            when: slot.at,
+            id: slot.entryId,
+          );
+        }
       case 'session':
         for (final s in sessions.where((s) => s.id == id)) {
           showTracking(context, activityId: s.activityId, taskId: s.taskId);

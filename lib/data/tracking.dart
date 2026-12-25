@@ -58,10 +58,15 @@ final sessionsProvider = StreamProvider((ref) {
 
 /// A metric as one activity uses it.
 class Measure {
-  const Measure(this.metric, [this.setup]);
+  Measure(this.metric, [this.setup]);
 
   final Metric metric;
   final ActivityMetric? setup;
+
+  /// What to choose from, amounts have none.
+  late final answers = metric.kind == MetricKind.amount
+      ? null
+      : Answers(metric.kind, metric.answers);
 
   String get id => metric.id;
   String get name => metric.name;
@@ -80,7 +85,22 @@ class Measure {
 
   double toBase(double shown) => shown * dimension.factor(unit);
   double toShown(double base) => base / dimension.factor(unit);
-  String format(double base) => dimension.format(base, unit);
+  String format(double base) =>
+      answers?.format(base) ?? dimension.format(base, unit);
+
+  /// The bare number of an answer, amounts keep their unit.
+  String amount(double base) =>
+      answers == null ? format(base) : formatNumber(base);
+
+  /// "Distanz in km".
+  String get title => unit.isEmpty ? name : '$name in $unit';
+
+  /// The number or answer someone wrote, in the base unit.
+  double? parse(String text) {
+    if (answers case final answers?) return answers.parse(text);
+    final number = parseNumber(text);
+    return number == null ? null : toBase(number);
+  }
 
   /// The same with times as "5:09 min".
   String show(double base) => isTime
@@ -296,36 +316,71 @@ final goalsProvider = StreamProvider((ref) {
 /// Values with their day from first to last, for one metric of an activity.
 /// Whatever can be combined further is already one value per day.
 final daysProvider = StreamProvider.autoDispose
-    .family<List<(String, double)>, (String activity, String metric)>((
-      ref,
-      key,
-    ) {
-      final db = ref.watch(storeProvider).db;
-      final (activity, metric) = key;
-      return db
-          .customSelect(
-            "SELECT e.day, CASE m.aggregation WHEN 'max' THEN MAX(v.value) "
-            "WHEN 'min' THEN MIN(v.value) ELSE SUM(v.value) END amount "
-            'FROM entries e '
-            'JOIN entry_values v ON v.entry_id = e.id AND v.metric_id = ?2 '
-            'AND v.deleted = 0 JOIN metrics m ON m.id = v.metric_id '
-            'WHERE e.activity_id = ?1 AND e.deleted = 0 '
-            "GROUP BY CASE WHEN m.aggregation IN ('avg', 'last') THEN v.id "
-            'ELSE e.day END ORDER BY MIN(e.started_at), MIN(v.set_index)',
-            variables: [Variable(activity), Variable(metric)],
-            readsFrom: {db.entries, db.entryValues, db.metrics},
-          )
-          .watch()
-          .map(
-            (rows) => [
-              for (final r in rows)
-                (r.read<String>('day'), r.read<double>('amount')),
-            ],
-          );
-    });
+    .family<List<(String, double)>, (String activity, String metric)>(
+      (ref, key) => daysOf(ref.watch(storeProvider).db, key.$1, key.$2).watch(),
+    );
+
+Selectable<(String, double)> daysOf(Db db, String activity, String metric) => db
+    .customSelect(
+      "SELECT e.day, CASE m.aggregation WHEN 'max' THEN MAX(v.value) "
+      "WHEN 'min' THEN MIN(v.value) ELSE SUM(v.value) END amount "
+      'FROM entries e '
+      'JOIN entry_values v ON v.entry_id = e.id AND v.metric_id = ?2 '
+      'AND v.deleted = 0 JOIN metrics m ON m.id = v.metric_id '
+      'WHERE e.activity_id = ?1 AND e.deleted = 0 '
+      "GROUP BY CASE WHEN m.aggregation IN ('avg', 'last') THEN v.id "
+      'ELSE e.day END ORDER BY MIN(e.started_at), MIN(v.set_index)',
+      variables: [Variable(activity), Variable(metric)],
+      readsFrom: {db.entries, db.entryValues, db.metrics},
+    )
+    .map((r) => (r.read<String>('day'), r.read<double>('amount')));
 
 extension GoalBounds on Goal {
   Bounds get bounds => (least: value, most: most);
+
+  /// "12 von 20 km pro Woche".
+  String describe(Measure m, double reached) =>
+      '${formatNumber(m.toShown(reached))} von ${wanted(m)}';
+
+  /// "20 km pro Woche". With a limit "höchstens 2 × pro Tag" or "7 bis 9 h pro
+  /// Tag".
+  String wanted(Measure m) => [
+    if (value > 0 && most != null)
+      '${formatNumber(m.toShown(value))} bis'
+    else if (most != null)
+      'höchstens',
+    m.amount(most ?? value),
+    period.per,
+  ].join(' ');
+
+  /// Without entries only a sum is known.
+  bool isMet(Measure m, double reached) =>
+      bounds.contains(reached) &&
+      (reached > 0 || m.metric.aggregation == Aggregation.sum);
+
+  /// How far the bar reaches, up to 1.
+  double shareOf(double reached) => switch (most ?? value) {
+    final full when full > 0 => (reached / full).clamp(0, 1),
+    _ => bounds.exceeded(reached) ? 1 : 0,
+  };
+
+  Progress progress(
+    Aggregation how,
+    Iterable<(String, double)> days,
+    String today,
+  ) {
+    final totals = totalsBy(period, days, how);
+    return (
+      value: totals[period.startOf(today)] ?? 0,
+      streak: streakOf(period, totals, bounds, how, today),
+    );
+  }
+
+  /// "Serie 4 · beste 9 Wochen", empty before the first.
+  String streakLabel(Streak s) => s.best == 0 || period == Period.total
+      ? ''
+      : 'Serie ${s.now} · beste ${s.best} '
+            '${s.best == 1 ? period.label : period.many}';
 }
 
 typedef Progress = ({double value, Streak streak});
@@ -336,15 +391,10 @@ final progressProvider = Provider.autoDispose.family<Progress, Goal>((ref, g) {
   final metric = (ref.watch(metricsProvider).value ?? <Metric>[])
       .where((m) => m.id == g.metricId)
       .firstOrNull;
-  final how = metric?.aggregation ?? Aggregation.sum;
-  final totals = totalsBy(
-    g.period,
+  return g.progress(
+    metric?.aggregation ?? Aggregation.sum,
     ref.watch(daysProvider((g.activityId, g.metricId))).value ?? const [],
-    how,
-  );
-  return (
-    value: totals[g.period.startOf(today)] ?? 0,
-    streak: streakOf(g.period, totals, g.bounds, how, today),
+    today,
   );
 });
 
@@ -373,6 +423,23 @@ extension SessionTime on Session {
   };
 }
 
+/// A new session with what the activity uses by default, a [target] in seconds
+/// opens the timer.
+SessionsCompanion newSession(
+  String? activityId,
+  String? taskId,
+  Measure? time, [
+  double? target,
+]) => SessionsCompanion(
+  activityId: Value(activityId),
+  taskId: Value(taskId),
+  mode: Value(
+    target == null ? time?.mode ?? TimeMode.stopwatch : TimeMode.timer,
+  ),
+  target: Value(target ?? 600),
+  overflow: Value(time?.overflow ?? true),
+);
+
 final trackingActions = Provider(TrackingActions.new);
 
 class TrackingActions {
@@ -396,10 +463,49 @@ class TrackingActions {
     ].join(' · ');
   }
 
+  /// The session a single button of [activityId] works on: the running one, or
+  /// the last that was opened.
+  Session? latestOf(String activityId) {
+    final own = [
+      for (final s in ref.read(sessionsProvider).value ?? <Session>[])
+        if (s.activityId == activityId) s,
+    ];
+    return own.where((s) => s.running).firstOrNull ?? own.lastOrNull;
+  }
+
+  /// Starts, pauses or goes on.
+  Future<void> toggle(String activityId) async {
+    final session = latestOf(activityId);
+    if (session?.running ?? false) return pause(session!);
+    final time = (ref.read(measuresProvider)[activityId] ?? <Measure>[])
+        .where((m) => m.isTime)
+        .firstOrNull;
+    await start(session?.id ?? await open(newSession(activityId, null, time)));
+  }
+
+  /// Adds the first step to the open session, or as an entry of its own.
+  Future<void> countOnce(String activityId) async {
+    final measure = counterIn(activityId);
+    if (measure == null) return;
+    final step = measure.toBase(measure.steps.first);
+    if (latestOf(activityId) case final s?) {
+      return count(s.id, measure.id, step);
+    }
+    await saveEntry(
+      activityId: activityId,
+      at: DateTime.now(),
+      sets: [
+        {measure.id: step},
+      ],
+    );
+  }
+
   /// What a single button can count.
-  Measure? counterOf(Session s) =>
-      (ref.read(measuresProvider)[s.activityId] ?? <Measure>[])
-          .where((m) => !m.isTime && m.steps.isNotEmpty)
+  Measure? counterOf(Session s) => counterIn(s.activityId);
+
+  Measure? counterIn(String? activityId) =>
+      (ref.read(measuresProvider)[activityId] ?? <Measure>[])
+          .where((m) => !m.isTime && m.answers == null && m.steps.isNotEmpty)
           .firstOrNull;
 
   /// Without a time metric there is only something to count.
@@ -500,25 +606,63 @@ class TrackingActions {
     ),
   );
 
-  /// What starts again at 0 with every set. The rest stays, as the weight.
+  /// Chooses an answer, or takes it back.
+  Future<void> answer(String id, String metricId, double? value) => _add(
+    id,
+    (s) => save(
+      s,
+      SessionsCompanion(
+        draft: Value(
+          jsonEncode({...s.values..remove(metricId), metricId: ?value}),
+        ),
+      ),
+    ),
+  );
+
+  /// What starts again with every set. The rest stays, as the weight.
   Set<String> _perSet(Session s) {
     final own = (ref.read(measuresProvider)[s.activityId] ?? <Measure>[]).where(
       (m) => !m.isTime,
     );
-    final sums = own.where((m) => m.metric.aggregation == Aggregation.sum);
-    return {for (final m in sums.isEmpty ? own : sums) m.id};
+    final amounts = own.where((m) => m.answers == null);
+    final sums = amounts.where((m) => m.metric.aggregation == Aggregation.sum);
+    return {
+      for (final m in sums.isEmpty ? amounts : sums) m.id,
+      for (final m in own)
+        if (m.answers != null) m.id,
+    };
   }
 
-  /// Whether something was entered since the last finished set.
+  /// Only yes or no is answered with a 0, elsewhere it means nothing.
+  bool _counts(String metricId, double value) =>
+      value > 0 || value == 0 && _kindOf(metricId) == MetricKind.yesNo;
+
+  MetricKind? _kindOf(String metricId) =>
+      (ref.read(metricsProvider).value ?? <Metric>[])
+          .where((m) => m.id == metricId)
+          .firstOrNull
+          ?.kind;
+
+  Values _counted(Values values) => {
+    for (final MapEntry(:key, :value) in values.entries)
+      if (_counts(key, value)) key: value,
+  };
+
+  /// Whether something was entered since the last finished set. Answers alone
+  /// belong to the last one.
   bool hasOpenSet(Session s) {
-    final values = s.values;
-    return _perSet(s).any((id) => (values[id] ?? 0) > 0);
+    final values = _counted(s.values), perSet = _perSet(s);
+    bool isAnswer(String id) => _kindOf(id) != MetricKind.amount;
+    final onlyAnswers = perSet.every(isAnswer);
+    return perSet.any(
+      (id) => values.containsKey(id) && (onlyAnswers || !isAnswer(id)),
+    );
   }
 
   /// Finishes the present set, or repeats the last one if there is none. A new
   /// weight then counts for the repeated one.
   Future<void> addSet(Session s) async {
-    final values = {...s.values}..removeWhere((_, v) => v <= 0);
+    final values = _counted(s.values);
     final open = hasOpenSet(s), done = s.doneSets;
     if (!open && done.isEmpty) return;
     final perSet = _perSet(s);
@@ -556,11 +700,15 @@ class TrackingActions {
         .where((m) => m.isTime)
         .firstOrNull
         ?.id;
-    final sets = [
-      ...s.doneSets,
-      if (s.doneSets.isEmpty || hasOpenSet(s))
-        {...s.values}..removeWhere((_, v) => v <= 0),
-    ];
+    final sets = s.doneSets, values = _counted(s.values);
+    if (sets.isEmpty || hasOpenSet(s)) {
+      sets.add(values);
+    } else {
+      sets.last.addAll({
+        for (final MapEntry(:key, :value) in values.entries)
+          if (_kindOf(key) != MetricKind.amount) key: value,
+      });
+    }
     // The time belongs to all sets together and is kept with the first.
     if (timeMetric != null && seconds >= 1) {
       sets.first[timeMetric] = seconds.floorToDouble();
@@ -583,9 +731,11 @@ class TrackingActions {
     );
   }
 
-  /// Adds or changes an entry by hand. Values of 0 are removed.
+  /// Adds or changes an entry by hand. Values of 0 are removed, except for a
+  /// no. With an [id] that is known elsewhere, two devices give one entry.
   Future<Change> saveEntry({
     Tracked? old,
+    String? id,
     String? activityId,
     String? taskId,
     required DateTime at,
@@ -593,7 +743,8 @@ class TrackingActions {
     String? note,
     Set<String>? tags,
   }) async {
-    final e = old?.entry, id = e?.id ?? newId();
+    final e = old?.entry;
+    id = e?.id ?? id ?? newId();
     final start = at.millisecondsSinceEpoch;
     final change = await store.write([
       if (tags != null) ...TaskActions.retag(id, old?.tags ?? const {}, tags),
@@ -608,7 +759,7 @@ class TrackingActions {
           for (var i = 0; i < max(sets.length, old?.sets.length ?? 0); i++)
             {
               for (final k in old?.sets.elementAtOrNull(i)?.keys ?? <String>[])
-                k: 0,
+                k: -1,
               ...?sets.elementAtOrNull(i),
             },
         ],
@@ -653,9 +804,11 @@ class TrackingActions {
           metricId: Value(key),
           setIndex: Value(i),
           value: Value(value),
-          deleted: Value(value <= 0),
+          deleted: Value(!_counts(key, value)),
         ),
-    ...await ref.read(ledgerProvider).ofEntry(id, activityId, combine(sets)),
+    ...await ref
+        .read(ledgerProvider)
+        .ofEntry(id, activityId, combine([for (final s in sets) _counted(s)])),
   ];
 
   /// All sets together, each metric in its own way.

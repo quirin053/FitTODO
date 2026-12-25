@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,7 +17,9 @@ final notificationsProvider = Provider<Notifications?>((_) => null);
 enum Channel {
   running('Laufende Sitzung', Importance.low, Priority.low),
   timer('Timer abgelaufen', Importance.max, Priority.max),
-  reminder('Erinnerungen', Importance.high, Priority.high);
+  reminder('Erinnerungen', Importance.high, Priority.high),
+  question('Abfragen', Importance.high, Priority.high),
+  quick('Schnelleingabe', Importance.low, Priority.low);
 
   const Channel(this.label, this.importance, this.priority);
   final String label;
@@ -37,6 +40,10 @@ class Note {
     this.clock,
     this.chip,
     this.progress,
+    this.inputs = const {},
+    this.every,
+    this.expires,
+    this.silent = false,
   });
 
   /// Unique among all notes.
@@ -55,15 +62,44 @@ class Note {
   /// Android counts on its own, from or down to [when], until [end].
   final ({int when, bool down, int? end})? clock;
 
+  /// Commands that take a text, with its suggestions. What was entered follows
+  /// after a colon.
+  final Map<String, List<String>> inputs;
+
+  /// Minutes after which it rings again, over and over until it is cancelled.
+  final int? every;
+
+  /// Milliseconds after which it disappears.
+  final int? expires;
+
+  /// An answer to what somebody just did.
+  final bool silent;
+
   /// A few characters for the status bar, where a [clock] does not count.
   final String? chip;
 
   /// Percent of what is to be reached.
   final int? progress;
 
+  /// The same without a sound.
+  Note withBody(String body) => Note(
+    key,
+    channel,
+    title,
+    body: body,
+    payload: payload,
+    actions: actions,
+    inputs: inputs,
+    silent: true,
+  );
+
+  /// Stays without a sound until something changes.
+  bool get lasting => channel == Channel.running || channel == Channel.quick;
+
   /// Stays the same as long as nothing visible changes.
   String get signature =>
-      '$at|$title|$body|${actions.keys}|$clock|$chip|$progress';
+      '$at|$title|$body|${actions.keys}|$clock|$chip|$progress|$every|'
+      '$inputs';
 
   /// Fowler–Noll–Vo. The hash of a Dart string may differ between isolates.
   int get id => idOf(key);
@@ -107,7 +143,7 @@ class Notifications {
           ),
           onDidReceiveNotificationResponse: (r) => r.actionId == null
               ? onOpen?.call(r.payload ?? '')
-              : runCommand(r.actionId!),
+              : onNotificationAction(r),
           onDidReceiveBackgroundNotificationResponse: onNotificationAction,
         ) ??
         false;
@@ -165,21 +201,31 @@ class Notifications {
     for (final key in old.keys) {
       if (keys.contains(key)) continue;
       _shown.remove(key);
+      if (leaving.remove(key)) continue;
       await cancel(Note.idOf(key));
+    }
+    // Since Android 14 they can be swiped away.
+    if (isAndroid && wanted.any((n) => n.lasting && _shown[n.key] != null)) {
+      final there = {
+        for (final n in await _plugin.getActiveNotifications()) n.id,
+      };
+      for (final n in wanted) {
+        if (n.lasting && !there.contains(n.id)) _shown.remove(n.key);
+      }
     }
     for (final n in wanted) {
       final before = old[n.key], at = n.at;
       if (_shown[n.key] == n.signature) continue;
       _shown[n.key] = n.signature;
+      final fresh = before == null || !before.startsWith('$at|');
       if (at == null) {
         await post(n);
-      } else if (at > now) {
+      } else if (at > now || n.every != null) {
         // Planned again once per run, the system may have dropped it.
         if (before != n.signature) await cancel(n.id);
         await plan(n, at);
-      } else if (before == null || !before.startsWith('$at|')) {
-        if (late) await post(n);
       }
+      if (at != null && at <= now && fresh && late) await post(n);
     }
     await store.setLocal(
       'notes',
@@ -187,13 +233,20 @@ class Notifications {
     );
   }
 
+  /// Notes that are not wanted any more but disappear on their own.
+  final leaving = <String>{};
+
+  /// Shows it again although nothing changed. Android waits for that after an
+  /// answer.
+  void forget(String key) => _shown.remove(key);
+
   Future<void> cancel(int id) async {
     _timers.remove(id)?.cancel();
     await _plugin.cancel(id: id);
   }
 
   Future<void> post(Note n) async {
-    if (n.channel == Channel.running && !isAndroid) return;
+    if (n.lasting && !isAndroid) return;
     if (kIsWeb && !(_works && _webAllowed)) return;
     await _plugin.show(
       id: n.id,
@@ -208,8 +261,31 @@ class Notifications {
     if (!isAndroid) {
       // Windows cannot take back planned notes of an unpackaged app, browsers
       // cannot plan any.
-      final wait = at - DateTime.now().millisecondsSinceEpoch;
-      _timers[n.id] = Timer(Duration(milliseconds: wait), () => post(n));
+      final now = DateTime.now().millisecondsSinceEpoch, every = n.every;
+      final next = every == null || at > now
+          ? at
+          : at + ((now - at) ~/ (every * 60000) + 1) * every * 60000;
+      _timers[n.id] = Timer(Duration(milliseconds: next - now), () {
+        post(n);
+        if (every != null) plan(n, at);
+      });
+      return;
+    }
+    if (n.every case final every?) {
+      // Rings at [at] and then in steps from there. Times that pass while the
+      // phone is off are left out.
+      await withClock(
+        Clock.fixed(DateTime.fromMillisecondsSinceEpoch(at)),
+        () => _plugin.periodicallyShowWithDuration(
+          id: n.id,
+          title: n.title,
+          body: n.body,
+          payload: n.payload,
+          repeatDurationInterval: Duration(minutes: every),
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          notificationDetails: _details(n),
+        ),
+      );
       return;
     }
     await _plugin.zonedSchedule(
@@ -243,8 +319,8 @@ class Notifications {
         // Otherwise Android bundles them, and a tap on the bundle opens the
         // app but not the task.
         groupKey: n.key,
-        ongoing: running,
-        autoCancel: !running,
+        ongoing: n.lasting,
+        autoCancel: !n.lasting,
         // A Live Update from Android 16 on: a chip in the status bar, on top
         // of the lock screen and open in the shade.
         requestPromotedOngoing: running,
@@ -252,18 +328,21 @@ class Notifications {
         showProgress: n.progress != null,
         maxProgress: 100,
         progress: n.progress ?? 0,
-        onlyAlertOnce: running,
-        showWhen: clock != null || !running,
+        onlyAlertOnce: n.lasting,
+        silent: n.silent,
+        showWhen: clock != null || !n.lasting,
         usesChronometer: clock != null,
         chronometerCountDown: clock?.down ?? false,
-        when: clock?.when ?? n.at,
+        when: clock?.when ?? (n.every == null ? n.at : null),
         timeoutAfter: clock?.end == null
-            ? null
+            ? n.expires
             : clock!.end! - DateTime.now().millisecondsSinceEpoch,
         category: switch (n.channel) {
           Channel.running => AndroidNotificationCategory.stopwatch,
           Channel.timer => AndroidNotificationCategory.alarm,
-          Channel.reminder => AndroidNotificationCategory.reminder,
+          Channel.reminder ||
+          Channel.question => AndroidNotificationCategory.reminder,
+          Channel.quick => AndroidNotificationCategory.status,
         },
         audioAttributesUsage: n.channel == Channel.timer
             ? AudioAttributesUsage.alarm
@@ -273,7 +352,14 @@ class Notifications {
             AndroidNotificationAction(
               command,
               label,
-              cancelNotification: !running,
+              cancelNotification: !n.lasting,
+              inputs: [
+                if (n.inputs[command] case final choices?)
+                  AndroidNotificationActionInput(
+                    label: label,
+                    choices: choices,
+                  ),
+              ],
             ),
         ],
       ),

@@ -31,6 +31,23 @@ final reminderTimeProvider = Provider(
   (ref) => ref.watch(settingsProvider).value?['reminderTime'] ?? '09:00',
 );
 
+/// Minutes a reminder can be put off by, one button each.
+final snoozeProvider = Provider(
+  (ref) => [
+    for (final m
+        in (ref.watch(settingsProvider).value?['snooze'] ?? '10 60').split(' '))
+      ?int.tryParse(m),
+  ],
+);
+
+/// Whether a field for new tasks stays in the notifications of this device.
+final quickInputProvider = StreamProvider((ref) {
+  final db = ref.watch(storeProvider).db;
+  return (db.select(db.locals)..where((l) => l.key.equals('quickInput')))
+      .watchSingleOrNull()
+      .map((l) => l != null);
+});
+
 /// Whether "Heute" shows level and balances.
 final showCharacterProvider = Provider(
   (ref) => ref.watch(settingsProvider).value?['character'] != '0',

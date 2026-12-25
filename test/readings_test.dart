@@ -66,7 +66,7 @@ void main() {
         },
       ],
     });
-    expect(day.isDay, isTrue);
+    expect(day.day, isNotNull);
     expect(day.values, {
       Stat.steps: 8000,
       Stat.distance: 6100,

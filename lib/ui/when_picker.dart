@@ -50,16 +50,8 @@ class _WhenPickerState extends State<_WhenPicker> {
   }
 
   Future<void> _pickTime() async {
-    final parts = _time?.split(':').map(int.parse).toList();
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: parts == null
-          ? const TimeOfDay(hour: 18, minute: 0)
-          : TimeOfDay(hour: parts[0], minute: parts[1]),
-    );
-    if (picked == null) return;
-    String two(int n) => n.toString().padLeft(2, '0');
-    setState(() => _time = '${two(picked.hour)}:${two(picked.minute)}');
+    final picked = await pickTime(context, _time ?? '18:00');
+    if (picked != null) setState(() => _time = picked);
   }
 
   @override

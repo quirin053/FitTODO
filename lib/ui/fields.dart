@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/tracking.dart';
+
 /// Text field that saves while typing. Changes from other devices appear
 /// unless somebody is editing.
 class AutoSaveField extends StatefulWidget {
@@ -107,3 +109,27 @@ class _AutoSaveFieldState extends State<AutoSaveField> {
 
 /// Digits with a decimal comma.
 final numberInput = [FilteringTextInputFormatter.allow(RegExp('[0-9.,]'))];
+
+/// Every answer of a measure, a second tap takes the choice back.
+class AnswerChips extends StatelessWidget {
+  const AnswerChips(this.measure, this.value, this.onChosen, {super.key});
+
+  final Measure measure;
+  final double? value;
+  final ValueChanged<double?> onChosen;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 4,
+    children: [
+      for (final MapEntry(key: answer, value: label)
+          in measure.answers!.all.entries)
+        ChoiceChip(
+          label: Text(label),
+          selected: answer == value,
+          onSelected: (on) => onChosen(on ? answer : null),
+        ),
+    ],
+  );
+}

@@ -185,4 +185,71 @@ void main() {
     expect(suggest('Kochen 30', names), isEmpty);
     expect(suggest('Laufen ', names), isEmpty);
   });
+
+  group('entries', () {
+    QuickEntry? entry(String s, {Set<String> ignored = const {}}) =>
+        QuickEntry.parse(
+          s,
+          today: today,
+          names: Names(
+            activities: {...names.activities, 'mood': 'Befinden'},
+            quantities: {
+              ...names.quantities,
+              'mood': const [
+                (id: 'mood', dimension: Dimension.count, unit: ''),
+                (id: 'sport', dimension: Dimension.count, unit: ''),
+              ],
+            },
+            answers: {
+              'mood': Answers(MetricKind.scale, 'schlecht\ngut\nsehr gut'),
+              'sport': Answers(MetricKind.yesNo, ''),
+            },
+            tags: const {'m': 'Mathe'},
+          ),
+          ignored: ignored,
+        );
+
+    test('a past day turns values into an entry', () {
+      final e = entry('Laufen 5km 1h 30min gestern 18:15 im Regen #Mat')!;
+      expect(e.activityId, 'run');
+      expect((e.day, e.time), ('2026-12-23', '18:15'));
+      expect(e.values, {'distance': 5000, 'time': 5400});
+      expect(e.tags, {'m'});
+      expect(e.note, 'im Regen');
+      expect(entry('20 Liegestütze @vorgestern')!.day, '2026-12-22');
+    });
+
+    test('= looks back', () {
+      const cases = {
+        '': today,
+        '@do': today,
+        '@fr': '2026-12-18',
+        '@3t': '2026-12-21',
+        '@25.12.': '2025-12-25',
+        '@heute': today,
+      };
+      for (final MapEntry(:key, :value) in cases.entries) {
+        expect(entry('= Lesen 20 $key')!.day, value, reason: key);
+      }
+      expect(entry('=Lesen 20 7:05')!.time, '07:05');
+    });
+
+    test('answers', () {
+      expect(entry('= Befinden sehr gut ja')!.values, {'mood': 3, 'sport': 1});
+      expect(entry('= Befinden gut nein')!.values, {'mood': 2, 'sport': 0});
+    });
+
+    test('everything else stays a task', () {
+      for (final s in [
+        'Laufen 5km',
+        'Laufen gestern',
+        'Bericht von gestern 5km',
+        '= Milch 5',
+        'Laufen 5km @morgen',
+      ]) {
+        expect(entry(s), isNull, reason: s);
+      }
+      expect(entry('Laufen 5km gestern', ignored: {'gestern'}), isNull);
+    });
+  });
 }
