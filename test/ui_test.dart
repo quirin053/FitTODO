@@ -205,10 +205,7 @@ void main() {
     await tester.tap(find.text('Reward').last);
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Kino');
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Grundpreis in Münzen'),
-      '20',
-    );
+    await tester.enterText(find.widgetWithText(TextField, 'Grundpreis'), '20');
     await tester.pumpAndSettle();
     expect(
       find.text('Nächste Preise in Münzen: 20, 22, 24, 27, 29'),

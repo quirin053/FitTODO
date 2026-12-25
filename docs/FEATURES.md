@@ -196,8 +196,9 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | RPG-09 | Preis-Abkühlung | Ohne Kauf sinkt der Preis langsam zum Grundpreis zurück | E | Fertig | S | RPG-08 | Auf deinen Wunsch aufgenommen. Mit Faktor wird sonst jeder Reward irgendwann unbezahlbar |
 | RPG-10 | Stückzahl | Begrenzt oder unbegrenzt kaufbar | L, P | Fertig | S | RPG-06 | Kleine Ergänzung |
 | RPG-11 | XP-Slider | Ein einzelner Regler pro Task bestimmt die XP, keine getrennten Faktoren | N, L | Fertig | S | RPG-03 | Von dir festgelegt, statt Schwierigkeit, Dringlichkeit und Angst |
-| RPG-12 | Charakterkopf | Gesamtlevel, XP-Balken und Guthaben kompakt oben | L, P | Fertig | S | RPG-01, RPG-04 | Macht Fortschritt sichtbar, ausblendbar |
+| RPG-12 | Charakterkopf | Gesamtlevel, XP-Balken und Guthaben der ersten drei Währungen kompakt oben | L, P | Fertig | S | RPG-01, RPG-04 | Macht Fortschritt sichtbar, ausblendbar |
 | RPG-14 | XP anpassen | XP je Skill und ohne Skill von Hand setzen, unter „Erweitert“ in den Einstellungen | N | Fertig | S | RPG-02 | Ausdrücklich gefordert. Gebucht wird nur der Unterschied, der Verlauf bleibt |
+| RPG-23 | Belohnungen sortieren | Bereiche, Ordner, Rewards, Inventar, Skills und Währungen am Griff ordnen, auch in Ordner hinein und heraus | N | Fertig | S | RPG-06, LST-17 | Ausdrücklich gefordert. Bestimmt auch, welche drei Währungen oben stehen |
 
 ### 10. Profile
 

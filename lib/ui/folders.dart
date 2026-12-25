@@ -2,12 +2,14 @@ import 'package:drift/drift.dart' show Insertable, Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/order.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
 import '../data/tree.dart';
 import 'common.dart';
 import 'icons.dart';
+import 'sorting.dart';
 
 /// What a page puts into folders of one [kind].
 class Foldered<T> {
@@ -18,6 +20,8 @@ class Foldered<T> {
     required this.name,
     required this.folder,
     required this.move,
+    this.sort,
+    this.place,
   });
 
   final FolderKind kind;
@@ -27,6 +31,11 @@ class Foldered<T> {
 
   /// The row that puts an element into another folder.
   final Insertable Function(String id, Value<String?> folder) move;
+
+  /// Only for [sortable]: the present position, and the row that changes it.
+  final double Function(T)? sort;
+  final Insertable Function(String id, Value<String?> folder, Value<double>)?
+  place;
 
   /// Folders of the present profile, and those of others that hold something
   /// it shares with them.
@@ -66,6 +75,95 @@ class Foldered<T> {
       for (final x in items)
         if (!ids.contains(folder(x))) tile(x),
     ];
+  }
+
+  /// Like [build], but with handles. An element goes into the folder that it
+  /// is dropped below, the title at the end leads out of all folders.
+  Widget sortable(
+    BuildContext context,
+    WidgetRef ref,
+    Widget Function(T) tile,
+  ) {
+    final folders = _folders(
+      ref.watch(hereProvider),
+      ref.watch(foldersProvider).value,
+    );
+    final ids = {for (final f in folders) f.id};
+    String? home(T x) => ids.contains(folder(x)) ? folder(x) : null;
+    List<T> inside(String? id) => [
+      for (final x in items)
+        if (home(x) == id) x,
+    ];
+    // A row without both is the title at the end.
+    final rows = <({ItemFolder? folder, T? item})>[
+      for (final f in folders) ...[
+        (folder: f, item: null),
+        if (!f.collapsed)
+          for (final x in inside(f.id)) (folder: null, item: x),
+      ],
+      if (folders.isNotEmpty) (folder: null, item: null),
+      for (final x in inside(null)) (folder: null, item: x),
+    ];
+
+    void onMove(int from, int to) {
+      final above = ([...rows]..removeAt(from)).take(to);
+      final store = ref.read(storeProvider);
+      final moved = rows[from], x = moved.item;
+      if (x == null) {
+        final order = [...folders]..remove(moved.folder);
+        final at = above.where((r) => r.folder != null).length;
+        order.insert(at, moved.folder!);
+        store.write([
+          for (final MapEntry(:key, :value) in resort([
+            for (final f in order) f.sort,
+          ], at).entries)
+            FoldersCompanion(id: Value(order[key].id), sort: Value(value)),
+        ]);
+        return;
+      }
+      // Above the first folder is meant to be in it.
+      final target =
+          (above.where((r) => r.item == null).lastOrNull ?? rows[0]).folder;
+      final order = inside(target?.id)..remove(x);
+      final at = target != null && target.collapsed
+          ? order.length
+          : above.where((r) => order.contains(r.item)).length;
+      order.insert(at, x);
+      final sorts = resort([for (final o in order) sort!(o)], at);
+      store.write([
+        for (final (i, o) in order.indexed)
+          if (o == x || sorts.containsKey(i))
+            place!(
+              id(o),
+              home(o) == target?.id ? const Value.absent() : Value(target?.id),
+              Value.absentIfNull(sorts[i]),
+            ),
+      ]);
+    }
+
+    return HandleSliver(
+      [
+        for (final r in rows)
+          if (r.folder case final f?)
+            _header(context, ref, f, false)
+          else if (r.item case final x?)
+            Padding(
+              key: ValueKey('sort-${id(x)}'),
+              padding: EdgeInsets.only(left: home(x) == null ? 0 : 16),
+              child: IgnorePointer(child: tile(x)),
+            )
+          else
+            const Padding(
+              key: ValueKey('outside'),
+              padding: EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Text('Ohne Ordner'),
+            ),
+      ],
+      onMove: onMove,
+      fixed: folders.isEmpty
+          ? null
+          : rows.indexWhere((r) => r.folder == null && r.item == null),
+    );
   }
 
   Widget _header(

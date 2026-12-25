@@ -188,7 +188,7 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 
 **Weitere Griffe**
 
-- **Ziehen am Griff** ordnet Subtasks, Tasks in Ansichten mit der Sortierung „Manuell“, Vorlagen, die Schritte einer Routine und die Bereiche des Tracking-Fensters.
+- **Ziehen am Griff** ordnet Subtasks, Tasks in Ansichten mit der Sortierung „Manuell“, Vorlagen, die Schritte einer Routine, die Bereiche des Tracking-Fensters und nach einem Tipp auf „Sortieren“ alles unter „Belohnung“.
 - **Lautstärketasten** zählen im [Trainingsmodus](#training).
 - **Tippen auf Zeit oder Wert** im Tracking-Fenster gibt ihn direkt ein.
 - **Tippen auf den Pfad** oben auf einer Task-Seite öffnet den übergeordneten Task.
@@ -361,7 +361,14 @@ Misst die Activity nichts Zählbares, und überall sonst in der App, regeln die 
 2. Stelle bei Tasks unter „Belohnung“ XP, Skills und Beträge ein. Activities bekommen einen „Ertrag“ je Einheit. Ein Exponent über 1 belohnt große Mengen überproportional.
 3. Kaufe Rewards im Shop. Sie liegen dann im Inventar, bis du sie einlöst.
 
-Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne Käufe über einige Tage wieder sinken. Öffnest du einen Task wieder, wird seine Belohnung zurückgebucht.
+Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne Käufe über einige Tage wieder sinken. Öffnest du einen Task wieder, wird seine Belohnung zurückgebucht. Ein Reward kann mehrere Währungen kosten, „Weitere Währung“ fügt eine Zeile hinzu. Ein leerer Preis zählt nicht.
+
+**Sortieren** (Pfeile oben rechts) zeigt überall Griffe:
+
+- „Bereiche“ legt fest, in welcher Reihenfolge Inventar, Shop, Skills und Währungen erscheinen.
+- Rewards, Skills und Währungen ziehst du an ihren Platz. Das Inventar folgt derselben Reihenfolge wie der Shop.
+- Unter einem Ordner abgelegt, landet ein Element darin, unter „Ohne Ordner“ verlässt es ihn. Ordner selbst lassen sich auch ziehen.
+- Neben dem Level stehen nur die ersten drei Währungen.
 
 ### Suchen, filtern, ordnen
 

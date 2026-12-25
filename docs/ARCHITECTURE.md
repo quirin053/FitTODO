@@ -174,6 +174,7 @@ erDiagram
 - Wieder öffnen, Eintrag löschen oder ändern nimmt die Buchung zurück oder ersetzt sie.
 - Activities: `Menge × Einheiten ^ Exponent`. Preise: Grundpreis mal Faktor je Kauf plus Aufschlag, mit Abkühlung über Tage.
 - Die XP eines Tasks teilen sich seine Skills gleichmäßig. Ohne Skill zählen sie nur für das Gesamtlevel.
+- Shop und Inventar teilen sich die Reihenfolge (`rewards.sort`). Beim Umsortieren ändert sich nur das bewegte Element, solange zwischen den Nachbarn Platz ist (`resort`). So überschreiben sich zwei Geräte kaum.
 
 **Profile**
 - Tasks, Listen und Ansichten gehören zu genau einem Profil. Activities, Skills, Währungen und Rewards gibt es in beliebig vielen, mindestens in einem.

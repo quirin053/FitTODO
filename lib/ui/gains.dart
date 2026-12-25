@@ -13,6 +13,141 @@ import 'common.dart';
 import 'fields.dart';
 import 'icons.dart';
 
+/// Amounts in one or more currencies, one line for each of them.
+class CurrencyAmounts extends StatefulWidget {
+  const CurrencyAmounts(
+    this.currencies, {
+    super.key,
+    required this.label,
+    this.initial = const {},
+    required this.onChanged,
+  });
+
+  /// What can be chosen, at least one.
+  final List<Account> currencies;
+  final String label;
+
+  /// Amount per currency.
+  final Map<String, double> initial;
+
+  /// Gets all amounts above zero.
+  final ValueChanged<Map<String, double>> onChanged;
+
+  @override
+  State<CurrencyAmounts> createState() => _CurrencyAmountsState();
+}
+
+class _AmountLine {
+  _AmountLine(this.currency, [double? amount])
+    : amount = TextEditingController(
+        text: amount == null ? '' : formatNumber(amount),
+      );
+
+  String currency;
+  final TextEditingController amount;
+}
+
+class _CurrencyAmountsState extends State<CurrencyAmounts> {
+  late final _lines = [
+    for (final c in widget.currencies)
+      if (widget.initial[c.id] case final amount?) _AmountLine(c.id, amount),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    if (_lines.isEmpty) _lines.add(_AmountLine(widget.currencies.first.id));
+  }
+
+  @override
+  void dispose() {
+    for (final l in _lines) {
+      l.amount.dispose();
+    }
+    super.dispose();
+  }
+
+  void _changed() => widget.onChanged({
+    for (final l in _lines)
+      if (parseNumber(l.amount.text) case final v? when v > 0) l.currency: v,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final used = {for (final l in _lines) l.currency};
+    final free = [
+      for (final c in widget.currencies)
+        if (!used.contains(c.id)) c,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
+      children: [
+        for (final l in _lines)
+          Row(
+            key: ObjectKey(l),
+            spacing: 12,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: l.amount,
+                  inputFormatters: numberInput,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(labelText: widget.label),
+                  onChanged: (_) => _changed(),
+                ),
+              ),
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  initialValue: l.currency,
+                  isExpanded: true,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                  decoration: const InputDecoration(labelText: 'Währung'),
+                  items: [
+                    for (final c in widget.currencies)
+                      if (c.id == l.currency || !used.contains(c.id))
+                        DropdownMenuItem(
+                          value: c.id,
+                          child: Row(
+                            spacing: 8,
+                            children: [
+                              Icon(
+                                appIcons[c.icon] ?? Icons.star,
+                                size: 18,
+                                color: Color(c.color),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  c.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                  ],
+                  onChanged: (id) {
+                    setState(() => l.currency = id!);
+                    _changed();
+                  },
+                ),
+              ),
+            ],
+          ),
+        if (free.isNotEmpty)
+          TextButton.icon(
+            onPressed: () =>
+                setState(() => _lines.add(_AmountLine(free.first.id))),
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('Weitere Währung'),
+          ),
+      ],
+    );
+  }
+}
+
 /// What closing a task brings.
 class TaskGains extends ConsumerStatefulWidget {
   const TaskGains(this.task, {super.key});
