@@ -195,7 +195,17 @@ class Notifications {
     for (final key in old.keys) {
       if (keys.contains(key)) continue;
       _shown.remove(key);
+      if (leaving.remove(key)) continue;
       await cancel(Note.idOf(key));
+    }
+    // Since Android 14 they can be swiped away.
+    if (isAndroid && wanted.any((n) => n.lasting && _shown[n.key] != null)) {
+      final there = {
+        for (final n in await _plugin.getActiveNotifications()) n.id,
+      };
+      for (final n in wanted) {
+        if (n.lasting && !there.contains(n.id)) _shown.remove(n.key);
+      }
     }
     for (final n in wanted) {
       final before = old[n.key], at = n.at;
@@ -216,6 +226,9 @@ class Notifications {
       jsonEncode({for (final n in wanted) n.key: n.signature}),
     );
   }
+
+  /// Notes that are not wanted any more but disappear on their own.
+  final leaving = <String>{};
 
   /// Shows it again although nothing changed. Android waits for that after an
   /// answer.

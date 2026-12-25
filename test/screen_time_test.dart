@@ -62,6 +62,20 @@ void main() {
     );
   });
 
+  test('hours without power do not count', () {
+    expect(
+      screenTime([
+        e(1, at('02:30')),
+        e(5, at('02:39')),
+        e(1, at('16:28'), 'com.android.settings', 'x.FallbackHome'),
+        e(27, at('16:29'), '', ''),
+        e(2, at('16:29'), 'com.android.settings', 'x.FallbackHome'),
+        e(1, at('16:30')),
+      ], now: at('16:31')).values.single,
+      {'chat': 600, allApps: 600},
+    );
+  });
+
   test('nights belong to the day before', () {
     final events = [e(1, at('23:50')), e(2, at('04:10', day: 5))];
     final now = at('12:00', day: 5);
@@ -124,6 +138,11 @@ void main() {
     final all = await screen.read(addDays(today, -2), today);
     expect(all.map((r) => (r.kind, r.note)), contains(('com-chat', 'Chat')));
     expect(all.map((r) => r.kind), isNot(contains('com-big-launcher')));
+    expect(
+      all.singleWhere((r) => r.kind == Reading.dayKind).values[Stat.screen],
+      3600,
+      reason: 'not the home screen',
+    );
   });
 
   test('two phones add up to one limit, none twice', () async {

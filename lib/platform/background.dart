@@ -263,8 +263,11 @@ Future<void> _addLine(Ref ref, String text) async {
 Future<void> _answer(Ref ref, String key, String text) async {
   final ask = ref.read(prompter), slot = ask.find(key);
   if (slot == null) return;
-  final answer = await ask.answer(slot, text);
   final notifications = ref.read(notificationsProvider);
+  // An answered question is not wanted any more, but says what was saved.
+  notifications?.leaving.add('ask:$key');
+  final answer = await ask.answer(slot, text);
+  if (answer == null) notifications?.leaving.remove('ask:$key');
   final note = questionNote(ref, slot);
   if (note == null) return;
   // Android keeps what was answered in writing until it is shown anew.

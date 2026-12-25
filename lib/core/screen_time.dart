@@ -49,6 +49,11 @@ Map<String, Map<String, double>> screenTime(
   var last = 0;
   for (final e in events) {
     switch (e.type) {
+      // Without a shutdown before, the battery was empty. The home screen that
+      // waits for the first unlock can come before the startup, or without it.
+      case _startup:
+      case _resumed when e.screen.endsWith('.FallbackHome'):
+        closeAll(last);
       case _resumed:
         since[allApps] ??= e.at;
         since[e.app] ??= e.at;
@@ -60,9 +65,6 @@ Map<String, Map<String, double>> screenTime(
         }
       case _screenOff || _shutdown:
         closeAll(e.at);
-      // Without a shutdown before, the battery was empty.
-      case _startup:
-        closeAll(last);
     }
     last = e.at;
   }

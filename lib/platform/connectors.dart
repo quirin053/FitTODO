@@ -525,12 +525,13 @@ class ScreenTime extends Connector {
         DateTime.fromMillisecondsSinceEpoch(first - 2 * 86400000),
         now,
       ))
-        (
-          type: int.parse(e.eventType ?? '0'),
-          at: int.parse(e.timeStamp ?? '0'),
-          app: e.packageName ?? '',
-          screen: e.className ?? '',
-        ),
+        if (!_isHome(e.packageName ?? ''))
+          (
+            type: int.parse(e.eventType ?? '0'),
+            at: int.parse(e.timeStamp ?? '0'),
+            app: e.packageName ?? '',
+            screen: e.className ?? '',
+          ),
     ];
     final used = screenTime(
       events,
@@ -543,7 +544,7 @@ class ScreenTime extends Connector {
       days[day] = whole || day == today
           ? {
               for (final MapEntry(:key, :value) in (used[day] ?? {}).entries)
-                if (!_isHome(key)) key: value.floorToDouble(),
+                key: value.floorToDouble(),
             }
           : null;
     }

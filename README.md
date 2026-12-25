@@ -320,7 +320,7 @@ Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne K�
 - Was ein Widget zeigt, wählst du beim Ablegen. Ab Android 12 änderst du es später mit langem Tippen auf das Widget.
 - **Kachel „Neuer Task“** in den Schnelleinstellungen öffnet das Eingabefeld. Du musst sie dort einmal über „Bearbeiten“ hinzufügen.
 - **Langes Tippen auf das App-Symbol** bietet „Neuer Task“ und die drei zuletzt getrackten Activities.
-- **Schnelleingabe** („Mehr“ → „Schnelleingabe“): eine stille, dauerhafte Benachrichtigung mit Textfeld für Tasks und Einträge. Ab Android 14 lässt sie sich wegwischen und kommt beim nächsten Lauf im Hintergrund wieder.
+- **Schnelleingabe** („Mehr“ → „Schnelleingabe“): eine stille, dauerhafte Benachrichtigung mit Textfeld für Tasks und Einträge. Ab Android 14 lässt sie sich wegwischen und kommt beim nächsten Lauf im Hintergrund oder beim Öffnen der App wieder.
 - **App-Icon:** Schaltest du im Launcher „Themen-Icons“ ein (ab Android 13), nimmt es die Farben des Hintergrundbilds an.
 - **Teilen-Menü:** „Als Task ablegen“ legt Text oder Links unter „Ohne Liste“ ab, ohne die App zu öffnen.
 - **Erinnerungen** haben die Taste „Erledigt“ und eine oder zwei Schlummerzeiten, ab Werk 10 min und 1 h.

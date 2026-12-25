@@ -183,10 +183,10 @@ Der Branch baut auf M12 auf, weil sein Datenbankschema (Version 9) auf dem von M
 
 **Features:** INP-11, INP-16, INP-17, INP-18, DAT-16, ACT-16, ACT-21, INT-12
 
-- [ ] Ein Task entsteht über die Kachel, das App-Symbol und das Textfeld in der Benachrichtigung, jeweils mit Kurzsyntax.
+- [x] Ein Task entsteht über die Kachel, das App-Symbol und das Textfeld in der Benachrichtigung, jeweils mit Kurzsyntax. Am Emulator mit Android 15 geprüft, bei offener und beendeter App.
 - [x] „Laufen 5km 30min gestern“ wird ein Eintrag von gestern.
-- [ ] Je ein Widget zeigt eine eigene Ansicht, den Stand eines Goals und den Schnellstart einer Activity. Sie stimmen auch nach einem Abgleich im Hintergrund.
-- [ ] Um 21 Uhr fragt eine Benachrichtigung nach der Stimmung. Die Antwort wird ein Eintrag, ohne dass die App aufgeht.
+- [x] Je ein Widget zeigt eine eigene Ansicht, den Stand eines Goals und den Schnellstart einer Activity. Sie stimmen auch nach einem Abgleich im Hintergrund. Am Emulator mit Android 15 geprüft.
+- [x] Um 21 Uhr fragt eine Benachrichtigung nach der Stimmung. Die Antwort wird ein Eintrag, ohne dass die App aufgeht. Am Emulator mit Android 15 geprüft, mit einer anderen Uhrzeit.
 - [ ] Eine hartnäckige Erinnerung kommt wieder, bis der Task erledigt ist, auch nach dem Wegwischen und nach einem Neustart.
 - [ ] Die Nutzungszeit einer App zählt für ein Goal mit „Höchstens“. Zwei Handys zählen zusammen und nichts doppelt.
 

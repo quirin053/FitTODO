@@ -318,7 +318,7 @@ flowchart LR
 - Wird eine Zuordnung geändert oder entfernt, ziehen die Einträge um oder verschwinden. Löscht der Dienst selbst ein Training, bleibt der Eintrag.
 - Tageswerte sind eigene Einträge ohne Uhrzeit und zählen zusätzlich zu Trainings. Liefern mehrere Dienste denselben Tageswert für dieselbe Metrik, zählt nur einer.
 
-**Bildschirmzeit.** Android nennt nur Ereignisse wie „App vorne“ und „Bildschirm aus“, daraus rechnet `screen_time.dart` die Zeit je App und Tag, mit dem eingestellten Tageswechsel. Anders als bei den Diensten ist jedes Handy eine eigene Quelle: Sein Gerät steht in der ID des Messwerts, deshalb addieren sich zwei Handys. Vergangene Tage merkt sich die App lokal, denn Android vergisst sie. Ein Tag, dessen Anfang schon fehlt, wird ausgelassen statt zu klein gezählt.
+**Bildschirmzeit.** Android nennt nur Ereignisse wie „App vorne“ und „Bildschirm aus“, daraus rechnet `screen_time.dart` die Zeit je App und Tag, mit dem eingestellten Tageswechsel. Anders als bei den Diensten ist jedes Handy eine eigene Quelle: Sein Gerät steht in der ID des Messwerts, deshalb addieren sich zwei Handys. Vergangene Tage merkt sich die App lokal, denn Android vergisst sie. Ging das Handy ohne Herunterfahren aus, endet die Nutzung beim letzten Ereignis davor. Ein Tag, dessen Anfang schon fehlt, wird ausgelassen statt zu klein gezählt.
 
 **Zusammenführen.** Zwei Einträge derselben Activity meinen dasselbe Training, wenn sie sich mindestens über die Hälfte des kürzeren überschneiden. Ein nachgetragener Eintrag ohne Dauer passt bis zu einer Stunde vor oder nach dem Training, und nur zu einem je Dienst.
 
