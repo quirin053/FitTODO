@@ -243,6 +243,7 @@ void main() {
   for (final (name, size, scale) in [
     ('a small phone', const Size(320, 560), 1.3),
     ('a phone on its side', const Size(800, 360), 1.0),
+    ('its side with large text', const Size(914, 411), 1.3),
     ('small text', const Size(400, 850), .85),
   ]) {
     appTest('the training mode fits on $name', (tester) async {
@@ -266,6 +267,16 @@ void main() {
       openTraining(context, 's').ignore();
       await wait(tester);
       expect(find.byType(TrainingPage), findsOneWidget);
+      final buttons = tester.getTopLeft(find.byTooltip('Satz fertig')).dy;
+      if (size.width > 320) {
+        for (final value in ['12 Wdh.', '0 kg']) {
+          expect(
+            tester.getBottomLeft(find.text(value)).dy,
+            lessThan(buttons),
+            reason: '$value is seen without scrolling',
+          );
+        }
+      }
       await tester.tap(find.byTooltip('Satz fertig'));
       await wait(tester);
       expect(find.text('Satzpause'), findsOneWidget);

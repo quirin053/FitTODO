@@ -43,6 +43,7 @@ class Note {
     this.inputs = const {},
     this.every,
     this.expires,
+    this.after,
     this.silent = false,
   });
 
@@ -72,6 +73,9 @@ class Note {
   /// Milliseconds after which it disappears.
   final int? expires;
 
+  /// What it turns into at a time of its own, without the app.
+  final Note? after;
+
   /// An answer to what somebody just did.
   final bool silent;
 
@@ -99,7 +103,7 @@ class Note {
   /// Stays the same as long as nothing visible changes.
   String get signature =>
       '$at|$title|$body|${actions.keys}|$clock|$chip|$progress|$every|'
-      '$inputs';
+      '$inputs|${after?.signature}';
 
   /// Fowler–Noll–Vo. The hash of a Dart string may differ between isolates.
   int get id => idOf(key);
@@ -120,8 +124,8 @@ class Notifications {
   final _plugin = FlutterLocalNotificationsPlugin();
   final _timers = <int, Timer>{};
 
-  /// Signatures of what this run of the app has shown.
-  final _shown = <String, String>{};
+  /// What this run of the app has shown.
+  final _shown = <String, Note>{};
   Future<void>? _ready;
 
   /// Some browsers know no notifications.
@@ -215,11 +219,12 @@ class Notifications {
     }
     for (final n in wanted) {
       final before = old[n.key], at = n.at;
-      if (_shown[n.key] == n.signature) continue;
-      _shown[n.key] = n.signature;
+      if (_shown[n.key]?.signature == n.signature) continue;
+      _shown[n.key] = n;
       final fresh = before == null || !before.startsWith('$at|');
       if (at == null) {
         await post(n);
+        if (isAndroid && n.channel == Channel.running) await _follow(n);
       } else if (at > now || n.every != null) {
         // Planned again once per run, the system may have dropped it.
         if (before != n.signature) await cancel(n.id);
@@ -231,6 +236,30 @@ class Notifications {
       'notes',
       jsonEncode({for (final n in wanted) n.key: n.signature}),
     );
+  }
+
+  Future<void> _follow(Note n) async => n.after == null
+      // The tag spares the one that is shown.
+      ? await _android?.cancel(id: n.id, tag: 'after')
+      : await plan(n.after!, n.after!.at!);
+
+  /// Waits until Android has the latest version of a note. Whoever changes it
+  /// before that brings back the old one.
+  Future<void> settled(int id) async {
+    final n = _shown.values.where((n) => n.id == id).firstOrNull;
+    if (n == null || await _android?.areNotificationsEnabled() != true) return;
+    for (var i = 0; i < 20; i++) {
+      final there = await _plugin.getActiveNotifications();
+      if (there.any(
+        (a) =>
+            a.id == n.id &&
+            a.title == n.title &&
+            (a.body ?? '') == (n.body ?? ''),
+      )) {
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
   }
 
   /// Notes that are not wanted any more but disappear on their own.
@@ -336,7 +365,7 @@ class Notifications {
         when: clock?.when ?? (n.every == null ? n.at : null),
         timeoutAfter: clock?.end == null
             ? n.expires
-            : clock!.end! - DateTime.now().millisecondsSinceEpoch,
+            : clock!.end! - (n.at ?? DateTime.now().millisecondsSinceEpoch),
         category: switch (n.channel) {
           Channel.running => AndroidNotificationCategory.stopwatch,
           Channel.timer => AndroidNotificationCategory.alarm,

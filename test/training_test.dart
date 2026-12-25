@@ -459,7 +459,14 @@ void main() {
       final alarm = (await note('rest'))!;
       expect((alarm.title, alarm.at), ('Pause vorbei', end));
       expect(alarm.body, 'Bankdrücken · Satz 2');
-      expect((await note('run'))!.clock!.when, end);
+      final running = (await note('run'))!;
+      expect(running.clock!.when, end);
+      expect(running.body, startsWith('Satzpause'));
+      // Android turns it into that on its own.
+      final after = running.after!;
+      expect((after.at, after.id, after.clock), (end, running.id, null));
+      expect(after.body, isNot(contains('Satzpause')));
+      expect(after.actions, running.actions);
 
       // Without the training mode only the alarm is heard.
       expect((await plan())['cues'], isEmpty);
@@ -473,6 +480,54 @@ void main() {
       await tracking().rest(session());
       await h.settled();
       expect(await note('rest'), null);
+    });
+
+    test('the clock goes on after a break', () async {
+      await tracking().start(
+        await tracking().open(
+          const SessionsCompanion(activityId: Value('plank')),
+        ),
+      );
+      await h.settled();
+      final since = session().runningSince!, end = now() + 60000;
+      SessionsCompanion change({int? target, int? rest}) => SessionsCompanion(
+        id: Value(session().id),
+        restUntil: Value(rest ?? end),
+        mode: Value(target == null ? TimeMode.stopwatch : TimeMode.timer),
+        target: Value(target?.toDouble()),
+        overflow: const Value(false),
+      );
+      await h.store.write([change()]);
+      final up = (await note('run'))!.after!;
+      expect((up.at, up.clock), (end, (when: since, down: false, end: null)));
+
+      await h.store.write([change(target: 300)]);
+      final down = (await note('run'))!.after!, zero = since + 300000;
+      expect(down.clock, (when: zero, down: true, end: zero));
+
+      // The timer ends before the break does, then nothing is left to show.
+      await h.store.write([change(target: 30)]);
+      final last = (await note('run'))!;
+      expect((last.after, last.clock!.end), (null, end));
+    });
+
+    test('nobody sees a routine paused while it starts or goes on', () async {
+      final seen = <bool>[];
+      c.listen(sessionsProvider, (_, next) {
+        seen.addAll([for (final s in next.value ?? <Session>[]) s.running]);
+      });
+      final id = await start(['squat', 'push']);
+      expect(seen, isNotEmpty);
+      expect(seen, everyElement(true));
+
+      await tracking().pause(session());
+      await h.settled();
+      seen.clear();
+      await routines().next(id);
+      await h.settled();
+      expect(session().phase, 1);
+      expect(seen, isNotEmpty);
+      expect(seen, everyElement(true));
     });
 
     test('only tones, or the training mode of another session', () async {

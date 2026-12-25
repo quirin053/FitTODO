@@ -404,7 +404,7 @@ class _RaiseFields extends StatelessWidget {
               ),
             ),
             field(
-              'Mit mindestens',
+              'Mindestens',
               effort.unit.isEmpty ? effort.name : effort.unit,
               setup.raiseAt == 0 ? null : effort.toShown(setup.raiseAt),
               (v) => save(

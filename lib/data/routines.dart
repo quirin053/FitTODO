@@ -207,16 +207,19 @@ class RoutineActions {
     if (plan.isEmpty) return null;
     final id = newId();
     await store.setLocal('guided', id);
-    await store.write([
-      SessionsCompanion(
-        id: Value(id),
-        routineId: Value(r.id),
-        taskId: Value(taskId),
-        plan: Value(Phase.encode(plan)),
-        createdAt: Value(now),
-      ),
-    ]);
-    await _tracking.start(id);
+    // In one step, nobody should see it paused.
+    await store.db.transaction(() async {
+      await store.write([
+        SessionsCompanion(
+          id: Value(id),
+          routineId: Value(r.id),
+          taskId: Value(taskId),
+          plan: Value(Phase.encode(plan)),
+          createdAt: Value(now),
+        ),
+      ]);
+      await _tracking.start(id);
+    });
     return id;
   }
 
@@ -273,8 +276,8 @@ class RoutineActions {
           ),
         ),
       ]);
+      await _tracking.start(id);
     });
-    await _tracking.start(id);
   }
 
   /// Values of the work at [i]. A weight stays the same until it is changed.

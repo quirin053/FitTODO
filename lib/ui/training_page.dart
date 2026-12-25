@@ -306,16 +306,16 @@ class _TrainingPageState extends ConsumerState<TrainingPage> {
     );
   }
 
-  /// Fills the screen, side by side if that is wide. What does not fit is
-  /// reached by scrolling.
+  /// Fills the screen, side by side if that is wide, even all values if they
+  /// would be too low otherwise. What does not fit is reached by scrolling.
   Widget _areas(Widget? clock, List<Widget> values) => LayoutBuilder(
     builder: (context, size) {
       final wide = size.maxWidth > size.maxHeight;
-      final [first, second] = [clock == null ? 0 : 150, values.length * 120];
-      final least =
-          (wide ? max(first, second) : first + second) *
-          MediaQuery.textScalerOf(context).scale(14) /
-          14;
+      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+      final row = wide && values.length * 120 * scale > size.maxHeight;
+      final first = clock == null ? 0 : 150;
+      final second = (row ? 1 : values.length) * 120;
+      final least = (wide ? max(first, second) : first + second) * scale;
       return SingleChildScrollView(
         child: SizedBox(
           height: max(size.maxHeight, least),
@@ -328,10 +328,14 @@ class _TrainingPageState extends ConsumerState<TrainingPage> {
               if (values.isNotEmpty)
                 Expanded(
                   flex: 3,
-                  child: Column(
+                  child: Flex(
+                    direction: row ? Axis.horizontal : Axis.vertical,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: 12,
-                    children: values,
+                    children: [
+                      for (final v in values)
+                        row && v is! Expanded ? Expanded(child: v) : v,
+                    ],
                   ),
                 ),
             ],

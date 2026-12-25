@@ -451,6 +451,7 @@ tool/          check.dart und web.dart
 | Problem | Abhilfe |
 |---|---|
 | Erinnerungen fehlen oder kommen zu spät | „Mehr“ → „Berechtigungen“ prüfen, „Akku nicht einschränken“ erlauben. Herstellertipps stehen auf [dontkillmyapp.com](https://dontkillmyapp.com) |
+| Der Sperrbildschirm zeigt „Pause vorbei“, aber keine laufende Sitzung | Bis Android 15 blendet er lautlose Benachrichtigungen je nach Einstellung aus. Erlaube sie in den Einstellungen von Android unter „Benachrichtigungen“ → „Benachrichtigungen auf dem Sperrbildschirm“ |
 | Beim Training wird nichts angesagt | „Mehr“ → „Ansagen“ prüfen und die Medienlautstärke erhöhen. In den Einstellungen von Android muss unter „Text-in-Sprache“ eine deutsche Stimme installiert sein |
 | Unklar, was im Hintergrund passiert | „Mehr“ → „Diagnose“ zeigt geplante Benachrichtigungen, überwachte Orte und das Protokoll |
 | Ein Widget bleibt bei „Wird geladen …“ | Die App einmal öffnen, danach aktualisiert es sich selbst |

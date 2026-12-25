@@ -32,10 +32,14 @@ class Coach {
 
   Future<void> run() async {
     if (!isAndroid) return;
-    final data = jsonEncode(await plan());
+    final planned = await plan(), data = jsonEncode(planned);
     if (data == _sent) return;
     _sent = data;
     await HomeWidget.saveWidgetData('coach', data);
+    // Coach.kt goes on with what Android shows by then.
+    if (planned case {'note': final int id}) {
+      await ref.read(notificationsProvider)?.settled(id);
+    }
     await HomeWidget.updateWidget(
       qualifiedAndroidName: 'app.fittodo.CoachReceiver',
     );

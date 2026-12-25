@@ -223,14 +223,6 @@ class Publisher {
         ? null
         : (reached.done / reached.of * 100).floor().clamp(0, 100);
     final resting = s.resting(now);
-    final values = [
-      if (resting) 'Satzpause',
-      if (counted.isNotEmpty) counted,
-      if (reached != null)
-        reached.done < reached.of
-            ? 'noch ${counter!.format(reached.of - reached.done)}'
-            : 'Ziel erreicht',
-    ];
     final next = {
       if (usesSets(
             tracking.activityOf(s),
@@ -249,53 +241,72 @@ class Publisher {
         payload: payload,
       );
     }
-    // Android shows three of them.
-    Map<String, String> actions(Map<String, String> first) =>
-        Map.fromEntries({...first, ...plus, ...next, ...save}.entries.take(3));
-    if (!s.running) {
-      final timed = tracking.isTimed(s) || s.collected > 0;
-      final time = formatDuration(s.counted(now));
-      final body = [if (timed) 'Pausiert bei $time', ...values].join(' · ');
-      yield Note(
+    final timed = tracking.isTimed(s) || s.collected > 0;
+    final time = formatDuration(s.counted(now));
+    final zero = s.running ? s.runningSince! - s.collected : null;
+    final end = zero != null && s.mode == TimeMode.timer && s.target != null
+        ? zero + (s.target! * 1000).round()
+        : null;
+
+    /// Null once a timer without overflow has ended.
+    Note? state({required bool resting, int? at}) {
+      if (end != null && !s.overflow && end <= (at ?? now)) return null;
+      final body = [
+        if (timed && zero == null) 'Pausiert bei $time',
+        if (resting) 'Satzpause',
+        if (counted.isNotEmpty) counted,
+        if (reached != null)
+          reached.done < reached.of
+              ? 'noch ${counter!.format(reached.of - reached.done)}'
+              : 'Ziel erreicht',
+      ].join(' · ');
+      // Android goes on with that by itself, the app may be closed by then.
+      final after = resting ? state(resting: false, at: s.restUntil) : null;
+      return Note(
         'run:${s.id}',
         Channel.running,
         title,
         body: body.isEmpty ? null : body,
+        at: at,
+        after: after,
         payload: payload,
-        chip: resting
+        chip: resting || zero != null
             ? null
             : timed || counter == null
             ? time
             : counter.format(tracking.totalOf(s, counter)),
-        clock: resting ? (when: s.restUntil!, down: true, end: null) : null,
-        progress: progress,
-        actions: actions({if (timed) 'resume:${s.id}': 'Weiter'}),
-      );
-      return;
-    }
-    final zero = s.runningSince! - s.collected;
-    final end = s.mode == TimeMode.timer && s.target != null
-        ? zero + (s.target! * 1000).round()
-        : null;
-    if (end == null || s.overflow || end > now) {
-      yield Note(
-        'run:${s.id}',
-        Channel.running,
-        title,
-        body: values.isEmpty ? null : values.join(' · '),
-        payload: payload,
-        progress: progress,
         clock: resting
-            ? (when: s.restUntil!, down: true, end: null)
+            ? (
+                when: s.restUntil!,
+                down: true,
+                end: after == null ? s.restUntil : null,
+              )
+            : zero == null
+            ? null
             : (
                 when: end ?? zero,
                 down: end != null,
                 // Without overflow the clock disappears when the timer ends.
-                end: end != null && !s.overflow ? end : null,
+                end: s.overflow ? null : end,
               ),
-        actions: actions({'pause:${s.id}': 'Pause'}),
+        progress: progress,
+        // Android shows three of them.
+        actions: Map.fromEntries(
+          {
+            if (zero != null)
+              'pause:${s.id}': 'Pause'
+            else if (timed)
+              'resume:${s.id}': 'Weiter',
+            ...plus,
+            ...next,
+            ...save,
+          }.entries.take(3),
+        ),
       );
     }
+
+    if (state(resting: resting) case final note?) yield note;
+    if (zero == null) return;
     if (end != null) {
       yield Note(
         'end:${s.id}',
