@@ -19,6 +19,7 @@ import 'history.dart';
 import 'icons.dart';
 import 'markdown.dart';
 import 'nfc.dart';
+import 'prompts.dart';
 import 'tags.dart';
 import 'tracking_sheet.dart';
 
@@ -161,6 +162,7 @@ class ActivityPage extends ConsumerWidget {
                 ),
               ActivityGains(id, measures),
               GoalSection(id, measures),
+              PromptSection(id, measures),
               const SectionTitle('Verlauf'),
               HistorySection(id),
             ],

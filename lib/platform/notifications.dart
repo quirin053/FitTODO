@@ -16,7 +16,9 @@ final notificationsProvider = Provider<Notifications?>((_) => null);
 enum Channel {
   running('Laufende Sitzung', Importance.low, Priority.low),
   timer('Timer abgelaufen', Importance.max, Priority.max),
-  reminder('Erinnerungen', Importance.high, Priority.high);
+  reminder('Erinnerungen', Importance.high, Priority.high),
+  question('Abfragen', Importance.high, Priority.high),
+  quick('Schnelleingabe', Importance.low, Priority.low);
 
   const Channel(this.label, this.importance, this.priority);
   final String label;
@@ -37,6 +39,8 @@ class Note {
     this.clock,
     this.chip,
     this.progress,
+    this.inputs = const {},
+    this.expires,
   });
 
   /// Unique among all notes.
@@ -55,15 +59,36 @@ class Note {
   /// Android counts on its own, from or down to [when], until [end].
   final ({int when, bool down, int? end})? clock;
 
+  /// Commands that take a text, with its suggestions. What was entered follows
+  /// after a colon.
+  final Map<String, List<String>> inputs;
+
+  /// Milliseconds after which it disappears.
+  final int? expires;
+
   /// A few characters for the status bar, where a [clock] does not count.
   final String? chip;
 
   /// Percent of what is to be reached.
   final int? progress;
 
+  Note withBody(String body) => Note(
+    key,
+    channel,
+    title,
+    body: body,
+    payload: payload,
+    actions: actions,
+    inputs: inputs,
+  );
+
+  /// Stays without a sound until something changes.
+  bool get lasting => channel == Channel.running || channel == Channel.quick;
+
   /// Stays the same as long as nothing visible changes.
   String get signature =>
-      '$at|$title|$body|${actions.keys}|$clock|$chip|$progress';
+      '$at|$title|$body|${actions.keys}|$clock|$chip|$progress|$expires|'
+      '$inputs';
 
   /// Fowler–Noll–Vo. The hash of a Dart string may differ between isolates.
   int get id => idOf(key);
@@ -107,7 +132,7 @@ class Notifications {
           ),
           onDidReceiveNotificationResponse: (r) => r.actionId == null
               ? onOpen?.call(r.payload ?? '')
-              : runCommand(r.actionId!),
+              : onNotificationAction(r),
           onDidReceiveBackgroundNotificationResponse: onNotificationAction,
         ) ??
         false;
@@ -187,13 +212,17 @@ class Notifications {
     );
   }
 
+  /// Shows it again although nothing changed. Android waits for that after an
+  /// answer.
+  void forget(String key) => _shown.remove(key);
+
   Future<void> cancel(int id) async {
     _timers.remove(id)?.cancel();
     await _plugin.cancel(id: id);
   }
 
   Future<void> post(Note n) async {
-    if (n.channel == Channel.running && !isAndroid) return;
+    if (n.lasting && !isAndroid) return;
     if (kIsWeb && !(_works && _webAllowed)) return;
     await _plugin.show(
       id: n.id,
@@ -243,8 +272,8 @@ class Notifications {
         // Otherwise Android bundles them, and a tap on the bundle opens the
         // app but not the task.
         groupKey: n.key,
-        ongoing: running,
-        autoCancel: !running,
+        ongoing: n.lasting,
+        autoCancel: !n.lasting,
         // A Live Update from Android 16 on: a chip in the status bar, on top
         // of the lock screen and open in the shade.
         requestPromotedOngoing: running,
@@ -252,18 +281,20 @@ class Notifications {
         showProgress: n.progress != null,
         maxProgress: 100,
         progress: n.progress ?? 0,
-        onlyAlertOnce: running,
-        showWhen: clock != null || !running,
+        onlyAlertOnce: n.lasting || n.expires != null,
+        showWhen: clock != null || !n.lasting,
         usesChronometer: clock != null,
         chronometerCountDown: clock?.down ?? false,
         when: clock?.when ?? n.at,
         timeoutAfter: clock?.end == null
-            ? null
+            ? n.expires
             : clock!.end! - DateTime.now().millisecondsSinceEpoch,
         category: switch (n.channel) {
           Channel.running => AndroidNotificationCategory.stopwatch,
           Channel.timer => AndroidNotificationCategory.alarm,
-          Channel.reminder => AndroidNotificationCategory.reminder,
+          Channel.reminder ||
+          Channel.question => AndroidNotificationCategory.reminder,
+          Channel.quick => AndroidNotificationCategory.status,
         },
         audioAttributesUsage: n.channel == Channel.timer
             ? AudioAttributesUsage.alarm
@@ -273,7 +304,14 @@ class Notifications {
             AndroidNotificationAction(
               command,
               label,
-              cancelNotification: !running,
+              cancelNotification: !n.lasting,
+              inputs: [
+                if (n.inputs[command] case final choices?)
+                  AndroidNotificationActionInput(
+                    label: label,
+                    choices: choices,
+                  ),
+              ],
             ),
         ],
       ),

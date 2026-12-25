@@ -19,6 +19,7 @@ import '../data/backup.dart';
 import '../data/db.dart';
 import '../data/importer.dart';
 import '../data/places.dart';
+import '../data/prompts.dart';
 import '../data/providers.dart';
 import '../data/quick_tasks.dart';
 import '../data/recurrence.dart';
@@ -36,7 +37,8 @@ import 'system.dart';
 // of them holds the data. Otherwise the isolate opens the database itself.
 
 @pragma('vm:entry-point')
-void onNotificationAction(NotificationResponse r) => runCommand(r.actionId!);
+void onNotificationAction(NotificationResponse r) =>
+    runCommand([r.actionId!, ?r.input].join(':'));
 
 @pragma('vm:entry-point')
 void onWork() => Workmanager().executeTask((command, _) async {
@@ -174,8 +176,10 @@ Future<void> reload(ProviderContainer c) async {
     ..listen(activitiesProvider, (_, _) {})
     ..listen(dayStartProvider, (_, _) {})
     ..listen(watchedPlacesProvider, (_, _) {})
+    ..listen(answeredProvider, (_, _) {})
     ..invalidate(rowsProvider)
-    ..invalidate(sessionsProvider);
+    ..invalidate(sessionsProvider)
+    ..invalidate(answeredProvider);
   await Future.wait([
     c.read(rowsProvider.future),
     c.read(sessionsProvider.future),
@@ -186,6 +190,7 @@ Future<void> reload(ProviderContainer c) async {
     c.read(chosenProfileProvider.future),
     c.read(placesProvider.future),
     c.read(placeTriggersProvider.future),
+    c.read(prompter).ready(),
   ]);
 }
 
@@ -195,6 +200,7 @@ final commands = Provider(
     await takeInbox(ref.read(storeProvider));
     final [verb, ...args] = command.split(':');
     final id = args.firstOrNull;
+    String after(int n) => args.skip(n).join(':');
     final tasks = ref.read(taskActions), tracking = ref.read(trackingActions);
     final session = (ref.read(sessionsProvider).value ?? <Session>[])
         .where((s) => s.id == id)
@@ -222,6 +228,10 @@ final commands = Provider(
         if (tracking.counterOf(session) case final m?) {
           await tracking.count(session.id, m.id, m.toBase(m.steps.first));
         }
+      case 'add':
+        await _addLine(ref, after(0));
+      case 'answer' when id != null:
+        await _answer(ref, id, after(1));
       case 'tag':
         await _fire(ref, id, Source.tag, 'NFC-Tag');
       case 'place':
@@ -235,6 +245,38 @@ final commands = Provider(
     }
   },
 );
+
+/// The field in the notifications says what became of the text.
+Future<void> _addLine(Ref ref, String text) async {
+  final added = await ref.read(quickLines).add(text);
+  final now = DateTime.now().millisecondsSinceEpoch;
+  await ref
+      .read(storeProvider)
+      .setLocal('quickInput.last', '$now ${added?.label ?? ''}');
+  ref.read(notificationsProvider)?.forget('quick');
+}
+
+Future<void> _answer(Ref ref, String key, String text) async {
+  final ask = ref.read(prompter), slot = ask.find(key);
+  if (slot == null) return;
+  final answer = await ask.answer(slot, text);
+  final notifications = ref.read(notificationsProvider);
+  final note = questionNote(ref, slot);
+  if (note == null) return;
+  // Android keeps what was answered in writing until it is shown anew.
+  await notifications?.post(
+    answer == null
+        ? note.withBody('„$text“ passt nicht. ${note.body ?? ''}'.trim())
+        : Note(
+            note.key,
+            note.channel,
+            note.title,
+            body: '$answer, gespeichert',
+            payload: note.payload,
+            expires: 4000,
+          ),
+  );
+}
 
 /// Every device reminds on its own, like at a time.
 Future<void> _remind(Ref ref, Task task, PlaceTrigger t, Place place) async {

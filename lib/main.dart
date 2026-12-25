@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'data/db.dart';
 import 'data/importer.dart';
 import 'data/places.dart';
+import 'data/prompts.dart';
 import 'data/providers.dart';
 import 'data/recurrence.dart';
 import 'data/store.dart';
@@ -21,6 +22,7 @@ import 'platform/connectors.dart';
 import 'platform/notifications.dart';
 import 'platform/publisher.dart';
 import 'platform/system.dart';
+import 'ui/activity_page.dart';
 import 'ui/connections.dart';
 import 'ui/palette.dart';
 import 'ui/shell.dart';
@@ -105,6 +107,10 @@ class _AppState extends ConsumerState<App> {
       ..listenManual(measuresProvider, (_, _) => publish())
       ..listenManual(reminderTimeProvider, (_, _) => publish())
       ..listenManual(longSessionProvider, (_, _) => publish())
+      ..listenManual(snoozeProvider, (_, _) => publish())
+      ..listenManual(quickInputProvider, (_, _) => publish())
+      ..listenManual(promptsProvider, (_, _) => publish())
+      ..listenManual(answeredProvider, (_, _) => publish())
       ..listenManual(watchedPlacesProvider, (_, _) => publish())
       ..listenManual(syncProvider, (_, _) {})
       ..listenManual(linksProvider, (_, _) => ref.read(importer).run())
@@ -132,7 +138,7 @@ class _AppState extends ConsumerState<App> {
     await ref.read(importer).run();
   }
 
-  /// Opens "task:id", "session:id", "track:activity" or "add".
+  /// Opens "task:id", "session:id", "track:activity", "ask:slot" or "add".
   Future<void> _open(String target) async {
     final [kind, ...rest] = target.split(':');
     final id = rest.firstOrNull;
@@ -157,6 +163,19 @@ class _AppState extends ConsumerState<App> {
       case 'track' when id != null:
         await ref.read(activitiesProvider.future);
         if (context.mounted) showTracking(context, activityId: id);
+      case 'ask' when id != null:
+        await ref.read(prompter).ready();
+        await ref.read(activitiesProvider.future);
+        final slot = ref.read(prompter).find(id);
+        if (slot != null && context.mounted) {
+          await editEntry(
+            context,
+            ref,
+            activityId: slot.prompt.activityId,
+            when: slot.at,
+            id: slot.entryId,
+          );
+        }
       case 'session':
         for (final s in sessions.where((s) => s.id == id)) {
           showTracking(context, activityId: s.activityId, taskId: s.taskId);

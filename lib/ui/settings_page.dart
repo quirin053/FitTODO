@@ -21,6 +21,8 @@ import '../data/store.dart';
 import '../data/sync.dart';
 import '../data/sync_runner.dart';
 import '../data/tracking.dart';
+import '../platform/notifications.dart';
+import '../platform/publisher.dart';
 import '../platform/system.dart';
 import 'activity_page.dart';
 import 'common.dart';
@@ -215,6 +217,51 @@ class SettingsPage extends ConsumerWidget {
                         onChanged: (h) => save('longSession', '$h'),
                       ),
                     ),
+                    ListTile(
+                      leading: const Icon(Icons.snooze),
+                      title: const Text('Schlummerzeiten'),
+                      subtitle: const Text(
+                        'Eine oder zwei, in Minuten mit Leerzeichen getrennt',
+                      ),
+                      trailing: Text(
+                        ref.watch(snoozeProvider).map(spanLabel).join(', '),
+                      ),
+                      onTap: () async {
+                        final text = await askText(
+                          context,
+                          'Schlummerzeiten in Minuten',
+                          initial: ref.read(snoozeProvider).join(' '),
+                        );
+                        final all = [
+                          for (final m in (text ?? '').split(RegExp(r'\D+')))
+                            ?int.tryParse(m),
+                        ].where((m) => m > 0);
+                        if (all.isNotEmpty) {
+                          save('snooze', all.take(2).join(' '));
+                        }
+                      },
+                    ),
+                    if (isAndroid)
+                      SwitchListTile(
+                        secondary: const Icon(Icons.input),
+                        title: const Text('Schnelleingabe'),
+                        subtitle: const Text(
+                          'Ein Textfeld in den Benachrichtigungen, nur auf '
+                          'diesem Gerät',
+                        ),
+                        value: ref.watch(quickInputProvider).value ?? false,
+                        onChanged: (on) async {
+                          await ref
+                              .read(storeProvider)
+                              .setLocal('quickInput', on ? '1' : null);
+                          if (on) {
+                            await ref
+                                .read(notificationsProvider)
+                                ?.askPermission();
+                            await ref.read(publisher).run();
+                          }
+                        },
+                      ),
                   ],
                 ),
               ),

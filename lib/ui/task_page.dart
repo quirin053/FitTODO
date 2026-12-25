@@ -269,6 +269,7 @@ class _Details extends ConsumerWidget {
                     label: Text(reminderLabel(r, tree.today)),
                     selected: true,
                     showCheckmark: false,
+                    onPressed: () => editReminder(context, ref, r),
                     onDeleted: () async {
                       final change = await ref.read(storeProvider).write([
                         RemindersCompanion(
