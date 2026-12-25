@@ -624,7 +624,7 @@ class _PermissionsState extends State<_Permissions> {
       'Akku nicht einschränken',
       'Sonst kommen Abgleich und Erinnerungen verspätet',
     ),
-    (Permission.locationAlways, 'Standort immer', 'Nur für Orte als Auslöser'),
+    (Permission.locationAlways, 'Standort immer', 'Nur für Orte'),
   ];
   final _granted = <Permission>{};
   late final _lifecycle = AppLifecycleListener(onResume: _check);

@@ -22,6 +22,7 @@ Stand: 25.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 | M11 | Profile |
 | M12 | Verbindungen: Health Connect, Garmin, Strava |
 | M13 | Tags, Packs, Live Updates, Browser-Version |
+| M14 | Tastatur, Eingangsdatei, Ort am Task, Grenzen für Goals |
 
 ## Base
 
@@ -159,3 +160,14 @@ Der Branch baut auf M12 auf, weil sein Datenbankschema (Version 9) auf dem von M
 - [x] Die laufende Sitzung erscheint auf einem Gerät ab Android 16 als Chip. Geprüft auf einem Smartphone mit Android 17: laufend, pausiert und mit Fortschritt zum Ziel.
 - [x] Listen, Activities, Rewards und Skills lassen sich in Ordner legen. Vorhandene Daten überstehen das Update auf Schema 10, geprüft am Emulator.
 - [x] Ein von Hand in „Heute“ gelegter Task behält seine Termine und bleibt auch an den Folgetagen dort.
+
+### M14: Tastatur, Eingang, Orte, Grenzen
+
+**Features:** ACT-14, ACT-15, DAT-13, INP-15, UIX-13, UIX-14, UIX-15
+
+- [x] „Höchstens 2 Kaffee“ und „7 bis 9 h Schlaf“ sind Goals mit Serie. Vorhandene Goals überstehen das Update auf Schema 12.
+- [x] Verlauf, Goals und Ziele im Task zeigen bei Durchschnitt, Minimum und letztem Wert dieselbe Zahl.
+- [x] Eine Zeile in `eingang/notiz.txt` wird auf zwei Geräten zu einem einzigen Task, auch wenn er auf dem einen schon erledigt ist.
+- [x] Strg+K öffnet Listen, Activities und Tasks, startet Aktionen und legt Tasks an. Rechtsklick öffnet jedes Menü, das langes Tippen öffnet.
+- [ ] Ein offener Task erinnert beim Betreten eines Orts, auch bei beendeter App. Die Regeln sind getestet, auf einem Gerät ist es noch nicht geprüft.
+- [ ] Eine Datei, die Syncthing in den Eingang eines echten Handys legt, wird im Hintergrund gelesen.

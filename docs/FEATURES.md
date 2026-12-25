@@ -76,6 +76,7 @@ Stand: 25.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | DAT-10 | Gerätekalender anzeigen | Termine lesend in „Heute“ | S | Optional | M | LST-06 | Weitere Berechtigung, kein Kernnutzen |
 | DAT-11 | Zeitplan | Tagesansicht mit Zeitblöcken | S | Optional | L | DAT-02 | Großer Aufwand auf kleinem Bildschirm |
 | DAT-12 | Energiestand | Energiebalken beeinflusst die Sortierung | L | Nicht geplant | M | DAT-09 | Zusätzlicher Pflegeaufwand, in deinen Notizen nicht erwähnt |
+| DAT-13 | Erinnerung am Ort | Ein offener Task erinnert beim Betreten, Verlassen oder Verweilen, bei jedem Besuch bis er erledigt ist | E | Fertig | S | DAT-06, TPL-06, TPL-07 | „Batterien kaufen“ hat keine Uhrzeit, aber einen Ort. Nutzt die Überwachung der Vorlagen mit |
 
 ## 4. Listen und Ansichten
 
@@ -113,6 +114,8 @@ Stand: 25.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | ACT-09 | Fremde Einträge zählen | Schalter pro Task: passende Einträge zählen mit, auch wenn sie frei oder aus einem anderen Task getrackt wurden. Warnung, wenn zugleich gestapelt wird | N | Base | S | ACT-05, ACT-06, TPL-04 | Von dir festgelegt |
 | ACT-11 | Letztes Mal und Bestwert | Im Tracking-Fenster den vorigen Wert und den Rekord zeigen | E | Fertig | S | TRK-01, ACT-06 | Auf deinen Wunsch aufgenommen. Motiviert im richtigen Moment |
 | ACT-13 | Berechnete Metriken | Pace aus Zeit und Distanz, Volumen aus Sätzen | E | Optional | M | ACT-03, ACT-08 | Nützlich, aber erst mit Statistik |
+| ACT-14 | Höchstens und Bereiche | Goals mit Untergrenze, Obergrenze oder beidem, samt Serie | E | Fertig | S | ACT-07, STA-03 | „Höchstens 2 Kaffee“ und „7 bis 9 h Schlaf“ ließen sich nicht ausdrücken |
+| ACT-15 | Durchschnitt, Minimum, letzter Wert | Weitere Arten, mehrere Werte einer Metrik zusammenzufassen | E | Fertig | S | ACT-03 | Körpergewicht, Ruhepuls und Rundenzeit sind weder Summe noch Höchstwert |
 
 ## 6. Tracking
 
@@ -158,6 +161,7 @@ Stand: 25.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | INP-12 | Spracheingabe | Eigene Spracherkennung | E | Nicht geplant | L | – | Die Tastatur bringt ein Mikrofon mit |
 | INP-13 | KI-Erfassung | Tasks aus freiem Text erzeugen | S | Nicht geplant | L | – | Widerspricht Offline-First, solange sie einen Dienst braucht |
 | INP-14 | Mehrzeilig einfügen | Eingefügte Zeilen werden einzelne Tasks | E | Fertig | S | INP-01 | Klein und oft nützlich |
+| INP-15 | Eingangsdatei | Zeilen von Textdateien im Unterordner `eingang` des Sync-Ordners werden Tasks, mit Kurzsyntax | E | Fertig | M | INP-02, SYN-05 | Skripte und fremde Programme legen Tasks an, ohne Dienst und Schnittstelle |
 
 ## 8. Bedienung und Darstellung
 
@@ -175,6 +179,9 @@ Stand: 25.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | UIX-10 | Sichtbarer Zweitweg für Gesten | Zu jeder Geste zusätzlich ein Menüpunkt | P | Aktiv dagegen | S | – | Deine Vorgabe: Gesten dürfen der einzige Weg sein |
 | UIX-11 | Suche in Einstellungen | Optionen per Text finden | S | Optional | S | – | Lohnt mit vielen Optionen |
 | UIX-12 | Breites Layout | Zweispaltig auf Tablet und Desktop | P | Base | S | UIX-01 | Seitliche Navigation für Windows und Tablet |
+| UIX-13 | Tastenkürzel | Bereiche, Suche, neuer Task und zurück per Tastatur | E | Fertig | S | UIX-01 | Am PC schneller als die Maus |
+| UIX-14 | Befehlspalette | Strg+K findet Aktionen, Listen, Activities, Vorlagen und Tasks nach Namen und legt neue an | E | Fertig | M | INP-02, UIX-13 | Ein Weg zu allem, ohne ihn zu kennen |
+| UIX-15 | Rechtsklick | Macht überall dasselbe wie langes Tippen | E | Fertig | S | UIX-02 | Lange zu drücken ist mit der Maus umständlich |
 
 ## 9. Belohnungen und Erfahrung
 

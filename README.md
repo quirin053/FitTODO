@@ -20,6 +20,7 @@ Die App ist für den privaten Gebrauch gedacht und erscheint in keinem Store. Vi
 
 - **Tasks:** Subtasks in beliebiger Tiefe, Beginn, Planung und Fälligkeit getrennt, Dringlichkeit, Erinnerungen, Beschreibung in Markdown
 - **Vorlagen:** Wiederholung nach Kalender oder ab Erledigung, Auslöser per Ort und NFC-Tag
+- **Schnelle Eingabe:** Kurzsyntax, Befehlspalette mit Strg+K, Textdateien im Sync-Ordner
 - **Tracking:** Stoppuhr, Timer, Zähler und Sätze, frei oder als Ziel eines Tasks
 - **Auswertung:** Verlauf, Diagramme, Goals, Serien, Tags, Export als CSV und JSON
 - **Belohnungen:** XP, Skills, eigene Währungen, Shop mit steigenden Preisen, Inventar
@@ -35,7 +36,7 @@ Jede Funktion mit Rang und Begründung steht in [docs/FEATURES.md](docs/FEATURES
 | Tasks, Tracking, Belohnungen | ja | ja | ja |
 | Abgleich über einen Ordner | ja, auch im Hintergrund | solange die App offen ist | nur Chrome und Edge am PC, solange der Tab offen ist |
 | Erinnerungen und Timer-Ende | ja, auch bei geschlossener App | solange die App offen ist | solange der Tab offen ist |
-| Widget, Teilen-Menü, NFC, Orte als Auslöser, Zählen per Sensor | ja | nein | nein |
+| Widget, Teilen-Menü, NFC, Orte als Auslöser und Erinnerung, Zählen per Sensor | ja | nein | nein |
 | Health Connect | ja | nein | nein |
 | Garmin und Strava | ja | ja | nein, Einträge kommen über den Abgleich |
 
@@ -141,7 +142,7 @@ Solange etwas getrackt wird, steht oben auf jeder Seite die Sitzungsleiste. Nach
 
 ### Gesten
 
-Swipe und langes Tippen haben oft keinen sichtbaren zweiten Weg.
+Swipe und langes Tippen haben oft keinen sichtbaren zweiten Weg. Ein Rechtsklick mit der Maus macht überall dasselbe wie langes Tippen.
 
 **Swipe**
 
@@ -154,7 +155,7 @@ Swipe und langes Tippen haben oft keinen sichtbaren zweiten Weg.
 | Reward im Shop | Kaufen | Löschen |
 | Reward im Inventar | Einlösen | – |
 | Skill, Währung | – | Löschen |
-| Eintrag, Goal, Ort, Ort als Auslöser, Profil | – | Löschen (das Standardprofil bleibt) |
+| Eintrag, Goal, Ort, Ort als Auslöser an einer Vorlage, Profil | – | Löschen (das Standardprofil bleibt) |
 | Diagramm im Verlauf | Frühere Zeiträume | Spätere Zeiträume |
 
 Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bedienung“. Zur Wahl stehen: Zu heute hinzufügen, Erledigen, Planen, Auf morgen, Tracken, Listen, Menü, Löschen und Nichts. Listen und Ansichten haben keine Swipe-Aktionen.
@@ -177,6 +178,7 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 | Reward im Inventar | Letzten Kauf zurückgeben |
 | Skill, Währung | Umbenennen, Profile, bei Skills auch Ordner |
 | Profilsymbol oben links | Zum nächsten Profil wechseln. Kurzes Tippen zeigt alle |
+| Task oder Vorlage in der Befehlspalette | Aktionsmenü, statt zu öffnen |
 
 **Weitere Griffe**
 
@@ -185,6 +187,18 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 - **Tippen auf den Pfad** oben auf einer Task-Seite öffnet den übergeordneten Task.
 - **Tippen auf einen Tag** in der Aufschlüsselung des Verlaufs zeigt nur dessen Einträge.
 - **Tippen auf das Plus** links im Eingabefeld zeigt die Kurzsyntax.
+
+### Tastatur
+
+| Taste | Wirkung |
+|---|---|
+| Strg+K | Befehlspalette öffnen oder schließen |
+| Strg+N | Neuer Task in „Heute“. Browser behalten diese Taste für sich, dort hilft Strg+K |
+| Strg+F | Suchen und filtern |
+| Strg+1 bis Strg+5 | Heute, Listen, Activities, Belohnung, Mehr |
+| Esc | Auswahl aufheben, Fenster schließen oder eine Seite zurück |
+
+Die **Befehlspalette** findet Aktionen, Listen, Ansichten, Activities, Vorlagen, Profile und offene Tasks. Es genügen Wortanfänge in beliebiger Reihenfolge, `abg ste` findet „Steuer abgeben“. Pfeiltasten wählen, Enter führt aus. Umschalt+Enter öffnet bei Tasks und Vorlagen das Aktionsmenü. Der letzte Eintrag legt den Text mit Kurzsyntax als Task an, mit Pfeil nach oben bist du sofort dort.
 
 ### Tasks anlegen: Kurzsyntax
 
@@ -207,6 +221,20 @@ Beispiel: `Laufen 30min 5km @morgen 18:00 p2 #Sport +20xp`
 
 Listen, Tags, Activities, Währungen und Skills müssen schon existieren. In „Heute“ angelegte Tasks sind ohne eigene Angabe für heute geplant. Tasks mit Uhrzeit bekommen automatisch eine Erinnerung, abschaltbar unter „Mehr“.
 
+### Tasks aus Textdateien
+
+Lege im Sync-Ordner einen Unterordner `eingang` an. Jede Zeile einer `.txt`- oder `.md`-Datei darin wird zu einem Task, mit der ganzen Kurzsyntax. Danach löscht die App die Datei. So schreiben auch Skripte und andere Programme Tasks:
+
+```powershell
+Add-Content eingang\notiz.txt 'Steuer abgeben !31.12. #Büro ~2h'
+```
+
+- Bei offener App dauert es bis zu 15 Sekunden, auf Android im Hintergrund etwa 15 Minuten.
+- `@morgen` zählt ab dem Tag, an dem die Datei gespeichert wurde.
+- Heißt die Datei wie ein Profil, etwa `Arbeit.txt`, landen die Tasks dort. Sonst im Standardprofil.
+- Lesen mehrere Geräte dieselbe Datei, entsteht trotzdem nur ein Task. Steht eine Zeile später noch einmal in einer gleichnamigen Datei, zählt sie erst wieder, wenn ihr erster Task erledigt oder gelöscht ist.
+- Leere Zeilen und Aufzählungszeichen fallen weg. Dateien, deren Name mit `.` oder `~` beginnt, bleiben liegen.
+
 ### Tasks
 
 - **Vier Termine:** „Beginn“ hält einen Task bis dahin aus „Heute“ heraus. „Geplant ab“ und „Geplant bis“ sagen, wann du ihn erledigen willst. „Fällig“ ist die Frist.
@@ -214,6 +242,7 @@ Listen, Tags, Activities, Währungen und Skills müssen schon existieren. In „
 - **Dringlichkeit:** Die Leiste am rechten Rand geht von Grün nach Rot. Sie ergibt sich je zur Hälfte aus Priorität und Nähe zur Fälligkeit.
 - **Ring am Haken:** Zeigt den Anteil erledigter Subtasks und Ziele. Mit „Automatisch abschließen“ schließt sich der Task, sobald alles erfüllt ist.
 - **Ziele:** Lege unter „Ziele“ eine Activity mit Werten fest. „Außerhalb Erfasstes zählt mit“ rechnet auch Einträge an, die frei oder aus anderen Tasks getrackt wurden.
+- **Ort (Android):** „Ort“ auf der Task-Seite erinnert dich beim Betreten, Verlassen oder Verweilen, zum Beispiel an Batterien beim Einkaufen. Das gilt bei jedem Besuch, bis der Task erledigt ist, und erst ab seinem „Beginn“. Einrichten geht auf jedem Gerät. Wiederholst du den Task, bleibt der Ort nur an diesem einen.
 - **Beschreibung:** Markdown, speichert von selbst. Checklisten lassen sich direkt abhaken.
 - **Mehrere auswählen:** In einer Ansicht lange tippen und „Mehrere auswählen“ wählen. Danach genügt ein Tipp je Task.
 
@@ -244,7 +273,9 @@ Mit „Ab Erledigung zählen“ beginnt der Abstand erst, wenn du fertig bist. A
 - **Sätze** schaltest du auf der Seite der Activity mit „In Sätzen tracken“ ein. „Satz fertig“ schließt einen Satz ab.
 - **Per Sensor zählen (Android):** Das Sensorsymbol an einer Zählmetrik zählt, sobald etwas dem Handy nahekommt, zum Beispiel die Brust bei Liegestützen.
 - **Nachtragen** geht über langes Tippen auf die Activity. Ein Tipp auf einen Eintrag ändert ihn.
-- **Goals** auf der Seite der Activity gelten pro Tag, Woche, Monat oder insgesamt, ganz ohne Task.
+- **Goals** auf der Seite der Activity gelten pro Tag, Woche, Monat oder insgesamt, ganz ohne Task. „Mindestens“ und „Höchstens“ gehen einzeln oder zusammen als Bereich: höchstens 2 Kaffee, 7 bis 9 h Schlaf.
+- **Serie mit Höchstwert:** Ein Tag zählt erst, wenn er vorbei ist. Wird die Grenze überschritten, reißt die Serie sofort. Tage ohne Eintrag gelten bei einer Summe als eingehalten, ab dem ersten Eintrag. „Höchstens 0“ zählt so die Tage seit dem letzten Mal.
+- **Mehrere Werte einer Metrik** werden je nach Metrik zusammengefasst: Summe, Höchstwert, Durchschnitt, Minimum oder letzter Wert. Einstellbar unter „Mehr“ → „Metriken“. Der Durchschnitt einer Woche zählt jeden einzelnen Wert gleich, nicht die Tage. Beim Minimum ist der kleinste Wert der Rekord.
 
 ### Belohnungen
 
@@ -287,6 +318,8 @@ Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne K�
 1. Teile mit [Syncthing](https://syncthing.net) einen leeren Ordner zwischen deinen Geräten.
 2. Wähle ihn auf jedem Gerät unter „Mehr“ → „Ordner wählen …“. Android fragt dabei nach dem Zugriff auf alle Dateien.
 3. Gib den Geräten unter „Name dieses Geräts“ verständliche Namen.
+
+Im selben Ordner kannst du [Tasks aus Textdateien](#tasks-aus-textdateien) anlegen.
 
 Jedes Gerät schreibt nur in seinen eigenen Unterordner, deshalb gibt es keine Dateikonflikte. Ändern zwei Geräte dasselbe Feld, gewinnt die jüngere Änderung. Bei offener App wird alle 15 Sekunden gelesen, auf Android im Hintergrund etwa alle 15 Minuten. Halte die App auf allen Geräten auf demselben Stand: Daten einer neueren Version liest eine ältere erst nach dem Update ein.
 
