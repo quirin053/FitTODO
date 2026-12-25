@@ -7,7 +7,7 @@ typedef UsageEvent = ({int type, int at, String app, String screen});
 
 // UsageEvents.Event of Android
 const _resumed = 1, _paused = 2, _stopped = 23;
-const _screenOff = 16, _shutdown = 26, _startup = 27;
+const _touched = 7, _screenOff = 16, _shutdown = 26, _startup = 27;
 
 /// Stands for any app, two next to each other count once.
 const allApps = '';
@@ -46,6 +46,7 @@ Map<String, Map<String, double>> screenTime(
     open.clear();
   }
 
+  // Of what was in front. A phone reports other things before it has started.
   var last = 0;
   for (final e in events) {
     switch (e.type) {
@@ -66,7 +67,16 @@ Map<String, Map<String, double>> screenTime(
       case _screenOff || _shutdown:
         closeAll(e.at);
     }
-    last = e.at;
+    if (const {
+      _resumed,
+      _paused,
+      _stopped,
+      _touched,
+      _screenOff,
+      _shutdown,
+    }.contains(e.type)) {
+      last = e.at;
+    }
   }
   closeAll(now);
   return result;

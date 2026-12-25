@@ -43,6 +43,7 @@ class Note {
     this.inputs = const {},
     this.every,
     this.expires,
+    this.silent = false,
   });
 
   /// Unique among all notes.
@@ -71,12 +72,16 @@ class Note {
   /// Milliseconds after which it disappears.
   final int? expires;
 
+  /// An answer to what somebody just did.
+  final bool silent;
+
   /// A few characters for the status bar, where a [clock] does not count.
   final String? chip;
 
   /// Percent of what is to be reached.
   final int? progress;
 
+  /// The same without a sound.
   Note withBody(String body) => Note(
     key,
     channel,
@@ -85,6 +90,7 @@ class Note {
     payload: payload,
     actions: actions,
     inputs: inputs,
+    silent: true,
   );
 
   /// Stays without a sound until something changes.
@@ -322,7 +328,8 @@ class Notifications {
         showProgress: n.progress != null,
         maxProgress: 100,
         progress: n.progress ?? 0,
-        onlyAlertOnce: n.lasting || n.expires != null,
+        onlyAlertOnce: n.lasting,
+        silent: n.silent,
         showWhen: clock != null || !n.lasting,
         usesChronometer: clock != null,
         chronometerCountDown: clock?.down ?? false,

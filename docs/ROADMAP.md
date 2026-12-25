@@ -187,8 +187,10 @@ Der Branch baut auf M12 auf, weil sein Datenbankschema (Version 9) auf dem von M
 - [x] „Laufen 5km 30min gestern“ wird ein Eintrag von gestern.
 - [x] Je ein Widget zeigt eine eigene Ansicht, den Stand eines Goals und den Schnellstart einer Activity. Sie stimmen auch nach einem Abgleich im Hintergrund. Am Emulator mit Android 15 geprüft.
 - [x] Um 21 Uhr fragt eine Benachrichtigung nach der Stimmung. Die Antwort wird ein Eintrag, ohne dass die App aufgeht. Am Emulator mit Android 15 geprüft, mit einer anderen Uhrzeit.
-- [ ] Eine hartnäckige Erinnerung kommt wieder, bis der Task erledigt ist, auch nach dem Wegwischen und nach einem Neustart.
-- [ ] Die Nutzungszeit einer App zählt für ein Goal mit „Höchstens“. Zwei Handys zählen zusammen und nichts doppelt.
+- [x] Eine hartnäckige Erinnerung kommt wieder, bis der Task erledigt ist, auch nach dem Wegwischen und nach einem Neustart. Neustart nur am Emulator geprüft.
+- [x] Die Nutzungszeit einer App zählt für ein Goal mit „Höchstens“. Zwei Handys zählen zusammen und nichts doppelt. Zwei Handys nur im Test geprüft.
+- [x] Kachel, Schnelleingabe, Abfrage, hartnäckige Erinnerung und Bildschirmzeit auf einem echten Handy mit Android 17, das Update von Schema 12 ebenso.
+- [ ] Widgets auf einem echten Handy, hartnäckige Erinnerung über Nacht ohne Ladekabel.
 
 ## Geplant
 

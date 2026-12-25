@@ -465,20 +465,12 @@ Future<void> editEntry(
                 avatar: const Icon(Icons.schedule, size: 18),
                 label: Text(DateFormat.Hm('de').format(at)),
                 onPressed: () async {
-                  final t = await showTimePicker(
-                    context: context,
-                    initialTime: TimeOfDay.fromDateTime(at),
+                  final t = await pickTime(
+                    context,
+                    DateFormat.Hm('de').format(at),
                   );
                   if (t != null) {
-                    setState(
-                      () => at = DateTime(
-                        at.year,
-                        at.month,
-                        at.day,
-                        t.hour,
-                        t.minute,
-                      ),
-                    );
+                    setState(() => at = DateTime.parse('${dayOf(at)} $t'));
                   }
                 },
               ),

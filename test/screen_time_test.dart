@@ -54,7 +54,7 @@ void main() {
         e(16, at('10:10'), '', ''),
         e(2, at('10:11')),
         e(1, at('11:00')),
-        e(5, at('11:05')),
+        e(7, at('11:05')),
         e(27, at('13:00'), '', ''),
         e(1, at('14:00')),
       ], now: at('14:02')).values.single['chat'],
@@ -66,7 +66,9 @@ void main() {
     expect(
       screenTime([
         e(1, at('02:30')),
-        e(5, at('02:39')),
+        e(7, at('02:39')),
+        e(15, at('16:27'), '', ''),
+        e(5, at('16:27'), '', ''),
         e(1, at('16:28'), 'com.android.settings', 'x.FallbackHome'),
         e(27, at('16:29'), '', ''),
         e(2, at('16:29'), 'com.android.settings', 'x.FallbackHome'),

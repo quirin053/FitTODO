@@ -270,6 +270,7 @@ Future<void> _answer(Ref ref, String key, String text) async {
             body: '$answer, gespeichert',
             payload: note.payload,
             expires: 4000,
+            silent: true,
           ),
   );
 }

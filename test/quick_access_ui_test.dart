@@ -2,6 +2,7 @@ import 'package:fittodo/core/units.dart';
 import 'package:fittodo/data/db.dart';
 import 'package:fittodo/data/importer.dart';
 import 'package:fittodo/platform/connectors.dart';
+import 'package:fittodo/ui/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -115,6 +116,29 @@ void main() {
     await tester.tap(find.text('Speichern'));
     await tester.pumpAndSettle();
     expect(find.text('Mo, Di, Mi, Do, Fr 21:00'), findsOneWidget);
+  });
+
+  testWidgets('a time can be typed with small text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 0.85;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    String? picked;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => picked = await pickTime(context, '21:30'),
+            child: const Text('Uhrzeit'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Uhrzeit'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.keyboard_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(picked, '21:30');
   });
 
   appTest('a reminder becomes stubborn', (tester) async {

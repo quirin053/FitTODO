@@ -117,15 +117,8 @@ class PromptSection extends ConsumerWidget {
                   avatar: const Icon(Icons.add, size: 18),
                   label: const Text('Uhrzeit'),
                   onPressed: () async {
-                    final t = await showTimePicker(
-                      context: context,
-                      initialTime: const TimeOfDay(hour: 8, minute: 0),
-                    );
-                    if (t == null) return;
-                    String two(int n) => n.toString().padLeft(2, '0');
-                    setState(
-                      () => times.add('${two(t.hour)}:${two(t.minute)}'),
-                    );
+                    final t = await pickTime(context, '08:00');
+                    if (t != null) setState(() => times.add(t));
                   },
                 ),
               ],

@@ -187,21 +187,11 @@ class SettingsPage extends ConsumerWidget {
                       subtitle: const Text('Wenn der Termin keine Uhrzeit hat'),
                       trailing: Text(ref.watch(reminderTimeProvider)),
                       onTap: () async {
-                        final [hour, minute] = ref
-                            .read(reminderTimeProvider)
-                            .split(':')
-                            .map(int.parse)
-                            .toList();
-                        final picked = await showTimePicker(
-                          context: context,
-                          initialTime: TimeOfDay(hour: hour, minute: minute),
+                        final picked = await pickTime(
+                          context,
+                          ref.read(reminderTimeProvider),
                         );
-                        if (picked == null) return;
-                        String two(int n) => n.toString().padLeft(2, '0');
-                        save(
-                          'reminderTime',
-                          '${two(picked.hour)}:${two(picked.minute)}',
-                        );
+                        if (picked != null) save('reminderTime', picked);
                       },
                     ),
                     ListTile(
