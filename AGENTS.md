@@ -60,7 +60,7 @@ Flutter vom **Master-Kanal**. Zuletzt geprüft: 3.52.0-1.0.pre-376, Revision `34
 
 ## GitHub Actions
 
-[android.yml](.github/workflows/android.yml) läuft bei jedem Push (außer reinen `.md`-Änderungen) und von Hand über „Run workflow“: erst `check.dart`, dann eine Release-APK für arm64. Der Download steht 14 Tage in der Zusammenfassung des Laufs.
+[android.yml](.github/workflows/android.yml) führt bei jedem Push `check.dart` aus (außer bei reinen `.md`-Änderungen). Eine Release-APK für arm64 baut GitHub nur, wenn der Lauf von Hand gestartet wird: auf GitHub unter Actions → „Test und APK“ → „Run workflow“ oder mit `gh workflow run android.yml --ref <branch>`. Der Download steht 14 Tage in der Zusammenfassung des Laufs.
 
 - Die Flutter-Revision steht fest im Workflow. Nach einem Flutter-Update dort und oben anpassen.
 - Damit die APK eine installierte App aktualisiert, muss das Secret `DEBUG_KEYSTORE` den Debug-Schlüssel des PCs enthalten. Ohne das Secret hat jede APK einen neuen Schlüssel. Einmalig in PowerShell:
