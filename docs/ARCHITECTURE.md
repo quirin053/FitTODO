@@ -24,6 +24,9 @@ Stand: 25.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf
 | Eintrag | Eine getrackte Ausführung mit einem oder mehreren Werten | `Entry`, `EntryValue` |
 | Satz | Teil eines Eintrags mit eigenen Werten, etwa 12 Wdh. mit 20 kg | `EntryValue.setIndex` |
 | Sitzung | Laufendes Tracking, wird beim Speichern zum Eintrag | `Session` |
+| Routine | Mehrere Schritte nacheinander, mit Runden und Pausen. Läuft als eine Sitzung | `Routine`, `RoutineStep` |
+| Phase | Abschnitt einer laufenden Routine: Vorlauf, Arbeit oder Pause | `Phase`, `Session.plan` |
+| Berechneter Wert | Pace, Tempo, Volumen oder Maximalgewicht aus den Werten eines Eintrags | `Derived`, `DerivedMeasure` |
 | Konto | Währung oder Skill, auf dem Buchungen landen | `Account`, `Booking` |
 | Ertrag | Was ein Task oder eine Activity einbringt | `Yield` |
 | Ansicht | Gespeicherter Filter | `SavedView`, `Filter` |
@@ -89,6 +92,9 @@ erDiagram
         text mode "stopwatch, timer"
         text steps "Schnelltasten"
         bool overflow
+        real raise "Steigern um, leer = ohne"
+        int raiseSets "nach so vielen Sätzen"
+        real raiseAt "mit mindestens"
     }
     ENTRY {
         int startedAt
@@ -105,7 +111,8 @@ erDiagram
 
 | Weitere Tabellen | Inhalt |
 |---|---|
-| `sessions`, `settings` | Laufendes Tracking, gemeinsame Einstellungen |
+| `sessions`, `settings` | Laufendes Tracking mit Ende der Satzpause, gemeinsame Einstellungen |
+| `routines`, `routine_steps` | Runden, Vorlauf und Rundenpause, dazu je Schritt Activity (leer = nur Zeit), Sätze, Sekunden (leer = bis man weitertippt) und Pause |
 | `profiles` | Name, Symbol und Farbe. Das Standardprofil `main` gibt es immer |
 | `links` | Zuordnung mit der ID `garmin:running.distance` zu Activity und Metrik |
 | `reminders` | Eigener Zeitpunkt oder Minuten vor einem Termin des Tasks, `every` = Minuten bis zum nächsten Klingeln |
@@ -197,6 +204,15 @@ erDiagram
 - Eine Serie reißt erst, wenn der laufende Zeitraum vorbei ist. Mit Obergrenze zählt er auch erst dann, und bei Summe oder Höchstwert reißt sie sofort, wenn die Grenze überschritten ist. Durchschnitt, Minimum und letzter Wert können sich noch ändern.
 - Ein Zeitraum ohne Eintrag hält eine Obergrenze nur bei einer Summe ein, und nur nach dem ersten Eintrag. Sonst ist nichts bekannt, und die Serie reißt. Bei Templates beendet eine verpasste Instanz die Serie, übersprungene zählen nicht.
 
+**Training**
+- Berechnete Werte entstehen beim Anzeigen und werden nie gespeichert. Mehrere Einträge zusammen zählen gewichtet: Pace ist die ganze Zeit durch die ganze Distanz, nicht der Durchschnitt der Paces. Einträge, denen Zeit oder Distanz fehlt, bleiben außen vor.
+- Die Steigerung vergleicht die Sätze des letzten Eintrags mit der Regel. Wie voll ein Satz war, sagt die gezählte Metrik daneben, etwa die Wiederholungen zum Gewicht. Vorgeschlagen wird vom höchsten Wert aus, den genug volle Sätze erreicht haben. Aufwärmsätze stören deshalb nicht.
+- Die Satzpause ist ein Endzeitpunkt an der Sitzung (`restUntil`). Kein Zähler läuft.
+- Beim Start wird aus der Routine ein fester Ablauf aus Phasen, der an der Sitzung steht. Änderungen an der Routine gelten erst beim nächsten Mal. Gespeichert ist nur, seit wann welche Phase läuft. Wo die Routine gerade steht, folgt aus der Uhrzeit. Sie läuft deshalb auch ohne App richtig weiter.
+- Die ID jedes Eintrags folgt aus Sitzung und Activity. Speichern zwei Geräte dieselbe Routine, entsteht jeder Eintrag einmal.
+- Ein Gerät **führt** die Routine: das, auf dem sie gestartet oder zuletzt bedient wurde. Nur dieses spricht und speichert am Ende von selbst. Das steht in `locals` unter `guided` und wird nicht abgeglichen. Im Trainingsmodus einer normalen Sitzung gilt dasselbe für die Ansagen.
+- Zu einem Task gehören alle Einträge einer Routine, die für ihn gestartet wurde. Ein Schritt ohne Activity zählt nur dort, ohne Task entfällt er.
+
 **Antworten**
 - Eine Skala speichert die Stelle ab 1 und lässt sich mitteln, Ja/Nein speichert 1 und 0. Eine Auswahl speichert ebenfalls die Stelle, die Zahl hat dort aber keine Bedeutung. Deshalb gibt es für sie weder Goals noch Ziele. Neue Antworten gehören ans Ende, sonst ändern alte Einträge ihre Bedeutung.
 - 0 zählt nur bei Ja/Nein als Wert, sonst heißt 0 „nichts erfasst“.
@@ -274,12 +290,17 @@ Syncthing überträgt nur Dateien. Die App sorgt dafür, dass nie zwei Geräte d
 - **Kommandos.** Knöpfe in Benachrichtigungen, Widget, Teilen-Menü, Orte und NFC-Tags schicken alle ein kurzes Kommando wie `done:<id>` an `runCommand`. Läuft die App, erledigt sie es selbst. Sonst öffnet ein eigener Isolate die Datenbank, damit nie zwei zugleich daran arbeiten.
 - **Benachrichtigungen.** `Publisher` berechnet, was sichtbar oder geplant sein soll. `Notifications` überträgt nur die Unterschiede. Jeder Hinweis bildet eine eigene Gruppe. Sonst fasst Android sie zusammen, und ein Tipp öffnet nur die App statt des Tasks. Nach einem Neustart stellt Android die Alarme wieder her.
 - **Wiederholtes Klingeln** ist ein einziger wiederkehrender Alarm je Erinnerung, er läuft ohne die App weiter und ersetzt seine eigene Benachrichtigung. Einzeln geplante Wiederholungen kämen nach einem Neustart alle auf einmal, denn Android holt vergangene Alarme sofort nach. Abfragen stehen sieben Tage im Voraus.
+- **Ansagen.** `coach.dart` plant im Voraus, was wann zu hören ist und wie die Benachrichtigung in jeder Phase aussieht. `Coach.kt` führt den Plan als Vordergrunddienst aus, mit Sprachausgabe, Tönen und gehaltenem Prozessor, auch bei gesperrtem Bildschirm und beendeter App. Am Ende schickt er das Kommando `over:<sitzung>`, das die Routine speichert. Fällt der Dienst aus, speichert die App beim nächsten Lauf mit den richtigen Zeiten.
+  - Der Plan geht über die Einstellungen von `home_widget` und einen Broadcast an den Dienst. Ein eigener Kanal wäre in den Isolates des Hintergrunds nicht erreichbar.
+  - Der Dienst hat den Typ `mediaPlayback`, denn [ab Android 17](https://developer.android.com/about/versions/17/changes/bg-audio) dürfen Apps im Hintergrund nur noch so Ton ausgeben. Er läuft nur, solange etwas zu sagen ist.
+  - Das Ende der Satzpause ist zusätzlich ein exakter Alarm wie beim Timer. Er kommt auch ohne Ansagen.
+- **Lautstärketasten** zählen nur, solange der Trainingsmodus vorne ist. Dann verbraucht die App den Tastendruck, sonst reicht sie ihn an Android weiter.
 - **Schnelleingabe und Antworten** kommen als Kommandos `add:<text>` und `answer:<frage>:<text>` mit dem Text der Benachrichtigung.
 - **Widgets.** `widgets.dart` legt für jede getroffene Auswahl den fertigen Inhalt ab, `ChosenWidget.kt` zeichnet ihn nur. `WidgetSetup.kt` ist die Auswahl beim Ablegen und braucht dafür keine laufende App. Neu geschrieben wird nur, was sich geändert hat. Die laufende Zeit zählt Android selbst.
 - `RelayActivity` ist unsichtbar und nimmt geteilte Texte, Tipps auf das Widget und NFC-Tags an.
 - **Orte** überwachen die Google-Play-Dienste, auch bei beendeter App. Sie lösen typischerweise erst nach 2 bis 6 Minuten aus. Android vergisst sie bei Neustart und App-Update, dann meldet ein Empfänger sie sofort neu an. Zusätzlich erneuert die App sie täglich.
 - Die **Karte** lädt Kacheln von OpenStreetMap, der Server sieht also den gezeigten Ausschnitt. Sonst geht nur ins Netz, was eine verbundene Quelle abruft (Abschnitt 8).
-- **NFC-Tags** tragen eine Adresse: `fittodo://start/<template>` oder `fittodo://track/<activity>`. Sie gelten damit auf allen Geräten.
+- **NFC-Tags** tragen eine Adresse: `fittodo://start/<template>`, `fittodo://track/<activity>` oder `fittodo://routine/<routine>`. Sie gelten damit auf allen Geräten.
 - Release-Builds laufen ohne Verkleinerung (`isMinifyEnabled = false`), sonst fehlen Klassen der Hintergrunddienste.
 - **Windows** erinnert nur, solange die App offen ist. Widgets, Orte, NFC und Sensor gibt es dort nicht.
 
