@@ -113,6 +113,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | ACT-11 | Letztes Mal und Bestwert | Im Tracking-Fenster den vorigen Wert und den Rekord zeigen | E | Fertig | S | TRK-01, ACT-06 | Auf deinen Wunsch aufgenommen. Motiviert im richtigen Moment |
 | ACT-14 | Höchstens und Bereiche | Goals mit Untergrenze, Obergrenze oder beidem, samt Serie | E | Fertig | S | ACT-07, STA-03 | „Höchstens 2 Kaffee“ und „7 bis 9 h Schlaf“ ließen sich nicht ausdrücken |
 | ACT-15 | Durchschnitt, Minimum, letzter Wert | Weitere Arten, mehrere Werte einer Metrik zusammenzufassen | E | Fertig | S | ACT-03 | Körpergewicht, Ruhepuls und Rundenzeit sind weder Summe noch Höchstwert |
+| ACT-22 | Werte in der Liste | Jede Activity zeigt in der Liste, was heute, diese Woche, diesen Monat oder insgesamt zusammenkam. Zeitraum für alle oder einzeln, Metriken ausblendbar | N | Fertig | S | ACT-06, ACT-15 | Ausdrücklich gefordert. Schritte und Zeiten sieht man so ohne Öffnen |
 
 ### 6. Tracking
 
