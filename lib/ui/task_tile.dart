@@ -5,6 +5,7 @@ import '../core/dates.dart';
 import '../core/units.dart';
 import '../data/db.dart';
 import '../core/repeat.dart';
+import '../data/places.dart';
 import '../data/providers.dart';
 import '../data/recurrence.dart';
 import '../data/tracking.dart';
@@ -121,6 +122,8 @@ class TaskTile extends ConsumerWidget {
       if (options.shows(Field.marks)) ...[
         if (tree.remindersOf(task).isNotEmpty)
           const _Meta(Icons.notifications_outlined, null),
+        if (!task.isTemplate && ref.watch(placesOfProvider(task.id)).isNotEmpty)
+          const _Meta(Icons.place_outlined, null),
         if (task.notes.isNotEmpty) const _Meta(Icons.notes, null),
       ],
       if (options.shows(Field.lists))
@@ -158,6 +161,14 @@ class TaskTile extends ConsumerWidget {
       ),
       _ => _SwipeHint(a.icon, a.label, a.color, alignment),
     };
+    void hold() => selecting
+        ? select()
+        : showTaskMenu(
+            context,
+            ref,
+            task,
+            select: inParent || task.isTemplate ? null : select,
+          );
     return Dismissible(
       key: ValueKey(task.id),
       direction: selecting
@@ -184,14 +195,8 @@ class TaskTile extends ConsumerWidget {
             }
             openTask(context, task.id);
           },
-          onLongPress: () => selecting
-              ? select()
-              : showTaskMenu(
-                  context,
-                  ref,
-                  task,
-                  select: inParent || task.isTemplate ? null : select,
-                ),
+          onLongPress: hold,
+          onSecondaryTap: hold,
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,

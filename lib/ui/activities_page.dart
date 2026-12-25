@@ -67,50 +67,8 @@ class ActivitiesPage extends ConsumerWidget {
           return false;
         },
         child: Card(
-          child: ListTile(
-            leading: IconBadge(
-              a.icon,
-              a.color,
-              onPick: (icon, color) => ref.read(storeProvider).write([
-                ActivitiesCompanion(
-                  id: Value(a.id),
-                  icon: Value(icon),
-                  color: Value(color),
-                ),
-              ]),
-            ),
-            title: Text(a.name),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 6,
-              children: [
-                Text((measures[a.id] ?? []).map((m) => m.name).join(' · ')),
-                for (final g in goals[a.id] ?? const <Goal>[])
-                  if ((measures[a.id] ?? [])
-                          .where((m) => m.id == g.metricId)
-                          .firstOrNull
-                      case final m?)
-                    GoalBar(g, m),
-              ],
-            ),
-            trailing: a.archived
-                ? IconButton(
-                    tooltip: 'Wiederherstellen',
-                    icon: const Icon(Icons.unarchive_outlined),
-                    onPressed: () => ref.read(storeProvider).write([
-                      ActivitiesCompanion(
-                        id: Value(a.id),
-                        archived: const Value(false),
-                      ),
-                    ]),
-                  )
-                : IconButton.filledTonal(
-                    tooltip: 'Tracken',
-                    icon: const Icon(Icons.play_arrow),
-                    onPressed: () => showTracking(context, activityId: a.id),
-                  ),
-            onTap: () => open(a),
-            onLongPress: () => showSheet<void>(
+          child: HoldAction(
+            () => showSheet<void>(
               context,
               title: a.name,
               builder: (_) => Column(
@@ -146,6 +104,51 @@ class ActivitiesPage extends ConsumerWidget {
                 ],
               ),
             ),
+            (menu) => ListTile(
+              leading: IconBadge(
+                a.icon,
+                a.color,
+                onPick: (icon, color) => ref.read(storeProvider).write([
+                  ActivitiesCompanion(
+                    id: Value(a.id),
+                    icon: Value(icon),
+                    color: Value(color),
+                  ),
+                ]),
+              ),
+              title: Text(a.name),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 6,
+                children: [
+                  Text((measures[a.id] ?? []).map((m) => m.name).join(' · ')),
+                  for (final g in goals[a.id] ?? const <Goal>[])
+                    if ((measures[a.id] ?? [])
+                            .where((m) => m.id == g.metricId)
+                            .firstOrNull
+                        case final m?)
+                      GoalBar(g, m),
+                ],
+              ),
+              trailing: a.archived
+                  ? IconButton(
+                      tooltip: 'Wiederherstellen',
+                      icon: const Icon(Icons.unarchive_outlined),
+                      onPressed: () => ref.read(storeProvider).write([
+                        ActivitiesCompanion(
+                          id: Value(a.id),
+                          archived: const Value(false),
+                        ),
+                      ]),
+                    )
+                  : IconButton.filledTonal(
+                      tooltip: 'Tracken',
+                      icon: const Icon(Icons.play_arrow),
+                      onPressed: () => showTracking(context, activityId: a.id),
+                    ),
+              onTap: () => open(a),
+              onLongPress: menu,
+            ),
           ),
         ),
       ),
@@ -170,16 +173,7 @@ class ActivitiesPage extends ConsumerWidget {
       floatingActionButton: FloatingActionButton(
         heroTag: null,
         tooltip: 'Neue Activity',
-        onPressed: () async {
-          final id = await showSheet<String>(
-            context,
-            title: 'Neue Activity',
-            builder: (_) => const _NewActivity(),
-          );
-          if (id != null && context.mounted) {
-            showTracking(context, activityId: id);
-          }
-        },
+        onPressed: () => newActivity(context),
         child: const Icon(Icons.add),
       ),
       body: Center(
@@ -206,6 +200,16 @@ class ActivitiesPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Asks for a new activity and opens it for tracking.
+Future<void> newActivity(BuildContext context) async {
+  final id = await showSheet<String>(
+    context,
+    title: 'Neue Activity',
+    builder: (_) => const _NewActivity(),
+  );
+  if (id != null && context.mounted) showTracking(context, activityId: id);
 }
 
 class _NewActivity extends ConsumerStatefulWidget {

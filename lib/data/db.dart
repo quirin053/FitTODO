@@ -207,12 +207,14 @@ class Targets extends Table with Synced {
   RealColumn get value => real().withDefault(const Constant(0))();
 }
 
-/// What an activity should reach in every [period], without any task.
+/// What an activity should reach in every [period], without any task: at least
+/// [value], 0 for any, and at most [most].
 @TableIndex(name: 'goals_activity', columns: {#activityId})
 class Goals extends Table with Synced {
   TextColumn get activityId => text().withDefault(const Constant(''))();
   TextColumn get metricId => text().withDefault(const Constant(''))();
   RealColumn get value => real().withDefault(const Constant(0))();
+  RealColumn get most => real().nullable()();
   TextColumn get period =>
       textEnum<Period>().withDefault(const Constant('week'))();
 }
@@ -281,7 +283,7 @@ enum Crossing {
 }
 
 /// Starts a template on arriving at a place, leaving it, or after staying
-/// there for some [minutes].
+/// there for some [minutes]. With the id of a task it reminds instead.
 class PlaceTriggers extends Table with Synced {
   TextColumn get templateId => text().withDefault(const Constant(''))();
   TextColumn get placeId => text().withDefault(const Constant(''))();
@@ -516,7 +518,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

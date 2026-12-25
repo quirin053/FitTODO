@@ -1,0 +1,224 @@
+import 'dart:convert';
+import 'dart:io' show FileSystemException;
+
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../core/clock.dart';
+import '../core/dates.dart';
+import '../core/quick_add.dart';
+import 'db.dart';
+import 'folder.dart';
+import 'ledger.dart';
+import 'providers.dart';
+import 'store.dart';
+import 'task_actions.dart';
+import 'tracking.dart';
+
+/// Everything the short syntax can refer to in a profile.
+final namesIn = Provider.family<Names, String>((ref, profile) {
+  final tree = ref.watch(treeProvider).within(profile);
+  final accounts = tree.ownAccounts;
+  final activities = [
+    for (final a in ref.watch(activitiesProvider).value ?? <Activity>[])
+      if (!a.archived && tree.shows(a.profiles)) a,
+  ];
+  final measures = ref.watch(measuresProvider);
+  return Names(
+    lists: {for (final l in tree.lists) l.id: l.name},
+    tasks: {
+      for (final t in tree.tasks)
+        if (t.status == Status.open) t.id: t.title,
+    },
+    activities: {for (final a in activities) a.id: a.name},
+    quantities: {
+      for (final a in activities)
+        a.id: [
+          for (final m in measures[a.id] ?? const <Measure>[])
+            (id: m.id, dimension: m.dimension, unit: m.unit),
+        ],
+    },
+    currencies: {
+      for (final a in accounts)
+        if (a.kind == AccountKind.currency) a.id: a.name,
+    },
+    tags: {for (final t in tree.tags.values) t.id: t.name},
+    skills: {
+      for (final a in accounts)
+        if (a.kind == AccountKind.skill) a.id: a.name,
+    },
+  );
+});
+
+final namesProvider = Provider(
+  (ref) => ref.watch(namesIn(ref.watch(profileProvider))),
+);
+
+extension QuickTasks on TaskActions {
+  /// Creates what [q] says. [planned] and [listId] are used where it says
+  /// nothing itself, for [id] see [TaskActions.add].
+  Future<(String, Change)> addQuick(
+    QuickAdd q, {
+    String? planned,
+    String? listId,
+    String? id,
+    TasksCompanion more = const TasksCompanion(),
+  }) {
+    final String base = q.base ?? ref.read(todayProvider);
+    final repeats = q.repeat != null;
+    String? when(String? w) => repeats ? toRelative(w, base) : w;
+    return add(
+      id: id,
+      more.copyWith(
+        title: more.title.present ? null : Value(q.title),
+        priority: Value(q.priority),
+        plannedStart: Value(when(q.planned ?? planned)),
+        due: Value(when(q.due)),
+        isTemplate: Value(repeats),
+        rrule: Value(q.repeat?.rule),
+        repeatFrom: Value(repeats ? base : null),
+        afterDone: Value(q.afterDone),
+        parentId: Value(q.parentId),
+        estimate: Value(q.estimate),
+        xp: q.xp == null ? null : Value(q.xp!),
+      ),
+      lists: {?q.listId ?? (q.parentId == null ? listId : null)},
+      remind: ref.read(autoRemindProvider),
+      attached: (id) => [
+        for (final MapEntry(:key, :value) in q.targets.entries)
+          TaskActions.target(id, q.activityId!, key, value),
+        for (final MapEntry(:key, :value) in q.rewards.entries)
+          Ledger.gives(id, key, amount: value ?? 0),
+        for (final t in q.tags) TaskActions.tag(id, t),
+      ],
+    );
+  }
+}
+
+final inbox = Provider(Inbox.new);
+
+/// Text files in the subfolder "eingang" of the sync folder. Every line
+/// becomes a task, then the file is deleted. All devices read the same files,
+/// so the id of a task follows from the file and the line.
+class Inbox {
+  Inbox(this.ref);
+  final Ref ref;
+
+  static final _text = RegExp(r'^[^.~].*\.(txt|md)$', caseSensitive: false);
+
+  /// Syncthing keeps both files when two devices write one at the same time.
+  static final _conflict = RegExp(r'\.sync-conflict-\d{8}-\d{6}(-\w+)?');
+
+  /// Returns how many tasks are new.
+  Future<int> take(String path) async {
+    final folder = Folder(path);
+    var count = 0;
+    for (final sub in await folder.folders()) {
+      if (sub.toLowerCase() != 'eingang') continue;
+      for (final name in await folder.files(sub)) {
+        if (!_text.hasMatch(name)) continue;
+        try {
+          count += await _read(folder, '$sub/$name', name);
+        } on FileSystemException {
+          continue; // gone or still open elsewhere, try again later
+        }
+      }
+    }
+    return count;
+  }
+
+  Future<int> _read(Folder folder, String file, String name) async {
+    final written = await folder.modified(file);
+    // Somebody may still be writing.
+    final age = DateTime.now().difference(written);
+    if (!age.isNegative && age < const Duration(seconds: 5)) return 0;
+    final text = decodeText(await folder.bytes(file));
+
+    // Names are only known once the data is loaded. Something has to listen to
+    // it, as the app and `reload` do.
+    await Future.wait([
+      ref.read(rowsProvider.future),
+      ref.read(activitiesProvider.future),
+      ref.read(metricsProvider.future),
+      ref.read(activityMetricsProvider.future),
+      ref.read(settingsProvider.future),
+    ]);
+    final origin = name.replaceFirst(_conflict, '');
+    final profile = _profileOf(origin), names = ref.read(namesIn(profile));
+    final today = todayAt(written, ref.read(dayStartProvider));
+    final tasks = ref.read(taskActions);
+    final namespace = TaskActions.copyId(Namespace.url.value, origin);
+    final seen = <String, int>{};
+    var count = 0;
+    for (final (i, line) in taskLines(text).indexed) {
+      final nth = seen.update(line, (n) => n + 1, ifAbsent: () => 0);
+      final id = await _idFor(namespace, '$line\n$nth', written);
+      if (id == null) continue;
+      final q = QuickAdd.parse(line, today: today, names: names);
+      await tasks.addQuick(
+        q,
+        id: id,
+        more: TasksCompanion(
+          title: Value(q.title.isEmpty ? line : q.title),
+          profile: Value(profile),
+          sort: Value(tasks.now + i.toDouble()),
+        ),
+      );
+      count++;
+    }
+    // Lines added in the meantime are left for the next time.
+    if (await folder.modified(file) == written) await folder.delete(file);
+    if (count > 0) {
+      await ref.read(storeProvider).log('Eingang: $count Tasks aus „$name“');
+    }
+    return count;
+  }
+
+  /// "Arbeit.txt" belongs to the profile of that name.
+  String _profileOf(String file) {
+    final name = file.substring(0, file.lastIndexOf('.')).toLowerCase();
+    return ref
+            .read(treeProvider)
+            .profiles
+            .where((p) => p.name.toLowerCase() == name)
+            .firstOrNull
+            ?.id ??
+        mainProfile;
+  }
+
+  /// Null if the task exists already. The same line may come again once its
+  /// task is closed, but only in a file written after that.
+  Future<String?> _idFor(
+    String namespace,
+    String line,
+    DateTime written,
+  ) async {
+    final db = ref.read(storeProvider).db;
+    for (var n = 0; ; n++) {
+      final id = TaskActions.copyId(namespace, '$line\n$n');
+      final task = await (db.select(
+        db.tasks,
+      )..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (task == null) return id;
+      final end = task.deleted
+          ? Clock.timeOf(Store.stampIn(task.meta, 'deleted'))
+          : task.closedAt;
+      if (end == null || written.millisecondsSinceEpoch <= end) return null;
+    }
+  }
+}
+
+/// PowerShell writes UTF-16, old programs one byte per letter.
+String decodeText(List<int> bytes) {
+  if (bytes case [0xFF, 0xFE, ...final rest]) {
+    return String.fromCharCodes([
+      for (var i = 0; i + 1 < rest.length; i += 2) rest[i] | rest[i + 1] << 8,
+    ]);
+  }
+  try {
+    return utf8.decode(bytes);
+  } on FormatException {
+    return latin1.decode(bytes);
+  }
+}

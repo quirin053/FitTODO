@@ -19,6 +19,7 @@ Widget? profileButton(BuildContext context, WidgetRef ref) {
   if (all.length < 2) return null;
   final id = ref.watch(profileProvider);
   final i = all.indexWhere((p) => p.id == id), present = all[i];
+  void next() => showProfile(ref, all[(i + 1) % all.length].id);
   return Center(
     child: Semantics(
       label: 'Profil ${present.name}',
@@ -50,7 +51,8 @@ Widget? profileButton(BuildContext context, WidgetRef ref) {
             ],
           ),
         ),
-        onLongPress: () => showProfile(ref, all[(i + 1) % all.length].id),
+        onLongPress: next,
+        onSecondaryTap: next,
         child: Padding(
           padding: const EdgeInsets.all(4),
           child: IconBadge(present.icon, present.color),

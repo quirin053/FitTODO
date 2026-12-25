@@ -9,18 +9,24 @@ import 'selection.dart';
 import 'settings_page.dart';
 import 'task_view.dart';
 
-/// Bottom navigation on phones, side navigation on wide windows.
-class Shell extends ConsumerStatefulWidget {
-  const Shell({super.key});
+/// The chosen area.
+final areaProvider = NotifierProvider(Area.new);
 
+class Area extends Notifier<int> {
   @override
-  ConsumerState<Shell> createState() => _ShellState();
+  int build() => 0;
+
+  void show(int i) {
+    ref.read(selectionProvider.notifier).clear();
+    state = i;
+  }
 }
 
-class _ShellState extends ConsumerState<Shell> {
-  var _index = 0;
+/// Bottom navigation on phones, side navigation on wide windows.
+class Shell extends ConsumerWidget {
+  const Shell({super.key});
 
-  static final _tabs = [
+  static final areas = [
     ('Heute', Icons.today_outlined, Icons.today, TaskViewPage(TaskView.today)),
     ('Listen', Icons.folder_outlined, Icons.folder, const ListsPage()),
     ('Activities', Icons.bolt_outlined, Icons.bolt, const ActivitiesPage()),
@@ -28,18 +34,15 @@ class _ShellState extends ConsumerState<Shell> {
     ('Mehr', Icons.tune_outlined, Icons.tune, const SettingsPage()),
   ];
 
-  void _select(int i) {
-    ref.read(selectionProvider.notifier).clear();
-    setState(() => _index = i);
-  }
-
   @override
-  Widget build(BuildContext context) {
-    ref.listen(quickAddRequests, (_, _) => _select(0));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final index = ref.watch(areaProvider);
+    final select = ref.read(areaProvider.notifier).show;
+    ref.listen(quickAddRequests, (_, _) => select(0));
     final wide = MediaQuery.sizeOf(context).width >= 720;
     final page = IndexedStack(
-      index: _index,
-      children: [for (final t in _tabs) t.$4],
+      index: index,
+      children: [for (final t in areas) t.$4],
     );
     return Scaffold(
       body: SafeArea(
@@ -47,11 +50,11 @@ class _ShellState extends ConsumerState<Shell> {
             ? Row(
                 children: [
                   NavigationRail(
-                    selectedIndex: _index,
-                    onDestinationSelected: _select,
+                    selectedIndex: index,
+                    onDestinationSelected: select,
                     labelType: NavigationRailLabelType.all,
                     destinations: [
-                      for (final (label, icon, selected, _) in _tabs)
+                      for (final (label, icon, selected, _) in areas)
                         NavigationRailDestination(
                           icon: Icon(icon),
                           selectedIcon: Icon(selected),
@@ -67,10 +70,10 @@ class _ShellState extends ConsumerState<Shell> {
       bottomNavigationBar: wide
           ? null
           : NavigationBar(
-              selectedIndex: _index,
-              onDestinationSelected: _select,
+              selectedIndex: index,
+              onDestinationSelected: select,
               destinations: [
-                for (final (label, icon, selected, _) in _tabs)
+                for (final (label, icon, selected, _) in areas)
                   NavigationDestination(
                     icon: Icon(icon),
                     selectedIcon: Icon(selected),

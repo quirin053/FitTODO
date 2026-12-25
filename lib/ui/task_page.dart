@@ -7,6 +7,7 @@ import '../core/dates.dart';
 import '../core/units.dart';
 import '../data/db.dart';
 import '../core/repeat.dart';
+import '../data/places.dart';
 import '../data/providers.dart';
 import '../data/recurrence.dart';
 import '../data/task_actions.dart';
@@ -285,6 +286,25 @@ class _Details extends ConsumerWidget {
                   label: const Text('Erinnern'),
                   onPressed: () => addReminder(context, ref, task),
                 ),
+                if (!task.isTemplate) ...[
+                  for (final (t, place) in ref.watch(placesOfProvider(task.id)))
+                    InputChip(
+                      avatar: const Icon(Icons.place_outlined, size: 18),
+                      label: Text(t.describe(place)),
+                      selected: true,
+                      showCheckmark: false,
+                      onPressed: () => editPlaceOf(context, ref, task, t),
+                      onDeleted: () => removePlaceOf(context, ref, t),
+                    ),
+                  ActionChip(
+                    avatar: const Icon(
+                      Icons.add_location_alt_outlined,
+                      size: 18,
+                    ),
+                    label: const Text('Ort'),
+                    onPressed: () => editPlaceOf(context, ref, task),
+                  ),
+                ],
                 if (own.isEmpty)
                   ActionChip(
                     avatar: const Icon(Icons.folder_outlined, size: 18),

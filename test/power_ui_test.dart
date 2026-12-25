@@ -245,6 +245,32 @@ void main() {
     expect(find.text('Auf diesem Gerät nicht angemeldet'), findsOneWidget);
   });
 
+  appTest('a task reminds at a place', (tester) async {
+    await store.write([
+      const TasksCompanion(id: Value('t'), title: Value('Batterien')),
+      const PlacesCompanion(id: Value('shop'), name: Value('Markt')),
+    ]);
+    await tester.pumpAndSettle();
+    openTask(tester.element(find.byType(NavigationBar)), 't');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ort'));
+    await tester.pumpAndSettle();
+    expect(find.text('Am Ort erinnern'), findsOneWidget);
+    await tester.tap(find.text('Verweilen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('5 min'));
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    final chip = find.widgetWithText(InputChip, '5 min bei Markt');
+    expect(chip, findsOneWidget);
+    await tester.tap(
+      find.descendant(of: chip, matching: find.byIcon(Icons.clear)),
+    );
+    await tester.pumpAndSettle();
+    expect(chip, findsNothing);
+    expect(find.text('Ort entfernt'), findsOneWidget);
+  });
+
   appTest('the tracking window can be rearranged', (tester) async {
     await addRun();
     await store.write([

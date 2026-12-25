@@ -71,23 +71,31 @@ class GoalSection extends ConsumerWidget {
       orElse: () => measures.first,
     );
     var period = old?.period ?? Period.week;
-    final amount = TextEditingController(
-      text: old == null ? '' : formatNumber(measure.toShown(old.value)),
+    String shown(double? v) =>
+        v == null ? '' : formatNumber(measure.toShown(v));
+    final least = TextEditingController(
+      text: old == null || old.value == 0 ? '' : shown(old.value),
     );
+    final most = TextEditingController(text: shown(old?.most));
+    var wrong = false;
     return showSheet<void>(
       context,
       title: old == null ? 'Neues Goal' : 'Goal ändern',
       builder: (sheet) => StatefulBuilder(
         builder: (context, setState) {
           Future<void> save() async {
-            final value = parseNumber(amount.text);
-            if (value == null || value <= 0) return;
+            final from = parseNumber(least.text) ?? 0,
+                to = parseNumber(most.text);
+            if (from < 0 || (to == null ? from == 0 : to < from)) {
+              return setState(() => wrong = true);
+            }
             await ref.read(storeProvider).write([
               GoalsCompanion(
                 id: Value(old?.id ?? newId()),
                 activityId: Value(activityId),
                 metricId: Value(measure.id),
-                value: Value(measure.toBase(value)),
+                value: Value(measure.toBase(from)),
+                most: Value(to == null ? null : measure.toBase(to)),
                 period: Value(period),
               ),
             ]);
@@ -110,19 +118,35 @@ class GoalSection extends ConsumerWidget {
                       ),
                   ],
                 ),
-              TextField(
-                controller: amount,
-                autofocus: old == null,
-                inputFormatters: numberInput,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: 'Zielwert',
-                  suffixText: measure.unit,
-                ),
-                onSubmitted: (_) => save(),
+              Row(
+                spacing: 12,
+                children: [
+                  for (final (label, field) in [
+                    ('Mindestens', least),
+                    ('Höchstens', most),
+                  ])
+                    Expanded(
+                      child: TextField(
+                        controller: field,
+                        autofocus: old == null && field == least,
+                        inputFormatters: numberInput,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: label,
+                          suffixText: measure.unit,
+                        ),
+                        onSubmitted: (_) => save(),
+                      ),
+                    ),
+                ],
               ),
+              if (wrong)
+                Text(
+                  'Gib einen Wert an, oder einen Bereich von klein nach groß.',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
               Wrap(
                 spacing: 8,
                 children: [
@@ -143,7 +167,8 @@ class GoalSection extends ConsumerWidget {
   }
 }
 
-/// "12 von 20 km pro Woche" with a bar and the present streak.
+/// "12 von 20 km pro Woche" with a bar and the present streak. With a limit
+/// "1 von höchstens 2 × pro Tag" or "7,5 von 7 bis 9 h pro Tag".
 class GoalBar extends ConsumerWidget {
   const GoalBar(this.goal, this.measure, {super.key, this.streak = false});
 
@@ -154,7 +179,20 @@ class GoalBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context), p = ref.watch(progressProvider(goal));
-    final done = p.value >= goal.value;
+    final bounds = goal.bounds, most = goal.most;
+    final exceeded = bounds.exceeded(p.value);
+    // Without entries only a sum is known.
+    final done =
+        bounds.contains(p.value) &&
+        (p.value > 0 || measure.metric.aggregation == Aggregation.sum);
+    final wanted = [
+      if (goal.value > 0 && most != null)
+        '${formatNumber(measure.toShown(goal.value))} bis'
+      else if (most != null)
+        'höchstens',
+      measure.format(most ?? goal.value),
+    ].join(' ');
+    final full = most ?? goal.value;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
@@ -165,7 +203,7 @@ class GoalBar extends ConsumerWidget {
             Expanded(
               child: Text(
                 '${formatNumber(measure.toShown(p.value))} von '
-                '${measure.format(goal.value)} ${goal.period.per}',
+                '$wanted ${goal.period.per}',
                 style: streak
                     ? theme.textTheme.titleSmall
                     : theme.textTheme.bodySmall,
@@ -176,12 +214,20 @@ class GoalBar extends ConsumerWidget {
                 Icons.check_circle,
                 size: 16,
                 color: theme.colorScheme.primary,
-                semanticLabel: 'Erreicht',
+                semanticLabel: most == null ? 'Erreicht' : 'Eingehalten',
+              ),
+            if (exceeded)
+              Icon(
+                Icons.error_outline,
+                size: 16,
+                color: theme.colorScheme.error,
+                semanticLabel: 'Überschritten',
               ),
           ],
         ),
         LinearProgressIndicator(
-          value: (p.value / goal.value).clamp(0, 1),
+          value: full > 0 ? (p.value / full).clamp(0, 1) : (exceeded ? 1 : 0),
+          color: exceeded ? theme.colorScheme.error : null,
           minHeight: streak ? 8 : 4,
           borderRadius: BorderRadius.circular(4),
           backgroundColor: theme.colorScheme.surfaceContainerHighest,

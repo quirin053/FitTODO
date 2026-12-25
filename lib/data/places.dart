@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/dates.dart';
 import 'db.dart';
 import 'providers.dart';
 
@@ -17,16 +18,38 @@ final placeTriggersProvider = StreamProvider((ref) {
   return (db.select(db.placeTriggers)..where((t) => t.deleted.not())).watch();
 });
 
-/// What should be watched: triggers of templates that exist, with their place.
-final watchedPlacesProvider = Provider((ref) {
+/// Where a template starts or a task reminds.
+typedef Watched = (PlaceTrigger, Place);
+
+final _placedProvider = Provider((ref) {
   final places = {
     for (final p in ref.watch(placesProvider).value ?? <Place>[]) p.id: p,
   };
-  final tree = ref.watch(treeProvider);
-  return [
+  return <Watched>[
     for (final t in ref.watch(placeTriggersProvider).value ?? <PlaceTrigger>[])
-      if (tree.byId[t.templateId]?.isTemplate ?? false)
-        if (places[t.placeId] case final place?) (t, place),
+      if (places[t.placeId] case final place?) (t, place),
+  ];
+});
+
+/// The places of a template or task.
+final placesOfProvider = Provider.family<List<Watched>, String>(
+  (ref, id) => [
+    for (final w in ref.watch(_placedProvider))
+      if (w.$1.templateId == id) w,
+  ],
+);
+
+/// What should be watched: places of templates, and of tasks that are open and
+/// have begun.
+final watchedPlacesProvider = Provider((ref) {
+  final tree = ref.watch(treeProvider);
+  bool counts(Task t) =>
+      t.isTemplate ||
+      t.status == Status.open &&
+          (t.start == null || dayPart(t.start!).compareTo(tree.today) <= 0);
+  return [
+    for (final w in ref.watch(_placedProvider))
+      if (tree.byId[w.$1.templateId] case final t? when counts(t)) w,
   ];
 });
 

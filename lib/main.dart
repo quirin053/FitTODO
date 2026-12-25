@@ -1,6 +1,7 @@
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -21,7 +22,7 @@ import 'platform/notifications.dart';
 import 'platform/publisher.dart';
 import 'platform/system.dart';
 import 'ui/connections.dart';
-import 'ui/quick_add.dart';
+import 'ui/palette.dart';
 import 'ui/shell.dart';
 import 'ui/task_tile.dart';
 import 'ui/theme.dart';
@@ -32,6 +33,8 @@ final navigatorKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('de');
+  // A right click opens the menus of the app.
+  if (kIsWeb) await BrowserContextMenu.disableContextMenu();
   final store = await Store.open(Db());
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
@@ -143,8 +146,7 @@ class _AppState extends ConsumerState<App> {
     if (context == null || !context.mounted) return;
     switch (kind) {
       case 'add':
-        Navigator.popUntil(context, (r) => r.isFirst);
-        ref.read(quickAddRequests.notifier).send();
+        startTask(context, ref);
       case 'task' when id != null:
         final tree = ref.read(treeProvider);
         if (tree.byId[id] case final task?) {
@@ -161,6 +163,28 @@ class _AppState extends ConsumerState<App> {
         }
     }
   }
+
+  /// Work everywhere, also while typing.
+  late final _shortcuts = {
+    for (final (key, run) in [
+      (LogicalKeyboardKey.keyK, showPalette),
+      (LogicalKeyboardKey.keyN, startTask),
+      (LogicalKeyboardKey.keyF, (BuildContext c, _) => openSearch(c)),
+      for (final (i, key) in const [
+        LogicalKeyboardKey.digit1,
+        LogicalKeyboardKey.digit2,
+        LogicalKeyboardKey.digit3,
+        LogicalKeyboardKey.digit4,
+        LogicalKeyboardKey.digit5,
+      ].indexed)
+        (key, (BuildContext c, WidgetRef ref) => showArea(c, ref, i)),
+    ])
+      SingleActivator(key, control: true): () {
+        if (navigatorKey.currentContext case final c?) run(c, ref);
+      },
+    const SingleActivator(LogicalKeyboardKey.escape): () =>
+        navigatorKey.currentState?.maybePop(),
+  };
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -179,7 +203,10 @@ class _AppState extends ConsumerState<App> {
               ref.read(syncProvider.notifier).regain();
             }
           : null,
-      child: SessionBar(child: child!),
+      child: CallbackShortcuts(
+        bindings: _shortcuts,
+        child: SessionBar(child: child!),
+      ),
     ),
     home: const Shell(),
   );

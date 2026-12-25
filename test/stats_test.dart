@@ -8,6 +8,7 @@ import 'package:fittodo/data/db.dart';
 import 'package:fittodo/data/export.dart';
 import 'package:fittodo/data/recurrence.dart';
 import 'package:fittodo/data/sync.dart';
+import 'package:fittodo/data/task_actions.dart';
 import 'package:fittodo/data/tracking.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -29,18 +30,89 @@ void main() {
     });
 
     test('a streak survives until the present period is over', () {
-      Streak weeks(List<String> reached, String today) =>
-          streakOf(Period.week, {for (final w in reached) w: 5}, 5, today);
+      Streak weeks(List<String> reached, String today) => streakOf(
+        Period.week,
+        {for (final w in reached) w: 5},
+        (least: 5, most: null),
+        Aggregation.sum,
+        today,
+      );
       const row = ['2026-11-30', '2026-12-07', '2026-12-14'];
       expect(weeks(row, '2026-12-16'), (now: 3, best: 3));
       expect(weeks(row, '2026-12-27'), (now: 3, best: 3));
       expect(weeks(row, '2026-12-28'), (now: 0, best: 3));
       expect(weeks([...row, '2026-12-28'], '2026-12-28'), (now: 1, best: 3));
       expect(weeks([], '2026-12-28'), (now: 0, best: 0));
-      expect(streakOf(Period.day, {'2026-12-01': 4.9}, 5, '2026-12-01'), (
-        now: 0,
-        best: 0,
-      ));
+      expect(
+        streakOf(
+          Period.day,
+          {'2026-12-01': 4.9},
+          (least: 5, most: null),
+          Aggregation.sum,
+          '2026-12-01',
+        ),
+        (now: 0, best: 0),
+      );
+    });
+
+    group('with a limit', () {
+      Streak days(
+        Map<int, double> values,
+        Bounds goal, {
+        Aggregation how = Aggregation.sum,
+        int today = 6,
+      }) => streakOf(
+        Period.day,
+        values.map((d, v) => MapEntry('2026-12-0$d', v)),
+        goal,
+        how,
+        '2026-12-0$today',
+      );
+      const coffee = (least: 0.0, most: 2.0), sleep = (least: 7.0, most: 9.0);
+
+      test('days without an entry keep to it, from the first entry on', () {
+        expect(days({2: 1, 4: 2}, coffee), (now: 4, best: 4));
+        expect(days({2: 1, 4: 3}, coffee), (now: 1, best: 2));
+        expect(days({}, coffee), (now: 0, best: 0));
+      });
+
+      test('today counts once it is over, and breaks the row at once', () {
+        expect(days({5: 1, 6: 1}, coffee), (now: 1, best: 1));
+        expect(days({4: 1, 5: 1, 6: 3}, coffee), (now: 0, best: 2));
+        expect(days({5: 1, 6: 3}, coffee, how: Aggregation.max).now, 0);
+        expect(
+          days({5: 1, 6: 3}, coffee, how: Aggregation.avg).now,
+          1,
+          reason: 'an average may still go down',
+        );
+      });
+
+      test('a limit of 0 counts the days since', () {
+        expect(days({2: 1}, (least: 0, most: 0)), (now: 3, best: 3));
+      });
+
+      test('a range needs an entry', () {
+        expect(days({3: 8, 4: 7, 5: 9}, sleep), (now: 3, best: 3));
+        expect(days({3: 8, 5: 9}, sleep), (now: 1, best: 1));
+        expect(days({3: 8, 4: 9.5, 5: 6}, sleep), (now: 0, best: 1));
+        expect(days({3: 60}, coffee, how: Aggregation.last), (now: 0, best: 0));
+      });
+    });
+
+    test('every aggregation combines single values', () {
+      const values = [('2026-12-01', 6.0), ('2026-12-01', 9.0)];
+      const next = [...values, ('2026-12-02', 3.0)];
+      expect(
+        {
+          for (final a in Aggregation.values)
+            a.name: totalsBy(Period.month, next, a).values.single,
+        },
+        {'sum': 18, 'max': 9, 'avg': 6, 'min': 3, 'last': 3},
+      );
+      expect(totalsBy(Period.day, next, Aggregation.avg).values, [
+        7.5,
+        3,
+      ], reason: 'so the month is no average of days, which would be 5.25');
     });
   });
 
@@ -197,6 +269,83 @@ void main() {
         ]);
       },
     );
+
+    test('history, goals and targets agree on every aggregation', () async {
+      const wanted = {'sum': 26.0, 'max': 9, 'avg': 6.5, 'min': 4, 'last': 6};
+      await h.store.write([
+        for (final a in Aggregation.values) ...[
+          MetricsCompanion(
+            id: Value(a.name),
+            name: Value(a.label),
+            dimension: const Value(Dimension.count),
+            aggregation: Value(a),
+          ),
+          TrackingActions.setup(
+            run,
+            Metric(
+              id: a.name,
+              name: a.label,
+              dimension: Dimension.count,
+              unit: '',
+              aggregation: a,
+              sort: 0,
+              deleted: false,
+              meta: '{}',
+            ),
+            0,
+          ),
+          GoalsCompanion(
+            id: Value(a.name),
+            activityId: Value(run),
+            metricId: Value(a.name),
+            most: const Value(100),
+          ),
+        ],
+      ]);
+      await h.settled();
+      final task = await h.add('Ziel');
+      await h.store.write([
+        for (final a in Aggregation.values)
+          TaskActions.target(task, run, a.name, 100),
+        TasksCompanion(
+          id: Value(task),
+          countExternal: const Value(true),
+          since: const Value(0),
+        ),
+      ]);
+      Values all(double v) => {for (final a in Aggregation.values) a.name: v};
+      await enter(run, '2026-12-23', [all(6)]); // entered late
+      await enter(run, '2026-12-21', [all(7), all(9)]);
+      await enter(run, '2026-12-22', [all(4)]);
+      await h.settled();
+
+      final entries = await span(run, '2026-12-21', '2026-12-28');
+      final goals = h.container.read(goalsProvider).value![run]!;
+      for (final MapEntry(:key, :value) in wanted.entries) {
+        final a = Aggregation.values.byName(key);
+        expect(
+          totalsBy(Period.week, [
+            for (final t in entries.reversed)
+              for (final v in t.all(key)) (t.entry.day, v),
+          ], a).values.single,
+          value,
+          reason: key,
+        );
+        final goal = goals.firstWhere((g) => g.metricId == key);
+        expect((await progress(goal)).value, value, reason: key);
+        final target = h.tree
+            .targetsOf(h.task(task))
+            .firstWhere((t) => t.metricId == key);
+        expect(h.tree.tracked[target.id], value, reason: key);
+      }
+      final sets = entries.last;
+      expect(sets.values, {'sum': 16, 'max': 9, 'avg': 8, 'min': 7, 'last': 9});
+      h.container.listen(recordsProvider(run), (_, _) {});
+      await h.settled();
+      final records = h.container.read(recordsProvider(run));
+      expect(records['max']!.best, 9);
+      expect(records['min']!.best, 4, reason: 'the lowest is the best');
+    });
 
     test('totals equal the sum of the entries', () async {
       for (var d = 1; d <= 24; d++) {

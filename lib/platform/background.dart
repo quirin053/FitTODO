@@ -20,6 +20,7 @@ import '../data/db.dart';
 import '../data/importer.dart';
 import '../data/places.dart';
 import '../data/providers.dart';
+import '../data/quick_tasks.dart';
 import '../data/recurrence.dart';
 import '../data/store.dart';
 import '../data/sync.dart';
@@ -151,7 +152,11 @@ Future<void> runAlone(ProviderContainer c, String command) async {
   final folder = await store.local('syncDir');
   if (folder == null) return;
   try {
-    if (await FolderSync(store, folder).run() > 0) await follow();
+    final sync = FolderSync(store, folder), files = await sync.run();
+    if (files > 0) await reload(c);
+    final added = await c.read(inbox).take(folder);
+    if (files + added > 0) await follow();
+    if (added > 0) await sync.push();
     await store.log('Abgeglichen ($command)');
   } on FileSystemException {
     await store.log('Kein Zugriff auf den Sync-Ordner');
@@ -222,11 +227,40 @@ final commands = Provider(
       case 'place':
         final watched = ref.read(watchedPlacesProvider);
         for (final (t, place) in watched.where((w) => w.$1.id == id)) {
-          await _fire(ref, t.templateId, Source.place, t.describe(place));
+          final task = ref.read(treeProvider).byId[t.templateId];
+          task == null || task.isTemplate
+              ? await _fire(ref, task?.id, Source.place, t.describe(place))
+              : await _remind(ref, task, t, place);
         }
     }
   },
 );
+
+/// Every device reminds on its own, like at a time.
+Future<void> _remind(Ref ref, Task task, PlaceTrigger t, Place place) async {
+  final store = ref.read(storeProvider);
+  final now = DateTime.now().millisecondsSinceEpoch;
+  // At the border of a place the position jumps back and forth.
+  final recent = {
+    for (final MapEntry(:key, :value)
+        in (jsonDecode(await store.local('reminded') ?? '{}') as Map).entries)
+      if (now - (value as int) < 15 * 60000) key: value,
+  };
+  if (recent.containsKey(t.id)) return;
+  await store.setLocal('reminded', jsonEncode({...recent, t.id: now}));
+  await ref
+      .read(notificationsProvider)
+      ?.post(
+        Note(
+          'place:${t.id}',
+          Channel.reminder,
+          task.title,
+          body: t.describe(place),
+          payload: 'task:${task.id}',
+          actions: {'done:${task.id}': 'Erledigt'},
+        ),
+      );
+}
 
 Future<void> _fire(Ref ref, String? id, Source source, String why) async {
   final template = ref.read(treeProvider).byId[id];

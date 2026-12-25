@@ -23,39 +23,43 @@ class TaskActions {
   /// Behind all others. Milliseconds leave room between neighbours.
   double get _last => now.toDouble();
 
-  /// [remind] rings at the planned or due time.
+  /// [remind] rings at the planned or due time. Several devices may create the
+  /// task [id] on their own, whatever the user does with it wins.
   Future<(String, Change)> add(
     TasksCompanion task, {
+    String? id,
     Set<String> lists = const {},
     bool remind = false,
     List<Insertable> Function(String id)? attached,
   }) async {
-    final id = newId();
+    final auto = id != null, own = id ??= newId();
+    final sort = task.sort.present ? task.sort.value : _last;
     final anchor = [
       (Anchor.plannedStart, task.plannedStart),
       (Anchor.due, task.due),
     ].where((a) => a.$2.present && (a.$2.value?.contains('T') ?? false));
-    final change = await store.write([
+    final change = await store.write(auto: auto, [
       task.copyWith(
-        id: Value(id),
-        sort: Value(_last),
+        id: Value(own),
+        sort: Value(sort),
         since: Value(now),
         profile: Value(switch (tree.byId[task.parentId.value]) {
           final parent? => tree.profileOf(parent),
+          null when task.profile.present => task.profile.value,
           null => ref.read(profileProvider),
         }),
         xp: task.xp.present ? null : Value(ref.read(defaultXpProvider)),
       ),
-      for (final l in lists) entry(id, l, sort: _last),
+      for (final l in lists) entry(own, l, sort: sort),
       if (remind && anchor.isNotEmpty)
         RemindersCompanion(
-          id: Value(newId()),
-          taskId: Value(id),
+          id: Value(copyId(own, 'reminder')),
+          taskId: Value(own),
           anchor: Value(anchor.first.$1),
         ),
-      ...?attached?.call(id),
+      ...?attached?.call(own),
     ]);
-    return (id, change);
+    return (own, change);
   }
 
   static ListEntriesCompanion entry(
