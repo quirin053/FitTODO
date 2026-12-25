@@ -120,7 +120,7 @@ Laut Store-Text kommen Radardiagramm der Skills, eigene Klänge, unbegrenzte Unt
 Eigenheiten:
 
 - **Garmin:** Der Schlüssel wird gegen ein Token getauscht, das 24 Stunden gilt. Schlafdaten gibt es für höchstens 31 Tage je Abruf. Das Gewicht ist in Kilogramm dokumentiert, andere Garmin-Schnittstellen senden Gramm. Der Import versteht beides.
-- **Strava:** Mit jedem neuen Token kann das alte ungültig werden, deshalb wird immer das neueste gespeichert. Ab dem 4. Januar 2027 gibt es die neue Adresse `api-v3.strava.com`. Sie steht an einer Stelle in `connectors.dart`.
+- **Strava:** Mit jedem neuen Token kann das alte ungültig werden, deshalb wird immer das neueste gespeichert. Die Adresse soll sich 2027 ändern. Das [Änderungsprotokoll](https://developers.strava.com/docs/changelog/) nennt `api-v3.strava.com` ab dem 4. Januar. [Apps for Strava](https://appsforstrava.com/developers) berichtet, Strava habe das am 21. Dezember per E-Mail zurückgezogen und plane `v3.api.strava.com` ohne festes Datum. Bis das geklärt ist, bleibt `www.strava.com`, einstellbar an einer Stelle in `connectors.dart`. Nach dem 1. Juni 2027 können IDs 64 Bit lang sein.
 - **Health Connect:** Ohne Zusatzfreigabe gibt es nur Daten ab 30 Tage vor der ersten Freigabe. Tagessummen zählen nur Apps, die dort in der Prioritätenliste stehen.
 
 Das Garmin-Programm für Firmen (Starter, Enterprise) scheidet aus: Es richtet sich an Organisationen und liefert per Push an einen Server.

@@ -9,7 +9,7 @@ FitTODO ist eine private Offline-First-App für Android, Windows und den Browser
 ## Dokumente
 
 - [docs/ROADMAP.md](docs/ROADMAP.md): Meilensteine und Abnahmekriterien. Zuerst lesen.
-- [docs/FEATURES.md](docs/FEATURES.md): Umfang und Rang jedes Features.
+- [docs/FEATURES.md](docs/FEATURES.md): Umfang und Rang jedes Features, geteilt in fertig, aktiv dagegen und noch nicht implementiert.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): Begriffe, Datenmodell, Sync-Regeln.
 - [docs/REFERENCES.md](docs/REFERENCES.md): Erkenntnisse aus den Vorbildern.
 
@@ -87,6 +87,7 @@ In der Cloud installiert das Setup-Skript der Umgebung Flutter, `check.dart` lä
 ## Fertig heißt
 
 - [ ] Abnahmekriterien erfüllt und in ROADMAP.md abgehakt.
+- [ ] Zeile des Features in FEATURES.md nach „Fertig“ verschoben, gleiches Kapitel, Rang „Fertig“.
 - [ ] `dart run tool/check.dart` ist grün.
 - [ ] App startet, bestehende Daten bleiben erhalten.
 - [ ] Abweichungen vom Plan sind in `docs/` festgehalten.
