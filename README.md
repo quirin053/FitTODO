@@ -34,6 +34,7 @@ Jede Funktion mit Rang und Begründung steht in [docs/FEATURES.md](docs/FEATURES
 |---|---|---|---|
 | Tasks, Tracking, Belohnungen | ja | ja | ja |
 | Abgleich über einen Ordner | ja, auch im Hintergrund | solange die App offen ist | nur Chrome und Edge am PC, solange der Tab offen ist |
+| Dynamische Farben | ab Android 12 aus dem Hintergrundbild | Akzentfarbe von Windows | nein |
 | Erinnerungen und Timer-Ende | ja, auch bei geschlossener App | solange die App offen ist | solange der Tab offen ist |
 | Widget, Teilen-Menü, NFC, Orte als Auslöser, Zählen per Sensor | ja | nein | nein |
 | Health Connect | ja | nein | nein |
@@ -78,7 +79,7 @@ flutter build apk --release        # APK für den Alltag
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
-`flutter run` installiert „FitTODO Dev“ als eigene App mit eigenen Daten neben der Alltags-App. Wähle in ihr nicht den Sync-Ordner mit deinen echten Daten.
+`flutter run` installiert „FitTODO Dev“ als eigene App mit eigenen Daten neben der Alltags-App. Ihr Icon trägt ein „dev“. Wähle in ihr nicht den Sync-Ordner mit deinen echten Daten.
 
 Release-APKs tragen den Debug-Schlüssel des PCs, auf dem sie gebaut wurden. Android aktualisiert eine installierte App nur mit demselben Schlüssel. Kommt die neue APK von einem anderen PC, musst du die App vorher deinstallieren, und dabei gehen ihre Daten verloren. **Speichere vorher ein Backup.** Bewahre eine Kopie von `%USERPROFILE%\.android\debug.keystore` außerhalb des PCs auf, ohne sie sind nach einem Defekt keine Updates mehr möglich.
 
@@ -265,6 +266,7 @@ Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne K�
 ### Außerhalb der App (Android)
 
 - **Widget „Heute“:** Der Kreis hakt ab, der Titel öffnet den Task, das Plus öffnet das Eingabefeld.
+- **App-Icon:** Schaltest du im Launcher „Themen-Icons“ ein (ab Android 13), nimmt es die Farben des Hintergrundbilds an.
 - **Teilen-Menü:** „Als Task ablegen“ legt Text oder Links unter „Ohne Liste“ ab, ohne die App zu öffnen.
 - **Erinnerungen** haben die Tasten „Erledigt“, „In 10 min“ und „In 1 h“.
 - **Laufende Sitzung:** Die Benachrichtigung bietet Pause, Speichern und bei Zählmetriken eine Plus-Taste. Ab Android 16 erscheint sie als Live Update in der Statusleiste und auf dem Sperrbildschirm.
@@ -327,6 +329,7 @@ lib/
 ├─ platform/   Benachrichtigungen, Widget, Orte, Verbindungen, Hintergrund
 └─ ui/         Seiten und Widgets (Riverpod)
 assets/packs/  Mitgelieferte Packs
+assets/icon/   Vorlagen der App-Icons
 test/          Unit- und Widget-Tests
 tool/          check.dart und web.dart
 ```

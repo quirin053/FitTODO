@@ -175,6 +175,7 @@ Stand: 25.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | UIX-10 | Sichtbarer Zweitweg für Gesten | Zu jeder Geste zusätzlich ein Menüpunkt | P | Aktiv dagegen | S | – | Deine Vorgabe: Gesten dürfen der einzige Weg sein |
 | UIX-11 | Suche in Einstellungen | Optionen per Text finden | S | Optional | S | – | Lohnt mit vielen Optionen |
 | UIX-12 | Breites Layout | Zweispaltig auf Tablet und Desktop | P | Base | S | UIX-01 | Seitliche Navigation für Windows und Tablet |
+| UIX-16 | Dynamische Farben | App, Widget und Themen-Icon in den Farben des Systems: Hintergrundbild ab Android 12, Akzentfarbe unter Windows, sonst Teal. Gewählte Farben und die mit Bedeutung (Priorität, Dringlichkeit, Swipes) bleiben | N | Fertig | S | UIX-05 | Von dir festgelegt |
 
 ## 9. Belohnungen und Erfahrung
 
