@@ -1,0 +1,349 @@
+# FitTODO
+
+Aufgaben, Activity-Tracking und Belohnungen in einer App, gebaut für Power-User. FitTODO läuft auf Android, Windows und im Browser, arbeitet offline und gleicht alle Geräte über einen Syncthing-Ordner ab. Es gibt keinen Server, kein Konto und keine Telemetrie.
+
+Die App ist für den privaten Gebrauch gedacht und erscheint in keinem Store. Viele Aktionen liegen nur auf Swipe und langem Tippen. Die vollständige Liste steht unter [Gesten](#gesten).
+
+**Inhalt**
+
+- [Funktionen](#funktionen)
+- [Plattformen](#plattformen)
+- [Installieren und ausführen](#installieren-und-ausführen)
+- [Erste Schritte](#erste-schritte)
+- [Bedienung](#bedienung)
+- [Abgleich und Backup](#abgleich-und-backup)
+- [Verbindungen](#verbindungen)
+- [Entwicklung](#entwicklung)
+- [Fehlersuche](#fehlersuche)
+
+## Funktionen
+
+- **Tasks:** Subtasks in beliebiger Tiefe, Beginn, Planung und Fälligkeit getrennt, Dringlichkeit, Erinnerungen, Beschreibung in Markdown
+- **Vorlagen:** Wiederholung nach Kalender oder ab Erledigung, Auslöser per Ort und NFC-Tag
+- **Tracking:** Stoppuhr, Timer, Zähler und Sätze, frei oder als Ziel eines Tasks
+- **Auswertung:** Verlauf, Diagramme, Goals, Serien, Tags, Export als CSV und JSON
+- **Belohnungen:** XP, Skills, eigene Währungen, Shop mit steigenden Preisen, Inventar
+- **Ordnung:** Listen, Unterlisten, Ordner, gespeicherte Ansichten, getrennte Profile
+- **Austausch:** Abgleich über einen Ordner, Backups, Packs, Import aus Health Connect, Garmin und Strava
+
+Jede Funktion mit Rang und Begründung steht in [docs/FEATURES.md](docs/FEATURES.md).
+
+## Plattformen
+
+| | Android ab 8.0 | Windows | Browser |
+|---|---|---|---|
+| Tasks, Tracking, Belohnungen | ja | ja | ja |
+| Abgleich über einen Ordner | ja, auch im Hintergrund | solange die App offen ist | nur Chrome und Edge am PC, solange der Tab offen ist |
+| Erinnerungen und Timer-Ende | ja, auch bei geschlossener App | solange die App offen ist | solange der Tab offen ist |
+| Widget, Teilen-Menü, NFC, Orte als Auslöser, Zählen per Sensor | ja | nein | nein |
+| Health Connect | ja | nein | nein |
+| Garmin und Strava | ja | ja | nein, Einträge kommen über den Abgleich |
+
+Die Windows-Version ist noch nicht in der Praxis geprüft, siehe [ROADMAP](docs/ROADMAP.md).
+
+## Installieren und ausführen
+
+### Voraussetzungen
+
+| Ziel | Benötigt |
+|---|---|
+| Alle | Git und Flutter vom **Master-Kanal** |
+| Android | Android SDK mit Plattform 37, JDK 17, ein Gerät mit USB-Debugging oder ein Emulator |
+| Windows | Visual Studio 2022 mit „Desktopentwicklung mit C++“ und der ATL-Komponente, dazu der Entwicklermodus von Windows |
+| Browser | Chrome oder Edge |
+
+Das stabile Flutter genügt nicht. Die zuletzt geprüfte Revision steht in [AGENTS.md](AGENTS.md#befehle) und lässt sich so festlegen:
+
+```powershell
+git clone https://github.com/flutter/flutter
+git -C flutter checkout 34f1c24b35
+# Danach flutter\bin in den PATH aufnehmen und prüfen:
+flutter doctor
+```
+
+### Projekt holen
+
+```powershell
+git clone https://github.com/quirin053/FitTODO
+cd FitTODO
+flutter pub get
+```
+
+### Android
+
+```powershell
+flutter devices                    # zeigt angeschlossene Geräte und ihre ID
+flutter run                        # Debug-Version mit Hot Reload
+flutter build apk --release        # APK für den Alltag
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+```
+
+Release-APKs tragen den Debug-Schlüssel des PCs, auf dem sie gebaut wurden. Android aktualisiert eine installierte App nur mit demselben Schlüssel. Kommt die neue APK von einem anderen PC, musst du die App vorher deinstallieren, und dabei gehen ihre Daten verloren. **Speichere vorher ein Backup.**
+
+### Windows
+
+```powershell
+flutter run -d windows
+flutter build windows              # Ergebnis: build\windows\x64\runner\Release\fittodo.exe
+```
+
+Zum Weitergeben gehört der ganze Ordner `Release` dazu, nicht nur die `.exe`.
+
+### Browser
+
+```powershell
+dart run tool/web.dart --build     # bauen und starten
+dart run tool/web.dart             # nur starten, Ende mit Strg+C
+```
+
+Die App läuft dann unter <http://localhost:8642>, erreichbar nur vom eigenen PC. Der Browser speichert die Daten je Adresse, deshalb muss der Port gleich bleiben. Öffne nur einen Tab, ein zweiter wartet, bis der erste geschlossen ist.
+
+### Auf GitHub bauen
+
+Unter **Actions** startest du Builds von Hand über „Run workflow“. Die Ergebnisse bleiben 14 Tage verfügbar.
+
+| Workflow | Ergebnis |
+|---|---|
+| „Test und APK“ | Release-APK für arm64, Link in der Zusammenfassung des Laufs. Die Tests laufen zusätzlich bei jedem Push |
+| „Windows-Build“ | ZIP mit der App und der Visual-C++-Laufzeit |
+
+```powershell
+gh workflow run android.yml --ref main
+gh workflow run windows.yml --ref main
+```
+
+Damit die APK eine installierte App aktualisiert, muss das Secret `DEBUG_KEYSTORE` den Debug-Schlüssel deines PCs enthalten.
+
+## Erste Schritte
+
+1. **Beispiele laden:** „Mehr“ → „Packs“ → „Erste Schritte“. Das ist eine kurze Tour zum Abhaken. Lernen, Fitness und Haushalt gibt es ebenfalls fertig, dazu zwei Packs zum Testen. Diese beiden gehören am besten in ein eigenes Profil.
+2. **Berechtigungen prüfen (Android):** „Mehr“ → „Berechtigungen“. Für zuverlässige Erinnerungen brauchst du „Benachrichtigungen“ und „Akku nicht einschränken“.
+3. **Abgleich einrichten:** „Mehr“ → „Ordner wählen …“, siehe [Abgleich und Backup](#abgleich-und-backup).
+4. **Backup einschalten:** „Mehr“ → „Automatisches Backup …“.
+
+## Bedienung
+
+### Aufbau
+
+Unten, in breiten Fenstern links, liegen fünf Bereiche:
+
+| Bereich | Inhalt |
+|---|---|
+| **Heute** | Geplantes, Fälliges, Überfälliges und von Hand Hinzugefügtes. Oben stehen Level und Guthaben |
+| **Listen** | Demnächst, Alle offenen, Ohne Liste, Erledigt, Vorlagen, eigene Ansichten und Listen |
+| **Activities** | Alles Trackbare mit Goals, oben rechts der Verlauf |
+| **Belohnung** | Inventar, Shop, Skills und Währungen |
+| **Mehr** | Abgleich, Daten, Einstellungen, Verbindungen, Berechtigungen, Diagnose |
+
+Solange etwas getrackt wird, steht oben auf jeder Seite die Sitzungsleiste. Nach den meisten Änderungen erscheint unten kurz „Rückgängig“.
+
+### Gesten
+
+Swipe und langes Tippen haben oft keinen sichtbaren zweiten Weg.
+
+**Swipe**
+
+| Wo | Nach rechts | Nach links |
+|---|---|---|
+| Task | Zu heute hinzufügen oder wieder herausnehmen | Planen |
+| Erledigter Task | Wieder öffnen | Planen |
+| Vorlage | Auslösen | Planen |
+| Activity | Tracken | Entfernen. Mit Einträgen wird sie nur archiviert |
+| Reward im Shop | Kaufen | Löschen |
+| Reward im Inventar | Einlösen | – |
+| Skill, Währung | – | Löschen |
+| Eintrag, Goal, Ort, Ort als Auslöser, Profil | – | Löschen (das Standardprofil bleibt) |
+| Diagramm im Verlauf | Frühere Zeiträume | Spätere Zeiträume |
+
+Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bedienung“. Zur Wahl stehen: Zu heute hinzufügen, Erledigen, Planen, Auf morgen, Tracken, Listen, Menü, Löschen und Nichts. Listen und Ansichten haben keine Swipe-Aktionen.
+
+**Langes Tippen**
+
+| Wo | Wirkung |
+|---|---|
+| Task, Vorlage | Aktionsmenü: Priorität, Planen, Listen, Tags, Wiederholen, Duplizieren, übergeordneter Task und mehr |
+| Task während einer Mehrfachauswahl | Task aus- oder abwählen |
+| Liste | Umbenennen, Unterliste, Ordner, Verschieben, Löschen |
+| Eigene Ansicht | Filter ändern, Umbenennen, Löschen |
+| Ordner | Inhalt wählen, Umbenennen, Löschen |
+| Activity | Tracken, Nachtragen, Bearbeiten, Ordner, Profile, Entfernen |
+| Farbiges Symbol von Liste, Ansicht, Ordner, Activity, Reward, Skill, Währung oder Profil | Symbol und Farbe wählen |
+| Schnelltaste im Tracking-Fenster | Zieht den Wert ab, statt ihn zu addieren |
+| Metrik auf der Seite einer Activity | Metrik selbst bearbeiten. Kurzes Tippen ändert nur Einheit, Modus und Tasten für diese Activity |
+| Tag | Überall umbenennen, umfärben oder löschen |
+| Reward im Shop | Bearbeiten, Ordner, Profile |
+| Reward im Inventar | Letzten Kauf zurückgeben |
+| Skill, Währung | Umbenennen, Profile, bei Skills auch Ordner |
+| Profilsymbol oben links | Zum nächsten Profil wechseln. Kurzes Tippen zeigt alle |
+
+**Weitere Griffe**
+
+- **Ziehen am Griff** ordnet Subtasks, Tasks in Ansichten mit der Sortierung „Manuell“ und die Bereiche des Tracking-Fensters.
+- **Tippen auf Zeit oder Wert** im Tracking-Fenster gibt ihn direkt ein.
+- **Tippen auf den Pfad** oben auf einer Task-Seite öffnet den übergeordneten Task.
+- **Tippen auf einen Tag** in der Aufschlüsselung des Verlaufs zeigt nur dessen Einträge.
+- **Tippen auf das Plus** links im Eingabefeld zeigt die Kurzsyntax.
+
+### Tasks anlegen: Kurzsyntax
+
+Das Eingabefeld unten in jeder Ansicht bleibt offen, so legst du mehrere Tasks hintereinander an. Erkannte Teile werden farbig und erscheinen als Chip. Mit dem × am Chip bleibt der Teil normaler Text. Mehrere eingefügte Zeilen werden zu einzelnen Tasks.
+
+| Eingabe | Bedeutung |
+|---|---|
+| `@morgen 18:00` | Geplant. Auch `@heute`, `@fr`, `@3t`, `@2w`, `@24.12.`, `@2026-12-24`, `@18:00` |
+| `!fr` | Fällig, gleiche Schreibweise |
+| `p1` `p2` `p3` | Priorität hoch, mittel, niedrig |
+| `#Name` | In eine Liste legen oder mit einem Tag versehen. Der Anfang des Namens genügt |
+| `*täglich` | Wiederholen. Auch `*werktags`, `*wöchentlich`, `*mo,mi`, `*2w`, `*6m`, `*1j` |
+| `*3t!` | Mit `!` zählt der Abstand ab Erledigung |
+| `>Projekt` | Als Subtask eines vorhandenen Tasks anlegen |
+| `~45min` | Erwartete Dauer. Auch `~1,5h` |
+| `Laufen 30min 5km` | Ziele, sobald der Name einer Activity im Text steht |
+| `+20xp` `+5 Münzen` `+Fitness` | XP, Betrag einer Währung oder Skill |
+
+Beispiel: `Laufen 30min 5km @morgen 18:00 p2 #Sport +20xp`
+
+Listen, Tags, Activities, Währungen und Skills müssen schon existieren. In „Heute“ angelegte Tasks sind ohne eigene Angabe für heute geplant. Tasks mit Uhrzeit bekommen automatisch eine Erinnerung, abschaltbar unter „Mehr“.
+
+### Tasks
+
+- **Vier Termine:** „Beginn“ hält einen Task bis dahin aus „Heute“ heraus. „Geplant ab“ und „Geplant bis“ sagen, wann du ihn erledigen willst. „Fällig“ ist die Frist.
+- **Zu heute hinzufügen** lässt die Termine unverändert. Der Task bleibt in „Heute“, bis er erledigt ist, du ihn herausnimmst oder für später planst.
+- **Dringlichkeit:** Die Leiste am rechten Rand geht von Grün nach Rot. Sie ergibt sich je zur Hälfte aus Priorität und Nähe zur Fälligkeit.
+- **Ring am Haken:** Zeigt den Anteil erledigter Subtasks und Ziele. Mit „Automatisch abschließen“ schließt sich der Task, sobald alles erfüllt ist.
+- **Ziele:** Lege unter „Ziele“ eine Activity mit Werten fest. „Außerhalb Erfasstes zählt mit“ rechnet auch Einträge an, die frei oder aus anderen Tasks getrackt wurden.
+- **Beschreibung:** Markdown, speichert von selbst. Checklisten lassen sich direkt abhaken.
+- **Mehrere auswählen:** In einer Ansicht lange tippen und „Mehrere auswählen“ wählen. Danach genügt ein Tipp je Task.
+
+### Vorlagen und Wiederholung
+
+Eine Vorlage ist selbst kein offener Task. Beim Auslösen entsteht eine Kopie mit allen Subtasks, Zielen und Belohnungen. Eine Vorlage entsteht, wenn du einen Task wiederholst, ihn als Vorlage speicherst oder unter „Listen“ → „Vorlagen“ eine neue anlegst.
+
+Ist beim nächsten Termin die letzte Instanz noch offen, gilt:
+
+| Einstellung | Wirkung |
+|---|---|
+| **Ersetzen** (Standard) | Die neue kommt, die alte gilt als verpasst |
+| **Behalten** | Keine neue, solange eine offen ist |
+| **Stapeln** | Verpasste bleiben offen und müssen nachgeholt werden |
+
+Mit „Ab Erledigung zählen“ beginnt der Abstand erst, wenn du fertig bist. Auf der Seite der Vorlage kannst du außerdem das nächste Mal überspringen, im Wiederholungsfenster die Serie pausieren.
+
+**Auslöser (Android):** Auf der Seite der Vorlage richtest du „Ort als Auslöser“ (Betreten, Verlassen, Verweilen) oder einen „NFC-Tag“ ein. Orte brauchen den Standortzugriff „Immer“ und reagieren meist erst nach 2 bis 6 Minuten. Ein NFC-Tag kann auch das Tracking-Fenster einer Activity öffnen, über das NFC-Symbol auf ihrer Seite.
+
+### Tracking
+
+1. Lege unter „Activities“ eine Activity an und wähle, was sie misst, etwa Zeit und Distanz.
+2. Starte sie mit ▶ oder per Swipe nach rechts. Aus einem Task heraus zählt der Eintrag für dessen Ziele.
+3. Erfasse Zeit und Werte und tippe auf „Speichern“. „Verwerfen“ löscht die Sitzung.
+
+- **Zeit** läuft auch bei beendeter App richtig weiter. Ein Zeitziel im Task öffnet den Timer mit der Restzeit.
+- **Fenster anpassen** (Regler oben rechts im Tracking-Fenster) ordnet Bereiche, blendet sie aus und ändert die Größe.
+- **Sätze** schaltest du auf der Seite der Activity mit „In Sätzen tracken“ ein. „Satz fertig“ schließt einen Satz ab.
+- **Per Sensor zählen (Android):** Das Sensorsymbol an einer Zählmetrik zählt, sobald etwas dem Handy nahekommt, zum Beispiel die Brust bei Liegestützen.
+- **Nachtragen** geht über langes Tippen auf die Activity. Ein Tipp auf einen Eintrag ändert ihn.
+- **Goals** auf der Seite der Activity gelten pro Tag, Woche, Monat oder insgesamt, ganz ohne Task.
+
+### Belohnungen
+
+1. Lege unter „Belohnung“ über das Plus Währungen, Skills und Rewards an.
+2. Stelle bei Tasks unter „Belohnung“ XP, Skills und Beträge ein. Activities bekommen einen „Ertrag“ je Einheit. Ein Exponent über 1 belohnt große Mengen überproportional.
+3. Kaufe Rewards im Shop. Sie liegen dann im Inventar, bis du sie einlöst.
+
+Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne Käufe über einige Tage wieder sinken. Öffnest du einen Task wieder, wird seine Belohnung zurückgebucht.
+
+### Suchen, filtern, ordnen
+
+- **Suche:** Die Lupe findet Text in Titel und Beschreibung und filtert nach Status, Termin, Priorität, Listen, Tags und Activity. Das Lesezeichen speichert den Filter als Ansicht unter „Listen“.
+- **Ansicht anpassen** (Regler oben rechts): Sortierung, Subtasks, Erledigte, kompakte Zeilen und welche Angaben sichtbar sind. Das gilt je Ansicht.
+- **Ordner** gibt es für Listen, Activities, Rewards und Skills. Ein Tipp klappt sie auf und zu.
+- **Tags** gelten für Tasks, Activities und Einträge. Der Verlauf schlüsselt eine Activity danach auf, etwa Lernen nach Fächern.
+- **Profile** trennen Bereiche wie privat und Arbeit. Tasks, Listen und Ansichten gehören zu einem Profil. Activities, Skills, Währungen und Rewards lassen sich teilen. Das Profilsymbol erscheint ab dem zweiten Profil.
+
+### Außerhalb der App (Android)
+
+- **Widget „Heute“:** Der Kreis hakt ab, der Titel öffnet den Task, das Plus öffnet das Eingabefeld.
+- **Teilen-Menü:** „Als Task ablegen“ legt Text oder Links unter „Ohne Liste“ ab, ohne die App zu öffnen.
+- **Erinnerungen** haben die Tasten „Erledigt“, „In 10 min“ und „In 1 h“.
+- **Laufende Sitzung:** Die Benachrichtigung bietet Pause, Speichern und bei Zählmetriken eine Plus-Taste. Ab Android 16 erscheint sie als Live Update in der Statusleiste und auf dem Sperrbildschirm.
+
+### Wichtige Einstellungen
+
+| Unter „Mehr“ | Standard |
+|---|---|
+| Neuer Tag beginnt um | 0:00, bis 6:00 einstellbar |
+| Offene Subtasks beim Abhaken | Fragen |
+| Erledigte archivieren nach | 7 Tagen, danach nur noch in „Erledigt“ und der Suche |
+| Uhrzeit für ganze Tage (Erinnerungen) | 09:00 |
+| XP für neue Tasks | 10 |
+| Belohnungen → Erweitert | Levelkurve ändern, XP von Hand anpassen |
+
+## Abgleich und Backup
+
+**Einrichten**
+
+1. Teile mit [Syncthing](https://syncthing.net) einen leeren Ordner zwischen deinen Geräten.
+2. Wähle ihn auf jedem Gerät unter „Mehr“ → „Ordner wählen …“. Android fragt dabei nach dem Zugriff auf alle Dateien.
+3. Gib den Geräten unter „Name dieses Geräts“ verständliche Namen.
+
+Jedes Gerät schreibt nur in seinen eigenen Unterordner, deshalb gibt es keine Dateikonflikte. Ändern zwei Geräte dasselbe Feld, gewinnt die jüngere Änderung. Bei offener App wird alle 15 Sekunden gelesen, auf Android im Hintergrund etwa alle 15 Minuten. Halte die App auf allen Geräten auf demselben Stand: Daten einer neueren Version liest eine ältere erst nach dem Update ein.
+
+**Backup**
+
+- „Backup speichern …“ schreibt den Gesamtstand in eine `.jsonl`-Datei. „Automatisches Backup …“ erledigt das täglich, wöchentlich oder monatlich und behält die letzten 3 bis 30 Dateien.
+- „Backup einspielen …“ setzt **alle abgeglichenen Geräte** auf den Stand der Datei zurück.
+- Zugangsschlüssel der Verbindungen stehen in keinem Backup und werden nicht abgeglichen.
+- „Exportieren …“ ist zum Auswerten gedacht (CSV, JSON) und lässt sich nicht wieder einspielen.
+
+**Packs** geben ausgewählte Listen, Vorlagen, Activities, Skills und Rewards als Datei weiter. Einträge, Guthaben und Orte sind nie dabei. Ein zweiter Import legt nichts doppelt an.
+
+## Verbindungen
+
+Unter „Mehr“ → „Verbindungen“. Nach dem Verbinden ordnest du jeden Wert von Hand einer Activity und Metrik zu, erst dann entstehen Einträge. Dasselbe Training aus mehreren Quellen wird zusammengeführt. Garmin und Strava brauchst du nur auf einem Gerät zu verbinden.
+
+| Dienst | Zugang |
+|---|---|
+| **Health Connect** | Freigabe auf dem Handy |
+| **Garmin** | Persönlicher API-Schlüssel aus Garmin Connect, 30 Tage bis ein Jahr gültig |
+| **Strava** | Eigene API-Anwendung mit Client-ID und Client-Secret. Als „Authorization Callback Domain“ `localhost` eintragen. Neue Entwickler brauchen ein Strava-Abo |
+
+Mit echten Garmin- und Strava-Konten ist der Import noch nicht geprüft.
+
+**Was ins Netz geht:** Abrufe der verbundenen Dienste und Kartenkacheln von OpenStreetMap beim Bearbeiten von Orten. Im Browser werden zusätzlich Emojis nachgeladen.
+
+## Entwicklung
+
+```powershell
+dart run tool/check.dart           # Format, Analyse und alle Tests
+dart run build_runner build        # nach Änderungen an lib/data/db.dart
+```
+
+```text
+lib/
+├─ core/       Reines Dart: Termine, Wiederholung, Einheiten, Kurzsyntax
+├─ data/       Datenbank (drift/SQLite), Schreibweg, Abgleich, Anwendungsfälle
+├─ platform/   Benachrichtigungen, Widget, Orte, Verbindungen, Hintergrund
+└─ ui/         Seiten und Widgets (Riverpod)
+assets/packs/  Mitgelieferte Packs
+test/          Unit- und Widget-Tests
+tool/          check.dart und web.dart
+```
+
+| Dokument | Inhalt |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Regeln für Code, Tests und Git, Befehle, geprüfte Flutter-Revision |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Meilensteine und offene Punkte |
+| [docs/FEATURES.md](docs/FEATURES.md) | Umfang und Rang jedes Features |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Begriffe, Datenmodell, Abgleich |
+| [docs/REFERENCES.md](docs/REFERENCES.md) | Erkenntnisse aus Vorbildern und Diensten |
+
+## Fehlersuche
+
+| Problem | Abhilfe |
+|---|---|
+| Erinnerungen fehlen oder kommen zu spät | „Mehr“ → „Berechtigungen“ prüfen, „Akku nicht einschränken“ erlauben. Herstellertipps stehen auf [dontkillmyapp.com](https://dontkillmyapp.com) |
+| Unklar, was im Hintergrund passiert | „Mehr“ → „Diagnose“ zeigt geplante Benachrichtigungen, überwachte Orte und das Protokoll |
+| APK lässt sich nicht über die alte installieren | Anderer Signaturschlüssel. Backup speichern, App deinstallieren, neu installieren, Backup einspielen |
+| Browser zeigt nach einem Neustart keinen Abgleich | Einmal in die App klicken und den Ordnerzugriff erneut erlauben |
+| Browserdaten gelöscht | Den Ordner erneut wählen, der Abgleich holt alles zurück. Ohne Ordner hilft nur ein Backup |
+| Pub oder Analyse scheitert nach einem Flutter-Update | Auf die geprüfte Revision aus [AGENTS.md](AGENTS.md#befehle) zurückgehen |
