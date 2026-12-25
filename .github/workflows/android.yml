@@ -1,0 +1,93 @@
+name: Test und APK
+
+on:
+  push:
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+# A newer push makes the running build of the same branch pointless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Same revision as in AGENTS.md, change both together.
+  FLUTTER_REVISION: 34f1c24b352497d5429ac2c63c4b5d564bc7a6cf
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.pub-cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: packages-${{ hashFiles('pubspec.lock', 'android/**/*.gradle.kts', 'android/**/*.properties') }}
+          restore-keys: packages-
+
+      # Flutter reads its version from the tags, a shallow clone has none.
+      - name: Flutter
+        run: |
+          git clone --quiet --filter=blob:none https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          git -C "$RUNNER_TEMP/flutter" checkout --quiet "$FLUTTER_REVISION"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" --version
+
+      - run: flutter pub get --enforce-lockfile
+
+      - name: Format, Analyse, Tests
+        run: dart run tool/check.dart
+
+      # Android only updates an app that was signed with the same key.
+      - name: Signatur
+        env:
+          DEBUG_KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
+        run: |
+          echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/.android"
+          if [ -n "$DEBUG_KEYSTORE" ]; then
+            base64 --decode <<< "$DEBUG_KEYSTORE" > "$HOME/.android/debug.keystore"
+          else
+            echo "::warning::Secret DEBUG_KEYSTORE fehlt. Diese APK hat einen Wegwerf-Schlüssel und aktualisiert keine installierte App."
+          fi
+
+      - name: APK
+        run: |
+          # The project asks for 8 GB, more than the runner has to spare.
+          echo "org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G" >> "$HOME/.gradle/gradle.properties"
+          flutter build apk --release --target-platform android-arm64
+          mv build/app/outputs/flutter-apk/app-release.apk "fittodo-${GITHUB_SHA::7}.apk"
+
+      - id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          path: fittodo-*.apk
+          # Not zipped, so that the phone can install the download directly.
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Zusammenfassung
+        env:
+          URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          signer=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs fittodo-*.apk | grep 'SHA-256')
+          {
+            echo "### [APK herunterladen]($URL)"
+            echo "$(du -h fittodo-*.apk | cut -f1), nur arm64, 14 Tage verfügbar"
+            echo
+            echo "Schlüssel: \`$signer\`"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
