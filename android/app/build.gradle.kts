@@ -34,6 +34,7 @@ android {
                 applicationIdSuffix = ".dev"
                 manifestPlaceholders["scheme"] = "fittodo-dev"
                 manifestPlaceholders["suffix"] = " Dev"
+                sourceSets.getByName(name).res.srcDir("src/dev/res")
             }
         }
         release {
