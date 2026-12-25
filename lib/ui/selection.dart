@@ -82,12 +82,7 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
       if (picked == null) return;
       await run(
         'Geplant',
-        () => each(
-          (t) => actions.update(
-            t,
-            TasksCompanion(plannedStart: Value(picked.when)),
-          ),
-        ),
+        () => each((t) => actions.update(t, planned(picked.when, ref))),
       );
     }
 

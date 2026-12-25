@@ -65,7 +65,7 @@ const _elements = [
 const _state = {
   'meta', 'deleted', 'profile', 'profiles', 'status', 'closed_at', 'since', //
   'template_id', 'occurrence', 'snoozed', 'paused_until', 'archived', //
-  'collapsed',
+  'collapsed', 'in_today',
 };
 const _dates = ['start', 'planned_start', 'planned_end', 'due'];
 

@@ -112,6 +112,10 @@ class Tasks extends Table with Synced, InProfile {
   TextColumn get plannedEnd => text().nullable()();
   TextColumn get due => text().nullable()();
 
+  /// Put into "Heute" by hand. Stays there, whatever the dates say, until it
+  /// is closed or taken out.
+  BoolColumn get inToday => boolean().withDefault(const Constant(false))();
+
   BoolColumn get autoComplete => boolean().withDefault(const Constant(false))();
   BoolColumn get countExternal =>
       boolean().withDefault(const Constant(false))();
@@ -509,7 +513,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

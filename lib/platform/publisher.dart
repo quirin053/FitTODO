@@ -169,7 +169,7 @@ class Publisher {
     final tree = ref.read(hereProvider);
     final tasks = [
       for (final t in tree.tasks)
-        if (tree.isToday(t) && tree.parentOf(t) == null) t,
+        if (tree.isToday(t) && (t.inToday || tree.parentOf(t) == null)) t,
     ]..sort(tree.comparator(SortMode.urgency));
     const scheme = ColorScheme.light();
     final data = jsonEncode([

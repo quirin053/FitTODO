@@ -99,10 +99,13 @@ class TaskView {
   ViewOptions options(WidgetRef ref) =>
       ViewOptions.decode(ref.watch(viewOptionsProvider(id)), sort);
 
-  /// Tasks of this view. Subtasks count only if asked for.
+  /// Tasks of this view. Subtasks count only if asked for, or if they were put
+  /// into "Heute" by hand.
   List<Task> select(Tree tree, ViewOptions o) => [
     for (final t in tree.tasks)
-      if ((o.subtasks || tree.parentOf(t) == null) &&
+      if ((o.subtasks ||
+              tree.parentOf(t) == null ||
+              id == today.id && t.inToday) &&
           (open == null || (t.status == Status.open) == open) &&
           test(tree, t, o))
         t,

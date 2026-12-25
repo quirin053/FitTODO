@@ -94,7 +94,7 @@ Stand: 25.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 | LST-11 | Tags | Freie Schlagworte mit Farbe für Tasks, Activities und Einträge. Ein Tag am Task gilt auch für seine Subtasks. Der Verlauf schlüsselt eine Activity danach auf, etwa Lernen nach Fächern | N, S, M | Fertig | M | TSK-01, ACT-06, STA-01 | Ausdrücklich gefordert. Listen ordnen Tasks, Tags werten zusätzlich Einträge aus |
 | LST-12 | Vorgaben pro Liste | Neue Tasks erben Priorität, Belohnung und Ähnliches | E | Optional | S | LST-01 | Spart Eingaben, aber nicht dringend |
 | LST-13 | Boards | Kanban oder Eisenhower-Matrix | S | Optional | L | LST-08 | Auf dem Handy wenig Platz |
-| LST-14 | „Mein Tag“ | Täglich geleerte, von Hand gefüllte Liste | M | Nicht geplant | M | – | „Heute“ plus schnelles Planen auf heute leistet dasselbe ohne zweites Konzept |
+| LST-14 | „Mein Tag“ | Tasks von Hand in „Heute“ legen, ohne ihre Termine zu ändern. Sie bleiben, bis sie erledigt oder herausgenommen sind | M, N | Fertig | S | LST-06 | Ausdrücklich gefordert, anders als im Vorbild ohne tägliches Leeren |
 | LST-15 | Erledigte archivieren | Alte erledigte Tasks aus Listen ausblenden, durchsuchbar lassen | S | Fertig | S | LST-06 | Hält Listen klein, reine Filterregel |
 | LST-16 | Abschnitte | Überschriften innerhalb einer Liste | S | Optional | S | LST-01 | Unterlisten erfüllen den Zweck meist |
 | LST-17 | Ordner | Listen, Activities, Rewards und Skills in auf- und zuklappbare Ordner legen, mit Symbol und Farbe | N | Fertig | M | LST-01, ACT-01, RPG-01 | Ausdrücklich gefordert. Eine Ebene, darunter ordnen bei Listen die Unterlisten |
@@ -165,7 +165,7 @@ Stand: 25.12.2026. **Freigegeben mit deinen Änderungen.** Begriffe sind in [ARC
 |---|---|---|---|---|---|---|---|
 | UIX-01 | Navigation | Heute, Listen, Activities, Mehr. Weitere Bereiche kommen mit ihren Features | P, L | Base | S | PLT-01 | Grundgerüst |
 | UIX-02 | Langes Tippen | Öffnet überall das Aktionsmenü des Elements | N | Base | S | TSK-01 | Durchgängiges Prinzip, muss von Anfang an gelten |
-| UIX-03 | Swipe-Aktionen | Tasks: rechts zu heute hinzufügen, links planen, weitere Aktionen wählbar. Listen und Ansichten haben keine | N, M | Base | S | TSK-01, TSK-07 | Durchgängiges Prinzip |
+| UIX-03 | Swipe-Aktionen | Tasks: rechts zu heute hinzufügen oder wieder herausnehmen, links planen, weitere Aktionen wählbar. Listen und Ansichten haben keine | N, M | Base | S | TSK-01, TSK-07 | Durchgängiges Prinzip |
 | UIX-04 | Swipe anpassen | Aktionen je Richtung wählbar | E | Fertig | S | UIX-03 | Power-User-Wunsch, Vorgabe reicht zuerst |
 | UIX-05 | Gestaltung | Hell und dunkel, angelehnt an den Prototyp | P | Base | S | PLT-01 | Gefällt dir bereits |
 | UIX-06 | Dichte und Felder | Pro Ansicht wählen, welche Angaben eine Zeile zeigt | P, L | Fertig | M | LST-06 | Mächtigkeit ohne überladene Vorgabe |

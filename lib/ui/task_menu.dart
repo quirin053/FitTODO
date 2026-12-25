@@ -39,7 +39,7 @@ enum SwipeAction {
       case today || done when task.isTemplate && task.parentId == null:
         await trigger(context, ref, task);
       case today when task.status == Status.open && !task.isTemplate:
-        await addToday(context, ref, task);
+        await toggleToday(context, ref, task);
       case today || done when !task.isTemplate:
         await toggleTask(context, ref, task);
       case plan:
@@ -118,52 +118,44 @@ Future<void> toggleTask(BuildContext context, WidgetRef ref, Task task) async {
   if (context.mounted) showUndo(context, 'Erledigt', change);
 }
 
-/// Moves the planned day to tomorrow.
-Future<void> postpone(BuildContext context, WidgetRef ref, Task task) =>
-    _planOn(
-      context,
-      ref,
-      task,
-      addDays(ref.read(todayProvider), 1),
-      'Auf morgen verschoben',
-    );
-
-/// Plans the task for today, so that it shows up in "Heute".
-Future<void> addToday(BuildContext context, WidgetRef ref, Task task) async {
-  final tree = ref.read(treeProvider);
-  if (tree.isStarted(task) &&
-      task.plannedStart != null &&
-      dayPart(task.plannedStart!) == tree.today) {
-    return showMessage(context, 'Steht schon in „Heute“');
-  }
-  await _planOn(context, ref, task, tree.today, 'Zu heute hinzugefügt');
-}
-
-/// Keeps the time of day. A task that begins later begins on [day].
-Future<void> _planOn(
-  BuildContext context,
-  WidgetRef ref,
-  Task task,
-  String day,
-  String text,
-) async {
+/// Moves the planned day to tomorrow and keeps the time of day.
+Future<void> postpone(BuildContext context, WidgetRef ref, Task task) async {
   final time = switch (task.plannedStart) {
     final w? => timePart(w),
     _ => null,
   };
+  final day = addDays(ref.read(todayProvider), 1);
   final change = await ref
       .read(taskActions)
-      .update(
-        task,
-        TasksCompanion(
-          plannedStart: Value(time == null ? day : '${day}T$time'),
-          start: switch (task.start) {
-            final s? when dayPart(s).compareTo(day) > 0 => Value(day),
-            _ => const Value.absent(),
-          },
-        ),
-      );
-  if (context.mounted) showUndo(context, text, change);
+      .update(task, planned(time == null ? day : '${day}T$time', ref));
+  if (context.mounted) showUndo(context, 'Auf morgen verschoben', change);
+}
+
+/// Planning for a later day also takes a task out of "Heute".
+TasksCompanion planned(String? when, WidgetRef ref) => TasksCompanion(
+  plannedStart: Value(when),
+  inToday: when != null && dayPart(when).compareTo(ref.read(todayProvider)) > 0
+      ? const Value(false)
+      : const Value.absent(),
+);
+
+/// Puts the task into "Heute" or takes it out again, its dates stay the same.
+Future<void> toggleToday(BuildContext context, WidgetRef ref, Task task) async {
+  final on = !task.inToday;
+  final change = await ref
+      .read(taskActions)
+      .update(task, TasksCompanion(inToday: Value(on)));
+  if (!context.mounted) return;
+  final dated = ref.read(treeProvider).isToday(task.copyWith(inToday: false));
+  showUndo(
+    context,
+    on
+        ? 'Zu heute hinzugefügt'
+        : dated
+        ? 'Markierung entfernt, der Termin hält den Task in „Heute“'
+        : 'Aus heute entfernt',
+    change,
+  );
 }
 
 Future<void> planTask(BuildContext context, WidgetRef ref, Task task) async {
@@ -177,7 +169,7 @@ Future<void> planTask(BuildContext context, WidgetRef ref, Task task) async {
   if (picked == null) return;
   final change = await ref
       .read(taskActions)
-      .update(task, TasksCompanion(plannedStart: Value(picked.when)));
+      .update(task, planned(picked.when, ref));
   if (context.mounted) {
     showUndo(
       context,

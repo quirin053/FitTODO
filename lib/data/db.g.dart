@@ -178,6 +178,21 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _inTodayMeta = const VerificationMeta(
+    'inToday',
+  );
+  @override
+  late final GeneratedColumn<bool> inToday = GeneratedColumn<bool>(
+    'in_today',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("in_today" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _autoCompleteMeta = const VerificationMeta(
     'autoComplete',
   );
@@ -340,6 +355,7 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     plannedStart,
     plannedEnd,
     due,
+    inToday,
     autoComplete,
     countExternal,
     estimate,
@@ -455,6 +471,12 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
       context.handle(
         _dueMeta,
         due.isAcceptableOrUnknown(data['due']!, _dueMeta),
+      );
+    }
+    if (data.containsKey('in_today')) {
+      context.handle(
+        _inTodayMeta,
+        inToday.isAcceptableOrUnknown(data['in_today']!, _inTodayMeta),
       );
     }
     if (data.containsKey('auto_complete')) {
@@ -604,6 +626,10 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.string,
         data['${effectivePrefix}due'],
       ),
+      inToday: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}in_today'],
+      )!,
       autoComplete: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}auto_complete'],
@@ -687,6 +713,10 @@ class Task extends DataClass implements Insertable<Task> {
   final String? plannedStart;
   final String? plannedEnd;
   final String? due;
+
+  /// Put into "Heute" by hand. Stays there, whatever the dates say, until it
+  /// is closed or taken out.
+  final bool inToday;
   final bool autoComplete;
   final bool countExternal;
 
@@ -720,6 +750,7 @@ class Task extends DataClass implements Insertable<Task> {
     this.plannedStart,
     this.plannedEnd,
     this.due,
+    required this.inToday,
     required this.autoComplete,
     required this.countExternal,
     this.estimate,
@@ -768,6 +799,7 @@ class Task extends DataClass implements Insertable<Task> {
     if (!nullToAbsent || due != null) {
       map['due'] = Variable<String>(due);
     }
+    map['in_today'] = Variable<bool>(inToday);
     map['auto_complete'] = Variable<bool>(autoComplete);
     map['count_external'] = Variable<bool>(countExternal);
     if (!nullToAbsent || estimate != null) {
@@ -827,6 +859,7 @@ class Task extends DataClass implements Insertable<Task> {
           ? const Value.absent()
           : Value(plannedEnd),
       due: due == null && nullToAbsent ? const Value.absent() : Value(due),
+      inToday: Value(inToday),
       autoComplete: Value(autoComplete),
       countExternal: Value(countExternal),
       estimate: estimate == null && nullToAbsent
@@ -878,6 +911,7 @@ class Task extends DataClass implements Insertable<Task> {
       plannedStart: serializer.fromJson<String?>(json['plannedStart']),
       plannedEnd: serializer.fromJson<String?>(json['plannedEnd']),
       due: serializer.fromJson<String?>(json['due']),
+      inToday: serializer.fromJson<bool>(json['inToday']),
       autoComplete: serializer.fromJson<bool>(json['autoComplete']),
       countExternal: serializer.fromJson<bool>(json['countExternal']),
       estimate: serializer.fromJson<int?>(json['estimate']),
@@ -916,6 +950,7 @@ class Task extends DataClass implements Insertable<Task> {
       'plannedStart': serializer.toJson<String?>(plannedStart),
       'plannedEnd': serializer.toJson<String?>(plannedEnd),
       'due': serializer.toJson<String?>(due),
+      'inToday': serializer.toJson<bool>(inToday),
       'autoComplete': serializer.toJson<bool>(autoComplete),
       'countExternal': serializer.toJson<bool>(countExternal),
       'estimate': serializer.toJson<int?>(estimate),
@@ -950,6 +985,7 @@ class Task extends DataClass implements Insertable<Task> {
     Value<String?> plannedStart = const Value.absent(),
     Value<String?> plannedEnd = const Value.absent(),
     Value<String?> due = const Value.absent(),
+    bool? inToday,
     bool? autoComplete,
     bool? countExternal,
     Value<int?> estimate = const Value.absent(),
@@ -979,6 +1015,7 @@ class Task extends DataClass implements Insertable<Task> {
     plannedStart: plannedStart.present ? plannedStart.value : this.plannedStart,
     plannedEnd: plannedEnd.present ? plannedEnd.value : this.plannedEnd,
     due: due.present ? due.value : this.due,
+    inToday: inToday ?? this.inToday,
     autoComplete: autoComplete ?? this.autoComplete,
     countExternal: countExternal ?? this.countExternal,
     estimate: estimate.present ? estimate.value : this.estimate,
@@ -1014,6 +1051,7 @@ class Task extends DataClass implements Insertable<Task> {
           ? data.plannedEnd.value
           : this.plannedEnd,
       due: data.due.present ? data.due.value : this.due,
+      inToday: data.inToday.present ? data.inToday.value : this.inToday,
       autoComplete: data.autoComplete.present
           ? data.autoComplete.value
           : this.autoComplete,
@@ -1062,6 +1100,7 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('plannedStart: $plannedStart, ')
           ..write('plannedEnd: $plannedEnd, ')
           ..write('due: $due, ')
+          ..write('inToday: $inToday, ')
           ..write('autoComplete: $autoComplete, ')
           ..write('countExternal: $countExternal, ')
           ..write('estimate: $estimate, ')
@@ -1096,6 +1135,7 @@ class Task extends DataClass implements Insertable<Task> {
     plannedStart,
     plannedEnd,
     due,
+    inToday,
     autoComplete,
     countExternal,
     estimate,
@@ -1129,6 +1169,7 @@ class Task extends DataClass implements Insertable<Task> {
           other.plannedStart == this.plannedStart &&
           other.plannedEnd == this.plannedEnd &&
           other.due == this.due &&
+          other.inToday == this.inToday &&
           other.autoComplete == this.autoComplete &&
           other.countExternal == this.countExternal &&
           other.estimate == this.estimate &&
@@ -1160,6 +1201,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<String?> plannedStart;
   final Value<String?> plannedEnd;
   final Value<String?> due;
+  final Value<bool> inToday;
   final Value<bool> autoComplete;
   final Value<bool> countExternal;
   final Value<int?> estimate;
@@ -1190,6 +1232,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.plannedStart = const Value.absent(),
     this.plannedEnd = const Value.absent(),
     this.due = const Value.absent(),
+    this.inToday = const Value.absent(),
     this.autoComplete = const Value.absent(),
     this.countExternal = const Value.absent(),
     this.estimate = const Value.absent(),
@@ -1221,6 +1264,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.plannedStart = const Value.absent(),
     this.plannedEnd = const Value.absent(),
     this.due = const Value.absent(),
+    this.inToday = const Value.absent(),
     this.autoComplete = const Value.absent(),
     this.countExternal = const Value.absent(),
     this.estimate = const Value.absent(),
@@ -1252,6 +1296,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<String>? plannedStart,
     Expression<String>? plannedEnd,
     Expression<String>? due,
+    Expression<bool>? inToday,
     Expression<bool>? autoComplete,
     Expression<bool>? countExternal,
     Expression<int>? estimate,
@@ -1283,6 +1328,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (plannedStart != null) 'planned_start': plannedStart,
       if (plannedEnd != null) 'planned_end': plannedEnd,
       if (due != null) 'due': due,
+      if (inToday != null) 'in_today': inToday,
       if (autoComplete != null) 'auto_complete': autoComplete,
       if (countExternal != null) 'count_external': countExternal,
       if (estimate != null) 'estimate': estimate,
@@ -1316,6 +1362,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<String?>? plannedStart,
     Value<String?>? plannedEnd,
     Value<String?>? due,
+    Value<bool>? inToday,
     Value<bool>? autoComplete,
     Value<bool>? countExternal,
     Value<int?>? estimate,
@@ -1347,6 +1394,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       plannedStart: plannedStart ?? this.plannedStart,
       plannedEnd: plannedEnd ?? this.plannedEnd,
       due: due ?? this.due,
+      inToday: inToday ?? this.inToday,
       autoComplete: autoComplete ?? this.autoComplete,
       countExternal: countExternal ?? this.countExternal,
       estimate: estimate ?? this.estimate,
@@ -1416,6 +1464,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (due.present) {
       map['due'] = Variable<String>(due.value);
     }
+    if (inToday.present) {
+      map['in_today'] = Variable<bool>(inToday.value);
+    }
     if (autoComplete.present) {
       map['auto_complete'] = Variable<bool>(autoComplete.value);
     }
@@ -1479,6 +1530,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('plannedStart: $plannedStart, ')
           ..write('plannedEnd: $plannedEnd, ')
           ..write('due: $due, ')
+          ..write('inToday: $inToday, ')
           ..write('autoComplete: $autoComplete, ')
           ..write('countExternal: $countExternal, ')
           ..write('estimate: $estimate, ')
@@ -15951,6 +16003,7 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   Value<String?> plannedStart,
   Value<String?> plannedEnd,
   Value<String?> due,
+  Value<bool> inToday,
   Value<bool> autoComplete,
   Value<bool> countExternal,
   Value<int?> estimate,
@@ -15982,6 +16035,7 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<String?> plannedStart,
   Value<String?> plannedEnd,
   Value<String?> due,
+  Value<bool> inToday,
   Value<bool> autoComplete,
   Value<bool> countExternal,
   Value<int?> estimate,
@@ -16083,6 +16137,11 @@ class $$TasksTableFilterComposer extends Composer<_$Db, $TasksTable> {
 
   ColumnFilters<String> get due => $composableBuilder(
     column: $table.due,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get inToday => $composableBuilder(
+    column: $table.inToday,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -16236,6 +16295,11 @@ class $$TasksTableOrderingComposer extends Composer<_$Db, $TasksTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get inToday => $composableBuilder(
+    column: $table.inToday,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get autoComplete => $composableBuilder(
     column: $table.autoComplete,
     builder: (column) => ColumnOrderings(column),
@@ -16357,6 +16421,9 @@ class $$TasksTableAnnotationComposer extends Composer<_$Db, $TasksTable> {
   GeneratedColumn<String> get due =>
       $composableBuilder(column: $table.due, builder: (column) => column);
 
+  GeneratedColumn<bool> get inToday =>
+      $composableBuilder(column: $table.inToday, builder: (column) => column);
+
   GeneratedColumn<bool> get autoComplete => $composableBuilder(
     column: $table.autoComplete,
     builder: (column) => column,
@@ -16452,6 +16519,7 @@ class $$TasksTableTableManager
                 Value<String?> plannedStart = const Value.absent(),
                 Value<String?> plannedEnd = const Value.absent(),
                 Value<String?> due = const Value.absent(),
+                Value<bool> inToday = const Value.absent(),
                 Value<bool> autoComplete = const Value.absent(),
                 Value<bool> countExternal = const Value.absent(),
                 Value<int?> estimate = const Value.absent(),
@@ -16482,6 +16550,7 @@ class $$TasksTableTableManager
                 plannedStart: plannedStart,
                 plannedEnd: plannedEnd,
                 due: due,
+                inToday: inToday,
                 autoComplete: autoComplete,
                 countExternal: countExternal,
                 estimate: estimate,
@@ -16514,6 +16583,7 @@ class $$TasksTableTableManager
                 Value<String?> plannedStart = const Value.absent(),
                 Value<String?> plannedEnd = const Value.absent(),
                 Value<String?> due = const Value.absent(),
+                Value<bool> inToday = const Value.absent(),
                 Value<bool> autoComplete = const Value.absent(),
                 Value<bool> countExternal = const Value.absent(),
                 Value<int?> estimate = const Value.absent(),
@@ -16544,6 +16614,7 @@ class $$TasksTableTableManager
                 plannedStart: plannedStart,
                 plannedEnd: plannedEnd,
                 due: due,
+                inToday: inToday,
                 autoComplete: autoComplete,
                 countExternal: countExternal,
                 estimate: estimate,

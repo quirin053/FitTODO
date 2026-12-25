@@ -114,37 +114,77 @@ void main() {
     expect((await sub()).folderId, isNull);
   });
 
-  appTest('swiping adds to today, also what begins later', (tester) async {
-    await quickAdd(tester, 'Putzen');
+  test('put into today by hand it stays there on later days', () async {
+    final h = await Harness.create(today: '2026-12-25');
+    final id = await h.add('Putzen');
+    expect(h.tree.isToday(h.task(id)), isFalse);
+    await h.tasks.update(
+      h.task(id),
+      const TasksCompanion(inToday: Value(true), start: Value('2027-02-01')),
+    );
+    for (final day in ['2026-12-25', '2026-12-26', '2027-01-20']) {
+      await h.goTo(day);
+      expect(h.tree.isToday(h.task(id)), isTrue, reason: day);
+    }
+    await h.tasks.close(h.task(id));
+    await h.settled();
+    expect(h.tree.isToday(h.task(id)), isFalse);
+  });
+
+  appTest('swiping puts into today and out again, dates stay', (tester) async {
+    await quickAdd(tester, 'Umzug');
     final db = store.db;
-    Future<Task> task() => db.select(db.tasks).getSingle();
+    final parent = (await db.select(db.tasks).getSingle()).id;
     await store.write([
       TasksCompanion(
-        id: Value((await task()).id),
+        id: const Value('sub'),
+        title: const Value('Putzen'),
+        parentId: Value(parent),
         start: const Value('2999-01-01'),
         plannedStart: const Value('2999-01-02T08:30'),
       ),
     ]);
     await tester.pumpAndSettle();
+    Future<Task> task() =>
+        (db.select(db.tasks)..where((t) => t.id.equals('sub'))).getSingle();
     expect(find.text('Putzen'), findsNothing);
-    await tester.tap(find.text('Listen'));
+
+    await tester.tap(find.text('Umzug'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Demnächst'));
+    await tester.ensureVisible(find.text('Putzen'));
     await tester.pumpAndSettle();
     await tester.drag(find.text('Putzen'), const Offset(300, 0));
     await tester.pumpAndSettle();
     expect(find.text('Zu heute hinzugefügt'), findsOneWidget);
     final t = await task();
-    expect(t.status, Status.open);
-    expect(t.plannedStart, '${t.start}T08:30');
-    Navigator.of(tester.element(find.text('Demnächst').last)).pop();
+    expect(
+      (t.inToday, t.start, t.plannedStart),
+      (true, '2999-01-01', '2999-01-02T08:30'),
+    );
+    Navigator.of(tester.element(find.text('Putzen'))).pop();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Heute').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Putzen'), findsOneWidget);
+    expect(find.text('Putzen'), findsOneWidget, reason: 'a subtask as well');
+
     await tester.drag(find.text('Putzen'), const Offset(300, 0));
     await tester.pumpAndSettle();
-    expect(find.text('Steht schon in „Heute“'), findsOneWidget);
+    expect(find.text('Aus heute entfernt'), findsOneWidget);
+    expect(find.text('Putzen'), findsNothing);
+  });
+
+  appTest('moving to tomorrow takes out of today', (tester) async {
+    await quickAdd(tester, 'Putzen');
+    final db = store.db;
+    final id = (await db.select(db.tasks).getSingle()).id;
+    await store.write([
+      TasksCompanion(id: Value(id), inToday: const Value(true)),
+    ]);
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('Putzen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Auf morgen verschieben'));
+    await tester.pumpAndSettle();
+    expect(find.text('Putzen'), findsNothing);
+    expect((await db.select(db.tasks).getSingle()).inToday, isFalse);
   });
 
   appTest('an expected duration offers the clock', (tester) async {

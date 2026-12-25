@@ -79,6 +79,8 @@ class TaskTile extends ConsumerWidget {
       if (task.status == Status.dropped) const _Meta(Icons.block, 'Verworfen'),
       if (parent != null && options.shows(Field.parent))
         _Meta(Icons.subdirectory_arrow_right, parent.title),
+      if (task.inToday && !closed && options.shows(Field.planned))
+        const _Meta(Icons.push_pin_outlined, null),
       if (task.start case final w?
           when !tree.isStarted(task) && options.shows(Field.start))
         _Meta(Icons.play_arrow_outlined, 'ab ${whenLabel(w, tree.today)}'),
@@ -145,6 +147,12 @@ class TaskTile extends ConsumerWidget {
       SwipeAction.today || SwipeAction.done when closed => _SwipeHint(
         Icons.undo,
         'Öffnen',
+        a.color,
+        alignment,
+      ),
+      SwipeAction.today when task.inToday => _SwipeHint(
+        Icons.event_busy_outlined,
+        'Aus heute entfernen',
         a.color,
         alignment,
       ),

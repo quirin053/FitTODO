@@ -147,7 +147,7 @@ Stand: 25.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 ### M13: Tags, Packs, Live Updates, Browser
 
-**Features:** RPG-14, LST-11, LST-17, SYN-16, TRK-12, PLT-10
+**Features:** RPG-14, LST-11, LST-14, LST-17, SYN-16, TRK-12, PLT-10
 
 Der Branch baut auf M12 auf, weil sein Datenbankschema (Version 9) auf dem von M12 aufsetzt.
 
@@ -158,3 +158,4 @@ Der Branch baut auf M12 auf, weil sein Datenbankschema (Version 9) auf dem von M
 - [ ] Der Ordnerdialog von Chrome oder Edge öffnet den echten Syncthing-Ordner und behält den Zugriff nach einem Neustart.
 - [x] Die laufende Sitzung erscheint auf einem Gerät ab Android 16 als Chip. Geprüft auf einem Smartphone mit Android 17: laufend, pausiert und mit Fortschritt zum Ziel.
 - [x] Listen, Activities, Rewards und Skills lassen sich in Ordner legen. Vorhandene Daten überstehen das Update auf Schema 10, geprüft am Emulator.
+- [x] Ein von Hand in „Heute“ gelegter Task behält seine Termine und bleibt auch an den Folgetagen dort.

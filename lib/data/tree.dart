@@ -292,7 +292,9 @@ class Tree {
       t.isTemplate || t.start == null || dayPart(t.start!) <= today;
 
   bool isToday(Task t) {
-    if (t.status != Status.open || !isStarted(t)) return false;
+    if (t.status != Status.open) return false;
+    if (t.inToday) return true;
+    if (!isStarted(t)) return false;
     return [
       t.plannedStart,
       t.plannedEnd,
