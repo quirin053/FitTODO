@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
@@ -28,6 +32,17 @@ void showMessage(BuildContext context, String text) =>
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(text)));
+
+/// Asks where to save, and returns whether that happened. The browser only
+/// downloads and never tells a path.
+Future<bool> saveFile(String title, String name, String text) async =>
+    await FilePicker.saveFile(
+          dialogTitle: title,
+          fileName: name,
+          bytes: utf8.encode(text),
+        ) !=
+        null ||
+    kIsWeb;
 
 Future<T?> showSheet<T>(
   BuildContext context, {

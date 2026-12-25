@@ -66,6 +66,7 @@ void main() {
     await tap(tester, find.text('Activities'));
     await tap(tester, find.byTooltip('Tracken'));
     // Without waiting for the database in between.
+    final start = tester.getCenter(find.text('Start'));
     await tester.tap(find.text('+7'));
     await tester.tap(find.text('+7'));
     await tester.tap(find.text('Start'));
@@ -74,7 +75,13 @@ void main() {
     final session = await store.db.select(store.db.sessions).getSingle();
     expect(session.running, true);
     expect(session.values, {'reps': 21});
-    await tap(tester, find.text('Verwerfen'));
+    // The bar on top waits, so that nothing moves under the finger.
+    expect(tester.getCenter(find.text('Pause')), start);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byIcon(Icons.pause), findsOneWidget);
+    await store.db.delete(store.db.sessions).go();
   });
 
   appTest('tracking offers the tags of the activity', (tester) async {

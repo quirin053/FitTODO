@@ -392,12 +392,12 @@ class SettingsPage extends ConsumerWidget {
 
   Future<void> _export(BuildContext context, WidgetRef ref) async {
     final lines = await ref.read(storeProvider).snapshot();
-    final target = await FilePicker.saveFile(
-      dialogTitle: 'Backup speichern',
-      fileName: 'fittodo-${dayOf(DateTime.now())}.jsonl',
-      bytes: utf8.encode(FolderSync.encode(lines.map(jsonEncode))),
+    final saved = await saveFile(
+      'Backup speichern',
+      'fittodo-${dayOf(DateTime.now())}.jsonl',
+      FolderSync.encode(lines.map(jsonEncode)),
     );
-    if (target != null && context.mounted) {
+    if (saved && context.mounted) {
       showMessage(
         context,
         'Backup mit ${lines.length} Datensätzen gespeichert',
@@ -412,12 +412,8 @@ class SettingsPage extends ConsumerWidget {
     Future<String> Function(Db) write,
   ) async {
     final text = await write(ref.read(storeProvider).db);
-    final target = await FilePicker.saveFile(
-      dialogTitle: 'Exportieren',
-      fileName: 'fittodo-${dayOf(DateTime.now())}.$type',
-      bytes: utf8.encode(text),
-    );
-    if (target != null && context.mounted) {
+    final name = 'fittodo-${dayOf(DateTime.now())}.$type';
+    if (await saveFile('Exportieren', name, text) && context.mounted) {
       showMessage(context, 'Export gespeichert');
     }
   }

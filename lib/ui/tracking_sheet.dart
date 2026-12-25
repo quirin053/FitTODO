@@ -65,6 +65,10 @@ final trackLayoutProvider = Provider<TrackLayout>((ref) {
 
 final _open = <Origin>{};
 
+/// The sessions in the bar when the window opened. A new one joins once it is
+/// closed, otherwise the buttons would move away under the finger.
+final _barred = ValueNotifier<Set<String>?>(null);
+
 /// The one tracking window, no matter where it is opened from.
 Future<void> showTracking(
   BuildContext context, {
@@ -73,12 +77,18 @@ Future<void> showTracking(
 }) async {
   final origin = (activityId: activityId, taskId: taskId);
   if (!_open.add(origin)) return;
+  final sessions = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(sessionsProvider).value;
+  _barred.value ??= {...?sessions?.map((s) => s.id)};
   await showSheet<void>(
     context,
     title: 'Tracken',
     builder: (_) => TrackingSheet(activityId, taskId),
   );
   _open.remove(origin);
+  if (_open.isEmpty) _barred.value = null;
 }
 
 /// True while something is near the phone, null without such a sensor.
@@ -846,8 +856,18 @@ class SessionBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sessions = ref.watch(sessionsProvider).value ?? [];
-    if (sessions.isEmpty) return child;
     ref.watch(treeProvider); // titles
+    return ValueListenableBuilder(
+      valueListenable: _barred,
+      builder: (context, shown, _) => _build(context, ref, [
+        for (final s in sessions)
+          if (shown?.contains(s.id) ?? true) s,
+      ]),
+    );
+  }
+
+  Widget _build(BuildContext context, WidgetRef ref, List<Session> sessions) {
+    if (sessions.isEmpty) return child;
     final scheme = Theme.of(context).colorScheme;
     return Column(
       children: [

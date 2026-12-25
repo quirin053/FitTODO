@@ -344,12 +344,12 @@ class _ExportPackPageState extends ConsumerState<ExportPackPage> {
     final name = _name.text.trim().isEmpty ? 'Mein Pack' : _name.text.trim();
     final pack = _pack!.only(_chosen, name: name, about: _about.text.trim());
     final file = name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9äöüß]+'), '-');
-    final target = await FilePicker.saveFile(
-      dialogTitle: 'Pack speichern',
-      fileName: 'fittodo-pack-$file.json',
-      bytes: utf8.encode(pack.encode()),
+    final saved = await saveFile(
+      'Pack speichern',
+      'fittodo-pack-$file.json',
+      pack.encode(),
     );
-    if (target == null || !mounted) return;
+    if (!saved || !mounted) return;
     showMessage(context, 'Pack mit ${pack.items.length} Elementen gespeichert');
     Navigator.pop(context);
   }
