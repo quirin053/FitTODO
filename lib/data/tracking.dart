@@ -6,14 +6,18 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/dates.dart';
+import '../core/derived.dart';
 import '../core/period.dart';
 import '../core/units.dart';
 import 'db.dart';
 import 'importer.dart';
 import 'ledger.dart';
 import 'providers.dart';
+import 'routines.dart';
 import 'store.dart';
 import 'task_actions.dart';
+
+export '../core/derived.dart' show Values;
 
 final activitiesProvider = StreamProvider((ref) {
   final db = ref.watch(storeProvider).db;
@@ -132,7 +136,103 @@ final measuresProvider = Provider((ref) {
   return result;
 });
 
-typedef Values = Map<String, double>;
+/// Something worked out from the metrics of an activity. Looks like one of them
+/// wherever values are shown.
+class DerivedMeasure extends Measure {
+  DerivedMeasure(this.derived, this.inputs)
+    : super(
+        Metric(
+          id: derived.name,
+          name: derived.label,
+          unit: derived.unit,
+          dimension: derived.unit == 'kg' ? Dimension.mass : Dimension.count,
+          aggregation: derived == Derived.volume
+              ? Aggregation.sum
+              : Aggregation.max,
+          sort: 0,
+          kind: MetricKind.amount,
+          answers: '',
+          deleted: false,
+          meta: '{}',
+        ),
+      );
+
+  final Derived derived;
+  final Inputs inputs;
+
+  double? of(Iterable<List<Values>> entries) => derived.of(entries, inputs);
+
+  @override
+  double toShown(double base) =>
+      derived == Derived.pace ? base / 60 : super.toShown(base);
+
+  /// "5:00 min/km", weights with one decimal.
+  @override
+  String format(double base) =>
+      '${derived == Derived.pace ? formatDuration(base.round()) : formatNumber((toShown(base) * 10).round() / 10)} $unit';
+
+  static Inputs inputsOf(List<Measure> measures) {
+    String? find(String usual, bool Function(Measure m) fits) =>
+        (measures.where((m) => m.id == usual).firstOrNull ??
+                measures.where((m) => m.answers == null && fits(m)).firstOrNull)
+            ?.id;
+    return (
+      time: find('time', (m) => m.isTime),
+      distance: find(
+        'distance',
+        (m) =>
+            m.dimension == Dimension.distance &&
+            m.metric.aggregation == Aggregation.sum &&
+            !seedMetrics.contains(m.id),
+      ),
+      reps: find(
+        'reps',
+        (m) =>
+            m.dimension == Dimension.count &&
+            m.metric.aggregation == Aggregation.sum &&
+            !seedMetrics.contains(m.id),
+      ),
+      weight: find('weight', (m) => m.dimension == Dimension.mass),
+    );
+  }
+
+  /// Whatever [measures] are enough for.
+  static List<DerivedMeasure> all(List<Measure> measures) {
+    final inputs = inputsOf(measures);
+    return [
+      for (final d in Derived.values)
+        if (d.fits(inputs)) DerivedMeasure(d, inputs),
+    ];
+  }
+}
+
+extension ShownDerived on Activity {
+  bool shows(Derived d) => derived?.split(' ').contains(d.name) ?? d.usual;
+}
+
+/// The same as [measuresProvider], followed by what each activity derives.
+final shownMeasuresProvider = Provider((ref) {
+  final activities = {
+    for (final a in ref.watch(activitiesProvider).value ?? <Activity>[])
+      a.id: a,
+  };
+  return {
+    for (final MapEntry(key: id, value: own)
+        in ref.watch(measuresProvider).entries)
+      id: [
+        ...own,
+        for (final m in DerivedMeasure.all(own))
+          if (activities[id]?.shows(m.derived) ?? false) m,
+      ],
+  };
+});
+
+/// All values of [m] together, given from first to last. Null without any.
+double? amountOf(Iterable<Tracked> entries, Measure m) {
+  if (m is DerivedMeasure) return m.of(entries.map((t) => t.sets));
+  final all = entries.expand((t) => t.all(m.id));
+  return all.isEmpty ? null : m.metric.aggregation.of(all);
+}
 
 /// Strength training is tracked in sets unless the activity says otherwise.
 bool usesSets(Activity? activity, List<Measure> measures) =>
@@ -172,7 +272,13 @@ class Tracked {
   String describe(List<Measure> measures) => [
     for (final m in measures)
       if (values[m.id] case final v? when m.isTime) m.show(v),
+    // A routine takes the time even if the activity does not.
+    if (values['time'] case final v? when !measures.any((m) => m.isTime))
+      '${formatDuration(v)} ${v < 3600 ? 'min' : 'h'}',
     describeSets(sets, measures),
+    for (final m in measures)
+      if (m is DerivedMeasure)
+        if (m.of([sets]) case final v?) '${m.name} ${m.format(v)}',
   ].where((s) => s.isNotEmpty).join(' · ');
 }
 
@@ -223,6 +329,50 @@ final recordsProvider = Provider.autoDispose
             best: better(old?.best ?? value, value),
           );
         }
+      }
+      return result;
+    });
+
+/// The metric that says how full a set with [m] was: what is counted along with
+/// a weight, otherwise [m] itself.
+Measure effortOf(Measure m, List<Measure> measures) =>
+    measures
+        .where(
+          (o) =>
+              o.id != m.id &&
+              !o.isTime &&
+              o.answers == null &&
+              o.metric.aggregation == Aggregation.sum,
+        )
+        .firstOrNull ??
+    m;
+
+/// What the rule of each metric suggests after the last entry with it.
+final suggestionsProvider = Provider.autoDispose
+    .family<Map<String, Suggestion>, String?>((ref, id) {
+      final measures = ref.watch(measuresProvider)[id] ?? const <Measure>[];
+      if (id == null || !measures.any((m) => m.setup?.raise != null)) {
+        return const {};
+      }
+      final entries =
+          ref.watch(trackedProvider((activityId: id, taskId: null))).value ??
+          const <Tracked>[];
+      final result = <String, Suggestion>{};
+      for (final m in measures) {
+        final rule = m.setup, raise = rule?.raise;
+        if (raise == null || m.isTime || m.answers != null) continue;
+        final last = entries.where((t) => t.all(m.id).isNotEmpty).firstOrNull;
+        final effort = effortOf(m, measures).id;
+        final next = suggest(
+          [
+            for (final s in last?.sets ?? const <Values>[])
+              if (s[m.id] case final v?) (value: v, reached: s[effort] ?? 0),
+          ],
+          raise: raise,
+          after: rule!.raiseSets,
+          full: rule.raiseAt,
+        );
+        if (next != null) result[m.id] = next;
       }
       return result;
     });
@@ -413,6 +563,9 @@ extension SessionTime on Session {
 
   Values get values => _values(jsonDecode(draft));
 
+  /// Whether the break after a set still lasts.
+  bool resting(int now) => restUntil != null && restUntil! > now;
+
   List<Values> get doneSets => [
     for (final s in jsonDecode(sets) as List) _values(s),
   ];
@@ -451,6 +604,7 @@ class TrackingActions {
 
   /// "Lernen · Mathe", or the task if there is no activity.
   String titleOf(Session s) {
+    if (s.routineId case final id?) return ref.read(routineActions).nameOf(id);
     final tree = ref.read(treeProvider), tags = tree.tagsOn(s.id);
     final activity = (ref.read(activitiesProvider).value ?? <Activity>[])
         .where((a) => a.id == s.activityId)
@@ -510,6 +664,7 @@ class TrackingActions {
 
   /// Without a time metric there is only something to count.
   bool isTimed(Session s) =>
+      s.routineId != null ||
       (ref.read(measuresProvider)[s.activityId] ?? <Measure>[]).any(
         (m) => m.isTime,
       );
@@ -564,21 +719,23 @@ class TrackingActions {
     ]);
   }
 
-  SessionsCompanion _paused(Session s) => SessionsCompanion(
-    id: Value(s.id),
-    collected: Value((s.elapsed(now) * 1000).round()),
-    runningSince: const Value(null),
-  );
+  SessionsCompanion _paused(Session s) => s.routineId != null
+      ? s.fixed(now)
+      : SessionsCompanion(
+          id: Value(s.id),
+          collected: Value((s.elapsed(now) * 1000).round()),
+          runningSince: const Value(null),
+        );
 
   Future<void> pause(Session s) => store.write([_paused(s)]);
 
-  Future<Session> _stored(String id) => (store.db.select(
+  Future<Session> stored(String id) => (store.db.select(
     store.db.sessions,
   )..where((s) => s.id.equals(id))).getSingle();
 
   /// Starts from what is stored, however quickly the calls follow each other.
   Future<void> _add(String id, Future<void> Function(Session s) add) =>
-      store.db.transaction(() async => add(await _stored(id)));
+      store.db.transaction(() async => add(await stored(id)));
 
   /// Adds or removes time by hand.
   Future<void> addTime(String id, double seconds) => _add(
@@ -620,8 +777,8 @@ class TrackingActions {
   );
 
   /// What starts again with every set. The rest stays, as the weight.
-  Set<String> _perSet(Session s) {
-    final own = (ref.read(measuresProvider)[s.activityId] ?? <Measure>[]).where(
+  Set<String> perSet(String? activityId) {
+    final own = (ref.read(measuresProvider)[activityId] ?? <Measure>[]).where(
       (m) => !m.isTime,
     );
     final amounts = own.where((m) => m.answers == null);
@@ -643,7 +800,7 @@ class TrackingActions {
           .firstOrNull
           ?.kind;
 
-  Values _counted(Values values) => {
+  Values counted(Values values) => {
     for (final MapEntry(:key, :value) in values.entries)
       if (_counts(key, value)) key: value,
   };
@@ -651,7 +808,7 @@ class TrackingActions {
   /// Whether something was entered since the last finished set. Answers alone
   /// belong to the last one.
   bool hasOpenSet(Session s) {
-    final values = _counted(s.values), perSet = _perSet(s);
+    final values = counted(s.values), perSet = this.perSet(s.activityId);
     bool isAnswer(String id) => _kindOf(id) != MetricKind.amount;
     final onlyAnswers = perSet.every(isAnswer);
     return perSet.any(
@@ -662,10 +819,10 @@ class TrackingActions {
   /// Finishes the present set, or repeats the last one if there is none. A new
   /// weight then counts for the repeated one.
   Future<void> addSet(Session s) async {
-    final values = _counted(s.values);
+    final values = counted(s.values);
     final open = hasOpenSet(s), done = s.doneSets;
     if (!open && done.isEmpty) return;
-    final perSet = _perSet(s);
+    final perSet = this.perSet(s.activityId);
     await save(
       s,
       SessionsCompanion(
@@ -678,9 +835,33 @@ class TrackingActions {
         draft: Value(
           jsonEncode({...values}..removeWhere((k, _) => perSet.contains(k))),
         ),
+        restUntil: Value(switch (restOf(s.activityId)) {
+          final rest? => now + rest * 1000,
+          null => null,
+        }),
       ),
     );
   }
+
+  /// Seconds to rest after a set of an activity.
+  int? restOf(String? activityId) => _activity(activityId)?.rest;
+
+  Activity? activityOf(Session s) => _activity(s.activityId);
+
+  Activity? _activity(String? id) =>
+      (ref.read(activitiesProvider).value ?? <Activity>[])
+          .where((a) => a.id == id)
+          .firstOrNull;
+
+  /// Makes the break longer, or ends it without a time.
+  Future<void> rest(Session s, [int? seconds]) => save(
+    s,
+    SessionsCompanion(
+      restUntil: Value(
+        seconds == null ? null : max(now, s.restUntil ?? 0) + seconds * 1000,
+      ),
+    ),
+  );
 
   Future<void> removeSet(Session s, int index) => save(
     s,
@@ -693,14 +874,15 @@ class TrackingActions {
   /// Turns the session into an entry with the same id, so finishing it on two
   /// devices still gives one entry. [seconds] corrects the time.
   Future<Change> finish(Session shown, {double? seconds}) async {
-    final s = await _stored(shown.id); // may be ahead of the screen
+    if (shown.routineId != null) return ref.read(routineActions).finish(shown);
+    final s = await stored(shown.id); // may be ahead of the screen
     final end = seconds == null ? now : s.createdAt + (seconds * 1000).round();
     seconds ??= s.counted(now);
     final timeMetric = (ref.read(measuresProvider)[s.activityId] ?? [])
         .where((m) => m.isTime)
         .firstOrNull
         ?.id;
-    final sets = s.doneSets, values = _counted(s.values);
+    final sets = s.doneSets, values = counted(s.values);
     if (sets.isEmpty || hasOpenSet(s)) {
       sets.add(values);
     } else {
@@ -714,7 +896,7 @@ class TrackingActions {
       sets.first[timeMetric] = seconds.floorToDouble();
     }
     final rows = [
-      ...await _entry(
+      ...await entryRows(
         id: s.id,
         activityId: s.activityId,
         taskId: s.taskId,
@@ -748,7 +930,7 @@ class TrackingActions {
     final start = at.millisecondsSinceEpoch;
     final change = await store.write([
       if (tags != null) ...TaskActions.retag(id, old?.tags ?? const {}, tags),
-      ...await _entry(
+      ...await entryRows(
         id: id,
         activityId: e?.activityId ?? activityId,
         taskId: e?.taskId ?? taskId,
@@ -773,7 +955,8 @@ class TrackingActions {
     EntriesCompanion(id: Value(e.id), deleted: const Value(true)),
   ]);
 
-  Future<List<Insertable>> _entry({
+  /// Everything to be written for an entry, with what it earns.
+  Future<List<Insertable>> entryRows({
     required String id,
     required String? activityId,
     required String? taskId,
@@ -808,7 +991,7 @@ class TrackingActions {
         ),
     ...await ref
         .read(ledgerProvider)
-        .ofEntry(id, activityId, combine([for (final s in sets) _counted(s)])),
+        .ofEntry(id, activityId, combine([for (final s in sets) counted(s)])),
   ];
 
   /// All sets together, each metric in its own way.

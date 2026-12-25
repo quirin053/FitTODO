@@ -2,7 +2,7 @@
  "fittodo": 1,
  "id": "fitness",
  "name": "Fitness",
- "about": "Laufen, Kraft und Beweglichkeit mit Wochenzielen, Skills und Trainingsplan.",
+ "about": "Laufen, Kraft und Beweglichkeit mit Wochenzielen, Skills, Routinen und Trainingsplan.",
  "rows": {
   "accounts": [
    {"id": "muenzen", "kind": "currency", "name": "Münzen", "icon": "coin", "color": 4291463684, "sort": 0},
@@ -13,8 +13,8 @@
   "activities": [
    {"id": "laufen", "name": "Laufen", "icon": "run", "color": 4279599165, "sort": 0},
    {"id": "rad", "name": "Radfahren", "icon": "bike", "color": 4278355143, "sort": 1},
-   {"id": "liege", "name": "Liegestütze", "icon": "gym", "color": 4292617766, "use_sets": 1, "sort": 2},
-   {"id": "kniebeugen", "name": "Kniebeugen", "icon": "gym", "color": 4293548044, "use_sets": 1, "sort": 3},
+   {"id": "liege", "name": "Liegestütze", "icon": "gym", "color": 4292617766, "use_sets": 1, "rest": 60, "sort": 2},
+   {"id": "kniebeugen", "name": "Kniebeugen", "icon": "gym", "color": 4293548044, "use_sets": 1, "rest": 90, "sort": 3},
    {"id": "dehnen", "name": "Dehnen", "icon": "yoga", "color": 4287837162, "sort": 4}
   ],
   "activity_metrics": [
@@ -26,7 +26,7 @@
    {"id": "rad:climb", "activity_id": "rad", "metric_id": "climb", "sort": 2},
    {"id": "liege:reps", "activity_id": "liege", "metric_id": "reps", "sort": 0, "steps": "1 5 10"},
    {"id": "kniebeugen:reps", "activity_id": "kniebeugen", "metric_id": "reps", "sort": 0, "steps": "1 5 10"},
-   {"id": "kniebeugen:weight", "activity_id": "kniebeugen", "metric_id": "weight", "sort": 1, "steps": "2,5 5 10"},
+   {"id": "kniebeugen:weight", "activity_id": "kniebeugen", "metric_id": "weight", "sort": 1, "steps": "2,5 5 10", "raise": 2500, "raise_sets": 3, "raise_at": 15},
    {"id": "dehnen:time", "activity_id": "dehnen", "metric_id": "time", "sort": 0, "mode": "timer", "steps": "1 5 10"}
   ],
   "yields": [
@@ -64,6 +64,16 @@
    {"id": "zirkel:liege:reps", "task_id": "zirkel", "activity_id": "liege", "metric_id": "reps", "value": 45},
    {"id": "zirkel:kniebeugen:reps", "task_id": "zirkel", "activity_id": "kniebeugen", "metric_id": "reps", "value": 45},
    {"id": "abends:dehnen:time", "task_id": "abends", "activity_id": "dehnen", "metric_id": "time", "value": 600}
+  ],
+  "routines": [
+   {"id": "rundum", "name": "Rundum-Zirkel", "icon": "fire", "color": 4293548044, "rounds": 3, "sort": 0},
+   {"id": "intervall", "name": "Intervalllauf", "icon": "run", "color": 4279599165, "rounds": 6, "sort": 1}
+  ],
+  "routine_steps": [
+   {"id": "rundum.1", "routine_id": "rundum", "activity_id": "kniebeugen", "seconds": 40, "rest": 20, "sort": 0},
+   {"id": "rundum.2", "routine_id": "rundum", "activity_id": "liege", "seconds": 40, "rest": 20, "sort": 1},
+   {"id": "rundum.3", "routine_id": "rundum", "activity_id": "dehnen", "seconds": 40, "rest": 60, "sort": 2},
+   {"id": "intervall.1", "routine_id": "intervall", "activity_id": "laufen", "seconds": 120, "rest": 60, "sort": 0}
   ],
   "rewards": [
    {"id": "schoko", "name": "Schokolade", "icon": "food", "color": 4283913038, "sort": 0, "factor": 1.5, "cool_days": 1},

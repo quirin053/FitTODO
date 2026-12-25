@@ -7,10 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:proximity_sensor/proximity_sensor.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../core/derived.dart';
 import '../core/rep_counter.dart';
+import '../core/routine.dart';
 import '../core/units.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
+import '../data/routines.dart';
 import '../data/task_actions.dart';
 import '../data/tracking.dart';
 import '../data/tree.dart';
@@ -22,6 +25,7 @@ import 'common.dart';
 import 'fields.dart';
 import 'icons.dart';
 import 'tags.dart';
+import 'training_page.dart';
 
 /// Parts of the tracking window.
 enum TrackArea {
@@ -228,24 +232,29 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
   Future<void> _finish() async {
     final s = _session;
     if (s == null) return;
-    double? seconds;
-    final elapsed = s.counted(_actions.now);
-    if (_time case final time?
-        when elapsed > ref.read(longSessionProvider) * 3600) {
-      final text = await askText(
-        context,
-        'Lange Sitzung: Wie viele ${time.unit} zählen?',
-        initial: formatNumber(time.toShown(elapsed)),
-        keyboard: const TextInputType.numberWithOptions(decimal: true),
-      );
-      if (text == null) return;
-      final value = parseNumber(text);
-      if (value != null) seconds = time.toBase(value);
-    }
-    final change = await _actions.finish(s, seconds: seconds);
-    if (!mounted) return;
+    final change = await finishSession(context, ref, s);
+    if (change == null || !mounted) return;
     Navigator.pop(context);
     showUndo(navigatorKey.currentContext!, 'Gespeichert', change);
+  }
+
+  /// The alarm at the end of the break needs a permission.
+  Future<void> _finishSet(Session s) async {
+    await _actions.addSet(s);
+    if (_actions.restOf(s.activityId) == null) return;
+    if (await ref.read(notificationsProvider)?.askPermission() ?? false) {
+      await ref.read(publisher).run();
+    }
+  }
+
+  Future<void> _train() async {
+    final s = await _open();
+    if (!mounted) return;
+    final ended = await openTraining(context, s.id);
+    if (!mounted) return;
+    if (ended) return Navigator.pop(context);
+    // That page let the screen sleep again.
+    if (_sensing != null) await _keepScreenOn(true);
   }
 
   Future<void> _discard() async {
@@ -261,7 +270,10 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
     final sessions = ref.watch(sessionsProvider).value ?? [];
     _session = sessions
         .where(
-          (s) => s.activityId == widget.activityId && s.taskId == widget.taskId,
+          (s) =>
+              s.routineId == null &&
+              s.activityId == widget.activityId &&
+              s.taskId == widget.taskId,
         )
         .firstOrNull;
     if (_session != null) _opening = null;
@@ -281,6 +293,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
     final records = shown.contains(TrackArea.records)
         ? ref.watch(recordsProvider(widget.activityId))
         : const <String, ({double last, double best})>{};
+    final suggested = ref.watch(suggestionsProvider(widget.activityId));
     final clock = [
       if (_time case final time?)
         if (_clock(context, time, records[time.id], layout.scale, shown)
@@ -311,6 +324,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                 final left => left,
               },
               record: records[m.id],
+              suggestion: done.isEmpty ? suggested[m.id] : null,
               scale: layout.scale,
               steps: shown.contains(TrackArea.steps),
               onChanged: (v) async => _actions.setValue(await _open(), m.id, v),
@@ -327,7 +341,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                 layout.order.indexOf(TrackArea.others)
             ? 0
             : cards.length,
-        _sets(measures),
+        _sets(activity, measures),
       );
     }
     // The clock is one card, so the other values come before or after it. Tags
@@ -371,6 +385,11 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
               ),
             ),
             IconButton(
+              tooltip: 'Trainingsmodus',
+              icon: const Icon(Icons.fullscreen),
+              onPressed: _train,
+            ),
+            IconButton(
               tooltip: 'Fenster anpassen',
               icon: const Icon(Icons.tune),
               onPressed: () => showSheet<void>(
@@ -412,7 +431,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
     );
   }
 
-  Widget _sets(List<Measure> measures) {
+  Widget _sets(Activity? activity, List<Measure> measures) {
     final s = _session, done = s?.doneSets ?? const <Values>[];
     final open = s != null && _actions.hasOpenSet(s);
     return Column(
@@ -432,12 +451,58 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                 ),
             ],
           ),
-        OutlinedButton.icon(
-          onPressed: open || done.isNotEmpty ? () => _actions.addSet(s!) : null,
-          icon: Icon(open || done.isEmpty ? Icons.check : Icons.replay),
-          label: Text(
-            open || done.isEmpty ? 'Satz fertig' : 'Satz wiederholen',
-          ),
+        Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: open || done.isNotEmpty
+                    ? () => _finishSet(s!)
+                    : null,
+                icon: Icon(open || done.isEmpty ? Icons.check : Icons.replay),
+                label: Text(
+                  open || done.isEmpty ? 'Satz fertig' : 'Satz wiederholen',
+                ),
+              ),
+            ),
+            if (activity != null)
+              Tooltip(
+                message: 'Satzpause einstellen',
+                child: TextButton.icon(
+                  onPressed: () => editRest(context, ref, activity),
+                  icon: const Icon(Icons.hourglass_bottom, size: 18),
+                  label: Text(switch (activity.rest) {
+                    final rest? => shortTime(rest),
+                    null => 'Aus',
+                  }),
+                ),
+              ),
+          ],
+        ),
+        // Always there, otherwise the first tap would move everything.
+        SessionClock(
+          session: s,
+          builder: (_) => s != null && s.resting(_actions.now)
+              ? Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        clockText(ref, s),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _actions.rest(s, 30),
+                      child: const Text('+30 s'),
+                    ),
+                    TextButton(
+                      onPressed: () => _actions.rest(s),
+                      child: const Text('Beenden'),
+                    ),
+                  ],
+                )
+              : const SizedBox.shrink(),
         ),
       ],
     );
@@ -656,7 +721,33 @@ class _LayoutForm extends ConsumerWidget {
   }
 }
 
-/// Rebuilds while the session runs.
+/// What counts at the moment: a break, the phase of a routine, what is left of
+/// a timer or the time so far.
+String clockText(WidgetRef ref, Session s) {
+  final now = ref.read(trackingActions).now;
+  if (s.resting(now)) {
+    return 'Pause ${formatDuration(((s.restUntil! - now) / 1000).ceil())}';
+  }
+  if (s.routineId != null) {
+    final plan = s.phases;
+    final (:index, :since) = s.positionAt(now);
+    if (index >= plan.length) return 'Fertig';
+    final seconds = plan[index].seconds;
+    return formatDuration(seconds == null ? since : (seconds - since).ceil());
+  }
+  return formatDuration(
+    s.mode == TimeMode.timer && s.target != null
+        ? s.target! - s.counted(now)
+        : s.elapsed(now),
+  );
+}
+
+/// Opens a session where it belongs.
+Future<void> openSession(BuildContext context, Session s) => s.routineId == null
+    ? showTracking(context, activityId: s.activityId, taskId: s.taskId)
+    : openTraining(context, s.id);
+
+/// Rebuilds while the session or a break runs.
 class SessionClock extends StatefulWidget {
   const SessionClock({super.key, required this.session, required this.builder});
 
@@ -671,14 +762,15 @@ class _SessionClockState extends State<SessionClock> {
   Timer? _timer;
 
   void _update() {
-    final running = widget.session?.running ?? false;
+    final s = widget.session, now = DateTime.now().millisecondsSinceEpoch;
+    final running = s != null && (s.running || s.resting(now));
     if (running == (_timer != null)) return;
     _timer?.cancel();
     _timer = running
-        ? Timer.periodic(
-            const Duration(milliseconds: 200),
-            (_) => setState(() {}),
-          )
+        ? Timer.periodic(const Duration(milliseconds: 200), (_) {
+            setState(() {});
+            _update();
+          })
         : null;
   }
 
@@ -712,6 +804,7 @@ class _ValueCard extends StatelessWidget {
     required this.value,
     required this.left,
     required this.record,
+    required this.suggestion,
     required this.scale,
     required this.steps,
     required this.onChanged,
@@ -724,6 +817,7 @@ class _ValueCard extends StatelessWidget {
   final double value;
   final double? left;
   final ({double last, double best})? record;
+  final Suggestion? suggestion;
   final double scale;
   final bool steps;
   final ValueChanged<double> onChanged, onStep;
@@ -794,6 +888,11 @@ class _ValueCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (suggestion case final s? when s.value != value)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SuggestionChip(measure, s, onChanged),
+              ),
             if (steps)
               _StepButtons(measure: measure, scale: scale, onStep: onStep),
           ],
@@ -884,14 +983,29 @@ class SessionBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sessions = ref.watch(sessionsProvider).value ?? [];
-    ref.watch(treeProvider); // titles
-    return ValueListenableBuilder(
-      valueListenable: _barred,
-      builder: (context, shown, _) => _build(context, ref, [
+    ref
+      ..watch(treeProvider) // titles
+      ..watch(routinesProvider);
+    return ListenableBuilder(
+      listenable: Listenable.merge([_barred, inTraining]),
+      builder: (context, _) => _build(context, ref, [
         for (final s in sessions)
-          if (shown?.contains(s.id) ?? true) s,
+          if (s.id != inTraining.value &&
+              (_barred.value?.contains(s.id) ?? true))
+            s,
       ]),
     );
+  }
+
+  /// A routine also says what it is at.
+  static String _title(WidgetRef ref, Session s) {
+    final title = ref.read(trackingActions).titleOf(s),
+        actions = ref.read(routineActions);
+    if (s.routineId == null) return title;
+    final plan = s.phases, at = s.positionAt(actions.now).index;
+    return at < plan.length
+        ? '$title: ${actions.phaseName(s, plan[at])}'
+        : title;
   }
 
   Widget _build(BuildContext context, WidgetRef ref, List<Session> sessions) {
@@ -912,22 +1026,16 @@ class SessionBar extends ConsumerWidget {
                     iconColor: scheme.onSecondaryContainer,
                     leading: IconButton(
                       icon: Icon(s.running ? Icons.pause : Icons.play_arrow),
-                      onPressed: () => s.running
-                          ? ref.read(trackingActions).pause(s)
-                          : ref.read(trackingActions).start(s.id),
+                      onPressed: () => toggleSession(ref, s),
                     ),
-                    title: Text(ref.read(trackingActions).titleOf(s)),
+                    title: SessionClock(
+                      session: s,
+                      builder: (_) => Text(_title(ref, s)),
+                    ),
                     trailing: SessionClock(
                       session: s,
-                      builder: (seconds) => Text(
-                        formatDuration(
-                          s.mode == TimeMode.timer && s.target != null
-                              ? s.target! -
-                                    s.counted(
-                                      DateTime.now().millisecondsSinceEpoch,
-                                    )
-                              : seconds,
-                        ),
+                      builder: (_) => Text(
+                        clockText(ref, s),
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
                               color: scheme.onSecondaryContainer,
@@ -937,11 +1045,7 @@ class SessionBar extends ConsumerWidget {
                             ),
                       ),
                     ),
-                    onTap: () => showTracking(
-                      navigatorKey.currentContext!,
-                      activityId: s.activityId,
-                      taskId: s.taskId,
-                    ),
+                    onTap: () => openSession(navigatorKey.currentContext!, s),
                   ),
               ],
             ),

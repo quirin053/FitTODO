@@ -25,7 +25,7 @@ Stand: 25.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 | M13 | Tags, Packs, Live Updates, Browser-Version |
 | M14 | Tastatur, Eingangsdatei, Ort am Task, Grenzen für Goals |
 | M18 | Schneller Zugriff auf Android |
-| *M16* | Training |
+| M16 | Training: Satzpausen, Routinen, Ansagen, Trainingsmodus |
 | *M17* | Goals und Motivation |
 | *M20* | Daten und Sicherheit |
 | *M21* | Auswertung |
@@ -192,24 +192,27 @@ Der Branch baut auf M12 auf, weil sein Datenbankschema (Version 9) auf dem von M
 - [x] Kachel, Schnelleingabe, Abfrage, hartnäckige Erinnerung und Bildschirmzeit auf einem echten Handy mit Android 17, das Update von Schema 12 ebenso.
 - [ ] Widgets auf einem echten Handy, hartnäckige Erinnerung über Nacht ohne Ladekabel.
 
-## Geplant
-
-Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.
-
-- **Reihenfolge:** M18 (umgesetzt), M16, M17, M20, M21, von dir am 25.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
-- **Datenbank:** Jede neue Schema-Version verlangt ein Update auf allen Geräten. Deshalb höchstens eine je Meilenstein.
-- **Gesten:** Neue Gesten stehen im README, einen sichtbaren zweiten Weg brauchen sie nicht.
-- Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“ oder „Nicht geplant“.
-
 ### M16: Training
 
 **Features:** TRK-14, TRK-15, TRK-20, TRK-22, TRK-24, ACT-13, ACT-17
 
-- [ ] Nach „Satz fertig“ läuft der Pausen-Timer und meldet sich auch bei gesperrtem Bildschirm.
-- [ ] Ein Zirkel aus drei Activities mit 40 s Arbeit und 20 s Pause läuft ohne Berührung durch, sagt Wechsel an und speichert je Activity einen Eintrag.
-- [ ] Im Trainingsmodus zählt die Lautstärketaste, außerhalb regelt sie die Lautstärke.
-- [ ] 5 km in 25 min ergeben 5:00 min/km, 3 × 12 mit 20 kg ein Volumen von 720 kg.
-- [ ] Nach drei vollen Sätzen schlägt das Fenster 2,5 kg mehr vor. Übernommen wird der Wert erst mit einem Tipp.
+- [x] Nach „Satz fertig“ läuft der Pausen-Timer und meldet sich auch bei gesperrtem Bildschirm.
+- [x] Ein Zirkel aus drei Activities mit 40 s Arbeit und 20 s Pause läuft ohne Berührung durch, sagt Wechsel an und speichert je Activity einen Eintrag.
+- [x] Im Trainingsmodus zählt die Lautstärketaste, außerhalb regelt sie die Lautstärke.
+- [x] 5 km in 25 min ergeben 5:00 min/km, 3 × 12 mit 20 kg ein Volumen von 720 kg.
+- [x] Nach drei vollen Sätzen schlägt das Fenster 2,5 kg mehr vor. Übernommen wird der Wert erst mit einem Tipp.
+- [x] Vorhandene Daten überstehen das Update auf Schema 14.
+
+Geprüft am Emulator mit Android 15 und am 25.12.2026 mit „FitTODO Dev“ auf einem Handy mit Android 17. Dort sind die Ansagen auch mit gesperrtem Bildschirm und geschlossener App zu hören.
+
+## Geplant
+
+Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.
+
+- **Reihenfolge:** M18 und M16 (umgesetzt), M17, M20, M21, von dir am 25.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
+- **Datenbank:** Jede neue Schema-Version verlangt ein Update auf allen Geräten. Deshalb höchstens eine je Meilenstein.
+- **Gesten:** Neue Gesten stehen im README, einen sichtbaren zweiten Weg brauchen sie nicht.
+- Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“ oder „Nicht geplant“.
 
 ### M17: Goals und Motivation
 
@@ -251,6 +254,7 @@ Sammelt die offenen Punkte der fertigen Meilensteine.
 | M10 | NFC-Tag beschreiben, Liegestütze per Näherungssensor zählen, Ort als Auslöser außerhalb des Emulators |
 | M12 | Garmin und Strava mit echten Konten |
 | M14 | Erinnerung am Ort, Eingangsdatei über Syncthing im Hintergrund |
+| M16 | Die Tasten am Gehäuse im Trainingsmodus (geprüft per `adb`), Countdown und Knöpfe auf dem Sperrbildschirm mit Android 17, leisere Musik bei Ansagen |
 | Ruht | M5: Windows-App im Abgleich mit Android. M13: Ordnerdialog in Chrome und Edge |
 
 ## Von außen

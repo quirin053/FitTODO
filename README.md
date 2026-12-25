@@ -22,7 +22,8 @@ Die App ist für den privaten Gebrauch gedacht und erscheint in keinem Store. Vi
 - **Vorlagen:** Wiederholung nach Kalender oder ab Erledigung, Auslöser per Ort und NFC-Tag
 - **Schnelle Eingabe:** Kurzsyntax für Tasks und Einträge, Befehlspalette mit Strg+K, Kachel, Widgets, Textfeld in der Benachrichtigung, Textdateien im Sync-Ordner
 - **Tracking:** Stoppuhr, Timer, Zähler, Sätze, Skalen und Auswahl, frei oder als Ziel eines Tasks, dazu Abfragen per Benachrichtigung
-- **Auswertung:** Verlauf, Diagramme, Goals, Serien, Tags, Export als CSV und JSON
+- **Training:** Satzpausen, Routinen für Zirkel, Intervalle und Pomodoro, Ansagen, Trainingsmodus mit großen Tasten, Vorschläge zum Steigern
+- **Auswertung:** Verlauf, Diagramme, Goals, Serien, Tags, Pace und Volumen, Export als CSV und JSON
 - **Belohnungen:** XP, Skills, eigene Währungen, Shop mit steigenden Preisen, Inventar
 - **Ordnung:** Listen, Unterlisten, Ordner, gespeicherte Ansichten, getrennte Profile
 - **Austausch:** Abgleich über einen Ordner, Backups, Packs, Import aus Health Connect, Garmin, Strava und der Bildschirmzeit
@@ -37,7 +38,7 @@ Jede Funktion mit Rang und Begründung steht in [docs/FEATURES.md](docs/FEATURES
 | Abgleich über einen Ordner | ja, auch im Hintergrund | solange die App offen ist | nur Chrome und Edge am PC, solange der Tab offen ist |
 | Dynamische Farben | ab Android 12 aus dem Hintergrundbild | Akzentfarbe von Windows | nein |
 | Erinnerungen und Timer-Ende | ja, auch bei geschlossener App | solange die App offen ist | solange der Tab offen ist |
-| Widgets, Kachel, Schnelleingabe, Abfragen, Teilen-Menü, NFC, Orte als Auslöser und Erinnerung, Zählen per Sensor | ja | nein | nein |
+| Widgets, Kachel, Schnelleingabe, Abfragen, Teilen-Menü, NFC, Orte als Auslöser und Erinnerung, Zählen per Sensor, Ansagen beim Training | ja | nein | nein |
 | Health Connect, Bildschirmzeit | ja | nein | nein |
 | Garmin und Strava | ja | ja | nein, Einträge kommen über den Abgleich |
 
@@ -135,7 +136,7 @@ Unten, in breiten Fenstern links, liegen fünf Bereiche:
 |---|---|
 | **Heute** | Geplantes, Fälliges, Überfälliges und von Hand Hinzugefügtes. Oben stehen Level und Guthaben |
 | **Listen** | Demnächst, Alle offenen, Ohne Liste, Erledigt, Vorlagen, eigene Ansichten und Listen |
-| **Activities** | Alles Trackbare mit den Werten von heute und Goals, oben rechts der Zeitraum der Werte und der Verlauf |
+| **Activities** | Alles Trackbare mit den Werten von heute und Goals, darunter die Routinen, oben rechts der Zeitraum der Werte und der Verlauf |
 | **Belohnung** | Inventar, Shop, Skills und Währungen |
 | **Mehr** | Abgleich, Daten, Einstellungen, Verbindungen, Berechtigungen, Diagnose |
 
@@ -153,10 +154,11 @@ Swipe und langes Tippen haben oft keinen sichtbaren zweiten Weg. Ein Rechtsklick
 | Erledigter Task | Wieder öffnen | Planen |
 | Vorlage | Auslösen | Planen |
 | Activity | Tracken | Entfernen. Mit Einträgen wird sie nur archiviert |
+| Routine | Starten | Löschen, Einträge bleiben |
 | Reward im Shop | Kaufen | Löschen |
 | Reward im Inventar | Einlösen | – |
 | Skill, Währung | – | Löschen |
-| Eintrag, Goal, Abfrage, Ort, Ort als Auslöser an einer Vorlage, Profil | – | Löschen (das Standardprofil bleibt) |
+| Eintrag, Goal, Abfrage, Schritt einer Routine, Ort, Ort als Auslöser an einer Vorlage, Profil | – | Löschen (das Standardprofil bleibt) |
 | Diagramm im Verlauf | Frühere Zeiträume | Spätere Zeiträume |
 
 Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bedienung“. Zur Wahl stehen: Zu heute hinzufügen, Erledigen, Planen, Auf morgen, Tracken, Listen, Menü, Löschen und Nichts. Listen und Ansichten haben keine Swipe-Aktionen.
@@ -170,9 +172,10 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 | Liste | Umbenennen, Unterliste, Ordner, Verschieben, Löschen |
 | Eigene Ansicht | Filter ändern, Umbenennen, Löschen |
 | Ordner | Inhalt wählen, Umbenennen, Löschen |
-| Activity | Tracken, Nachtragen, Bearbeiten, Werte in der Liste, Ordner, Profile, Entfernen |
-| Farbiges Symbol von Liste, Ansicht, Ordner, Activity, Reward, Skill, Währung oder Profil | Symbol und Farbe wählen |
-| Schnelltaste im Tracking-Fenster | Zieht den Wert ab, statt ihn zu addieren |
+| Activity | Tracken, Nachtragen, Intervalle, Bearbeiten, Werte in der Liste, Ordner, Profile, Entfernen |
+| Routine | Starten, Bearbeiten, Duplizieren, Profile, Löschen |
+| Farbiges Symbol von Liste, Ansicht, Ordner, Activity, Routine, Reward, Skill, Währung oder Profil | Symbol und Farbe wählen |
+| Schnelltaste im Tracking-Fenster, Feld im Trainingsmodus | Zieht den Wert ab, statt ihn zu addieren |
 | Metrik auf der Seite einer Activity | Metrik selbst bearbeiten. Kurzes Tippen ändert nur Einheit, Modus und Tasten für diese Activity |
 | Tag | Überall umbenennen, umfärben oder löschen |
 | Reward im Shop | Bearbeiten, Ordner, Profile |
@@ -183,7 +186,8 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 
 **Weitere Griffe**
 
-- **Ziehen am Griff** ordnet Subtasks, Tasks in Ansichten mit der Sortierung „Manuell“ und die Bereiche des Tracking-Fensters.
+- **Ziehen am Griff** ordnet Subtasks, Tasks in Ansichten mit der Sortierung „Manuell“, die Schritte einer Routine und die Bereiche des Tracking-Fensters.
+- **Lautstärketasten** zählen im [Trainingsmodus](#training).
 - **Tippen auf Zeit oder Wert** im Tracking-Fenster gibt ihn direkt ein.
 - **Tippen auf den Pfad** oben auf einer Task-Seite öffnet den übergeordneten Task.
 - **Tippen auf einen Tag** in der Aufschlüsselung des Verlaufs zeigt nur dessen Einträge.
@@ -200,7 +204,7 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 | Strg+1 bis Strg+5 | Heute, Listen, Activities, Belohnung, Mehr |
 | Esc | Auswahl aufheben, Fenster schließen oder eine Seite zurück |
 
-Die **Befehlspalette** findet Aktionen, Listen, Ansichten, Activities, Vorlagen, Profile und offene Tasks. Es genügen Wortanfänge in beliebiger Reihenfolge, `abg ste` findet „Steuer abgeben“. Pfeiltasten wählen, Enter führt aus. Umschalt+Enter öffnet bei Tasks und Vorlagen das Aktionsmenü. Der letzte Eintrag legt den Text mit Kurzsyntax als Task an, mit Pfeil nach oben bist du sofort dort.
+Die **Befehlspalette** findet Aktionen, Listen, Ansichten, Activities, Routinen, Vorlagen, Profile und offene Tasks. Es genügen Wortanfänge in beliebiger Reihenfolge, `abg ste` findet „Steuer abgeben“. Pfeiltasten wählen, Enter führt aus. Umschalt+Enter öffnet bei Tasks und Vorlagen das Aktionsmenü. Der letzte Eintrag legt den Text mit Kurzsyntax als Task an, mit Pfeil nach oben bist du sofort dort.
 
 ### Tasks anlegen: Kurzsyntax
 
@@ -277,7 +281,7 @@ Ist beim nächsten Termin die letzte Instanz noch offen, gilt:
 
 Mit „Ab Erledigung zählen“ beginnt der Abstand erst, wenn du fertig bist. Auf der Seite der Vorlage kannst du außerdem das nächste Mal überspringen, im Wiederholungsfenster die Serie pausieren.
 
-**Auslöser (Android):** Auf der Seite der Vorlage richtest du „Ort als Auslöser“ (Betreten, Verlassen, Verweilen) oder einen „NFC-Tag“ ein. Orte brauchen den Standortzugriff „Immer“ und reagieren meist erst nach 2 bis 6 Minuten. Ein NFC-Tag kann auch das Tracking-Fenster einer Activity öffnen, über das NFC-Symbol auf ihrer Seite.
+**Auslöser (Android):** Auf der Seite der Vorlage richtest du „Ort als Auslöser“ (Betreten, Verlassen, Verweilen) oder einen „NFC-Tag“ ein. Orte brauchen den Standortzugriff „Immer“ und reagieren meist erst nach 2 bis 6 Minuten. Ein NFC-Tag kann auch das Tracking-Fenster einer Activity öffnen oder eine Routine starten, über das NFC-Symbol auf ihrer Seite.
 
 ### Tracking
 
@@ -296,6 +300,40 @@ Mit „Ab Erledigung zählen“ beginnt der Abstand erst, wenn du fertig bist. A
 - **Goals** auf der Seite der Activity gelten pro Tag, Woche, Monat oder insgesamt, ganz ohne Task. „Mindestens“ und „Höchstens“ gehen einzeln oder zusammen als Bereich: höchstens 2 Kaffee, 7 bis 9 h Schlaf.
 - **Serie mit Höchstwert:** Ein Tag zählt erst, wenn er vorbei ist. Wird die Grenze überschritten, reißt die Serie sofort. Tage ohne Eintrag gelten bei einer Summe als eingehalten, ab dem ersten Eintrag. „Höchstens 0“ zählt so die Tage seit dem letzten Mal.
 - **Mehrere Werte einer Metrik** werden je nach Metrik zusammengefasst: Summe, Höchstwert, Durchschnitt, Minimum oder letzter Wert. Einstellbar unter „Mehr“ → „Metriken“. Der Durchschnitt einer Woche zählt jeden einzelnen Wert gleich, nicht die Tage. Beim Minimum ist der kleinste Wert der Rekord.
+
+### Training
+
+**Satzpause.** Stelle sie auf der Seite der Activity oder mit der Sanduhr neben „Satz fertig“ ein, zum Beispiel `90` Sekunden, `1:30` oder `2 min`, `0` schaltet sie aus. Nach „Satz fertig“ läuft die Pause, am Ende meldet sich das Handy auch bei gesperrtem Bildschirm. „+30 s“ verlängert sie. „Satz fertig“ gibt es auch in der Benachrichtigung.
+
+**Trainingsmodus.** Das Symbol mit den vier Ecken im Tracking-Fenster zeigt die Sitzung bildschirmfüllend, und das Display bleibt an.
+
+| Bedienung | Wirkung |
+|---|---|
+| Lauter-Taste | Zählt den ersten Schritt der Schnelltasten dazu |
+| Leiser-Taste | „Satz fertig“, in der Satzpause beendet sie die Pause. In einer Routine geht es damit weiter, wenn der Schritt keine feste Zeit hat. Ohne offenen Satz zieht sie ab. Unter „Mehr“ lässt sie sich ganz auf Abziehen stellen |
+| Tippen auf einen Wert | Zählt dazu, langes Tippen zieht ab, der Stift gibt ihn direkt ein |
+| Tippen auf die Uhr | Start und Pause, bei der Satzpause beendet es sie |
+
+Misst die Activity nichts Zählbares, und überall sonst in der App, regeln die Tasten die Lautstärke.
+
+**Routinen** laufen von selbst durch mehrere Schritte und speichern am Ende je Activity einen Eintrag. Du findest sie unter den Activities.
+
+1. „+ Routine“ öffnet die Auswahl: Zirkel (40 s Arbeit, 20 s Pause), Tabata, Sätze ohne Uhr oder Pomodoro. Tippe die Activities in ihrer Reihenfolge an.
+2. Danach änderst du Runden, Vorlauf, Pausen und jeden Schritt. Ein Schritt ohne feste Zeit wartet auf „Weiter“.
+3. Starte sie mit ▶, aus der Befehlspalette oder per NFC-Tag.
+
+- Eine Routine läuft auch mit gesperrtem Bildschirm und geschlossener App weiter, sagt die Wechsel an und speichert sich am Ende selbst. In der Benachrichtigung stehen „Pause“ und „Weiter“.
+- Wiederholungen und Gewichte trägst du währenddessen ein. In der Pause zählen sie noch für den Satz davor. Ein Gewicht gilt weiter, bis du es änderst.
+- Die Zeit eines Schritts steht im Eintrag, wenn die Activity Zeit misst oder sonst nichts erfasst wurde.
+- **Für einen Task:** langes Tippen auf den Task → „Routine starten“. Der Schritt „Nur Zeit“ zählt dann direkt für ihn, zum Beispiel als Pomodoro.
+- **Intervalle:** langes Tippen auf eine Activity → „Intervalle“ legt eine Routine nur mit ihr an.
+- Es spricht und speichert das Gerät, auf dem du gestartet hast. Die anderen zeigen den Stand nur an.
+
+**Ansagen (Android)** nennen in Routinen und im Trainingsmodus Wechsel, Restzeit, das Ende der Pause und erreichte Ziele. Musik wird dafür kurz leiser. Unter „Mehr“ stellst du auf Töne um, schaltest sie ab, änderst die Zeitpunkte oder lässt auch das normale Tracking ansagen. Die Stimme ist die Sprachausgabe von Android.
+
+**Steigern.** Tippe auf der Seite der Activity auf eine Metrik wie Gewicht und trage „Steigern um“ ein. Haben genug Sätze die nötigen Wiederholungen erreicht, schlägt das Tracking-Fenster beim nächsten Mal mehr vor, sonst den Wert vom letzten Mal. Er gilt erst, wenn du darauf tippst.
+
+**Berechnete Werte.** Aus Zeit und Distanz entstehen Pace und auf Wunsch Tempo, aus Wiederholungen und Gewicht Volumen und geschätztes Maximalgewicht. Sie stehen an jedem Eintrag und im Verlauf und lassen sich auf der Seite der Activity unter „Berechnet“ einzeln abschalten. Das Maximalgewicht folgt der Formel von Epley und zählt nur Sätze bis 12 Wiederholungen.
 
 ### Belohnungen
 
@@ -325,7 +363,7 @@ Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne K�
 - **App-Icon:** Schaltest du im Launcher „Themen-Icons“ ein (ab Android 13), nimmt es die Farben des Hintergrundbilds an.
 - **Teilen-Menü:** „Als Task ablegen“ legt Text oder Links unter „Ohne Liste“ ab, ohne die App zu öffnen.
 - **Erinnerungen** haben die Taste „Erledigt“ und eine oder zwei Schlummerzeiten, ab Werk 10 min und 1 h.
-- **Laufende Sitzung:** Die Benachrichtigung bietet Pause, Speichern und bei Zählmetriken eine Plus-Taste. Ab Android 16 erscheint sie als Live Update in der Statusleiste und auf dem Sperrbildschirm.
+- **Laufende Sitzung:** Die Benachrichtigung bietet Pause, Speichern und bei Zählmetriken eine Plus-Taste, mit Sätzen auch „Satz fertig“. Bei einer Routine zeigt sie den Schritt und seine Restzeit. Ab Android 16 erscheint sie als Live Update in der Statusleiste und auf dem Sperrbildschirm.
 
 ### Wichtige Einstellungen
 
@@ -336,6 +374,9 @@ Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne K�
 | Erledigte archivieren nach | 7 Tagen, danach nur noch in „Erledigt“ und der Suche |
 | Uhrzeit für ganze Tage (Erinnerungen) | 09:00 |
 | Schlummerzeiten | 10 min und 1 h |
+| Ansagen | Sprache, in Routinen und im Trainingsmodus |
+| Restzeit ansagen bei | 1 min und 10 s |
+| Leiser-Taste im Trainingsmodus | Satz fertig |
 | Schnelleingabe (Android) | Aus, gilt nur für dieses Gerät |
 | XP für neue Tasks | 10 |
 | Belohnungen → Erweitert | Levelkurve ändern, XP von Hand anpassen |
@@ -355,11 +396,11 @@ Jedes Gerät schreibt nur in seinen eigenen Unterordner, deshalb gibt es keine D
 **Backup**
 
 - „Backup speichern …“ schreibt den Gesamtstand in eine `.jsonl`-Datei. „Automatisches Backup …“ erledigt das täglich, wöchentlich oder monatlich und behält die letzten 3 bis 30 Dateien.
-- „Backup einspielen …“ setzt **alle abgeglichenen Geräte** auf den Stand der Datei zurück.
+- „Backup einspielen …“ setzt **alle abgeglichenen Geräte** auf den Stand der Datei zurück. Ein Backup einer leeren App leert sie alle.
 - Zugangsschlüssel der Verbindungen stehen in keinem Backup und werden nicht abgeglichen.
 - „Exportieren …“ ist zum Auswerten gedacht (CSV, JSON) und lässt sich nicht wieder einspielen.
 
-**Packs** geben ausgewählte Listen, Vorlagen, Activities, Skills und Rewards als Datei weiter. Einträge, Guthaben und Orte sind nie dabei. Ein zweiter Import legt nichts doppelt an.
+**Packs** geben ausgewählte Listen, Vorlagen, Activities, Routinen, Skills und Rewards als Datei weiter. Einträge, Guthaben und Orte sind nie dabei. Ein zweiter Import legt nichts doppelt an.
 
 ## Verbindungen
 
@@ -410,6 +451,8 @@ tool/          check.dart und web.dart
 | Problem | Abhilfe |
 |---|---|
 | Erinnerungen fehlen oder kommen zu spät | „Mehr“ → „Berechtigungen“ prüfen, „Akku nicht einschränken“ erlauben. Herstellertipps stehen auf [dontkillmyapp.com](https://dontkillmyapp.com) |
+| Der Sperrbildschirm zeigt „Pause vorbei“, aber keine laufende Sitzung | Bis Android 15 blendet er lautlose Benachrichtigungen je nach Einstellung aus. Erlaube sie in den Einstellungen von Android unter „Benachrichtigungen“ → „Benachrichtigungen auf dem Sperrbildschirm“ |
+| Beim Training wird nichts angesagt | „Mehr“ → „Ansagen“ prüfen und die Medienlautstärke erhöhen. In den Einstellungen von Android muss unter „Text-in-Sprache“ eine deutsche Stimme installiert sein |
 | Unklar, was im Hintergrund passiert | „Mehr“ → „Diagnose“ zeigt geplante Benachrichtigungen, überwachte Orte und das Protokoll |
 | Ein Widget bleibt bei „Wird geladen …“ | Die App einmal öffnen, danach aktualisiert es sich selbst |
 | APK lässt sich nicht über die alte installieren | Anderer Signaturschlüssel. Backup speichern, App deinstallieren, neu installieren, Backup einspielen |

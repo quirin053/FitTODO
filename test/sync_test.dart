@@ -235,6 +235,22 @@ void main() {
     expect(FolderSync.decode(backup.substring(0, 40)), isNull);
   });
 
+  test('an empty backup takes everything away on every device', () async {
+    final a = await device(), b = await device();
+    final empty = FolderSync.encode((await a.snapshot()).map(jsonEncode));
+    expect(empty, '{"n":0}\n');
+    await a.write([task('t', title: const Value('Test'))]);
+    await sync(a).run();
+    await sync(b).run();
+    await a.restore(FolderSync.decode(empty)!);
+    await sync(a).run();
+    await sync(b).run();
+    await sync(a).run();
+    for (final s in [a, b]) {
+      expect((await s.db.select(s.db.tasks).getSingle()).deleted, true);
+    }
+  });
+
   test('restore resets what every device starts with', () async {
     final a = await device();
     final empty = await a.snapshot();

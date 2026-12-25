@@ -62,6 +62,8 @@ Flutter vom **Master-Kanal**. Zuletzt geprüft: 3.52.0-1.0.pre-376, Revision `34
 
 Debug und Profile sind auf Android eine eigene App „FitTODO Dev“ (`app.fittodo.dev`) neben der Alltags-App, mit eigenen Daten und Adressen unter `fittodo-dev://`. Unter Windows und im Browser nutzen sie die Datenbank `fittodo_dev`. Nur `--release` arbeitet mit den echten Daten. Den Sync-Ordner mit echten Daten nie in der Dev-Version wählen.
 
+Nach Tests auf dem Smartphone Testdaten nicht einzeln löschen, sondern in „FitTODO Dev“ ein leeres Backup einspielen. In der Alltags-App nie.
+
 Die App-Icons sind nach den Vorlagen in `assets/icon/` gemacht. Nach einer Änderung dort anpassen: `ic_launcher_foreground.xml` in `android/app/src/main` und `src/dev`, `app_icon.ico` und `app_icon_dev.ico` unter `windows/runner/resources`, `web/favicon.png` und `web/icons/`.
 
 In der Cloud installiert das Setup-Skript der Umgebung Flutter, `check.dart` läuft dort nach `flutter pub get`. Das Android SDK fehlt dort.

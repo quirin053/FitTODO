@@ -130,6 +130,16 @@
    {"id": "vielestags", "name": "Test: Tag 1 oder 2", "icon": "filter", "color": 4278355143, "filter": "{\"tags\":[\"t1\",\"t2\"],\"open\":null}", "sort": 1},
    {"id": "liste", "name": "Test: Oberliste ohne Termin", "icon": "folder", "color": 4283913038, "filter": "{\"lists\":[\"ober\"],\"when\":\"undated\"}", "sort": 2}
   ],
+  "routines": [
+   {"id": "zirkel", "name": "Test: Zirkel", "icon": "fire", "color": 4293548044, "rounds": 2, "lead": 5, "round_rest": 15, "sort": 0},
+   {"id": "vonhand", "name": "Test: Von Hand", "icon": "gym", "color": 4292617766, "rounds": 1, "lead": 0, "sort": 1}
+  ],
+  "routine_steps": [
+   {"id": "zirkel.1", "routine_id": "zirkel", "activity_id": "saetze", "seconds": 10, "rest": 5, "sort": 0},
+   {"id": "zirkel.2", "routine_id": "zirkel", "activity_id": "uhr", "seconds": 10, "rest": 5, "sort": 1},
+   {"id": "zirkel.3", "routine_id": "zirkel", "seconds": 10, "rest": 5, "sort": 2},
+   {"id": "vonhand.1", "routine_id": "vonhand", "activity_id": "saetze", "sets": 3, "rest": 10, "sort": 0}
+  ],
   "rewards": [
    {"id": "faktor", "name": "Test: Preis steigt", "icon": "gift", "color": 4287837162, "sort": 0, "factor": 1.5, "surcharge": 1, "cool_days": 0.01},
    {"id": "zwei", "name": "Test: Zwei Währungen, 2 Stück", "icon": "gem", "color": 4278355143, "sort": 1, "stock": 2},

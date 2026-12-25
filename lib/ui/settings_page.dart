@@ -10,6 +10,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/dates.dart';
+import '../core/routine.dart';
 import '../core/units.dart';
 import '../data/backup.dart';
 import '../data/db.dart';
@@ -17,6 +18,7 @@ import '../data/export.dart';
 import '../data/folder.dart';
 import '../data/ledger.dart';
 import '../data/providers.dart';
+import '../data/routines.dart';
 import '../data/store.dart';
 import '../data/sync.dart';
 import '../data/sync_runner.dart';
@@ -33,6 +35,7 @@ import 'places.dart';
 import 'profiles.dart';
 import 'rewards_page.dart';
 import 'task_menu.dart';
+import 'training_page.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -44,6 +47,7 @@ class SettingsPage extends ConsumerWidget {
     final curve = ref.watch(curveProvider);
     final swipe = ref.watch(swipeProvider);
     final device = ref.watch(storeProvider).clock.device;
+    final voice = ref.watch(voiceProvider);
     void save(String key, String value) => ref.read(storeProvider).write([
       SettingsCompanion(id: Value(key), value: Value(value)),
     ]);
@@ -230,6 +234,80 @@ class SettingsPage extends ConsumerWidget {
                           save('snooze', all.take(2).join(' '));
                         }
                       },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.record_voice_over_outlined),
+                      title: const Text('Ansagen'),
+                      subtitle: const Text('In Routinen und im Trainingsmodus'),
+                      trailing: DropdownButton<Voice>(
+                        value: voice.voice,
+                        underline: const SizedBox(),
+                        items: [
+                          for (final v in Voice.values)
+                            DropdownMenuItem(value: v, child: Text(v.label)),
+                        ],
+                        onChanged: (v) => save('voice', v!.name),
+                      ),
+                    ),
+                    if (voice.voice != Voice.off) ...[
+                      SwitchListTile(
+                        secondary: const Icon(Icons.hearing),
+                        title: const Text('Immer ansagen'),
+                        subtitle: const Text(
+                          'Auch beim Tracken ohne Trainingsmodus, auf allen '
+                          'Geräten',
+                        ),
+                        value: voice.always,
+                        onChanged: (on) => save('voiceAlways', on ? '1' : '0'),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.timelapse),
+                        title: const Text('Restzeit ansagen bei'),
+                        subtitle: const Text(
+                          'Sekunden mit Leerzeichen getrennt',
+                        ),
+                        trailing: Text(
+                          voice.warnings.isEmpty
+                              ? 'Nie'
+                              : voice.warnings.map(shortTime).join(', '),
+                        ),
+                        onTap: () async {
+                          final text = await askText(
+                            context,
+                            'Restzeit ansagen bei',
+                            initial: voice.warnings.join(' '),
+                            hint: 'Sekunden vor dem Ende, zum Beispiel 60 10',
+                          );
+                          if (text == null) return;
+                          save(
+                            'voiceWarnings',
+                            RegExp(r'\d+')
+                                .allMatches(text)
+                                .map((m) => m[0]!)
+                                .join(' '),
+                          );
+                        },
+                      ),
+                    ],
+                    ListTile(
+                      leading: const Icon(Icons.volume_down_outlined),
+                      title: const Text('Leiser-Taste im Trainingsmodus'),
+                      trailing: DropdownButton<bool>(
+                        value: ref.watch(volumeSubtractsProvider),
+                        underline: const SizedBox(),
+                        items: const [
+                          DropdownMenuItem(
+                            value: false,
+                            child: Text('Satz fertig'),
+                          ),
+                          DropdownMenuItem(
+                            value: true,
+                            child: Text('Zählt zurück'),
+                          ),
+                        ],
+                        onChanged: (minus) =>
+                            save('volumeDown', minus! ? 'minus' : 'set'),
+                      ),
                     ),
                     if (isAndroid)
                       SwitchListTile(
@@ -430,7 +508,7 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
     lines = null;
   }
   if (!context.mounted) return;
-  if (lines == null || lines.isEmpty) {
+  if (lines == null) {
     return showMessage(context, 'Die Datei ist beschädigt oder kein Backup');
   }
   final count = lines.length;
@@ -439,8 +517,10 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
     builder: (context) => AlertDialog(
       title: const Text('Backup einspielen?'),
       content: Text(
-        'Alle Geräte erhalten den Stand aus dem Backup mit $count '
-        'Datensätzen. Spätere Änderungen gehen verloren.',
+        count == 0
+            ? 'Das Backup ist leer. Alle Geräte verlieren ihre Daten.'
+            : 'Alle Geräte erhalten den Stand aus dem Backup mit $count '
+                  'Datensätzen. Spätere Änderungen gehen verloren.',
       ),
       actions: [
         TextButton(

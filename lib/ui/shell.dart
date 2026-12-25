@@ -53,6 +53,7 @@ class Shell extends ConsumerWidget {
                     selectedIndex: index,
                     onDestinationSelected: select,
                     labelType: NavigationRailLabelType.all,
+                    scrollable: true,
                     destinations: [
                       for (final (label, icon, selected, _) in areas)
                         NavigationRailDestination(

@@ -14,6 +14,7 @@ import 'data/places.dart';
 import 'data/prompts.dart';
 import 'data/providers.dart';
 import 'data/recurrence.dart';
+import 'data/routines.dart';
 import 'data/store.dart';
 import 'data/sync_runner.dart';
 import 'data/task_actions.dart';
@@ -31,6 +32,7 @@ import 'ui/task_tile.dart';
 import 'ui/task_view.dart';
 import 'ui/theme.dart';
 import 'ui/tracking_sheet.dart';
+import 'ui/training_page.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
@@ -79,6 +81,7 @@ class _AppState extends ConsumerState<App> {
       ref.invalidate(todayProvider);
       ref.read(syncProvider.notifier).run();
       takeInbox(ref.read(storeProvider));
+      ref.read(routineActions).finishOver();
       // A permission may have been granted in the meantime.
       ref.read(publisher).run();
       ref.read(importer).run();
@@ -106,6 +109,10 @@ class _AppState extends ConsumerState<App> {
       })
       ..listenManual(profileProvider, (_, _) => publish())
       ..listenManual(sessionsProvider, (_, _) => publish())
+      ..listenManual(routinesProvider, (_, _) => publish())
+      ..listenManual(routineStepsProvider, (_, _) {})
+      ..listenManual(guidedProvider, (_, _) => publish())
+      ..listenManual(voiceProvider, (_, _) => publish())
       ..listenManual(measuresProvider, (_, _) => publish())
       ..listenManual(reminderTimeProvider, (_, _) => publish())
       ..listenManual(longSessionProvider, (_, _) => publish())
@@ -140,11 +147,27 @@ class _AppState extends ConsumerState<App> {
     if (isAndroid) await const QuickActions().initialize(_open);
     await startBackgroundWork();
     await takeInbox(ref.read(storeProvider));
+    await _finishTraining();
     await ref.read(importer).run();
   }
 
+  /// What ended while the app was closed. A training mode that the system closed
+  /// must not speak any longer.
+  Future<void> _finishTraining() async {
+    final routines = ref.read(routineActions);
+    await routines.finishOver();
+    final guided = await ref.read(storeProvider).local('guided');
+    final sessions = await ref.read(sessionsProvider.future);
+    if (guided != null &&
+        guided != inTraining.value &&
+        !sessions.any((s) => s.id == guided && s.routineId != null)) {
+      await routines.leave(guided);
+    }
+  }
+
   /// Opens "task:id", "session:id", "track:activity", "activity:id",
-  /// "view:id", "into:view" to add to it, "ask:slot" or "add".
+  /// "routine:id" to start it, "view:id", "into:view" to add to it, "ask:slot"
+  /// or "add".
   Future<void> _open(String target) async {
     final [kind, ...rest] = target.split(':');
     final id = rest.firstOrNull;
@@ -210,7 +233,14 @@ class _AppState extends ConsumerState<App> {
         }
       case 'session':
         for (final s in sessions.where((s) => s.id == id)) {
-          showTracking(context, activityId: s.activityId, taskId: s.taskId);
+          openSession(context, s);
+        }
+      case 'routine' when id != null:
+        final all = await ref.read(routinesProvider.future);
+        await ref.read(routineStepsProvider.future);
+        final routine = all.where((r) => r.id == id).firstOrNull;
+        if (routine != null && context.mounted) {
+          await startRoutine(context, ref, routine);
         }
     }
   }

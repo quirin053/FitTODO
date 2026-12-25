@@ -110,6 +110,9 @@ class _AutoSaveFieldState extends State<AutoSaveField> {
 /// Digits with a decimal comma.
 final numberInput = [FilteringTextInputFormatter.allow(RegExp('[0-9.,]'))];
 
+/// The same with a minus in front.
+final signedInput = [FilteringTextInputFormatter.allow(RegExp(r'^-?[0-9.,]*'))];
+
 /// Every answer of a measure, a second tap takes the choice back.
 class AnswerChips extends StatelessWidget {
   const AnswerChips(this.measure, this.value, this.onChosen, {super.key});

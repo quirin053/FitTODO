@@ -112,9 +112,11 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | ACT-08 | Sätze | Mehrere Sätze je Eintrag, z. B. 3 × 12 mit 20 kg | E | Fertig | M | TRK-01, ACT-06 | Für Krafttraining nötig. Datenmodell ab Base vorbereitet |
 | ACT-09 | Fremde Einträge zählen | Schalter pro Task: passende Einträge zählen mit, auch wenn sie frei oder aus einem anderen Task getrackt wurden. Warnung, wenn zugleich gestapelt wird | N | Base | S | ACT-05, ACT-06, TPL-04 | Von dir festgelegt |
 | ACT-11 | Letztes Mal und Bestwert | Im Tracking-Fenster den vorigen Wert und den Rekord zeigen | E | Fertig | S | TRK-01, ACT-06 | Auf deinen Wunsch aufgenommen. Motiviert im richtigen Moment |
+| ACT-13 | Berechnete Metriken | Pace und Tempo aus Zeit und Distanz, Volumen und geschätztes Maximalgewicht aus Sätzen, je Activity abschaltbar | E | Fertig | M | ACT-03, ACT-08 | Statistik und Sätze waren fertig, es fehlte nur die Rechnung |
 | ACT-14 | Höchstens und Bereiche | Goals mit Untergrenze, Obergrenze oder beidem, samt Serie | E | Fertig | S | ACT-07, STA-03 | „Höchstens 2 Kaffee“ und „7 bis 9 h Schlaf“ ließen sich nicht ausdrücken |
 | ACT-15 | Durchschnitt, Minimum, letzter Wert | Weitere Arten, mehrere Werte einer Metrik zusammenzufassen | E | Fertig | S | ACT-03 | Körpergewicht, Ruhepuls und Rundenzeit sind weder Summe noch Höchstwert |
 | ACT-16 | Skala, Ja/Nein und Auswahl | Weitere Arten von Metriken: Stimmung 1 bis 5, Schmerz ja oder nein, Anstrengung je Satz | E | Fertig | M | ACT-03 | Nicht alles Trackbare ist eine Menge |
+| ACT-17 | Steigerung vorschlagen | Das nächste Training schlägt Werte nach deiner Regel vor, etwa +2,5 kg nach drei vollen Sätzen | E | Fertig | M | ACT-08, ACT-11 | Der letzte Wert stand schon da, der nächste Schritt fehlte |
 | ACT-21 | Abfrage per Benachrichtigung | Fragt zu festen Zeiten und Wochentagen einen Wert ab, die Antwort wird ohne App-Start zum Eintrag. Bis drei Antworten als Tasten, sonst als Textfeld mit Vorschlägen | E | Fertig | M | ACT-16, DAT-07 | Stimmung oder Gewicht trägt man nur ein, wenn es eine Sekunde dauert |
 | ACT-22 | Werte in der Liste | Jede Activity zeigt in der Liste, was heute, diese Woche, diesen Monat oder insgesamt zusammenkam. Zeitraum für alle oder einzeln, Metriken ausblendbar | N | Fertig | S | ACT-06, ACT-15 | Ausdrücklich gefordert. Schritte und Zeiten sieht man so ohne Öffnen |
 
@@ -134,8 +136,13 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | TRK-10 | Laufende Benachrichtigung | Zeigt die laufende Zeit, Tipp öffnet das Fenster | S | Base | M | TRK-02, PLT-02 | Ohne sie ist der Stand außerhalb der App unsichtbar |
 | TRK-11 | Aktionen in der Benachrichtigung | Pause, Stopp, +1 | S | Fertig | M | TRK-10 | Schneller, braucht Code im Hintergrund |
 | TRK-12 | Live Update | Laufende Sitzung als Chip in der Statusleiste und oben auf dem Sperrbildschirm ab Android 16. Zählt Zeit, Timer und Wiederholungen, mit Balken bis zum Ziel des Tasks | N, E | Fertig | S | TRK-10 | Ausdrücklich gefordert. Ältere Versionen zeigen dieselbe Benachrichtigung ohne Chip |
+| TRK-14 | Intervalle | Pomodoro und Intervalltraining mit Runden, als Routine mit Vorgaben für Zirkel, Tabata, Sätze und Pomodoro, auch für einen Task | S | Fertig | M | TRK-03 | Ein gemeinsamer Baustein für Fokus und Sport |
+| TRK-15 | Satzpause | Pausen-Timer startet nach jedem Satz, meldet sein Ende und lässt sich verlängern | E | Fertig | S | ACT-08, TRK-03 | Sätze gab es seit M9, der Pausen-Timer fehlte |
 | TRK-18 | Vergessene Sitzung | Ungewöhnlich lange Sitzung erkennen und kürzen lassen | E | Fertig | S | TRK-02 | Häufigster Fehler bei Zeiterfassung |
+| TRK-20 | Trainingsmodus | Große Tasten, Display bleibt an, Lautstärketasten zählen und schließen den Satz ab | E | Fertig | S | TRK-06 | Bedienbar mit verschwitzten Händen |
 | TRK-21 | Zählen per Sensor | Näherungssensor zählt Liegestütze, wenn das Handy unter der Brust liegt | E | Fertig | M | TRK-06 | Auf deinen Wunsch aufgenommen. Freihändiges Zählen ohne Uhr |
+| TRK-22 | Routinen | Mehrere Activities laufen nacheinander ab, etwa ein Zirkel oder die Morgenroutine, auf Zeit oder bis man weitertippt | E | Fertig | M | TRK-14 | Ein Start statt vieler, jede Activity bekommt ihren Eintrag |
+| TRK-24 | Ansagen | Sprachausgabe oder Töne für Intervalle, Restzeit, Satzpause und erreichte Ziele, auch bei gesperrtem Bildschirm | E | Fertig | S | TRK-14 | Das Handy liegt beim Training selten im Blick |
 
 ### 7. Eingabe
 
@@ -347,8 +354,6 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 
 | ID | Feature | Kurzbeschreibung | Quelle | Rang | Aufwand | Abhängigkeiten | Begründung |
 |---|---|---|---|---|---|---|---|
-| ACT-13 | Berechnete Metriken | Pace aus Zeit und Distanz, Volumen und geschätztes Maximalgewicht aus Sätzen | E | Geplant (M16) | M | ACT-03, ACT-08 | Statistik und Sätze sind fertig, es fehlt nur die Rechnung |
-| ACT-17 | Steigerung vorschlagen | Das nächste Training schlägt Werte nach deiner Regel vor, etwa +2,5 kg nach drei vollen Sätzen | E | Geplant (M16) | M | ACT-08, ACT-11 | Der letzte Wert steht schon da, der nächste Schritt fehlt |
 | ACT-18 | Häufigkeits-Goals | „3-mal pro Woche“: zählt Einträge oder Tage statt einer Menge | E | Geplant (M17) | S | ACT-07 | Goals brauchen bisher eine Metrik, die häufigste Art von Gewohnheit fehlt damit |
 | ACT-19 | Goals über mehrere Activities | Ein Goal für mehrere Activities, einen Ordner oder ein Tag | E | Geplant (M17) | M | ACT-07, LST-11, LST-17 | „5 h Sport pro Woche“ verteilt sich auf Laufen, Rad und Kraft |
 | ACT-20 | Zeitraum Jahr | Goals und Verlauf auch pro Jahr | E | Geplant (M17) | S | ACT-07, STA-01 | „1000 km im Jahr“. Bisher Tag, Woche, Monat und insgesamt |
@@ -358,14 +363,9 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | ID | Feature | Kurzbeschreibung | Quelle | Rang | Aufwand | Abhängigkeiten | Begründung |
 |---|---|---|---|---|---|---|---|
 | TRK-13 | Parallele Sitzungen | Mehrere Stoppuhren gleichzeitig | E | Optional | M | TRK-02 | Standard ist eine Sitzung. Das Modell erlaubt mehr |
-| TRK-14 | Intervalle | Pomodoro und Intervalltraining mit Runden | S | Geplant (M16) | M | TRK-03 | Ein gemeinsamer Baustein für Fokus und Sport |
-| TRK-15 | Satzpause | Pausen-Timer startet nach jedem Satz | E | Geplant (M16) | S | ACT-08, TRK-03 | Sätze gibt es seit M9, der Pausen-Timer fehlt |
 | TRK-16 | Pausenerinnerung | Hinweis nach langer Arbeitszeit | S | Nicht geplant | S | TRK-08 | Für Schreibtischarbeit gedacht |
 | TRK-17 | Leerlauferkennung | Untätige Zeit herausrechnen | S | Nicht geplant | M | TRK-08 | Beruht auf Maus und Tastatur, am Handy ohne Aussage |
-| TRK-20 | Trainingsmodus | Große Tasten, Display bleibt an, Lautstärketaste zählt | E | Geplant (M16) | S | TRK-06 | Bedienbar mit verschwitzten Händen |
-| TRK-22 | Routinen | Mehrere Activities laufen nacheinander ab, etwa ein Zirkel oder die Morgenroutine | E | Geplant (M16) | M | TRK-14 | Ein Start statt vieler, jede Activity bekommt ihren Eintrag |
 | TRK-23 | Zeitachse des Tages | Alle Einträge eines Tages auf einer Achse. Ein Tipp auf eine Lücke trägt nach | E | Geplant (M21) | M | ACT-06, TRK-08 | Vergessene Zeiten fallen nur auf, wenn man die Lücke sieht |
-| TRK-24 | Ansagen | Sprachausgabe für Intervalle, Restzeit und erreichte Ziele | E | Geplant (M16) | S | TRK-14 | Das Handy liegt beim Training selten im Blick |
 
 ### 7. Eingabe
 
