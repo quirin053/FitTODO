@@ -70,24 +70,20 @@ final totalLevelProvider = Provider<Level>((ref) {
 
 /// A reward as the shop shows it now.
 class Offer {
-  Offer(this.reward, this.prices, this.sold, int now)
-    : _heat = heat(sold, now, reward.coolDays);
+  Offer(this.reward, this.prices, this.sold, this._now);
 
   final Reward reward;
 
-  /// Base price per account.
-  final Map<String, double> prices;
+  /// By account.
+  final Map<String, Pricing> prices;
 
   /// Times of all purchases.
   final List<int> sold;
-  final double _heat;
+  final int _now;
 
   /// What the purchase after [more] others costs.
   Map<String, double> cost([int more = 0]) => prices.map(
-    (account, base) => MapEntry(
-      account,
-      priceAt(base, _heat + more, reward.factor, reward.surcharge),
-    ),
+    (account, p) => MapEntry(account, p.at(sold, _now, more: more)),
   );
 
   int? get left => reward.stock == null
@@ -142,7 +138,13 @@ final offersProvider = Provider((ref) {
           r,
           {
             for (final p in rows.prices)
-              if (p.rewardId == r.id && p.amount > 0) p.account: p.amount,
+              if (p.rewardId == r.id && p.amount > 0)
+                p.account: (
+                  base: p.amount,
+                  factor: p.factor ?? r.factor,
+                  surcharge: p.factor == null ? r.surcharge : p.surcharge,
+                  coolDays: p.factor == null ? r.coolDays : p.coolDays,
+                ),
           },
           [
             for (final p in rows.purchases)

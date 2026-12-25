@@ -21,10 +21,24 @@ double heat(Iterable<int> times, int now, double? coolDays) {
   return cooled(now);
 }
 
+/// What something costs at first, and how purchases change that.
+typedef Pricing = ({
+  double base,
+  double factor,
+  double surcharge,
+  double? coolDays,
+});
+
 /// Price after [heat] purchases: a factor per purchase, a fixed surcharge per
 /// purchase, or both.
 double priceAt(double base, double heat, double factor, double surcharge) =>
     (base * pow(factor, heat) + surcharge * heat).roundToDouble();
+
+extension PricingAt on Pricing {
+  /// Price at [now] after purchases at the times [sold] and [more] others.
+  double at(Iterable<int> sold, int now, {int more = 0}) =>
+      priceAt(base, heat(sold, now, coolDays) + more, factor, surcharge);
+}
 
 /// The balance somebody entered: a new one, or a change such as "+50" or
 /// "-20". Never below zero.

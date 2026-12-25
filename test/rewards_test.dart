@@ -244,5 +244,45 @@ void main() {
       expect(h.container.read(inventoryProvider), isEmpty);
       expect(offer().cost(), {'coin': 110}, reason: 'using changes no price');
     });
+
+    test('every currency has its own rules, old prices keep theirs', () async {
+      const day = Duration.millisecondsPerDay;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      await h.store.write([
+        const RewardsCompanion(
+          id: Value('film'),
+          factor: Value(2),
+          surcharge: Value(5),
+          coolDays: Value(1),
+        ),
+        for (final id in ['old', 'grows', 'cools'])
+          PricesCompanion(
+            id: Value('film:$id'),
+            rewardId: const Value('film'),
+            account: Value(id),
+            amount: const Value(100),
+          ),
+        const PricesCompanion(
+          id: Value('film:grows'),
+          factor: Value(1),
+          surcharge: Value(20),
+        ),
+        const PricesCompanion(
+          id: Value('film:cools'),
+          factor: Value(3),
+          coolDays: Value(10),
+        ),
+        for (final (id, days) in [('a', 6), ('b', 5)])
+          PurchasesCompanion(
+            id: Value(id),
+            rewardId: const Value('film'),
+            at: Value(now - days * day),
+          ),
+      ]);
+      await h.settled();
+      final offer = h.container.read(offersProvider).single;
+      expect(offer.cost(), {'old': 100, 'grows': 140, 'cools': 466});
+      expect(offer.cost(1)['old'], 205);
+    });
   });
 }

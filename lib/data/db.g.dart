@@ -11061,11 +11061,9 @@ class Reward extends DataClass implements Insertable<Reward> {
   final int color;
   final double sort;
 
-  /// Each purchase multiplies the price and adds a fixed amount.
+  /// For prices from before version 16, see [Prices.factor].
   final double factor;
   final double surcharge;
-
-  /// Days in which the price forgets one purchase, null for never.
   final double? coolDays;
 
   /// How often it can be bought at all, null for no limit.
@@ -11535,6 +11533,38 @@ class $PricesTable extends Prices with TableInfo<$PricesTable, Price> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _factorMeta = const VerificationMeta('factor');
+  @override
+  late final GeneratedColumn<double> factor = GeneratedColumn<double>(
+    'factor',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _surchargeMeta = const VerificationMeta(
+    'surcharge',
+  );
+  @override
+  late final GeneratedColumn<double> surcharge = GeneratedColumn<double>(
+    'surcharge',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _coolDaysMeta = const VerificationMeta(
+    'coolDays',
+  );
+  @override
+  late final GeneratedColumn<double> coolDays = GeneratedColumn<double>(
+    'cool_days',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -11543,6 +11573,9 @@ class $PricesTable extends Prices with TableInfo<$PricesTable, Price> {
     rewardId,
     account,
     amount,
+    factor,
+    surcharge,
+    coolDays,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -11591,6 +11624,24 @@ class $PricesTable extends Prices with TableInfo<$PricesTable, Price> {
         amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
       );
     }
+    if (data.containsKey('factor')) {
+      context.handle(
+        _factorMeta,
+        factor.isAcceptableOrUnknown(data['factor']!, _factorMeta),
+      );
+    }
+    if (data.containsKey('surcharge')) {
+      context.handle(
+        _surchargeMeta,
+        surcharge.isAcceptableOrUnknown(data['surcharge']!, _surchargeMeta),
+      );
+    }
+    if (data.containsKey('cool_days')) {
+      context.handle(
+        _coolDaysMeta,
+        coolDays.isAcceptableOrUnknown(data['cool_days']!, _coolDaysMeta),
+      );
+    }
     return context;
   }
 
@@ -11624,6 +11675,18 @@ class $PricesTable extends Prices with TableInfo<$PricesTable, Price> {
         DriftSqlType.double,
         data['${effectivePrefix}amount'],
       )!,
+      factor: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}factor'],
+      ),
+      surcharge: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}surcharge'],
+      )!,
+      coolDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}cool_days'],
+      ),
     );
   }
 
@@ -11640,6 +11703,14 @@ class Price extends DataClass implements Insertable<Price> {
   final String rewardId;
   final String account;
   final double amount;
+
+  /// Each purchase multiplies the price and adds a fixed amount. Without a
+  /// factor the reward has all three values, from before version 16.
+  final double? factor;
+  final double surcharge;
+
+  /// Days in which the price forgets one purchase, null for never.
+  final double? coolDays;
   const Price({
     required this.id,
     required this.deleted,
@@ -11647,6 +11718,9 @@ class Price extends DataClass implements Insertable<Price> {
     required this.rewardId,
     required this.account,
     required this.amount,
+    this.factor,
+    required this.surcharge,
+    this.coolDays,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -11657,6 +11731,13 @@ class Price extends DataClass implements Insertable<Price> {
     map['reward_id'] = Variable<String>(rewardId);
     map['account'] = Variable<String>(account);
     map['amount'] = Variable<double>(amount);
+    if (!nullToAbsent || factor != null) {
+      map['factor'] = Variable<double>(factor);
+    }
+    map['surcharge'] = Variable<double>(surcharge);
+    if (!nullToAbsent || coolDays != null) {
+      map['cool_days'] = Variable<double>(coolDays);
+    }
     return map;
   }
 
@@ -11668,6 +11749,13 @@ class Price extends DataClass implements Insertable<Price> {
       rewardId: Value(rewardId),
       account: Value(account),
       amount: Value(amount),
+      factor: factor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(factor),
+      surcharge: Value(surcharge),
+      coolDays: coolDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coolDays),
     );
   }
 
@@ -11683,6 +11771,9 @@ class Price extends DataClass implements Insertable<Price> {
       rewardId: serializer.fromJson<String>(json['rewardId']),
       account: serializer.fromJson<String>(json['account']),
       amount: serializer.fromJson<double>(json['amount']),
+      factor: serializer.fromJson<double?>(json['factor']),
+      surcharge: serializer.fromJson<double>(json['surcharge']),
+      coolDays: serializer.fromJson<double?>(json['coolDays']),
     );
   }
   @override
@@ -11695,6 +11786,9 @@ class Price extends DataClass implements Insertable<Price> {
       'rewardId': serializer.toJson<String>(rewardId),
       'account': serializer.toJson<String>(account),
       'amount': serializer.toJson<double>(amount),
+      'factor': serializer.toJson<double?>(factor),
+      'surcharge': serializer.toJson<double>(surcharge),
+      'coolDays': serializer.toJson<double?>(coolDays),
     };
   }
 
@@ -11705,6 +11799,9 @@ class Price extends DataClass implements Insertable<Price> {
     String? rewardId,
     String? account,
     double? amount,
+    Value<double?> factor = const Value.absent(),
+    double? surcharge,
+    Value<double?> coolDays = const Value.absent(),
   }) => Price(
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
@@ -11712,6 +11809,9 @@ class Price extends DataClass implements Insertable<Price> {
     rewardId: rewardId ?? this.rewardId,
     account: account ?? this.account,
     amount: amount ?? this.amount,
+    factor: factor.present ? factor.value : this.factor,
+    surcharge: surcharge ?? this.surcharge,
+    coolDays: coolDays.present ? coolDays.value : this.coolDays,
   );
   Price copyWithCompanion(PricesCompanion data) {
     return Price(
@@ -11721,6 +11821,9 @@ class Price extends DataClass implements Insertable<Price> {
       rewardId: data.rewardId.present ? data.rewardId.value : this.rewardId,
       account: data.account.present ? data.account.value : this.account,
       amount: data.amount.present ? data.amount.value : this.amount,
+      factor: data.factor.present ? data.factor.value : this.factor,
+      surcharge: data.surcharge.present ? data.surcharge.value : this.surcharge,
+      coolDays: data.coolDays.present ? data.coolDays.value : this.coolDays,
     );
   }
 
@@ -11732,13 +11835,26 @@ class Price extends DataClass implements Insertable<Price> {
           ..write('meta: $meta, ')
           ..write('rewardId: $rewardId, ')
           ..write('account: $account, ')
-          ..write('amount: $amount')
+          ..write('amount: $amount, ')
+          ..write('factor: $factor, ')
+          ..write('surcharge: $surcharge, ')
+          ..write('coolDays: $coolDays')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, deleted, meta, rewardId, account, amount);
+  int get hashCode => Object.hash(
+    id,
+    deleted,
+    meta,
+    rewardId,
+    account,
+    amount,
+    factor,
+    surcharge,
+    coolDays,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -11748,7 +11864,10 @@ class Price extends DataClass implements Insertable<Price> {
           other.meta == this.meta &&
           other.rewardId == this.rewardId &&
           other.account == this.account &&
-          other.amount == this.amount);
+          other.amount == this.amount &&
+          other.factor == this.factor &&
+          other.surcharge == this.surcharge &&
+          other.coolDays == this.coolDays);
 }
 
 class PricesCompanion extends UpdateCompanion<Price> {
@@ -11758,6 +11877,9 @@ class PricesCompanion extends UpdateCompanion<Price> {
   final Value<String> rewardId;
   final Value<String> account;
   final Value<double> amount;
+  final Value<double?> factor;
+  final Value<double> surcharge;
+  final Value<double?> coolDays;
   final Value<int> rowid;
   const PricesCompanion({
     this.id = const Value.absent(),
@@ -11766,6 +11888,9 @@ class PricesCompanion extends UpdateCompanion<Price> {
     this.rewardId = const Value.absent(),
     this.account = const Value.absent(),
     this.amount = const Value.absent(),
+    this.factor = const Value.absent(),
+    this.surcharge = const Value.absent(),
+    this.coolDays = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PricesCompanion.insert({
@@ -11775,6 +11900,9 @@ class PricesCompanion extends UpdateCompanion<Price> {
     this.rewardId = const Value.absent(),
     this.account = const Value.absent(),
     this.amount = const Value.absent(),
+    this.factor = const Value.absent(),
+    this.surcharge = const Value.absent(),
+    this.coolDays = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<Price> custom({
@@ -11784,6 +11912,9 @@ class PricesCompanion extends UpdateCompanion<Price> {
     Expression<String>? rewardId,
     Expression<String>? account,
     Expression<double>? amount,
+    Expression<double>? factor,
+    Expression<double>? surcharge,
+    Expression<double>? coolDays,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -11793,6 +11924,9 @@ class PricesCompanion extends UpdateCompanion<Price> {
       if (rewardId != null) 'reward_id': rewardId,
       if (account != null) 'account': account,
       if (amount != null) 'amount': amount,
+      if (factor != null) 'factor': factor,
+      if (surcharge != null) 'surcharge': surcharge,
+      if (coolDays != null) 'cool_days': coolDays,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -11804,6 +11938,9 @@ class PricesCompanion extends UpdateCompanion<Price> {
     Value<String>? rewardId,
     Value<String>? account,
     Value<double>? amount,
+    Value<double?>? factor,
+    Value<double>? surcharge,
+    Value<double?>? coolDays,
     Value<int>? rowid,
   }) {
     return PricesCompanion(
@@ -11813,6 +11950,9 @@ class PricesCompanion extends UpdateCompanion<Price> {
       rewardId: rewardId ?? this.rewardId,
       account: account ?? this.account,
       amount: amount ?? this.amount,
+      factor: factor ?? this.factor,
+      surcharge: surcharge ?? this.surcharge,
+      coolDays: coolDays ?? this.coolDays,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -11838,6 +11978,15 @@ class PricesCompanion extends UpdateCompanion<Price> {
     if (amount.present) {
       map['amount'] = Variable<double>(amount.value);
     }
+    if (factor.present) {
+      map['factor'] = Variable<double>(factor.value);
+    }
+    if (surcharge.present) {
+      map['surcharge'] = Variable<double>(surcharge.value);
+    }
+    if (coolDays.present) {
+      map['cool_days'] = Variable<double>(coolDays.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -11853,6 +12002,9 @@ class PricesCompanion extends UpdateCompanion<Price> {
           ..write('rewardId: $rewardId, ')
           ..write('account: $account, ')
           ..write('amount: $amount, ')
+          ..write('factor: $factor, ')
+          ..write('surcharge: $surcharge, ')
+          ..write('coolDays: $coolDays, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -24026,6 +24178,9 @@ typedef $$PricesTableCreateCompanionBuilder = PricesCompanion Function({
   Value<String> rewardId,
   Value<String> account,
   Value<double> amount,
+  Value<double?> factor,
+  Value<double> surcharge,
+  Value<double?> coolDays,
   Value<int> rowid,
 });
 typedef $$PricesTableUpdateCompanionBuilder = PricesCompanion Function({
@@ -24035,6 +24190,9 @@ typedef $$PricesTableUpdateCompanionBuilder = PricesCompanion Function({
   Value<String> rewardId,
   Value<String> account,
   Value<double> amount,
+  Value<double?> factor,
+  Value<double> surcharge,
+  Value<double?> coolDays,
   Value<int> rowid,
 });
 
@@ -24073,6 +24231,21 @@ class $$PricesTableFilterComposer extends Composer<_$Db, $PricesTable> {
 
   ColumnFilters<double> get amount => $composableBuilder(
     column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get factor => $composableBuilder(
+    column: $table.factor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get surcharge => $composableBuilder(
+    column: $table.surcharge,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get coolDays => $composableBuilder(
+    column: $table.coolDays,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -24114,6 +24287,21 @@ class $$PricesTableOrderingComposer extends Composer<_$Db, $PricesTable> {
     column: $table.amount,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<double> get factor => $composableBuilder(
+    column: $table.factor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get surcharge => $composableBuilder(
+    column: $table.surcharge,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get coolDays => $composableBuilder(
+    column: $table.coolDays,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PricesTableAnnotationComposer extends Composer<_$Db, $PricesTable> {
@@ -24141,6 +24329,15 @@ class $$PricesTableAnnotationComposer extends Composer<_$Db, $PricesTable> {
 
   GeneratedColumn<double> get amount =>
       $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<double> get factor =>
+      $composableBuilder(column: $table.factor, builder: (column) => column);
+
+  GeneratedColumn<double> get surcharge =>
+      $composableBuilder(column: $table.surcharge, builder: (column) => column);
+
+  GeneratedColumn<double> get coolDays =>
+      $composableBuilder(column: $table.coolDays, builder: (column) => column);
 }
 
 class $$PricesTableTableManager
@@ -24177,6 +24374,9 @@ class $$PricesTableTableManager
                 Value<String> rewardId = const Value.absent(),
                 Value<String> account = const Value.absent(),
                 Value<double> amount = const Value.absent(),
+                Value<double?> factor = const Value.absent(),
+                Value<double> surcharge = const Value.absent(),
+                Value<double?> coolDays = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PricesCompanion(
                 id: id,
@@ -24185,6 +24385,9 @@ class $$PricesTableTableManager
                 rewardId: rewardId,
                 account: account,
                 amount: amount,
+                factor: factor,
+                surcharge: surcharge,
+                coolDays: coolDays,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -24195,6 +24398,9 @@ class $$PricesTableTableManager
                 Value<String> rewardId = const Value.absent(),
                 Value<String> account = const Value.absent(),
                 Value<double> amount = const Value.absent(),
+                Value<double?> factor = const Value.absent(),
+                Value<double> surcharge = const Value.absent(),
+                Value<double?> coolDays = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PricesCompanion.insert(
                 id: id,
@@ -24203,6 +24409,9 @@ class $$PricesTableTableManager
                 rewardId: rewardId,
                 account: account,
                 amount: amount,
+                factor: factor,
+                surcharge: surcharge,
+                coolDays: coolDays,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

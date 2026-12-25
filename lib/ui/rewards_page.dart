@@ -1,8 +1,9 @@
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show Insertable, Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/order.dart';
 import '../core/rewards.dart';
 import '../core/units.dart';
 import '../data/db.dart';
@@ -14,13 +15,43 @@ import 'fields.dart';
 import 'folders.dart';
 import 'icons.dart';
 import 'profiles.dart';
+import 'sorting.dart';
+
+enum RewardSection {
+  inventory('Inventar'),
+  shop('Shop'),
+  skills('Skills'),
+  currencies('Währungen');
+
+  const RewardSection(this.label);
+  final String label;
+}
+
+/// Sections in the order chosen by the user.
+final rewardSectionsProvider = Provider((ref) {
+  final saved = (ref.watch(settingsProvider).value?['rewardSections'] ?? '')
+      .split(',');
+  final byName = RewardSection.values.asNameMap();
+  return {
+    for (final name in saved) ?byName[name],
+    ...RewardSection.values,
+  }.toList();
+});
 
 /// Shop, inventory, skills and currencies.
-class RewardsPage extends ConsumerWidget {
+class RewardsPage extends ConsumerStatefulWidget {
   const RewardsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RewardsPage> createState() => _RewardsPageState();
+}
+
+class _RewardsPageState extends ConsumerState<RewardsPage> {
+  /// Everything has handles and does nothing else.
+  bool _sorting = false;
+
+  @override
+  Widget build(BuildContext context) {
     final offers = ref.watch(offersProvider);
     final inventory = ref.watch(inventoryProvider);
     final accounts = ref.watch(hereProvider).ownAccounts;
@@ -62,6 +93,9 @@ class RewardsPage extends ConsumerWidget {
       name: (o) => o.reward.name,
       folder: (o) => o.reward.folderId,
       move: (id, f) => RewardsCompanion(id: Value(id), folderId: f),
+      sort: (o) => o.reward.sort,
+      place: (id, f, sort) =>
+          RewardsCompanion(id: Value(id), folderId: f, sort: sort),
     );
     Widget offer(Offer o) => _Swipe(
       key: ValueKey('offer-${o.reward.id}'),
@@ -127,6 +161,9 @@ class RewardsPage extends ConsumerWidget {
       name: (a) => a.name,
       folder: (a) => a.folderId,
       move: (id, f) => AccountsCompanion(id: Value(id), folderId: f),
+      sort: (a) => a.sort,
+      place: (id, f, sort) =>
+          AccountsCompanion(id: Value(id), folderId: f, sort: sort),
     );
     Widget account(Account a) => _Swipe(
       key: ValueKey(a.id),
@@ -144,105 +181,209 @@ class RewardsPage extends ConsumerWidget {
       ),
     );
 
+    Widget item((Reward, List<Purchase>) stored) {
+      final (r, items) = stored;
+      return _Swipe(
+        key: ValueKey('item-${r.id}'),
+        right: Icons.redeem,
+        onRight: () => use(r, items.first),
+        child: HoldAction(
+          () => showSheet<void>(
+            context,
+            title: r.name,
+            builder: (_) =>
+                SheetAction(Icons.undo, 'Letzten Kauf zurückgeben', () async {
+                  final change = await ledger.refund(items.last);
+                  if (context.mounted) {
+                    showUndo(context, 'Kauf zurückgegeben', change);
+                  }
+                }),
+          ),
+          (menu) => ListTile(
+            leading: IconBadge(r.icon, r.color),
+            title: Text(r.name),
+            subtitle: items.length > 1 ? Text('${items.length} Stück') : null,
+            trailing: FilledButton.tonal(
+              onPressed: () => use(r, items.first),
+              child: const Text('Einlösen'),
+            ),
+            onLongPress: menu,
+          ),
+        ),
+      );
+    }
+
+    final currencies = [
+      for (final a in accounts)
+        if (a.kind == AccountKind.currency) a,
+    ];
+    final sections = ref.watch(rewardSectionsProvider);
+
+    /// A list without folders.
+    Widget plain<T>(
+      List<T> items,
+      Widget Function(T) tile, {
+      required String Function(T) id,
+      required double Function(T) sort,
+      required Insertable Function(String id, double sort) place,
+    }) {
+      if (!_sorting) return SliverList.list(children: items.map(tile).toList());
+      return HandleSliver(
+        [
+          for (final x in items)
+            IgnorePointer(key: ValueKey('sort-${id(x)}'), child: tile(x)),
+        ],
+        onMove: (from, to) {
+          final order = [...items]
+            ..removeAt(from)
+            ..insert(to, items[from]);
+          ref.read(storeProvider).write([
+            for (final MapEntry(:key, :value) in resort([
+              for (final x in order) sort(x),
+            ], to).entries)
+              place(id(order[key]), value),
+          ]);
+        },
+      );
+    }
+
+    Widget foldered<T>(Foldered<T> f, Widget Function(T) tile) => _sorting
+        ? f.sortable(context, ref, tile)
+        : SliverList.list(children: f.build(context, ref, tile));
+
+    List<Widget> section(RewardSection s) {
+      Widget title([Widget? trailing]) =>
+          SliverToBoxAdapter(child: SectionTitle(s.label, trailing: trailing));
+      return switch (s) {
+        RewardSection.inventory => [
+          if (inventory.isNotEmpty) title(),
+          plain(
+            inventory,
+            item,
+            id: (i) => i.$1.id,
+            sort: (i) => i.$1.sort,
+            place: (id, sort) =>
+                RewardsCompanion(id: Value(id), sort: Value(sort)),
+          ),
+        ],
+        RewardSection.shop => [
+          title(offers.isEmpty ? null : shop.newButton(context, ref)),
+          if (offers.isEmpty)
+            const SliverToBoxAdapter(
+              child: EmptyHint(
+                Icons.card_giftcard,
+                'Lege erst eine Währung und dann einen Reward an, zum '
+                'Beispiel einen Kinoabend.',
+              ),
+            ),
+          foldered(shop, offer),
+        ],
+        RewardSection.skills => [
+          if (skills.items.isNotEmpty) title(skills.newButton(context, ref)),
+          foldered(skills, account),
+        ],
+        RewardSection.currencies => [
+          if (currencies.isNotEmpty) title(),
+          plain(
+            currencies,
+            account,
+            id: (a) => a.id,
+            sort: (a) => a.sort,
+            place: (id, sort) =>
+                AccountsCompanion(id: Value(id), sort: Value(sort)),
+          ),
+        ],
+      };
+    }
+
+    final slivers = [
+      const SliverToBoxAdapter(child: CharacterCard()),
+      if (_sorting) ...[
+        const SliverToBoxAdapter(child: SectionTitle('Bereiche')),
+        HandleSliver(
+          [
+            for (final s in sections)
+              Padding(
+                key: ValueKey(s),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(s.label),
+              ),
+          ],
+          onMove: (from, to) {
+            final order = [...sections]
+              ..removeAt(from)
+              ..insert(to, sections[from]);
+            ref.read(storeProvider).write([
+              SettingsCompanion(
+                id: const Value('rewardSections'),
+                value: Value([for (final s in order) s.name].join(',')),
+              ),
+            ]);
+          },
+        ),
+      ],
+      for (final s in sections) ...section(s),
+    ];
+
     return Scaffold(
       appBar: AppBar(
         leading: profileButton(context, ref),
         title: const Text('Belohnungen'),
+        actions: [
+          if (_sorting ||
+              offers.isNotEmpty ||
+              inventory.isNotEmpty ||
+              accounts.isNotEmpty)
+            IconButton(
+              tooltip: _sorting ? 'Fertig' : 'Sortieren',
+              icon: Icon(_sorting ? Icons.check : Icons.swap_vert),
+              onPressed: () => setState(() => _sorting = !_sorting),
+            ),
+        ],
       ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: null,
-        tooltip: 'Neu',
-        onPressed: () => showSheet<void>(
-          context,
-          title: 'Neu',
-          builder: (_) => Column(
-            children: [
-              SheetAction(
-                Icons.card_giftcard,
-                'Reward',
-                () => editReward(context, ref),
-                hint: 'Etwas, das du dir kaufen kannst',
+      // Would cover handles.
+      floatingActionButton: _sorting
+          ? null
+          : FloatingActionButton(
+              heroTag: null,
+              tooltip: 'Neu',
+              onPressed: () => showSheet<void>(
+                context,
+                title: 'Neu',
+                builder: (_) => Column(
+                  children: [
+                    SheetAction(
+                      Icons.card_giftcard,
+                      'Reward',
+                      () => editReward(context, ref),
+                      hint: 'Etwas, das du dir kaufen kannst',
+                    ),
+                    SheetAction(
+                      Icons.psychology_outlined,
+                      'Skill',
+                      () => addAccount(context, ref, AccountKind.skill),
+                      hint: 'Sammelt Erfahrung und steigt im Level',
+                    ),
+                    SheetAction(
+                      Icons.monetization_on_outlined,
+                      'Währung',
+                      () => addAccount(context, ref, AccountKind.currency),
+                      hint: 'Damit bezahlst du Rewards',
+                    ),
+                  ],
+                ),
               ),
-              SheetAction(
-                Icons.psychology_outlined,
-                'Skill',
-                () => addAccount(context, ref, AccountKind.skill),
-                hint: 'Sammelt Erfahrung und steigt im Level',
-              ),
-              SheetAction(
-                Icons.monetization_on_outlined,
-                'Währung',
-                () => addAccount(context, ref, AccountKind.currency),
-                hint: 'Damit bezahlst du Rewards',
-              ),
-            ],
-          ),
-        ),
-        child: const Icon(Icons.add),
-      ),
+              child: const Icon(Icons.add),
+            ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
-            children: [
-              const CharacterCard(),
-              if (inventory.isNotEmpty) const SectionTitle('Inventar'),
-              for (final (r, items) in inventory)
-                _Swipe(
-                  key: ValueKey('item-${r.id}'),
-                  right: Icons.redeem,
-                  onRight: () => use(r, items.first),
-                  child: HoldAction(
-                    () => showSheet<void>(
-                      context,
-                      title: r.name,
-                      builder: (_) => SheetAction(
-                        Icons.undo,
-                        'Letzten Kauf zurückgeben',
-                        () async {
-                          final change = await ledger.refund(items.last);
-                          if (context.mounted) {
-                            showUndo(context, 'Kauf zurückgegeben', change);
-                          }
-                        },
-                      ),
-                    ),
-                    (menu) => ListTile(
-                      leading: IconBadge(r.icon, r.color),
-                      title: Text(r.name),
-                      subtitle: items.length > 1
-                          ? Text('${items.length} Stück')
-                          : null,
-                      trailing: FilledButton.tonal(
-                        onPressed: () => use(r, items.first),
-                        child: const Text('Einlösen'),
-                      ),
-                      onLongPress: menu,
-                    ),
-                  ),
-                ),
-              SectionTitle(
-                'Shop',
-                trailing: offers.isEmpty ? null : shop.newButton(context, ref),
+          child: CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
+                sliver: SliverMainAxisGroup(slivers: slivers),
               ),
-              if (offers.isEmpty)
-                const EmptyHint(
-                  Icons.card_giftcard,
-                  'Lege erst eine Währung und dann einen Reward an, zum '
-                  'Beispiel einen Kinoabend.',
-                ),
-              ...shop.build(context, ref, offer),
-              if (skills.items.isNotEmpty)
-                SectionTitle(
-                  'Skills',
-                  trailing: skills.newButton(context, ref),
-                ),
-              ...skills.build(context, ref, account),
-              if (accounts.any((a) => a.kind == AccountKind.currency))
-                const SectionTitle('Währungen'),
-              for (final a in accounts)
-                if (a.kind == AccountKind.currency) account(a),
             ],
           ),
         ),
@@ -446,7 +587,8 @@ class PriceLabel extends ConsumerWidget {
   }
 }
 
-/// Level, experience and balances in one line.
+/// Level, experience and the balances of the first three currencies in one
+/// line.
 class CharacterCard extends ConsumerWidget {
   const CharacterCard({super.key});
 
@@ -484,7 +626,7 @@ class CharacterCard extends ConsumerWidget {
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: PriceLabel({
-                    for (final id in currencies) id: balances[id] ?? 0,
+                    for (final id in currencies.take(3)) id: balances[id] ?? 0,
                   }),
                 ),
               ),
@@ -632,6 +774,30 @@ class _RewardForm extends ConsumerStatefulWidget {
   ConsumerState<_RewardForm> createState() => _RewardFormState();
 }
 
+/// What is entered for one currency.
+class _PriceLine {
+  _PriceLine(
+    this.currency,
+    this.amount,
+    this.factor,
+    this.surcharge,
+    this.cool,
+  );
+
+  String currency;
+  final TextEditingController amount, factor, surcharge, cool;
+
+  Pricing? get pricing => switch (parseNumber(amount.text)) {
+    final base? when base > 0 => (
+      base: base,
+      factor: parseNumber(factor.text) ?? 1,
+      surcharge: parseNumber(surcharge.text) ?? 0,
+      coolDays: parseNumber(cool.text),
+    ),
+    _ => null,
+  };
+}
+
 class _RewardFormState extends ConsumerState<_RewardForm> {
   late final Reward? _old = widget.old?.reward;
   late final _here = ref.read(hereProvider);
@@ -645,76 +811,127 @@ class _RewardFormState extends ConsumerState<_RewardForm> {
   static String _text(num? v) => v == null ? '' : formatNumber(v.toDouble());
   TextEditingController _field(String text) =>
       TextEditingController(text: text)..addListener(() => setState(() {}));
-
-  late final _name = _field(_old?.name ?? '');
-  late final _prices = {
-    for (final c in _currencies) c.id: _field(_text(widget.old?.prices[c.id])),
-  };
-  late final _factor = _field(_text(_old?.factor ?? 1.1));
-  late final _surcharge = _field(_text(_old?.surcharge ?? 0));
-  late final _cool = _field(_text(_old?.coolDays));
-  late final _stock = _field(_text(_old?.stock));
-
-  Offer get _offer => Offer(
-    Reward(
-      id: _old?.id ?? newId(),
-      deleted: false,
-      meta: '',
-      name: _name.text.trim(),
-      icon: _old?.icon ?? 'gift',
-      color: _old?.color ?? 0xFF7C3AED,
-      sort: _old?.sort ?? DateTime.now().millisecondsSinceEpoch.toDouble(),
-      factor: parseNumber(_factor.text) ?? 1,
-      surcharge: parseNumber(_surcharge.text) ?? 0,
-      coolDays: parseNumber(_cool.text),
-      stock: parseNumber(_stock.text)?.round(),
-      profiles: _old?.profiles ?? _here.profile!,
-    ),
-    {
-      for (final MapEntry(:key, :value) in _prices.entries)
-        if (parseNumber(value.text) case final v? when v > 0) key: v,
-    },
-    widget.old?.sold ?? const [],
-    DateTime.now().millisecondsSinceEpoch,
+  _PriceLine _line(String currency, [Pricing? p]) => _PriceLine(
+    currency,
+    _field(_text(p?.base)),
+    _field(_text(p?.factor ?? 1.1)),
+    _field(_text(p?.surcharge ?? 0)),
+    _field(_text(p?.coolDays)),
   );
 
+  late final _name = _field(_old?.name ?? '');
+  late final _stock = _field(_text(_old?.stock));
+
+  /// One per currency, with at least one to fill in.
+  late final _lines = [
+    for (final c in _currencies)
+      if (widget.old?.prices[c.id] case final p?) _line(c.id, p),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    if (_lines.isEmpty && _currencies.isNotEmpty) {
+      _lines.add(_line(_currencies.first.id));
+    }
+  }
+
   Future<void> _save() async {
-    final o = _offer, r = o.reward;
-    if (r.name.isEmpty) return;
+    final name = _name.text.trim();
+    if (name.isEmpty) return;
+    final id = _old?.id ?? newId();
+    final prices = {for (final l in _lines) l.currency: ?l.pricing};
     Navigator.pop(context);
     await ref.read(storeProvider).write([
       RewardsCompanion(
-        id: Value(r.id),
-        name: Value(r.name),
-        sort: Value(r.sort),
-        factor: Value(r.factor),
-        surcharge: Value(r.surcharge),
-        coolDays: Value(r.coolDays),
-        stock: Value(r.stock),
-        profiles: Value(r.profiles),
+        id: Value(id),
+        name: Value(name),
+        sort: Value(
+          _old?.sort ?? DateTime.now().millisecondsSinceEpoch.toDouble(),
+        ),
+        stock: Value(parseNumber(_stock.text)?.round()),
+        profiles: Value(_old?.profiles ?? _here.profile!),
       ),
       for (final c in _currencies)
-        if (o.prices.containsKey(c.id) ||
-            (widget.old?.prices.containsKey(c.id) ?? false))
+        if (prices[c.id] case final p?)
           PricesCompanion(
-            id: Value('${r.id}:${c.id}'),
-            rewardId: Value(r.id),
+            id: Value('$id:${c.id}'),
+            rewardId: Value(id),
             account: Value(c.id),
-            amount: Value(o.prices[c.id] ?? 0),
-          ),
+            amount: Value(p.base),
+            factor: Value(p.factor),
+            surcharge: Value(p.surcharge),
+            coolDays: Value(p.coolDays),
+          )
+        else if (widget.old?.prices.containsKey(c.id) ?? false)
+          PricesCompanion(id: Value('$id:${c.id}'), amount: const Value(0)),
     ]);
   }
 
+  /// The next prices, as the shop would show them.
+  String _preview(Pricing p) {
+    final sold = widget.old?.sold ?? const <int>[];
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return [for (var n = 0; n < 5; n++) formatNumber(p.at(sold, now, more: n))]
+        .join(', ');
+  }
+
+  Widget _number(
+    TextEditingController c,
+    String label, {
+    String? helper,
+    String? hint,
+    String? suffix,
+    bool narrow = false,
+  }) => TextField(
+    controller: c,
+    inputFormatters: numberInput,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    decoration: InputDecoration(
+      labelText: label,
+      helperText: helper,
+      hintText: hint,
+      suffixText: suffix,
+      floatingLabelBehavior: hint == null ? null : FloatingLabelBehavior.always,
+      contentPadding: narrow
+          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 14)
+          : null,
+    ),
+  );
+
+  Widget _currency(_PriceLine l, Set<String> used) =>
+      DropdownButtonFormField<String>(
+        initialValue: l.currency,
+        isExpanded: true,
+        style: Theme.of(context).textTheme.bodyLarge,
+        decoration: const InputDecoration(labelText: 'Währung'),
+        items: [
+          for (final c in _currencies)
+            if (c.id == l.currency || !used.contains(c.id))
+              DropdownMenuItem(
+                value: c.id,
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    Icon(
+                      appIcons[c.icon] ?? Icons.star,
+                      size: 18,
+                      color: Color(c.color),
+                    ),
+                    Expanded(
+                      child: Text(c.name, overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+        onChanged: (id) => setState(() => l.currency = id!),
+      );
+
   @override
   Widget build(BuildContext context) {
-    Widget number(TextEditingController c, String label, [String? helper]) =>
-        TextField(
-          controller: c,
-          inputFormatters: numberInput,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: label, helperText: helper),
-        );
-    final offer = _offer;
+    final used = {for (final l in _lines) l.currency};
+    final free = _currencies.where((c) => !used.contains(c.id)).firstOrNull;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -727,31 +944,57 @@ class _RewardFormState extends ConsumerState<_RewardForm> {
         ),
         if (_currencies.isEmpty)
           const Text('Ohne Währung ist der Reward gratis.'),
-        for (final c in _currencies)
-          number(_prices[c.id]!, 'Grundpreis in ${c.name}'),
-        Row(
-          spacing: 12,
-          children: [
-            Expanded(child: number(_factor, 'Faktor pro Kauf')),
-            Expanded(child: number(_surcharge, 'Aufschlag pro Kauf')),
-          ],
-        ),
-        Row(
-          spacing: 12,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: number(_cool, 'Abkühlung in Tagen', 'Leer: Preis bleibt'),
+        for (final l in _lines)
+          Card(
+            key: ObjectKey(l),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  Row(
+                    spacing: 10,
+                    children: [
+                      Expanded(child: _number(l.amount, 'Grundpreis')),
+                      Expanded(child: _currency(l, used)),
+                    ],
+                  ),
+                  Row(
+                    spacing: 10,
+                    children: [
+                      for (final (c, label, hint, suffix) in [
+                        (l.factor, 'Faktor', '1', null),
+                        (l.surcharge, 'Aufschlag', '0', null),
+                        (l.cool, 'Abkühlung', 'nie', 'Tage'),
+                      ])
+                        Expanded(
+                          child: _number(
+                            c,
+                            label,
+                            hint: hint,
+                            suffix: c.text.isEmpty ? null : suffix,
+                            narrow: true,
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (l.pricing case final p?)
+                    Text('Nächste Preise: ${_preview(p)}'),
+                ],
+              ),
             ),
-            Expanded(child: number(_stock, 'Stückzahl', 'Leer: unbegrenzt')),
-          ],
-        ),
-        for (final c in _currencies)
-          if (offer.prices.containsKey(c.id))
-            Text(
-              'Nächste Preise in ${c.name}: '
-              '${[for (var n = 0; n < 5; n++) formatNumber(offer.cost(n)[c.id]!)].join(', ')}',
+          ),
+        if (free != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => setState(() => _lines.add(_line(free.id))),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Weitere Währung'),
             ),
+          ),
+        _number(_stock, 'Stückzahl', helper: 'Leer: unbegrenzt'),
         FilledButton(onPressed: _save, child: const Text('Speichern')),
       ],
     );
