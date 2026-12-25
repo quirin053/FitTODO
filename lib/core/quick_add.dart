@@ -64,6 +64,15 @@ List<MapEntry<String, String>> _longestFirst(Map<String, String> names) =>
 
 final _number = RegExp(r'^\d+(?:[.,]\d+)?');
 
+/// Every line of [text] is a task, without its bullet.
+List<String> taskLines(String text) {
+  final bullet = RegExp(r'^\s*(?:(?:[-*+•]|\d+[.)])\s+)?(?:\[[ xX]\]\s+)?');
+  return [
+    for (final l in text.split(RegExp(r'[\r\n]+')))
+      if (l.replaceFirst(bullet, '').trim() case final s when s.isNotEmpty) s,
+  ];
+}
+
 /// Title with short syntax:
 /// `@morgen 18:00` planned, `!fr` due, `p1` priority, `#Liste` list or tag,
 /// `*mo,mi` or `*3t` repeats, `*3t!` repeats after completion,

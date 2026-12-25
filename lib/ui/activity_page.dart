@@ -117,17 +117,20 @@ class ActivityPage extends ConsumerWidget {
                 child: Column(
                   children: [
                     for (final m in measures)
-                      ListTile(
-                        title: Text('${m.name} in ${m.unit}'),
-                        subtitle: Text(
-                          [
-                            if (m.isTime)
-                              m.mode == TimeMode.timer ? 'Timer' : 'Stoppuhr',
-                            'Tasten ${m.steps.map((s) => '+${formatNumber(s)}').join(' ')}',
-                          ].join(' · '),
+                      HoldAction(
+                        () => editMetric(context, ref, m.metric),
+                        (menu) => ListTile(
+                          title: Text('${m.name} in ${m.unit}'),
+                          subtitle: Text(
+                            [
+                              if (m.isTime)
+                                m.mode == TimeMode.timer ? 'Timer' : 'Stoppuhr',
+                              'Tasten ${m.steps.map((s) => '+${formatNumber(s)}').join(' ')}',
+                            ].join(' · '),
+                          ),
+                          onTap: () => _editMeasure(context, ref, m),
+                          onLongPress: menu,
                         ),
-                        onTap: () => _editMeasure(context, ref, m),
-                        onLongPress: () => editMetric(context, ref, m.metric),
                       ),
                     if (measures.any((m) => !m.isTime))
                       SwitchListTile(
@@ -561,14 +564,16 @@ Future<String?> editMetric(BuildContext context, WidgetRef ref, [Metric? old]) {
               selected: {unit},
               onSelectionChanged: (s) => setState(() => unit = s.single),
             ),
-          SegmentedButton<Aggregation>(
-            showSelectedIcon: false,
-            segments: [
+          Wrap(
+            spacing: 8,
+            children: [
               for (final a in Aggregation.values)
-                ButtonSegment(value: a, label: Text(a.label)),
+                ChoiceChip(
+                  label: Text(a.label),
+                  selected: a == aggregation,
+                  onSelected: (_) => setState(() => aggregation = a),
+                ),
             ],
-            selected: {aggregation},
-            onSelectionChanged: (s) => setState(() => aggregation = s.single),
           ),
           FilledButton(
             onPressed: () async {

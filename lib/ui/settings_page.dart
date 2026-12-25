@@ -46,6 +46,7 @@ class SettingsPage extends ConsumerWidget {
       SettingsCompanion(id: Value(key), value: Value(value)),
     ]);
 
+    final [backup, ...more, xp, diagnosis] = settingsCommands(context, ref);
     return Scaffold(
       appBar: AppBar(title: const Text('Mehr')),
       body: Center(
@@ -60,82 +61,9 @@ class SettingsPage extends ConsumerWidget {
               Card(
                 child: Column(
                   children: [
-                    ListTile(
-                      leading: const Icon(Icons.save_alt),
-                      title: const Text('Backup speichern …'),
-                      onTap: () => _export(context, ref),
-                    ),
+                    backup.tile,
                     const _AutoBackup(),
-                    ListTile(
-                      leading: const Icon(Icons.table_chart_outlined),
-                      title: const Text('Exportieren …'),
-                      subtitle: const Text('Einträge und Tasks zur Auswertung'),
-                      onTap: () => showSheet<void>(
-                        context,
-                        title: 'Exportieren',
-                        builder: (_) => Column(
-                          children: [
-                            SheetAction(
-                              Icons.table_chart_outlined,
-                              'CSV',
-                              () => _exportData(context, ref, 'csv', exportCsv),
-                              hint: 'Einträge, eine Zeile je Satz, für Excel',
-                            ),
-                            SheetAction(
-                              Icons.data_object,
-                              'JSON',
-                              () =>
-                                  _exportData(context, ref, 'json', exportJson),
-                              hint: 'Einträge und Tasks',
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.settings_backup_restore),
-                      title: const Text('Backup einspielen …'),
-                      onTap: () => _import(context, ref),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.inventory_2_outlined),
-                      title: const Text('Packs'),
-                      subtitle: const Text(
-                        'Fertige Vorlagen, Activities und mehr',
-                      ),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => const PacksPage(),
-                        ),
-                      ),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.switch_account_outlined),
-                      title: const Text('Profile'),
-                      subtitle: const Text('Zum Beispiel privat und Arbeit'),
-                      onTap: () => openProfiles(context),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.place_outlined),
-                      title: const Text('Orte'),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => const PlacesPage(),
-                        ),
-                      ),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.straighten),
-                      title: const Text('Metriken'),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => const _MetricsPage(),
-                        ),
-                      ),
-                    ),
+                    for (final c in more) c.tile,
                     ListTile(
                       leading: const Icon(Icons.bedtime_outlined),
                       title: const Text('Neuer Tag beginnt um'),
@@ -346,16 +274,7 @@ class SettingsPage extends ConsumerWidget {
                               }
                             },
                           ),
-                        ListTile(
-                          leading: const Icon(Icons.edit_note),
-                          title: const Text('XP anpassen'),
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => const CorrectXpPage(),
-                            ),
-                          ),
-                        ),
+                        xp.tile,
                       ],
                     ),
                   ],
@@ -370,96 +289,141 @@ class SettingsPage extends ConsumerWidget {
                 const _Permissions(),
               ],
               const SizedBox(height: 12),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.monitor_heart_outlined),
-                  title: const Text('Diagnose'),
-                  subtitle: const Text('Geplante Alarme und Hintergrundläufe'),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => const DiagnosisPage(),
-                    ),
-                  ),
-                ),
-              ),
+              Card(child: diagnosis.tile),
             ],
           ),
         ),
       ),
     );
   }
+}
 
-  Future<void> _export(BuildContext context, WidgetRef ref) async {
-    final lines = await ref.read(storeProvider).snapshot();
-    final saved = await saveFile(
-      'Backup speichern',
-      'fittodo-${dayOf(DateTime.now())}.jsonl',
-      FolderSync.encode(lines.map(jsonEncode)),
-    );
-    if (saved && context.mounted) {
-      showMessage(
+/// What the page can start or open, the first ones belong to "Daten".
+List<Command> settingsCommands(BuildContext context, WidgetRef ref) {
+  void push(Widget page) =>
+      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+  return [
+    Command(Icons.save_alt, 'Backup speichern …', () => _export(context, ref)),
+    Command(
+      Icons.table_chart_outlined,
+      'Exportieren …',
+      () => showSheet<void>(
         context,
-        'Backup mit ${lines.length} Datensätzen gespeichert',
-      );
-    }
-  }
-
-  Future<void> _exportData(
-    BuildContext context,
-    WidgetRef ref,
-    String type,
-    Future<String> Function(Db) write,
-  ) async {
-    final text = await write(ref.read(storeProvider).db);
-    final name = 'fittodo-${dayOf(DateTime.now())}.$type';
-    if (await saveFile('Exportieren', name, text) && context.mounted) {
-      showMessage(context, 'Export gespeichert');
-    }
-  }
-
-  Future<void> _import(BuildContext context, WidgetRef ref) async {
-    final file = await FilePicker.pickFile(dialogTitle: 'Backup auswählen');
-    if (file == null) return;
-    List<Json>? lines;
-    try {
-      lines = FolderSync.decode(utf8.decode(await file.readAsBytes()));
-    } on FormatException {
-      lines = null;
-    }
-    if (!context.mounted) return;
-    if (lines == null || lines.isEmpty) {
-      return showMessage(context, 'Die Datei ist beschädigt oder kein Backup');
-    }
-    final count = lines.length;
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Backup einspielen?'),
-        content: Text(
-          'Alle Geräte erhalten den Stand aus dem Backup mit $count '
-          'Datensätzen. Spätere Änderungen gehen verloren.',
+        title: 'Exportieren',
+        builder: (_) => Column(
+          children: [
+            SheetAction(
+              Icons.table_chart_outlined,
+              'CSV',
+              () => _exportData(context, ref, 'csv', exportCsv),
+              hint: 'Einträge, eine Zeile je Satz, für Excel',
+            ),
+            SheetAction(
+              Icons.data_object,
+              'JSON',
+              () => _exportData(context, ref, 'json', exportJson),
+              hint: 'Einträge und Tasks',
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Abbrechen'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Einspielen'),
-          ),
-        ],
       ),
-    );
-    if (sure != true) return;
-    try {
-      final change = await ref.read(storeProvider).restore(lines);
-      if (context.mounted) showUndo(context, 'Backup eingespielt', change);
-    } on NewerVersionException {
-      if (context.mounted) {
-        showMessage(context, 'Das Backup stammt aus einer neueren App-Version');
-      }
+      hint: 'Einträge und Tasks zur Auswertung',
+    ),
+    Command(
+      Icons.settings_backup_restore,
+      'Backup einspielen …',
+      () => _import(context, ref),
+    ),
+    Command(
+      Icons.inventory_2_outlined,
+      'Packs',
+      () => push(const PacksPage()),
+      hint: 'Fertige Vorlagen, Activities und mehr',
+    ),
+    Command(
+      Icons.switch_account_outlined,
+      'Profile',
+      () => openProfiles(context),
+      hint: 'Zum Beispiel privat und Arbeit',
+    ),
+    Command(Icons.place_outlined, 'Orte', () => push(const PlacesPage())),
+    Command(Icons.straighten, 'Metriken', () => push(const _MetricsPage())),
+    Command(Icons.edit_note, 'XP anpassen', () => push(const CorrectXpPage())),
+    Command(
+      Icons.monitor_heart_outlined,
+      'Diagnose',
+      () => push(const DiagnosisPage()),
+      hint: 'Geplante Alarme und Hintergrundläufe',
+    ),
+  ];
+}
+
+Future<void> _export(BuildContext context, WidgetRef ref) async {
+  final lines = await ref.read(storeProvider).snapshot();
+  final saved = await saveFile(
+    'Backup speichern',
+    'fittodo-${dayOf(DateTime.now())}.jsonl',
+    FolderSync.encode(lines.map(jsonEncode)),
+  );
+  if (saved && context.mounted) {
+    showMessage(context, 'Backup mit ${lines.length} Datensätzen gespeichert');
+  }
+}
+
+Future<void> _exportData(
+  BuildContext context,
+  WidgetRef ref,
+  String type,
+  Future<String> Function(Db) write,
+) async {
+  final text = await write(ref.read(storeProvider).db);
+  final name = 'fittodo-${dayOf(DateTime.now())}.$type';
+  if (await saveFile('Exportieren', name, text) && context.mounted) {
+    showMessage(context, 'Export gespeichert');
+  }
+}
+
+Future<void> _import(BuildContext context, WidgetRef ref) async {
+  final file = await FilePicker.pickFile(dialogTitle: 'Backup auswählen');
+  if (file == null) return;
+  List<Json>? lines;
+  try {
+    lines = FolderSync.decode(utf8.decode(await file.readAsBytes()));
+  } on FormatException {
+    lines = null;
+  }
+  if (!context.mounted) return;
+  if (lines == null || lines.isEmpty) {
+    return showMessage(context, 'Die Datei ist beschädigt oder kein Backup');
+  }
+  final count = lines.length;
+  final sure = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Backup einspielen?'),
+      content: Text(
+        'Alle Geräte erhalten den Stand aus dem Backup mit $count '
+        'Datensätzen. Spätere Änderungen gehen verloren.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Abbrechen'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Einspielen'),
+        ),
+      ],
+    ),
+  );
+  if (sure != true) return;
+  try {
+    final change = await ref.read(storeProvider).restore(lines);
+    if (context.mounted) showUndo(context, 'Backup eingespielt', change);
+  } on NewerVersionException {
+    if (context.mounted) {
+      showMessage(context, 'Das Backup stammt aus einer neueren App-Version');
     }
   }
 }
@@ -620,6 +584,14 @@ class _SyncCard extends ConsumerWidget {
             ),
             onTap: () => _choose(context, ref),
           ),
+          const ListTile(
+            leading: Icon(Icons.inbox_outlined),
+            title: Text('Eingang'),
+            subtitle: Text(
+              'Textdateien im Unterordner „eingang“ werden zu Tasks, einer je '
+              'Zeile mit Kurzsyntax. Danach wird die Datei gelöscht.',
+            ),
+          ),
           ListTile(
             leading: const Icon(Icons.link_off),
             title: const Text('Abgleich beenden'),
@@ -652,7 +624,7 @@ class _PermissionsState extends State<_Permissions> {
       'Akku nicht einschränken',
       'Sonst kommen Abgleich und Erinnerungen verspätet',
     ),
-    (Permission.locationAlways, 'Standort immer', 'Nur für Orte als Auslöser'),
+    (Permission.locationAlways, 'Standort immer', 'Nur für Orte'),
   ];
   final _granted = <Permission>{};
   late final _lifecycle = AppLifecycleListener(onResume: _check);

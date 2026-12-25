@@ -27,6 +27,11 @@ window.folders = (() => {
     return [folder, name];
   };
 
+  const file = async (id, path) => {
+    const [folder, name] = await locate(id, path);
+    return (await folder.getFileHandle(name)).getFile();
+  };
+
   return {
     supported: 'showDirectoryPicker' in window,
 
@@ -83,10 +88,9 @@ window.folders = (() => {
       return names;
     },
 
-    async read(id, path) {
-      const [folder, name] = await locate(id, path);
-      return (await (await folder.getFileHandle(name)).getFile()).text();
-    },
+    read: async (id, path) => (await file(id, path)).text(),
+    bytes: async (id, path) => (await file(id, path)).arrayBuffer(),
+    modified: async (id, path) => (await file(id, path)).lastModified,
 
     // The browser writes a copy and swaps it in when it is closed.
     async write(id, path, text) {

@@ -217,7 +217,15 @@ WITH hits AS (
     AND e.task_id IS NOT t.id
     AND (t.closed_at IS NULL OR e.started_at <= t.closed_at)
 )
-SELECT h.id, CASE m.aggregation WHEN 'max' THEN MAX(v.value) ELSE SUM(v.value) END amount
+SELECT h.id, CASE m.aggregation
+  WHEN 'max' THEN MAX(v.value)
+  WHEN 'min' THEN MIN(v.value)
+  WHEN 'avg' THEN AVG(v.value)
+  WHEN 'last' THEN (
+    SELECT y.value FROM hits i JOIN entries e ON e.id = i.entry
+    JOIN entry_values y ON y.entry_id = i.entry AND y.metric_id = i.metric_id AND y.deleted = 0
+    WHERE i.id = h.id ORDER BY e.started_at DESC, y.set_index DESC LIMIT 1)
+  ELSE SUM(v.value) END amount
 FROM hits h
 JOIN metrics m ON m.id = h.metric_id
 JOIN entry_values v ON v.entry_id = h.entry AND v.metric_id = h.metric_id AND v.deleted = 0

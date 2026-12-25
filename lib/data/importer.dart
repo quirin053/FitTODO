@@ -555,9 +555,10 @@ class Importer {
   /// What was merged into the entries [ids].
   Future<Map<String, List<Entry>>> _parts(Iterable<String> ids) async =>
       groupBy(
-        await (db.select(
-          db.entries,
-        )..where((e) => e.mergedInto.isIn(ids))).get(),
+        await (db.select(db.entries)
+              ..where((e) => e.mergedInto.isIn(ids))
+              ..orderBy([(e) => OrderingTerm(expression: e.startedAt)]))
+            .get(),
         (e) => e.mergedInto!,
       );
 

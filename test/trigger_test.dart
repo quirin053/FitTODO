@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:fittodo/core/rep_counter.dart';
 import 'package:fittodo/data/db.dart';
 import 'package:fittodo/data/places.dart';
+import 'package:fittodo/data/providers.dart';
 import 'package:fittodo/data/recurrence.dart';
 import 'package:fittodo/platform/background.dart';
+import 'package:fittodo/platform/notifications.dart';
 import 'package:fittodo/ui/nfc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -114,6 +116,59 @@ void main() {
     await runAlone(h.container, 'tag:unknown');
     await runAlone(h.container, 'tag:${first.id}');
     expect(open().length, 1, reason: 'only templates can be started');
+  });
+
+  test('a task reminds at its place until it is closed', () async {
+    late FakeNotifications notes;
+    final h = await Harness.create(
+      today: '2026-12-24',
+      overrides: [
+        notificationsProvider.overrideWith(
+          (ref) => notes = FakeNotifications(ref.read(storeProvider)),
+        ),
+      ],
+    );
+    h.container
+      ..listen(watchedPlacesProvider, (_, _) {})
+      ..read(notificationsProvider);
+    final id = await h.add('Batterien kaufen');
+    await h.store.write([
+      const PlacesCompanion(id: Value('shop'), name: Value('Markt')),
+      PlaceTriggersCompanion(
+        id: const Value('p'),
+        templateId: Value(id),
+        placeId: const Value('shop'),
+      ),
+    ]);
+    await h.settled();
+    List<String> watched() => [
+      for (final (t, place) in h.container.read(watchedPlacesProvider))
+        t.describe(place),
+    ];
+    Future<void> arrive() => h.container.read(commands)('place:p');
+    expect(watched(), ['Markt betreten']);
+
+    await arrive();
+    expect(notes.log, ['show Batterien kaufen']);
+    expect(h.tree.tasks, hasLength(1), reason: 'nothing new is created');
+    await arrive();
+    expect(notes.log, hasLength(1), reason: 'the border was crossed again');
+    await h.store.setLocal('reminded', '{"p":0}');
+    await arrive();
+    expect(notes.log, hasLength(2), reason: 'another visit');
+
+    await h.tasks.update(
+      h.task(id),
+      const TasksCompanion(start: Value('2026-12-26')),
+    );
+    await h.settled();
+    expect(watched(), isEmpty, reason: 'it has not begun');
+    await h.goTo('2026-12-26');
+    expect(watched(), hasLength(1));
+    await h.tasks.close(h.task(id));
+    await h.settled();
+    expect(watched(), isEmpty);
+    expect(h.container.read(placesOfProvider(id)), hasLength(1));
   });
 
   test('only places of existing templates are watched', () async {

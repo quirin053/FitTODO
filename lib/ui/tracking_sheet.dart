@@ -140,7 +140,8 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
     );
   }
 
-  /// What is left of the task's target for a metric.
+  /// What is left of the task's target for a metric. Only a sum gets closer to
+  /// it with every entry.
   double? _left(Tree tree, String? metricId) {
     final task = tree.byId[widget.taskId];
     if (task == null) return null;
@@ -149,7 +150,12 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
       if (t.activityId == widget.activityId &&
           t.metricId == metricId &&
           left > 0) {
-        return left;
+        return _measures.any(
+              (m) =>
+                  m.id == metricId && m.metric.aggregation == Aggregation.sum,
+            )
+            ? left
+            : t.value;
       }
     }
     return null;
@@ -834,13 +840,16 @@ class _StepButtons extends StatelessWidget {
     children: [
       for (final step in measure.steps)
         Expanded(
-          child: OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              padding: EdgeInsets.symmetric(vertical: 14 * scale),
+          child: HoldAction(
+            () => onStep(-measure.toBase(step)),
+            (subtract) => OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                padding: EdgeInsets.symmetric(vertical: 14 * scale),
+              ),
+              onPressed: () => onStep(measure.toBase(step)),
+              onLongPress: subtract,
+              child: Text('+${formatNumber(step)}'),
             ),
-            onPressed: () => onStep(measure.toBase(step)),
-            onLongPress: () => onStep(-measure.toBase(step)),
-            child: Text('+${formatNumber(step)}'),
           ),
         ),
     ],

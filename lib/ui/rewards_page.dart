@@ -73,26 +73,8 @@ class RewardsPage extends ConsumerWidget {
         ref,
         RewardsCompanion(id: Value(o.reward.id), deleted: const Value(true)),
       ),
-      child: ListTile(
-        leading: IconBadge(
-          o.reward.icon,
-          o.reward.color,
-          onPick: (icon, color) => ref.read(storeProvider).write([
-            RewardsCompanion(
-              id: Value(o.reward.id),
-              icon: Value(icon),
-              color: Value(color),
-            ),
-          ]),
-        ),
-        title: Text(o.reward.name),
-        subtitle: o.left == null ? null : Text('Noch ${o.left}'),
-        trailing: FilledButton.tonal(
-          onPressed: () => buy(o),
-          child: PriceLabel(o.cost()),
-        ),
-        onTap: () => editReward(context, ref, o),
-        onLongPress: () => showSheet<void>(
+      child: HoldAction(
+        () => showSheet<void>(
           context,
           title: o.reward.name,
           builder: (_) => Column(
@@ -111,6 +93,27 @@ class RewardsPage extends ConsumerWidget {
               ),
             ],
           ),
+        ),
+        (menu) => ListTile(
+          leading: IconBadge(
+            o.reward.icon,
+            o.reward.color,
+            onPick: (icon, color) => ref.read(storeProvider).write([
+              RewardsCompanion(
+                id: Value(o.reward.id),
+                icon: Value(icon),
+                color: Value(color),
+              ),
+            ]),
+          ),
+          title: Text(o.reward.name),
+          subtitle: o.left == null ? null : Text('Noch ${o.left}'),
+          trailing: FilledButton.tonal(
+            onPressed: () => buy(o),
+            child: PriceLabel(o.cost()),
+          ),
+          onTap: () => editReward(context, ref, o),
+          onLongPress: menu,
         ),
       ),
     );
@@ -163,13 +166,13 @@ class RewardsPage extends ConsumerWidget {
               SheetAction(
                 Icons.psychology_outlined,
                 'Skill',
-                () => _addAccount(context, ref, AccountKind.skill),
+                () => addAccount(context, ref, AccountKind.skill),
                 hint: 'Sammelt Erfahrung und steigt im Level',
               ),
               SheetAction(
                 Icons.monetization_on_outlined,
                 'Währung',
-                () => _addAccount(context, ref, AccountKind.currency),
+                () => addAccount(context, ref, AccountKind.currency),
                 hint: 'Damit bezahlst du Rewards',
               ),
             ],
@@ -190,17 +193,8 @@ class RewardsPage extends ConsumerWidget {
                   key: ValueKey('item-${r.id}'),
                   right: Icons.redeem,
                   onRight: () => use(r, items.first),
-                  child: ListTile(
-                    leading: IconBadge(r.icon, r.color),
-                    title: Text(r.name),
-                    subtitle: items.length > 1
-                        ? Text('${items.length} Stück')
-                        : null,
-                    trailing: FilledButton.tonal(
-                      onPressed: () => use(r, items.first),
-                      child: const Text('Einlösen'),
-                    ),
-                    onLongPress: () => showSheet<void>(
+                  child: HoldAction(
+                    () => showSheet<void>(
                       context,
                       title: r.name,
                       builder: (_) => SheetAction(
@@ -213,6 +207,18 @@ class RewardsPage extends ConsumerWidget {
                           }
                         },
                       ),
+                    ),
+                    (menu) => ListTile(
+                      leading: IconBadge(r.icon, r.color),
+                      title: Text(r.name),
+                      subtitle: items.length > 1
+                          ? Text('${items.length} Stück')
+                          : null,
+                      trailing: FilledButton.tonal(
+                        onPressed: () => use(r, items.first),
+                        child: const Text('Einlösen'),
+                      ),
+                      onLongPress: menu,
                     ),
                   ),
                 ),
@@ -265,26 +271,8 @@ class _AccountTile extends ConsumerWidget {
     final level = ref.watch(skillLevelProvider(a.id));
     Future<void> save(AccountsCompanion c) =>
         ref.read(storeProvider).write([c.copyWith(id: Value(a.id))]);
-    return ListTile(
-      leading: IconBadge(
-        a.icon,
-        a.color,
-        onPick: (icon, color) =>
-            save(AccountsCompanion(icon: Value(icon), color: Value(color))),
-      ),
-      title: Text(skill ? '${a.name} · Level ${level.level}' : a.name),
-      subtitle: skill ? LevelBar(level, color: Color(a.color)) : null,
-      trailing: skill
-          ? null
-          : Text(
-              formatNumber(balance),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute<void>(builder: (_) => _BookingsPage(a)),
-      ),
-      onLongPress: () => showSheet<void>(
+    return HoldAction(
+      () => showSheet<void>(
         context,
         title: a.name,
         builder: (_) => Column(
@@ -305,11 +293,32 @@ class _AccountTile extends ConsumerWidget {
           ],
         ),
       ),
+      (menu) => ListTile(
+        leading: IconBadge(
+          a.icon,
+          a.color,
+          onPick: (icon, color) =>
+              save(AccountsCompanion(icon: Value(icon), color: Value(color))),
+        ),
+        title: Text(skill ? '${a.name} · Level ${level.level}' : a.name),
+        subtitle: skill ? LevelBar(level, color: Color(a.color)) : null,
+        trailing: skill
+            ? null
+            : Text(
+                formatNumber(balance),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => _BookingsPage(a)),
+        ),
+        onLongPress: menu,
+      ),
     );
   }
 }
 
-Future<void> _addAccount(
+Future<void> addAccount(
   BuildContext context,
   WidgetRef ref,
   AccountKind kind,

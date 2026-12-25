@@ -80,6 +80,47 @@ Future<T?> showSheet<T>(
   );
 }
 
+/// Hands [action] to [builder] for a long press. A right click does the same.
+class HoldAction extends StatelessWidget {
+  const HoldAction(this.action, this.builder, {super.key});
+
+  final VoidCallback? action;
+  final Widget Function(VoidCallback? action) builder;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onSecondaryTap: action,
+    excludeFromSemantics: true,
+    child: builder(action),
+  );
+}
+
+/// Something the user can start, as a tile or in the command palette.
+class Command {
+  const Command(
+    this.icon,
+    this.title,
+    this.run, {
+    this.hint = '',
+    this.keys = '',
+    this.menu,
+  });
+
+  final IconData icon;
+  final String title, hint, keys;
+  final VoidCallback run;
+
+  /// What a long press opens.
+  final VoidCallback? menu;
+
+  Widget get tile => ListTile(
+    leading: Icon(icon),
+    title: Text(title),
+    subtitle: hint.isEmpty ? null : Text(hint),
+    onTap: run,
+  );
+}
+
 /// Closes the sheet, then runs [onTap].
 class SheetAction extends StatelessWidget {
   const SheetAction(this.icon, this.label, this.onTap, {super.key, this.hint});

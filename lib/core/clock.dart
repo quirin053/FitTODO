@@ -32,6 +32,9 @@ class Clock {
         : stamp(_millis(other) + 1);
   }
 
+  /// When [stamp] was given, in UTC milliseconds.
+  static int timeOf(String stamp) => stamp.isEmpty ? 0 : _millis(stamp);
+
   static int _millis(String s) => int.parse(s.substring(0, 9), radix: 36);
   static String _pad(int n, int width) =>
       n.toRadixString(36).padLeft(width, '0');

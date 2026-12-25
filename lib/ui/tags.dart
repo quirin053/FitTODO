@@ -25,6 +25,7 @@ class TagChip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => GestureDetector(
     onLongPress: () => _editTag(context, ref, tag),
+    onSecondaryTap: () => _editTag(context, ref, tag),
     child: InputChip(
       avatar: Icon(Icons.circle, size: 12, color: Color(tag.color)),
       label: Text(tag.name),

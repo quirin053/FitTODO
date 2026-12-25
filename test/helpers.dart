@@ -6,6 +6,7 @@ import 'package:fittodo/data/recurrence.dart';
 import 'package:fittodo/data/store.dart';
 import 'package:fittodo/data/task_actions.dart';
 import 'package:fittodo/data/tree.dart';
+import 'package:fittodo/platform/notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -82,4 +83,18 @@ class Harness {
     await settled();
     return id;
   }
+}
+
+class FakeNotifications extends Notifications {
+  FakeNotifications(super.store);
+  final log = <String>[];
+
+  @override
+  Future<void> init([void Function(String payload)? onOpen]) async {}
+  @override
+  Future<void> cancel(int id) async => log.add('cancel');
+  @override
+  Future<void> post(Note n) async => log.add('show ${n.title}');
+  @override
+  Future<void> plan(Note n, int at) async => log.add('plan ${n.title}');
 }

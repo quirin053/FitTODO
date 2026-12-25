@@ -18,7 +18,7 @@ Stand: 24.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf
 | Activity | Etwas Ausführbares wie Laufen, auch ohne Task trackbar | `Activity` |
 | Metrik | Messbare Größe wie Zeit oder Distanz | `Metric` |
 | Ziel | Zielwert einer Activity in einem Task | `Target` |
-| Goal | Zielwert einer Activity ohne Task, mit Zeitraum | `Goal`, `Period` |
+| Goal | Unter- oder Obergrenze einer Activity ohne Task, mit Zeitraum | `Goal`, `Bounds`, `Period` |
 | Eintrag | Eine getrackte Ausführung mit einem oder mehreren Werten | `Entry`, `EntryValue` |
 | Satz | Teil eines Eintrags mit eigenen Werten, etwa 12 Wdh. mit 20 kg | `EntryValue.setIndex` |
 | Sitzung | Laufendes Tracking, wird beim Speichern zum Eintrag | `Session` |
@@ -26,7 +26,8 @@ Stand: 24.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf
 | Ertrag | Was ein Task oder eine Activity einbringt | `Yield` |
 | Ansicht | Gespeicherter Filter | `SavedView`, `Filter` |
 | Profil | Getrennter Bereich wie privat oder Arbeit | `Profile`, `Tree.within` |
-| Auslöser | Ort, NFC-Tag, Zeitplan oder Hand, startet ein Template | `Source`, `PlaceTrigger` |
+| Auslöser | Ort, NFC-Tag, Zeitplan oder Hand, startet ein Template. Ein Ort an einem Task erinnert nur | `Source`, `PlaceTrigger` |
+| Eingang | Textdateien im Sync-Ordner, deren Zeilen Tasks werden | `Inbox` |
 | Verbindung | Fest eingebaute Datenquelle, je Gerät verbunden | `Connector` |
 | Messwert | Ein Training oder die Summen eines Tages, wie der Dienst sie liefert | `Reading` |
 | Zuordnung | Welcher Metrik welcher Activity ein Wert einer Verbindung zählt | `Link` |
@@ -78,7 +79,7 @@ erDiagram
     METRIC {
         text dimension "time, distance, mass, ..."
         text unit "Anzeige, z. B. km"
-        text aggregation "sum, max"
+        text aggregation "sum, max, avg, min, last"
     }
     ACTIVITY_METRIC {
         text mode "stopwatch, timer"
@@ -107,8 +108,8 @@ erDiagram
 | `views`, `triggers` | Gespeicherte Filter, Auslöse-Protokoll je Gerät |
 | `accounts`, `yields`, `bookings` | Währungen und Skills, Erträge, Buchungen |
 | `rewards`, `prices`, `purchases` | Shop und Inventar |
-| `goals` | Zielwert je Activity, Metrik und Zeitraum |
-| `places`, `place_triggers` | Orte und welche Templates sie auslösen |
+| `goals` | `value` (mindestens, 0 = ohne) und `most` (höchstens, leer = ohne) je Activity, Metrik und Zeitraum |
+| `places`, `place_triggers` | Orte und was an ihnen passiert. `template_id` ist ein Template, das ausgelöst wird, oder ein Task, der erinnert |
 | `tags`, `taggings` | Name und Farbe, dazu wer welches Tag trägt. Die ID `<Träger>:<Tag>` verhindert doppelte |
 | `folders` | Ordner für genau eine Art: Listen, Activities, Rewards oder Skills. Die Elemente verweisen mit `folder_id` darauf |
 | Nur lokal: `locals`, `outbox`, `imported`, `logs` | Geräte-ID und Ordner, noch nicht geschriebene Änderungen, gelesene Dateien, Diagnose, Zugangsschlüssel der Verbindungen |
@@ -148,6 +149,7 @@ erDiagram
 - Ein Ort legt nichts an, solange eine Instanz offen ist (außer bei „stapeln“) oder der Ort in den letzten 15 Minuten schon ausgelöst hat. An der Grenze eines Umkreises springt die Position hin und her.
 - Kommen zwei Handys gemeinsam an, entsteht trotzdem ein Task: Seine ID hängt an der angefangenen Viertelstunde, und er wird als automatische Änderung geschrieben. Nur wenn beide knapp vor und nach einer Viertelstunde auslösen, ohne sich abzugleichen, werden es zwei.
 - Ein NFC-Tag zeigt bei offener Instanz diese an.
+- Ein Ort an einem Task erinnert, solange der Task offen ist und begonnen hat. Jedes Gerät erinnert für sich und merkt sich lokal, wann. Innerhalb von 15 Minuten erinnert es nicht noch einmal.
 
 **Belohnungen**
 - Jede Gutschrift und Ausgabe ist eine Buchung. Ihre ID besteht aus Quelle und Konto, doppeltes Abschließen auf zwei Geräten bucht also einmal.
@@ -183,9 +185,12 @@ erDiagram
 
 **Sätze, Goals und Verlauf**
 - Jeder Satz hat eigene Werte. Die Zeit gilt für alle zusammen und steht beim ersten.
-- Mehrere Werte einer Metrik werden je nach Metrik addiert, oder der höchste zählt (Gewicht). Das gilt für Ziele, Goals und Verlauf gleich.
+- Mehrere Werte einer Metrik werden je nach Metrik zusammengefasst: Summe, Höchstwert (Gewicht), Durchschnitt, Minimum oder letzter Wert. Das gilt für Ziele, Goals und Verlauf gleich.
+- Zusammengefasst werden immer die einzelnen Werte, von früh nach spät. Ein Durchschnitt aus Tagesdurchschnitten wäre falsch, deshalb fasst die Datenbank nur Summe, Höchstwert und Minimum schon je Tag zusammen.
+- Ein Ziel im Task ist immer ein Mindestwert, auch bei Minimum und Durchschnitt.
 - Wochen beginnen am Montag. Ein Eintrag zählt für jedes passende Goal.
-- Eine Serie reißt erst, wenn der laufende Zeitraum vorbei ist. Bei Templates beendet eine verpasste Instanz die Serie, übersprungene zählen nicht.
+- Eine Serie reißt erst, wenn der laufende Zeitraum vorbei ist. Mit Obergrenze zählt er auch erst dann, und bei Summe oder Höchstwert reißt sie sofort, wenn die Grenze überschritten ist. Durchschnitt, Minimum und letzter Wert können sich noch ändern.
+- Ein Zeitraum ohne Eintrag hält eine Obergrenze nur bei einer Summe ein, und nur nach dem ersten Eintrag. Sonst ist nichts bekannt, und die Serie reißt. Bei Templates beendet eine verpasste Instanz die Serie, übersprungene zählen nicht.
 
 **Löschen** setzt nur eine Markierung. Rückgängig schreibt die vorherigen Werte zurück.
 
@@ -218,9 +223,11 @@ Syncthing überträgt nur Dateien. Die App sorgt dafür, dass nie zwei Geräte d
 
 ```text
 <Sync-Ordner>/
-└─ <geräte-id>/
-   ├─ <zeitstempel>.jsonl
-   └─ <zeitstempel>.jsonl
+├─ <geräte-id>/
+│  ├─ <zeitstempel>.jsonl
+│  └─ <zeitstempel>.jsonl
+└─ eingang/
+   └─ notiz.txt          von Hand oder einem Skript, wird gelesen und gelöscht
 ```
 
 **Schreiben.** Kurz nach einer Änderung schreibt das Gerät die neuen Änderungen in eine neue Datei: erst unter temporärem Namen, dann umbenannt. Vorhandene Dateien ändern sich nie. Die letzte Zeile nennt die Anzahl der Zeilen. Fehlt sie, wird die Datei später erneut gelesen.
@@ -230,6 +237,13 @@ Syncthing überträgt nur Dateien. Die App sorgt dafür, dass nie zwei Geräte d
 **Zusammenführen.** Jedes Feld hat einen Zeitstempel (Hybrid Logical Clock: Uhrzeit, Zähler, Gerät). Der jüngere gewinnt, unabhängig von der Reihenfolge des Einlesens. Unbekannte Tabellen und Felder einer neueren Version halten den Import an, bis das Gerät aktualisiert ist.
 
 **Verdichten.** Hat ein Gerät zu viele Dateien, schreibt es seinen Gesamtstand als neue Datei und löscht danach die eigenen alten. Eine Abstimmung zwischen den Geräten ist nicht nötig, weil der Gesamtstand alle Feld-Zeitstempel enthält. Neue Geräte lesen denselben Weg ein.
+
+**Eingang.** Nach einem Abgleich ohne neue Dateien, also mit aktuellen Listen und Namen, liest das Gerät die Textdateien im Unterordner `eingang`. Alle Geräte tun das, ohne sich abzustimmen:
+
+- Die ID eines Tasks folgt aus Dateiname, Zeile und der wievielten gleichen Zeile der Datei. Geschrieben wird er als automatische Änderung. Was jemand mit dem Task gemacht hat, gewinnt also immer.
+- Gibt es den Task schon, passiert nichts. Ist er erledigt oder gelöscht und die Datei danach gespeichert worden, ist die Zeile neu gemeint und bekommt die nächste ID.
+- Dateien, die jünger als fünf Sekunden sind, warten. Wurde eine Datei während des Lesens geändert, bleibt sie für den nächsten Lauf liegen. Konfliktkopien von Syncthing gelten als dieselbe Datei.
+- Gelesen wird UTF-8, UTF-16 (PowerShell 5) und sonst Latin-1.
 
 | Schwieriger Fall | Lösung |
 |---|---|

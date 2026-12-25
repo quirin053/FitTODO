@@ -67,7 +67,7 @@ const appColors = [
   0xFFDB2777, 0xFF9333EA, 0xFF4F46E5, 0xFF0284C7, 0xFF57534E, 0xFF64748B,
 ];
 
-/// Coloured icon. A long press opens the picker.
+/// Coloured icon. A long press or right click opens the picker.
 class IconBadge extends StatelessWidget {
   const IconBadge(
     this.icon,
@@ -85,13 +85,15 @@ class IconBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tint = Color(color);
+    final pick = onPick == null
+        ? null
+        : () async {
+            final picked = await _pickIcon(context, icon, color);
+            if (picked != null) onPick!(picked.$1, picked.$2);
+          };
     return GestureDetector(
-      onLongPress: onPick == null
-          ? null
-          : () async {
-              final picked = await _pickIcon(context, icon, color);
-              if (picked != null) onPick!(picked.$1, picked.$2);
-            },
+      onLongPress: pick,
+      onSecondaryTap: pick,
       child: CircleAvatar(
         radius: radius,
         backgroundColor: tint.withValues(alpha: .16),
