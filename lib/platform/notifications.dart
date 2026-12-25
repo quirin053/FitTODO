@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../data/store.dart';
 import 'background.dart';
+import 'system.dart';
 
 /// Null in tests.
 final notificationsProvider = Provider<Notifications?>((_) => null);
@@ -34,6 +35,8 @@ class Note {
     required this.payload,
     this.actions = const {},
     this.clock,
+    this.chip,
+    this.progress,
   });
 
   /// Unique among all notes.
@@ -52,8 +55,15 @@ class Note {
   /// Android counts on its own, from or down to [when], until [end].
   final ({int when, bool down, int? end})? clock;
 
+  /// A few characters for the status bar, where a [clock] does not count.
+  final String? chip;
+
+  /// Percent of what is to be reached.
+  final int? progress;
+
   /// Stays the same as long as nothing visible changes.
-  String get signature => '$at|$title|$body|${actions.keys}|$clock';
+  String get signature =>
+      '$at|$title|$body|${actions.keys}|$clock|$chip|$progress';
 
   /// Fowler–Noll–Vo. The hash of a Dart string may differ between isolates.
   int get id => idOf(key);
@@ -78,24 +88,29 @@ class Notifications {
   final _shown = <String, String>{};
   Future<void>? _ready;
 
+  /// Some browsers know no notifications.
+  bool _works = false;
+
   Future<void> init([void Function(String payload)? onOpen]) =>
       _ready ??= _init(onOpen);
 
   Future<void> _init(void Function(String payload)? onOpen) async {
-    await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('ic_notification'),
-        windows: WindowsInitializationSettings(
-          appName: 'FitTODO',
-          appUserModelId: 'app.fittodo',
-          guid: '5b0f3c1e-7a56-4c8e-9a51-1f0f5b1c7d42',
-        ),
-      ),
-      onDidReceiveNotificationResponse: (r) => r.actionId == null
-          ? onOpen?.call(r.payload ?? '')
-          : runCommand(r.actionId!),
-      onDidReceiveBackgroundNotificationResponse: onNotificationAction,
-    );
+    _works =
+        await _plugin.initialize(
+          settings: const InitializationSettings(
+            android: AndroidInitializationSettings('ic_notification'),
+            windows: WindowsInitializationSettings(
+              appName: 'FitTODO',
+              appUserModelId: 'app.fittodo',
+              guid: '5b0f3c1e-7a56-4c8e-9a51-1f0f5b1c7d42',
+            ),
+          ),
+          onDidReceiveNotificationResponse: (r) => r.actionId == null
+              ? onOpen?.call(r.payload ?? '')
+              : runCommand(r.actionId!),
+          onDidReceiveBackgroundNotificationResponse: onNotificationAction,
+        ) ??
+        false;
     if (onOpen == null) return;
     final launch = await _plugin.getNotificationAppLaunchDetails();
     if (launch?.didNotificationLaunchApp ?? false) {
@@ -108,8 +123,21 @@ class Notifications {
         AndroidFlutterLocalNotificationsPlugin
       >();
 
+  WebFlutterLocalNotificationsPlugin? get _web => _plugin
+      .resolvePlatformSpecificImplementation<
+        WebFlutterLocalNotificationsPlugin
+      >();
+  bool get _webAllowed =>
+      _web?.permissionStatus == WebNotificationPermission.granted;
+
   /// Asks if needed. True if notes that could not be shown before now can.
   Future<bool> askPermission() async {
+    if (kIsWeb) {
+      if (!_works || _webAllowed) return false;
+      final granted = await _web!.requestNotificationsPermission() ?? false;
+      if (granted) _shown.clear();
+      return granted;
+    }
     final android = _android;
     if (android == null || (await android.areNotificationsEnabled() ?? true)) {
       return false;
@@ -118,6 +146,10 @@ class Notifications {
     if (granted) _shown.clear();
     return granted;
   }
+
+  /// Whether a session may show up as a Live Update. False before Android 16,
+  /// null on other systems.
+  Future<bool?> live() async => await _android?.canPostPromotedNotifications();
 
   Future<List<PendingNotificationRequest>> pending() =>
       _plugin.pendingNotificationRequests();
@@ -161,7 +193,8 @@ class Notifications {
   }
 
   Future<void> post(Note n) async {
-    if (n.channel == Channel.running && !Platform.isAndroid) return;
+    if (n.channel == Channel.running && !isAndroid) return;
+    if (kIsWeb && !(_works && _webAllowed)) return;
     await _plugin.show(
       id: n.id,
       title: n.title,
@@ -172,8 +205,9 @@ class Notifications {
   }
 
   Future<void> plan(Note n, int at) async {
-    if (!Platform.isAndroid) {
-      // Windows cannot take back planned notes of an unpackaged app.
+    if (!isAndroid) {
+      // Windows cannot take back planned notes of an unpackaged app, browsers
+      // cannot plan any.
       final wait = at - DateTime.now().millisecondsSinceEpoch;
       _timers[n.id] = Timer(Duration(milliseconds: wait), () => post(n));
       return;
@@ -194,6 +228,13 @@ class Notifications {
   NotificationDetails _details(Note n) {
     final running = n.channel == Channel.running, clock = n.clock;
     return NotificationDetails(
+      web: WebNotificationDetails(
+        requireInteraction: n.channel == Channel.timer,
+        actions: [
+          for (final MapEntry(key: command, value: label) in n.actions.entries)
+            WebNotificationAction(action: command, title: label),
+        ],
+      ),
       android: AndroidNotificationDetails(
         n.channel.name,
         n.channel.label,
@@ -202,8 +243,15 @@ class Notifications {
         // Otherwise Android bundles them, and a tap on the bundle opens the
         // app but not the task.
         groupKey: n.key,
-        ongoing: clock != null,
+        ongoing: running,
         autoCancel: !running,
+        // A Live Update from Android 16 on: a chip in the status bar, on top
+        // of the lock screen and open in the shade.
+        requestPromotedOngoing: running,
+        shortCriticalText: n.chip,
+        showProgress: n.progress != null,
+        maxProgress: 100,
+        progress: n.progress ?? 0,
         onlyAlertOnce: running,
         showWhen: clock != null || !running,
         usesChronometer: clock != null,

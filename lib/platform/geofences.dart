@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +10,7 @@ import '../data/db.dart';
 import '../data/places.dart';
 import '../data/providers.dart';
 import 'background.dart';
+import 'system.dart';
 
 final geofences = Provider(Geofences.new);
 
@@ -27,7 +27,7 @@ class Geofences {
   final Ref ref;
 
   Future<void> run() async {
-    if (!Platform.isAndroid ||
+    if (!isAndroid ||
         !ref.read(rowsProvider).hasValue ||
         !ref.read(placesProvider).hasValue ||
         !ref.read(placeTriggersProvider).hasValue) {

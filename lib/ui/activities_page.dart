@@ -7,6 +7,7 @@ import '../data/providers.dart';
 import '../data/tracking.dart';
 import 'activity_page.dart';
 import 'common.dart';
+import 'folders.dart';
 import 'goals.dart';
 import 'history.dart';
 import 'icons.dart';
@@ -22,6 +23,17 @@ class ActivitiesPage extends ConsumerWidget {
     final measures = ref.watch(measuresProvider);
     final goals = ref.watch(goalsProvider).value ?? const {};
     final archived = all.where((a) => a.archived).toList();
+    final foldered = Foldered<Activity>(
+      FolderKind.activities,
+      [
+        for (final a in all)
+          if (!a.archived) a,
+      ],
+      id: (a) => a.id,
+      name: (a) => a.name,
+      folder: (a) => a.folderId,
+      move: (id, f) => ActivitiesCompanion(id: Value(id), folderId: f),
+    );
     void open(Activity a) => Navigator.push(
       context,
       MaterialPageRoute<void>(builder: (_) => ActivityPage(a.id)),
@@ -118,6 +130,7 @@ class ActivitiesPage extends ConsumerWidget {
                     'Bearbeiten und Verlauf',
                     () => open(a),
                   ),
+                  if (!a.archived) foldered.action(context, ref, a),
                   ...shareWithProfiles(
                     context,
                     ref,
@@ -143,6 +156,7 @@ class ActivitiesPage extends ConsumerWidget {
         leading: profileButton(context, ref),
         title: const Text('Activities'),
         actions: [
+          foldered.newButton(context, ref),
           IconButton(
             tooltip: 'Verlauf',
             icon: const Icon(Icons.bar_chart),
@@ -179,8 +193,7 @@ class ActivitiesPage extends ConsumerWidget {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
                   children: [
-                    for (final a in all)
-                      if (!a.archived) tile(a),
+                    ...foldered.build(context, ref, tile),
                     if (archived.isNotEmpty)
                       ExpansionTile(
                         title: Text('Archiviert (${archived.length})'),

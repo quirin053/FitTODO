@@ -252,6 +252,7 @@ class Recurrence {
     'targets': 'task_id',
     'reminders': 'task_id',
     'yields': 'owner',
+    'taggings': 'owner',
   };
 
   /// These belong to the instance alone.

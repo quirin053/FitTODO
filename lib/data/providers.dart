@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -64,6 +65,14 @@ final viewsProvider = StreamProvider((ref) {
   return (db.select(db.views)
         ..where((v) => v.deleted.not())
         ..orderBy([(v) => OrderingTerm(expression: v.sort)]))
+      .watch();
+});
+
+final foldersProvider = StreamProvider((ref) {
+  final db = ref.watch(storeProvider).db;
+  return (db.select(db.folders)
+        ..where((f) => f.deleted.not())
+        ..orderBy([(f) => OrderingTerm(expression: f.sort)]))
       .watch();
 });
 
@@ -151,6 +160,19 @@ final rowsProvider = StreamProvider((ref) {
                 ..where((l) => l.deleted.not())
                 ..orderBy([(l) => OrderingTerm(expression: l.sort)]))
               .get(),
+      tags: await (db.select(db.tags)..where((t) => t.deleted.not()))
+          .get()
+          .then((all) => all.sortedBy((t) => t.name.toLowerCase())),
+      // Those of the entries come with them.
+      taggings:
+          await (db.select(db.taggings)..where(
+                (t) =>
+                    t.deleted.not() &
+                    t.owner.isNotInQuery(
+                      db.selectOnly(db.entries)..addColumns([db.entries.id]),
+                    ),
+              ))
+              .get(),
       profiles:
           await (db.select(db.profiles)
                 ..where((p) => p.deleted.not())
@@ -158,6 +180,10 @@ final rowsProvider = StreamProvider((ref) {
               .get(),
       tracked: {
         for (final r in await db.customSelect(_trackedSql).get())
+          r.read<String>('id'): r.read<double>('amount'),
+      },
+      spent: {
+        for (final r in await db.customSelect(_spentSql).get())
           r.read<String>('id'): r.read<double>('amount'),
       },
     ),
@@ -168,7 +194,7 @@ final rowsProvider = StreamProvider((ref) {
         readsFrom: {
           db.tasks, db.listEntries, db.targets, db.reminders, //
           db.metrics, db.entries, db.entryValues, db.yields, db.accounts,
-          db.taskLists, db.profiles,
+          db.taskLists, db.profiles, db.tags, db.taggings,
         },
       )
       .watch()
@@ -196,6 +222,15 @@ FROM hits h
 JOIN metrics m ON m.id = h.metric_id
 JOIN entry_values v ON v.entry_id = h.entry AND v.metric_id = h.metric_id AND v.deleted = 0
 GROUP BY h.id''';
+
+/// Seconds tracked from each task, no matter with which activity.
+const _spentSql = '''
+SELECT e.task_id id, SUM(v.value) amount
+FROM entries e
+JOIN entry_values v ON v.entry_id = e.id AND v.deleted = 0
+JOIN metrics m ON m.id = v.metric_id AND m.dimension = 'time'
+WHERE e.task_id IS NOT NULL AND e.deleted = 0
+GROUP BY e.task_id''';
 
 final treeProvider = Provider(
   (ref) =>

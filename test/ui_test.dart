@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:fittodo/data/db.dart';
 import 'package:fittodo/data/task_actions.dart';
 import 'package:fittodo/ui/icons.dart';
+import 'package:fittodo/ui/task_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +10,9 @@ import 'ui_helpers.dart';
 
 void main() {
   appTest('swipe completes a task, undo brings it back', (tester) async {
+    await store.write([
+      const SettingsCompanion(id: Value('swipeRight'), value: Value('done')),
+    ]);
     await quickAdd(tester, 'Einkaufen');
     expect(find.text('Einkaufen'), findsOneWidget);
     await tester.drag(find.text('Einkaufen'), const Offset(300, 0));
@@ -49,7 +53,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Listen'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Nicht zugeordnet'));
+    await tester.tap(find.text('Ohne Liste'));
     await tester.pumpAndSettle();
     expect(find.text('Teil'), findsNothing);
     await tester.tap(find.byTooltip('Subtasks einblenden'));
@@ -236,7 +240,7 @@ void main() {
     ScaffoldMessenger.of(tester.element(find.byType(NavigationBar)))
         .clearSnackBars();
     await tester.pumpAndSettle();
-    await tester.drag(find.text('Laufen').first, const Offset(300, 0));
+    await tester.tap(find.byType(TaskCheck));
     await tester.pumpAndSettle();
     expect(find.textContaining('+10 XP · +30 Münzen'), findsOneWidget);
 
@@ -248,6 +252,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Inventar'), findsNothing);
     expect(find.text('22'), findsOneWidget, reason: 'the next one costs more');
+  });
+
+  appTest('experience can be corrected in the settings', (tester) async {
+    await tester.tap(find.text('Mehr'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Erweitert'), 200);
+    await tester.ensureVisible(find.text('Erweitert'));
+    await tester.pumpAndSettle();
+    expect(find.text('XP anpassen'), findsNothing);
+    await tester.tap(find.text('Erweitert'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('XP anpassen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('XP anpassen'));
+    await tester.pumpAndSettle();
+    for (final (input, balance) in [('120', '120 XP'), ('+30', '150 XP')]) {
+      await tester.tap(find.text('Allgemein'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), input);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text(balance), findsOneWidget);
+    }
+    expect(find.text('Level 2 · ohne Skill'), findsOneWidget);
+    await tester.tap(find.text('Rückgängig'));
+    await tester.pumpAndSettle();
+    expect(find.text('120 XP'), findsOneWidget);
   });
 
   appTest('settings are stored', (tester) async {

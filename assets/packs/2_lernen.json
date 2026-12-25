@@ -1,0 +1,83 @@
+{
+ "fittodo": 1,
+ "id": "lernen",
+ "name": "Lernen",
+ "about": "Eine Activity mit Fächern als Tags, dazu Übungspläne und eine Vorlage für Klausuren.",
+ "rows": {
+  "accounts": [
+   {"id": "muenzen", "kind": "currency", "name": "Münzen", "icon": "coin", "color": 4291463684, "sort": 0},
+   {"id": "wissen", "kind": "skill", "name": "Wissen", "icon": "brain", "color": 4283385573, "sort": 1}
+  ],
+  "tags": [
+   {"id": "mathe", "name": "Mathe", "color": 4278355143},
+   {"id": "deutsch", "name": "Deutsch", "color": 4293548044},
+   {"id": "englisch", "name": "Englisch", "color": 4279599165}
+  ],
+  "metrics": [
+   {"id": "aufgaben", "name": "Aufgaben", "dimension": "count", "unit": "Aufgaben", "aggregation": "sum", "sort": 0}
+  ],
+  "activities": [
+   {"id": "lernen", "name": "Lernen", "icon": "school", "color": 4283385573, "notes": "Beim Tracken das Fach wählen. Der Verlauf zeigt dann die Zeit je Fach.", "sort": 0}
+  ],
+  "activity_metrics": [
+   {"id": "lernen:time", "activity_id": "lernen", "metric_id": "time", "sort": 0, "steps": "5 15 30"},
+   {"id": "lernen:aufgaben", "activity_id": "lernen", "metric_id": "aufgaben", "sort": 1, "steps": "1 5"}
+  ],
+  "taggings": [
+   {"id": "lernen:mathe", "owner": "lernen", "tag_id": "mathe"},
+   {"id": "lernen:deutsch", "owner": "lernen", "tag_id": "deutsch"},
+   {"id": "lernen:englisch", "owner": "lernen", "tag_id": "englisch"},
+   {"id": "vokabeln:englisch", "owner": "vokabeln", "tag_id": "englisch"},
+   {"id": "matheueben:mathe", "owner": "matheueben", "tag_id": "mathe"},
+   {"id": "lektuere:deutsch", "owner": "lektuere", "tag_id": "deutsch"}
+  ],
+  "yields": [
+   {"id": "lernen:wissen:time", "owner": "lernen", "account": "wissen", "metric_id": "time", "unit": "min", "amount": 1, "exponent": 1},
+   {"id": "lernen:muenzen:time", "owner": "lernen", "account": "muenzen", "metric_id": "time", "unit": "h", "amount": 10, "exponent": 1},
+   {"id": "vokabeln:wissen:", "owner": "vokabeln", "account": "wissen", "amount": 0},
+   {"id": "matheueben:wissen:", "owner": "matheueben", "account": "wissen", "amount": 0},
+   {"id": "lektuere:wissen:", "owner": "lektuere", "account": "wissen", "amount": 0},
+   {"id": "klausur:wissen:", "owner": "klausur", "account": "wissen", "amount": 0},
+   {"id": "klausur:muenzen:", "owner": "klausur", "account": "muenzen", "amount": 30}
+  ],
+  "goals": [
+   {"id": "lernen.time.week", "activity_id": "lernen", "metric_id": "time", "value": 18000, "period": "week"}
+  ],
+  "task_lists": [
+   {"id": "schule", "name": "Schule", "icon": "school", "color": 4283385573, "sort": 0}
+  ],
+  "tasks": [
+   {"id": "vokabeln", "title": "Vokabeln wiederholen", "is_template": 1, "sort": 0, "rrule": "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", "auto_complete": 1, "xp": 10, "estimate": 900},
+   {"id": "matheueben", "title": "Mathe üben", "is_template": 1, "sort": 1, "rrule": "FREQ=WEEKLY;BYDAY=TU,TH", "auto_complete": 1, "backlog": "keep", "xp": 20, "estimate": 2700, "priority": 2},
+   {"id": "lektuere", "title": "Lektüre lesen", "is_template": 1, "sort": 2, "rrule": "FREQ=WEEKLY;BYDAY=SU", "auto_complete": 1, "xp": 15, "estimate": 1800},
+   {"id": "klausur", "title": "Klausur vorbereiten", "is_template": 1, "sort": 3, "notes": "Zwei Wochen vorher auslösen und das Fach als Tag ergänzen.", "due": "+14", "priority": 3, "xp": 50, "auto_complete": 1},
+   {"id": "klausur.1", "title": "Themen sammeln", "is_template": 1, "parent_id": "klausur", "sort": 4, "xp": 5, "due": "+1"},
+   {"id": "klausur.2", "title": "Zusammenfassung schreiben", "is_template": 1, "parent_id": "klausur", "sort": 5, "xp": 15, "start": "+1", "due": "+6"},
+   {"id": "klausur.3", "title": "Alte Klausuren rechnen", "is_template": 1, "parent_id": "klausur", "sort": 6, "xp": 15, "start": "+6", "due": "+11"},
+   {"id": "klausur.4", "title": "Lücken schließen", "is_template": 1, "parent_id": "klausur", "sort": 7, "xp": 10, "start": "+11", "due": "+13"}
+  ],
+  "list_entries": [
+   {"id": "vokabeln:schule", "task_id": "vokabeln", "list_id": "schule", "sort": 0},
+   {"id": "matheueben:schule", "task_id": "matheueben", "list_id": "schule", "sort": 1},
+   {"id": "lektuere:schule", "task_id": "lektuere", "list_id": "schule", "sort": 2},
+   {"id": "klausur:schule", "task_id": "klausur", "list_id": "schule", "sort": 3}
+  ],
+  "targets": [
+   {"id": "vokabeln:lernen:time", "task_id": "vokabeln", "activity_id": "lernen", "metric_id": "time", "value": 900},
+   {"id": "matheueben:lernen:time", "task_id": "matheueben", "activity_id": "lernen", "metric_id": "time", "value": 2700},
+   {"id": "lektuere:lernen:time", "task_id": "lektuere", "activity_id": "lernen", "metric_id": "time", "value": 1800}
+  ],
+  "reminders": [
+   {"id": "klausur.r0", "task_id": "klausur", "anchor": "due", "minutes": 1440}
+  ],
+  "views": [
+   {"id": "offen", "name": "Lernen", "icon": "school", "color": 4283385573, "filter": "{\"tags\":[\"mathe\",\"deutsch\",\"englisch\"]}", "sort": 0}
+  ],
+  "rewards": [
+   {"id": "frei", "name": "Freier Abend", "icon": "game", "color": 4287837162, "sort": 0, "factor": 1.15, "cool_days": 7}
+  ],
+  "prices": [
+   {"id": "frei:muenzen", "reward_id": "frei", "account": "muenzen", "amount": 60}
+  ]
+ }
+}

@@ -58,7 +58,7 @@ Langes Tippen und Swipen kommen im Prototyp nicht vor. Diese Bedienprinzipien en
 | Drei Verhaltensweisen bei Rückstand: nachholen, überspringen, auf Abschluss warten | `task-repeat-cfg.model.ts` | TPL-04 |
 | Ausnahmen, Pause und „ab Erledigung“ bei Serien | ebenda | TPL-05, TPL-08 |
 | Eigene Uhrzeit für den Tageswechsel | `global-config.model.ts` | DAT-08 |
-| „Heute“ ist berechnet und keine gespeicherte Zugehörigkeit | `ARCHITECTURE-DECISIONS.md` Nr. 2 | LST-06 |
+| „Heute“ ist berechnet, dazu kommt nur, was von Hand hineingelegt ist | `ARCHITECTURE-DECISIONS.md` Nr. 2 | LST-06 |
 | Teilen öffnet nicht die App, sondern legt in einen Eingang ab | `docs/plans/2026-10-24-android-share-capture.md` | INP-05 |
 | Geteilter Text wird nicht als Kurzsyntax gelesen | `docs/wiki/3.04-Short-Syntax.md` | INP-05 |
 
@@ -100,7 +100,7 @@ Laut Store-Text kommen Radardiagramm der Skills, eigene Klänge, unbegrenzte Unt
 | Beobachtung | Bei uns |
 |---|---|
 | Listen lassen sich gruppieren | Wir gehen weiter: echte Unterlisten (LST-02) |
-| „Mein Tag“ leert sich jede Nacht, Unerledigtes wird vorgeschlagen | Ersetzt durch „Heute“ aus Plan und Fälligkeit (LST-06, LST-14) |
+| „Mein Tag“ leert sich jede Nacht, Unerledigtes wird vorgeschlagen | Übernommen als Markierung in „Heute“, die über Nacht bleibt (LST-06, LST-14) |
 | Wischen von rechts nach links löscht, mit Rückfrage | Swipe mit Rückgängig statt Rückfrage (UIX-03, TSK-07) |
 | Schritte sind einfache Checklisten | Bei uns vollwertige Subtasks (TSK-02) |
 | Widget für Erinnerungen, Aufgaben, Listen | INP-10 |
@@ -144,6 +144,9 @@ Das Garmin-Programm für Firmen (Starter, Enterprise) scheidet aus: Es richtet s
 - [Alarme](https://developer.android.com/develop/background-work/services/alarms)
 - [Typen von Vordergrunddiensten](https://developer.android.com/develop/background-work/services/fgs/service-types)
 - [Entlassbare Dauerbenachrichtigungen ab Android 14](https://developer.android.com/about/versions/14/behavior-changes-all), [Live Updates](https://developer.android.com/develop/ui/views/notifications/live-update)
+
+**Browser**
+- [drift im Browser](https://drift.simonbinder.eu/platforms/web/), [Ordner öffnen: showDirectoryPicker](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker), [File System Access](https://wicg.github.io/file-system-access/)
 
 **Syncthing**
 - [Ende der offiziellen Android-App](https://github.com/syncthing/syncthing-android), [Syncthing-Fork bei F-Droid](https://f-droid.org/en/packages/com.github.catfriend1.syncthingfork)

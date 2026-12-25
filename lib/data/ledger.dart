@@ -309,6 +309,22 @@ class Ledger {
     ].join(' · ');
   }
 
+  /// Corrects a balance by hand. Only the difference is booked, so what other
+  /// devices earn meanwhile still counts.
+  Future<Change> correct(String account, double balance) {
+    final old = ref.read(balancesProvider).value?[account] ?? 0;
+    return store.write([
+      if (balance != old)
+        _book(
+          newId(),
+          account,
+          balance - old,
+          at: now,
+          note: 'Von Hand angepasst',
+        ),
+    ]);
+  }
+
   /// Accounts whose balance is too low for [o].
   List<Account> missing(Offer o) {
     final balances = ref.read(balancesProvider).value ?? const {};

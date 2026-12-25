@@ -1,0 +1,79 @@
+{
+ "fittodo": 1,
+ "id": "haushalt",
+ "name": "Haushalt",
+ "about": "Wiederkehrende Aufgaben von Müll bis Rauchmelder, nach Räumen sortiert.",
+ "rows": {
+  "accounts": [
+   {"id": "muenzen", "kind": "currency", "name": "Münzen", "icon": "coin", "color": 4291463684, "sort": 0},
+   {"id": "ordnung", "kind": "skill", "name": "Ordnung", "icon": "clean", "color": 4279203438, "sort": 1}
+  ],
+  "task_lists": [
+   {"id": "haushalt", "name": "Haushalt", "icon": "home", "color": 4279203438, "sort": 0},
+   {"id": "kueche", "name": "Küche", "icon": "food", "color": 4293548044, "parent_id": "haushalt", "sort": 1},
+   {"id": "bad", "name": "Bad", "icon": "water", "color": 4278355143, "parent_id": "haushalt", "sort": 2},
+   {"id": "einkauf", "name": "Einkauf", "icon": "cart", "color": 4284850957, "sort": 3}
+  ],
+  "tasks": [
+   {"id": "muell", "title": "Müll rausbringen", "is_template": 1, "sort": 0, "rrule": "FREQ=WEEKLY;BYDAY=MO", "xp": 10, "planned_start": "+0T19:00", "priority": 2, "estimate": 300},
+   {"id": "saugen", "title": "Staubsaugen", "is_template": 1, "sort": 1, "rrule": "FREQ=WEEKLY;BYDAY=SA", "xp": 10, "backlog": "keep", "estimate": 1800},
+   {"id": "waesche", "title": "Wäsche waschen", "is_template": 1, "sort": 2, "rrule": "FREQ=DAILY;INTERVAL=5", "xp": 10, "after_done": 1, "estimate": 900, "auto_complete": 1},
+   {"id": "waesche.1", "title": "Waschen", "is_template": 1, "parent_id": "waesche", "sort": 3, "xp": 5},
+   {"id": "waesche.2", "title": "Aufhängen", "is_template": 1, "parent_id": "waesche", "sort": 4, "xp": 5},
+   {"id": "waesche.3", "title": "Zusammenlegen", "is_template": 1, "parent_id": "waesche", "sort": 5, "xp": 5},
+   {"id": "giessen", "title": "Pflanzen gießen", "is_template": 1, "sort": 6, "rrule": "FREQ=DAILY;INTERVAL=3", "xp": 5, "after_done": 1, "estimate": 300},
+   {"id": "arbeitsplatte", "title": "Küche wischen", "is_template": 1, "sort": 7, "rrule": "FREQ=WEEKLY;BYDAY=WE,SU", "xp": 10, "estimate": 600},
+   {"id": "kuehlschrank", "title": "Kühlschrank auswischen", "is_template": 1, "sort": 8, "rrule": "FREQ=MONTHLY;BYDAY=1SA", "xp": 20, "backlog": "keep", "estimate": 1800},
+   {"id": "badputzen", "title": "Bad putzen", "is_template": 1, "sort": 9, "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=FR", "xp": 15, "due": "+2", "estimate": 2400},
+   {"id": "fenster", "title": "Fenster putzen", "is_template": 1, "sort": 10, "rrule": "FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=15", "xp": 40, "start": "+0", "due": "+14", "estimate": 5400},
+   {"id": "rauchmelder", "title": "Rauchmelder prüfen", "is_template": 1, "sort": 11, "rrule": "FREQ=YEARLY", "xp": 10, "due": "+7", "estimate": 600, "priority": 3},
+   {"id": "wocheneinkauf", "title": "Wocheneinkauf", "is_template": 1, "sort": 12, "notes": "Zum Auslösen, wenn der Kühlschrank leer ist.", "xp": 10, "estimate": 3600, "auto_complete": 1},
+   {"id": "wocheneinkauf.1", "title": "Vorräte prüfen", "is_template": 1, "parent_id": "wocheneinkauf", "sort": 13, "xp": 5},
+   {"id": "wocheneinkauf.2", "title": "Einkaufszettel schreiben", "is_template": 1, "parent_id": "wocheneinkauf", "sort": 14, "xp": 5},
+   {"id": "wocheneinkauf.3", "title": "Einkaufen", "is_template": 1, "parent_id": "wocheneinkauf", "sort": 15, "xp": 5}
+  ],
+  "list_entries": [
+   {"id": "muell:haushalt", "task_id": "muell", "list_id": "haushalt", "sort": 0},
+   {"id": "saugen:haushalt", "task_id": "saugen", "list_id": "haushalt", "sort": 1},
+   {"id": "waesche:haushalt", "task_id": "waesche", "list_id": "haushalt", "sort": 2},
+   {"id": "giessen:haushalt", "task_id": "giessen", "list_id": "haushalt", "sort": 3},
+   {"id": "arbeitsplatte:kueche", "task_id": "arbeitsplatte", "list_id": "kueche", "sort": 4},
+   {"id": "kuehlschrank:kueche", "task_id": "kuehlschrank", "list_id": "kueche", "sort": 5},
+   {"id": "badputzen:bad", "task_id": "badputzen", "list_id": "bad", "sort": 6},
+   {"id": "fenster:haushalt", "task_id": "fenster", "list_id": "haushalt", "sort": 7},
+   {"id": "rauchmelder:haushalt", "task_id": "rauchmelder", "list_id": "haushalt", "sort": 8},
+   {"id": "wocheneinkauf:einkauf", "task_id": "wocheneinkauf", "list_id": "einkauf", "sort": 9}
+  ],
+  "yields": [
+   {"id": "muell:ordnung:", "owner": "muell", "account": "ordnung", "amount": 0},
+   {"id": "muell:muenzen:", "owner": "muell", "account": "muenzen", "amount": 3},
+   {"id": "saugen:ordnung:", "owner": "saugen", "account": "ordnung", "amount": 0},
+   {"id": "saugen:muenzen:", "owner": "saugen", "account": "muenzen", "amount": 3},
+   {"id": "waesche:ordnung:", "owner": "waesche", "account": "ordnung", "amount": 0},
+   {"id": "waesche:muenzen:", "owner": "waesche", "account": "muenzen", "amount": 3},
+   {"id": "giessen:ordnung:", "owner": "giessen", "account": "ordnung", "amount": 0},
+   {"id": "giessen:muenzen:", "owner": "giessen", "account": "muenzen", "amount": 1},
+   {"id": "arbeitsplatte:ordnung:", "owner": "arbeitsplatte", "account": "ordnung", "amount": 0},
+   {"id": "arbeitsplatte:muenzen:", "owner": "arbeitsplatte", "account": "muenzen", "amount": 3},
+   {"id": "kuehlschrank:ordnung:", "owner": "kuehlschrank", "account": "ordnung", "amount": 0},
+   {"id": "kuehlschrank:muenzen:", "owner": "kuehlschrank", "account": "muenzen", "amount": 8},
+   {"id": "badputzen:ordnung:", "owner": "badputzen", "account": "ordnung", "amount": 0},
+   {"id": "badputzen:muenzen:", "owner": "badputzen", "account": "muenzen", "amount": 6},
+   {"id": "fenster:ordnung:", "owner": "fenster", "account": "ordnung", "amount": 0},
+   {"id": "fenster:muenzen:", "owner": "fenster", "account": "muenzen", "amount": 15},
+   {"id": "rauchmelder:ordnung:", "owner": "rauchmelder", "account": "ordnung", "amount": 0},
+   {"id": "rauchmelder:muenzen:", "owner": "rauchmelder", "account": "muenzen", "amount": 5},
+   {"id": "wocheneinkauf:ordnung:", "owner": "wocheneinkauf", "account": "ordnung", "amount": 0},
+   {"id": "wocheneinkauf:muenzen:", "owner": "wocheneinkauf", "account": "muenzen", "amount": 4}
+  ],
+  "reminders": [
+   {"id": "muell.r0", "task_id": "muell", "anchor": "plannedStart", "minutes": 0}
+  ],
+  "rewards": [
+   {"id": "bestellen", "name": "Essen bestellen", "icon": "food", "color": 4293548044, "sort": 0, "factor": 1.2, "cool_days": 14}
+  ],
+  "prices": [
+   {"id": "bestellen:muenzen", "reward_id": "bestellen", "account": "muenzen", "amount": 40}
+  ]
+ }
+}

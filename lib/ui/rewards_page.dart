@@ -11,6 +11,7 @@ import '../data/providers.dart';
 import '../data/task_actions.dart';
 import 'common.dart';
 import 'fields.dart';
+import 'folders.dart';
 import 'icons.dart';
 import 'profiles.dart';
 
@@ -53,6 +54,92 @@ class RewardsPage extends ConsumerWidget {
         showUndo(context, '„${r.name}“ eingelöst', change);
       }
     }
+
+    final shop = Foldered<Offer>(
+      FolderKind.rewards,
+      offers,
+      id: (o) => o.reward.id,
+      name: (o) => o.reward.name,
+      folder: (o) => o.reward.folderId,
+      move: (id, f) => RewardsCompanion(id: Value(id), folderId: f),
+    );
+    Widget offer(Offer o) => _Swipe(
+      key: ValueKey('offer-${o.reward.id}'),
+      right: Icons.shopping_cart_outlined,
+      left: Icons.delete_outline,
+      onRight: () => buy(o),
+      onLeft: () => _delete(
+        context,
+        ref,
+        RewardsCompanion(id: Value(o.reward.id), deleted: const Value(true)),
+      ),
+      child: ListTile(
+        leading: IconBadge(
+          o.reward.icon,
+          o.reward.color,
+          onPick: (icon, color) => ref.read(storeProvider).write([
+            RewardsCompanion(
+              id: Value(o.reward.id),
+              icon: Value(icon),
+              color: Value(color),
+            ),
+          ]),
+        ),
+        title: Text(o.reward.name),
+        subtitle: o.left == null ? null : Text('Noch ${o.left}'),
+        trailing: FilledButton.tonal(
+          onPressed: () => buy(o),
+          child: PriceLabel(o.cost()),
+        ),
+        onTap: () => editReward(context, ref, o),
+        onLongPress: () => showSheet<void>(
+          context,
+          title: o.reward.name,
+          builder: (_) => Column(
+            children: [
+              SheetAction(
+                Icons.edit_outlined,
+                'Bearbeiten',
+                () => editReward(context, ref, o),
+              ),
+              shop.action(context, ref, o),
+              ...shareWithProfiles(
+                context,
+                ref,
+                o.reward.profiles,
+                (p) => RewardsCompanion(id: Value(o.reward.id), profiles: p),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final skills = Foldered<Account>(
+      FolderKind.skills,
+      [
+        for (final a in accounts)
+          if (a.kind == AccountKind.skill) a,
+      ],
+      id: (a) => a.id,
+      name: (a) => a.name,
+      folder: (a) => a.folderId,
+      move: (id, f) => AccountsCompanion(id: Value(id), folderId: f),
+    );
+    Widget account(Account a) => _Swipe(
+      key: ValueKey(a.id),
+      left: Icons.delete_outline,
+      onLeft: () => _delete(
+        context,
+        ref,
+        AccountsCompanion(id: Value(a.id), deleted: const Value(true)),
+      ),
+      child: _AccountTile(
+        a,
+        folder: a.kind == AccountKind.skill
+            ? skills.action(context, ref, a)
+            : null,
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -129,92 +216,27 @@ class RewardsPage extends ConsumerWidget {
                     ),
                   ),
                 ),
-              const SectionTitle('Shop'),
+              SectionTitle(
+                'Shop',
+                trailing: offers.isEmpty ? null : shop.newButton(context, ref),
+              ),
               if (offers.isEmpty)
                 const EmptyHint(
                   Icons.card_giftcard,
                   'Lege erst eine Währung und dann einen Reward an, zum '
                   'Beispiel einen Kinoabend.',
                 ),
-              for (final o in offers)
-                _Swipe(
-                  key: ValueKey('offer-${o.reward.id}'),
-                  right: Icons.shopping_cart_outlined,
-                  left: Icons.delete_outline,
-                  onRight: () => buy(o),
-                  onLeft: () => _delete(
-                    context,
-                    ref,
-                    RewardsCompanion(
-                      id: Value(o.reward.id),
-                      deleted: const Value(true),
-                    ),
-                  ),
-                  child: ListTile(
-                    leading: IconBadge(
-                      o.reward.icon,
-                      o.reward.color,
-                      onPick: (icon, color) => ref.read(storeProvider).write([
-                        RewardsCompanion(
-                          id: Value(o.reward.id),
-                          icon: Value(icon),
-                          color: Value(color),
-                        ),
-                      ]),
-                    ),
-                    title: Text(o.reward.name),
-                    subtitle: o.left == null ? null : Text('Noch ${o.left}'),
-                    trailing: FilledButton.tonal(
-                      onPressed: () => buy(o),
-                      child: PriceLabel(o.cost()),
-                    ),
-                    onTap: () => editReward(context, ref, o),
-                    onLongPress: () => showSheet<void>(
-                      context,
-                      title: o.reward.name,
-                      builder: (_) => Column(
-                        children: [
-                          SheetAction(
-                            Icons.edit_outlined,
-                            'Bearbeiten',
-                            () => editReward(context, ref, o),
-                          ),
-                          ...shareWithProfiles(
-                            context,
-                            ref,
-                            o.reward.profiles,
-                            (p) => RewardsCompanion(
-                              id: Value(o.reward.id),
-                              profiles: p,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+              ...shop.build(context, ref, offer),
+              if (skills.items.isNotEmpty)
+                SectionTitle(
+                  'Skills',
+                  trailing: skills.newButton(context, ref),
                 ),
-              for (final (kind, title) in const [
-                (AccountKind.skill, 'Skills'),
-                (AccountKind.currency, 'Währungen'),
-              ])
-                if (accounts.any((a) => a.kind == kind)) ...[
-                  SectionTitle(title),
-                  for (final a in accounts)
-                    if (a.kind == kind)
-                      _Swipe(
-                        key: ValueKey(a.id),
-                        left: Icons.delete_outline,
-                        onLeft: () => _delete(
-                          context,
-                          ref,
-                          AccountsCompanion(
-                            id: Value(a.id),
-                            deleted: const Value(true),
-                          ),
-                        ),
-                        child: _AccountTile(a),
-                      ),
-                ],
+              ...skills.build(context, ref, account),
+              if (accounts.any((a) => a.kind == AccountKind.currency))
+                const SectionTitle('Währungen'),
+              for (final a in accounts)
+                if (a.kind == AccountKind.currency) account(a),
             ],
           ),
         ),
@@ -229,9 +251,12 @@ class RewardsPage extends ConsumerWidget {
 }
 
 class _AccountTile extends ConsumerWidget {
-  const _AccountTile(this.account);
+  const _AccountTile(this.account, {this.folder});
 
   final Account account;
+
+  /// Menu entry that moves it into a folder.
+  final Widget? folder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -276,6 +301,7 @@ class _AccountTile extends ConsumerWidget {
               a.profiles,
               (p) => AccountsCompanion(id: Value(a.id), profiles: p),
             ),
+            ?folder,
           ],
         ),
       ),
@@ -454,6 +480,86 @@ class CharacterCard extends ConsumerWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Corrects experience by hand, see [Ledger.correct].
+class CorrectXpPage extends ConsumerWidget {
+  const CorrectXpPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tree = ref.watch(hereProvider);
+    final balances = ref.watch(balancesProvider).value ?? const {};
+    final skills = [
+      for (final a in tree.ownAccounts)
+        if (a.kind == AccountKind.skill) a,
+    ];
+
+    Future<void> change(String account, String name) async {
+      final balance = balances[account] ?? 0, old = formatNumber(balance);
+      final input = await askText(
+        context,
+        'XP für „$name“',
+        initial: old,
+        hint: 'Neuer Stand, oder Änderung wie +50 und -20',
+      );
+      // What is shown is rounded and must not become the balance by itself.
+      if (input == null || input == old) return;
+      final next = correctedBalance(input, balance);
+      if (next == null) return;
+      final change = await ref.read(ledgerProvider).correct(account, next);
+      if (context.mounted) {
+        showUndo(context, '$name: ${formatNumber(next)} XP', change);
+      }
+    }
+
+    Widget tile(String account, String name, {Widget? icon, String? hint}) =>
+        ListTile(
+          leading: icon,
+          title: Text(name),
+          subtitle: Text(
+            [
+              'Level ${ref.watch(skillLevelProvider(account)).level}',
+              ?hint,
+            ].join(' · '),
+          ),
+          trailing: Text(
+            '${formatNumber(balances[account] ?? 0)} XP',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          onTap: () => change(account, name),
+        );
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('XP anpassen')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 32),
+            children: [
+              const CharacterCard(),
+              const SizedBox(height: 12),
+              Card(
+                child: Column(
+                  children: [
+                    tile(
+                      generalXp(tree.profile!),
+                      'Allgemein',
+                      icon: const IconBadge('star', 0xFFD97706),
+                      hint: 'ohne Skill',
+                    ),
+                    for (final a in skills)
+                      tile(a.id, a.name, icon: IconBadge(a.icon, a.color)),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

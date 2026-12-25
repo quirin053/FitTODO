@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
@@ -12,16 +11,20 @@ import '../core/rep_counter.dart';
 import '../core/units.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
+import '../data/task_actions.dart';
 import '../data/tracking.dart';
 import '../data/tree.dart';
 import '../main.dart';
 import '../platform/notifications.dart';
 import '../platform/publisher.dart';
+import '../platform/system.dart';
 import 'common.dart';
 import 'icons.dart';
+import 'tags.dart';
 
 /// Parts of the tracking window.
 enum TrackArea {
+  tags('Tags'),
   mode('Stoppuhr oder Timer'),
   clock('Zeit'),
   records('Letzter Wert und Rekord'),
@@ -62,6 +65,10 @@ final trackLayoutProvider = Provider<TrackLayout>((ref) {
 
 final _open = <Origin>{};
 
+/// The sessions in the bar when the window opened. A new one joins once it is
+/// closed, otherwise the buttons would move away under the finger.
+final _barred = ValueNotifier<Set<String>?>(null);
+
 /// The one tracking window, no matter where it is opened from.
 Future<void> showTracking(
   BuildContext context, {
@@ -70,18 +77,23 @@ Future<void> showTracking(
 }) async {
   final origin = (activityId: activityId, taskId: taskId);
   if (!_open.add(origin)) return;
+  final sessions = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(sessionsProvider).value;
+  _barred.value ??= {...?sessions?.map((s) => s.id)};
   await showSheet<void>(
     context,
     title: 'Tracken',
     builder: (_) => TrackingSheet(activityId, taskId),
   );
   _open.remove(origin);
+  if (_open.isEmpty) _barred.value = null;
 }
 
 /// True while something is near the phone, null without such a sensor.
 final proximityProvider = FutureProvider<Stream<bool>?>(
-  (_) async =>
-      Platform.isAndroid && await ProximitySensor.isProximitySensorAvailable()
+  (_) async => isAndroid && await ProximitySensor.isProximitySensorAvailable()
       ? ProximitySensor.events.map((e) => e > 0)
       : null,
 );
@@ -98,6 +110,7 @@ class TrackingSheet extends ConsumerStatefulWidget {
 class _TrackingSheetState extends ConsumerState<TrackingSheet> {
   /// Applies until the first action creates a session.
   late SessionsCompanion _initial;
+  late Set<String> _tags;
   Session? _session;
 
   /// Metric that the proximity sensor counts at the moment.
@@ -113,7 +126,9 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
   void initState() {
     super.initState();
     // A time target always opens the timer with the remaining time.
-    final target = _left(ref.read(treeProvider), _time?.id);
+    final tree = ref.read(treeProvider), task = tree.byId[widget.taskId];
+    final target = _left(tree, _time?.id);
+    _tags = task == null ? const {} : tree.tagsOf(task);
     _initial = SessionsCompanion(
       activityId: Value(widget.activityId),
       taskId: Value(widget.taskId),
@@ -140,17 +155,20 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
     return null;
   }
 
-  Future<Session> _open() async {
-    if (_session case final s?) return s;
-    final id = await _actions.open(_initial);
+  /// Set until the new session arrives from the database. Two quick taps must
+  /// not open two of them.
+  Future<Session>? _opening;
+
+  Future<Session> _open() async => _session ?? await (_opening ??= _create());
+
+  Future<Session> _create() async {
+    final id = await _actions.open(_initial, tags: _tags);
     final db = ref.read(storeProvider).db;
-    return _session = await (db.select(
-      db.sessions,
-    )..where((s) => s.id.equals(id))).getSingle();
+    return (db.select(db.sessions)..where((s) => s.id.equals(id))).getSingle();
   }
 
   Future<void> _change(SessionsCompanion changes) async {
-    if (_session case final s?) {
+    if (_session ?? await _opening case final s?) {
       await _actions.save(s, changes);
     } else {
       setState(
@@ -187,7 +205,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
   }
 
   static Future<void> _keepScreenOn(bool on) async {
-    if (Platform.isAndroid) await WakelockPlus.toggle(enable: on);
+    if (isAndroid) await WakelockPlus.toggle(enable: on);
   }
 
   @override
@@ -247,6 +265,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
           (s) => s.activityId == widget.activityId && s.taskId == widget.taskId,
         )
         .firstOrNull;
+    if (_session != null) _opening = null;
     final measures = ref.watch(measuresProvider)[widget.activityId] ?? const [];
     final activity = (ref.watch(activitiesProvider).value ?? [])
         .where((a) => a.id == widget.activityId)
@@ -290,6 +309,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
               scale: layout.scale,
               steps: shown.contains(TrackArea.steps),
               onChanged: (v) async => _actions.setValue(await _open(), m.id, v),
+              onStep: (v) async => _actions.count((await _open()).id, m.id, v),
               sensing: _sensing == m.id,
               onSense: m.dimension == Dimension.count && proximity != null
                   ? () => _sense(m.id, proximity)
@@ -305,10 +325,24 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
         _sets(measures),
       );
     }
-    // The clock is one card, so the other values come before or after it.
-    final valuesFirst =
-        layout.order.indexOf(TrackArea.others) <
-        layout.order.indexOf(TrackArea.clock);
+    // The clock is one card, so the other values come before or after it. Tags
+    // stand above or below both.
+    final [tagsAt, clockAt, othersAt] = [
+      TrackArea.tags,
+      TrackArea.clock,
+      TrackArea.others,
+    ].map(layout.order.indexOf).toList();
+    final tagsFirst = tagsAt < clockAt || tagsAt < othersAt;
+    final tags = [
+      if (shown.contains(TrackArea.tags))
+        TagChoice(
+          widget.activityId,
+          _session == null ? _tags : tree.tagsOn(_session!.id),
+          (tags) => _session == null
+              ? setState(() => _tags = tags)
+              : ref.read(taskActions).setTags(_session!.id, tags),
+        ),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -342,7 +376,15 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
             ),
           ],
         ),
-        if (valuesFirst) ...[...cards, ...clock] else ...[...clock, ...cards],
+        if (tagsFirst) ...tags,
+        if (othersAt < clockAt) ...[
+          ...cards,
+          ...clock,
+        ] else ...[
+          ...clock,
+          ...cards,
+        ],
+        if (!tagsFirst) ...tags,
         Row(
           spacing: 12,
           children: [
@@ -446,7 +488,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                 } else {
                   final s = await _open();
                   await _actions.addTime(
-                    s,
+                    s.id,
                     time.toBase(value) - s.elapsed(_actions.now),
                   );
                 }
@@ -513,7 +555,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                         ),
                       ),
                     )
-                  : _actions.addTime(await _open(), step),
+                  : _actions.addTime((await _open()).id, step),
             ),
           ],
           TrackArea.overflow => [
@@ -527,7 +569,9 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                     _change(SessionsCompanion(overflow: Value(v))),
               ),
           ],
-          TrackArea.others || TrackArea.sets => const <Widget>[],
+          TrackArea.tags ||
+          TrackArea.others ||
+          TrackArea.sets => const <Widget>[],
         },
     ];
   }
@@ -666,6 +710,7 @@ class _ValueCard extends StatelessWidget {
     required this.scale,
     required this.steps,
     required this.onChanged,
+    required this.onStep,
     required this.sensing,
     required this.onSense,
   });
@@ -676,7 +721,7 @@ class _ValueCard extends StatelessWidget {
   final ({double last, double best})? record;
   final double scale;
   final bool steps;
-  final ValueChanged<double> onChanged;
+  final ValueChanged<double> onChanged, onStep;
 
   /// Whether the sensor counts, and what switches it. Null if it cannot.
   final bool sensing;
@@ -745,11 +790,7 @@ class _ValueCard extends StatelessWidget {
               ),
             ),
             if (steps)
-              _StepButtons(
-                measure: measure,
-                scale: scale,
-                onStep: (step) => onChanged(value + step),
-              ),
+              _StepButtons(measure: measure, scale: scale, onStep: onStep),
           ],
         ),
       ),
@@ -815,6 +856,17 @@ class SessionBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sessions = ref.watch(sessionsProvider).value ?? [];
+    ref.watch(treeProvider); // titles
+    return ValueListenableBuilder(
+      valueListenable: _barred,
+      builder: (context, shown, _) => _build(context, ref, [
+        for (final s in sessions)
+          if (shown?.contains(s.id) ?? true) s,
+      ]),
+    );
+  }
+
+  Widget _build(BuildContext context, WidgetRef ref, List<Session> sessions) {
     if (sessions.isEmpty) return child;
     final scheme = Theme.of(context).colorScheme;
     return Column(

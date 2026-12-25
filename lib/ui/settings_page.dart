@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,18 +14,22 @@ import '../core/units.dart';
 import '../data/backup.dart';
 import '../data/db.dart';
 import '../data/export.dart';
+import '../data/folder.dart';
 import '../data/ledger.dart';
 import '../data/providers.dart';
 import '../data/store.dart';
 import '../data/sync.dart';
 import '../data/sync_runner.dart';
 import '../data/tracking.dart';
+import '../platform/system.dart';
 import 'activity_page.dart';
 import 'common.dart';
 import 'connections.dart';
 import 'diagnosis_page.dart';
+import 'packs_page.dart';
 import 'places.dart';
 import 'profiles.dart';
+import 'rewards_page.dart';
 import 'task_menu.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -92,6 +96,19 @@ class SettingsPage extends ConsumerWidget {
                       leading: const Icon(Icons.settings_backup_restore),
                       title: const Text('Backup einspielen …'),
                       onTap: () => _import(context, ref),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.inventory_2_outlined),
+                      title: const Text('Packs'),
+                      subtitle: const Text(
+                        'Fertige Vorlagen, Activities und mehr',
+                      ),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const PacksPage(),
+                        ),
+                      ),
                     ),
                     ListTile(
                       leading: const Icon(Icons.switch_account_outlined),
@@ -296,36 +313,59 @@ class SettingsPage extends ConsumerWidget {
                         onChanged: (xp) => save('defaultXp', '$xp'),
                       ),
                     ),
-                    for (final (key, title, value) in [
-                      ('levelBase', 'XP für das zweite Level', curve.base),
-                      ('levelFactor', 'Faktor je weiteres Level', curve.factor),
-                    ])
-                      ListTile(
-                        leading: const Icon(Icons.trending_up),
-                        title: Text(title),
-                        trailing: Text(formatNumber(value)),
-                        onTap: () async {
-                          final text = await askText(
+                    ExpansionTile(
+                      leading: const Icon(Icons.tune),
+                      title: const Text('Erweitert'),
+                      shape: const Border(),
+                      children: [
+                        for (final (key, title, value) in [
+                          ('levelBase', 'XP für das zweite Level', curve.base),
+                          (
+                            'levelFactor',
+                            'Faktor je weiteres Level',
+                            curve.factor,
+                          ),
+                        ])
+                          ListTile(
+                            leading: const Icon(Icons.trending_up),
+                            title: Text(title),
+                            trailing: Text(formatNumber(value)),
+                            onTap: () async {
+                              final text = await askText(
+                                context,
+                                title,
+                                initial: formatNumber(value),
+                                keyboard: const TextInputType.numberWithOptions(
+                                  decimal: true,
+                                ),
+                              );
+                              final number = parseNumber(text ?? '');
+                              // Levels must not become cheaper and cheaper.
+                              if (number != null && number >= 1) {
+                                save(key, '$number');
+                              }
+                            },
+                          ),
+                        ListTile(
+                          leading: const Icon(Icons.edit_note),
+                          title: const Text('XP anpassen'),
+                          onTap: () => Navigator.push(
                             context,
-                            title,
-                            initial: formatNumber(value),
-                            keyboard: const TextInputType.numberWithOptions(
-                              decimal: true,
+                            MaterialPageRoute<void>(
+                              builder: (_) => const CorrectXpPage(),
                             ),
-                          );
-                          final number = parseNumber(text ?? '');
-                          // Levels must not become cheaper and cheaper.
-                          if (number != null && number >= 1) {
-                            save(key, '$number');
-                          }
-                        },
-                      ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
-              const SectionTitle('Verbindungen'),
-              const ConnectionTiles(),
-              if (Platform.isAndroid) ...[
+              if (!kIsWeb) ...[
+                const SectionTitle('Verbindungen'),
+                const ConnectionTiles(),
+              ],
+              if (isAndroid) ...[
                 const SectionTitle('Berechtigungen'),
                 const _Permissions(),
               ],
@@ -352,13 +392,16 @@ class SettingsPage extends ConsumerWidget {
 
   Future<void> _export(BuildContext context, WidgetRef ref) async {
     final lines = await ref.read(storeProvider).snapshot();
-    final target = await FilePicker.saveFile(
-      dialogTitle: 'Backup speichern',
-      fileName: 'fittodo-${dayOf(DateTime.now())}.jsonl',
-      bytes: utf8.encode(FolderSync.encode(lines.map(jsonEncode))),
+    final saved = await saveFile(
+      'Backup speichern',
+      'fittodo-${dayOf(DateTime.now())}.jsonl',
+      FolderSync.encode(lines.map(jsonEncode)),
     );
-    if (target != null && context.mounted) {
-      _message(context, 'Backup mit ${lines.length} Datensätzen gespeichert');
+    if (saved && context.mounted) {
+      showMessage(
+        context,
+        'Backup mit ${lines.length} Datensätzen gespeichert',
+      );
     }
   }
 
@@ -369,13 +412,9 @@ class SettingsPage extends ConsumerWidget {
     Future<String> Function(Db) write,
   ) async {
     final text = await write(ref.read(storeProvider).db);
-    final target = await FilePicker.saveFile(
-      dialogTitle: 'Exportieren',
-      fileName: 'fittodo-${dayOf(DateTime.now())}.$type',
-      bytes: utf8.encode(text),
-    );
-    if (target != null && context.mounted) {
-      _message(context, 'Export gespeichert');
+    final name = 'fittodo-${dayOf(DateTime.now())}.$type';
+    if (await saveFile('Exportieren', name, text) && context.mounted) {
+      showMessage(context, 'Export gespeichert');
     }
   }
 
@@ -390,7 +429,7 @@ class SettingsPage extends ConsumerWidget {
     }
     if (!context.mounted) return;
     if (lines == null || lines.isEmpty) {
-      return _message(context, 'Die Datei ist beschädigt oder kein Backup');
+      return showMessage(context, 'Die Datei ist beschädigt oder kein Backup');
     }
     final count = lines.length;
     final sure = await showDialog<bool>(
@@ -419,27 +458,22 @@ class SettingsPage extends ConsumerWidget {
       if (context.mounted) showUndo(context, 'Backup eingespielt', change);
     } on NewerVersionException {
       if (context.mounted) {
-        _message(context, 'Das Backup stammt aus einer neueren App-Version');
+        showMessage(context, 'Das Backup stammt aus einer neueren App-Version');
       }
     }
   }
 }
 
-void _message(BuildContext context, String text) =>
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-
 /// Asks for a folder that the app can also reach in the background.
 Future<String?> _chooseFolder(BuildContext context, String title) async {
-  if (Platform.isAndroid &&
+  if (isAndroid &&
       !await Permission.manageExternalStorage.request().isGranted) {
     if (context.mounted) {
-      _message(context, 'Das geht nur mit Zugriff auf Dateien');
+      showMessage(context, 'Das geht nur mit Zugriff auf Dateien');
     }
     return null;
   }
-  // Syncthing needs plain files, a content:// address would not do.
-  // ignore: deprecated_member_use
-  return FilePicker.getDirectoryPath(dialogTitle: title);
+  return Folder.choose(title);
 }
 
 /// Regular backups of this device.
@@ -462,6 +496,7 @@ class _AutoBackup extends ConsumerWidget {
       if (path != null) await set({'backupDir': path, 'backupLast': null});
     }
 
+    if (!Folder.supported) return const SizedBox();
     if (s?.folder == null) {
       return ListTile(
         leading: const Icon(Icons.update),
@@ -540,6 +575,17 @@ class _SyncCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sync = ref.watch(syncProvider);
     final scheme = Theme.of(context).colorScheme;
+    if (!Folder.supported) {
+      return const Card(
+        child: ListTile(
+          leading: Icon(Icons.sync_disabled),
+          title: Text('Dieser Browser kann keine Ordner öffnen'),
+          subtitle: Text(
+            'Chrome und Edge können es. Hier bleibt der Weg über ein Backup.',
+          ),
+        ),
+      );
+    }
     if (sync.folder == null) {
       return Card(
         child: ListTile(

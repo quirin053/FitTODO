@@ -1,8 +1,18 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
 
-void showUndo(BuildContext context, String text, Change change) {
+/// [undo] replaces what the button does.
+void showUndo(
+  BuildContext context,
+  String text,
+  Change change, {
+  Future<void> Function()? undo,
+}) {
   if (change.isEmpty || !context.mounted) return;
   ScaffoldMessenger.of(context)
     ..clearSnackBars()
@@ -10,10 +20,29 @@ void showUndo(BuildContext context, String text, Change change) {
       SnackBar(
         content: Text(change.gain.isEmpty ? text : '$text · ${change.gain}'),
         persist: false,
-        action: SnackBarAction(label: 'Rückgängig', onPressed: change.undo),
+        action: SnackBarAction(
+          label: 'Rückgängig',
+          onPressed: undo ?? change.undo,
+        ),
       ),
     );
 }
+
+void showMessage(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(text)));
+
+/// Asks where to save, and returns whether that happened. The browser only
+/// downloads and never tells a path.
+Future<bool> saveFile(String title, String name, String text) async =>
+    await FilePicker.saveFile(
+          dialogTitle: title,
+          fileName: name,
+          bytes: utf8.encode(text),
+        ) !=
+        null ||
+    kIsWeb;
 
 Future<T?> showSheet<T>(
   BuildContext context, {
@@ -79,6 +108,7 @@ Future<String?> askText(
   String title, {
   String initial = '',
   TextInputType? keyboard,
+  String? hint,
 }) {
   final controller = TextEditingController(text: initial)
     ..selection = TextSelection(baseOffset: 0, extentOffset: initial.length);
@@ -90,6 +120,7 @@ Future<String?> askText(
         controller: controller,
         autofocus: true,
         keyboardType: keyboard,
+        decoration: InputDecoration(helperText: hint, helperMaxLines: 3),
         onSubmitted: (v) => Navigator.pop(context, v),
       ),
       actions: [

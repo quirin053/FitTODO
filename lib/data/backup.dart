@@ -1,10 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:io' show FileSystemException;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
 
 import '../core/dates.dart';
+import 'folder.dart';
 import 'providers.dart';
 import 'store.dart';
 import 'sync.dart';
@@ -42,24 +42,22 @@ final backupProvider = StreamProvider.autoDispose((ref) {
 /// device has written. Works without the app being open.
 Future<void> autoBackup(Store store, {DateTime? now}) async {
   final s = _state({for (final k in _keys) k: ?await store.local(k)});
-  final folder = s.folder, today = dayOf(now ?? DateTime.now());
-  if (folder == null) return;
+  final path = s.folder, today = dayOf(now ?? DateTime.now());
+  if (path == null) return;
   if (s.last case final last? when daysBetween(last, today) < s.days) return;
   try {
-    final name = 'fittodo-${store.clock.device}-';
-    final target = File(p.join(folder, '$name$today.jsonl'));
-    final temp = File('${target.path}.tmp');
-    await temp.writeAsString(
+    final folder = Folder(path), name = 'fittodo-${store.clock.device}-';
+    if (!await folder.exists()) throw const FileSystemException();
+    await folder.write(
+      '$name$today.jsonl',
       FolderSync.encode((await store.snapshot()).map(jsonEncode)),
-      flush: true,
     );
-    await temp.rename(target.path);
     final own = [
-      await for (final f in Directory(folder).list())
-        if (f is File && _own(p.basename(f.path), name)) f,
-    ]..sort((a, b) => b.path.compareTo(a.path));
+      for (final f in await folder.files())
+        if (_own(f, name)) f,
+    ]..sort((a, b) => b.compareTo(a));
     for (final f in own.skip(s.keep)) {
-      await f.delete();
+      await folder.delete(f);
     }
     await store.setLocal('backupLast', today);
     if (s.error != null) await store.setLocal('backupError', null);

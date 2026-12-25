@@ -42,6 +42,10 @@ final _fencesProvider = FutureProvider.autoDispose((ref) async {
   return (jsonDecode(fences ?? '{}') as Map).keys.toSet();
 });
 
+final _liveProvider = FutureProvider.autoDispose(
+  (ref) async => ref.watch(notificationsProvider)?.live(),
+);
+
 /// Makes visible what happens while the app is closed.
 class DiagnosisPage extends ConsumerWidget {
   const DiagnosisPage({super.key});
@@ -65,6 +69,12 @@ class DiagnosisPage extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
             children: [
               Text('Gerät: ${ref.watch(storeProvider).clock.device}'),
+              if (ref.watch(_liveProvider).value case final live?)
+                Text(
+                  live
+                      ? 'Live-Benachrichtigungen: an'
+                      : 'Live-Benachrichtigungen: aus (gibt es ab Android 16)',
+                ),
               const SectionTitle('Geplante Benachrichtigungen'),
               if (planned.isEmpty) const Text('Keine'),
               for (final p in planned)

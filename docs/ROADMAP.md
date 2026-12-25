@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 24.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
+Stand: 25.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 - Jeder Meilenstein endet mit einer lauffähigen App und wird auf einem eigenen Branch entwickelt.
 - **Base** umfasst M0 bis M5. Die Reihenfolge danach lässt sich tauschen.
@@ -21,6 +21,7 @@ Stand: 24.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 | M10 | Geofence, NFC, Sensor |
 | M11 | Profile |
 | M12 | Verbindungen: Health Connect, Garmin, Strava |
+| M13 | Tags, Packs, Live Updates, Browser-Version |
 
 ## Base
 
@@ -143,3 +144,18 @@ Stand: 24.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 - [x] Jede Statistik lässt sich von Hand einer Metrik zuordnen. Geprüft am Emulator mit echtem Health Connect und nachgestellten Servern für Garmin und Strava, mit echten Konten noch nicht.
 - [x] Zweimaliger Import legt nichts doppelt an. Dasselbe Training aus mehreren Quellen oder von Hand ergibt einen Eintrag.
+
+### M13: Tags, Packs, Live Updates, Browser
+
+**Features:** RPG-14, LST-11, LST-14, LST-17, SYN-16, TRK-12, PLT-10
+
+Der Branch baut auf M12 auf, weil sein Datenbankschema (Version 9) auf dem von M12 aufsetzt.
+
+- [x] XP lassen sich je Skill anpassen, ohne den Verlauf zu ändern.
+- [x] Eine Activity wie Lernen zeigt im Verlauf ihre Fächer einzeln. Vorhandene Daten überstehen das Update, geprüft am Emulator über den Stand von M12.
+- [x] Ein Pack aus einem Profil lässt sich in ein anderes importieren, auch zweimal, ohne Doppeltes. Ein Import lässt sich zurücknehmen.
+- [x] Die Browser-Version gleicht in beide Richtungen mit einem nativen Gerät ab. Geprüft mit einem Ordner im Speicher des Browsers und seinen Dateien.
+- [ ] Der Ordnerdialog von Chrome oder Edge öffnet den echten Syncthing-Ordner und behält den Zugriff nach einem Neustart.
+- [x] Die laufende Sitzung erscheint auf einem Gerät ab Android 16 als Chip. Geprüft auf einem Smartphone mit Android 17: laufend, pausiert und mit Fortschritt zum Ziel.
+- [x] Listen, Activities, Rewards und Skills lassen sich in Ordner legen. Vorhandene Daten überstehen das Update auf Schema 10, geprüft am Emulator.
+- [x] Ein von Hand in „Heute“ gelegter Task behält seine Termine und bleibt auch an den Folgetagen dort.

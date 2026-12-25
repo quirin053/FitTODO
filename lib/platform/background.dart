@@ -5,6 +5,7 @@ import 'dart:isolate';
 import 'dart:ui';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +28,7 @@ import '../data/tracking.dart';
 import 'connectors.dart';
 import 'notifications.dart';
 import 'publisher.dart';
+import 'system.dart';
 
 // Buttons in notifications, the widget and regular work end up here, each in
 // an isolate of its own. If the app is alive it does the work, so that only one
@@ -45,7 +47,7 @@ const _port = 'fittodo';
 
 /// Also reads the folder of the other devices regularly.
 Future<void> startBackgroundWork() async {
-  if (!Platform.isAndroid) return;
+  if (!isAndroid) return;
   await Workmanager().initialize(onWork);
   await Workmanager().registerPeriodicTask(
     'sync',
@@ -55,8 +57,13 @@ Future<void> startBackgroundWork() async {
   );
 }
 
+/// Set while the app itself lives in this isolate.
+Future<void> Function(String command)? _app;
+
 /// Lets the app do what other isolates ask for.
 void answerCommands(Future<void> Function(String command) run) {
+  _app = run;
+  if (kIsWeb) return;
   final port = ReceivePort();
   IsolateNameServer.removePortNameMapping(_port);
   IsolateNameServer.registerPortWithName(port.sendPort, _port);
@@ -96,6 +103,7 @@ Future<bool> _askApp(String command) async {
 }
 
 Future<void> runCommand(String command) async {
+  if (_app case final app?) return app(command);
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
   if (await _askApp(command)) return;
@@ -245,7 +253,7 @@ Future<void> _fire(Ref ref, String? id, Source source, String why) async {
 /// Turns shared texts into tasks. Android stored them without starting Dart,
 /// see RelayActivity.
 Future<void> takeInbox(Store store, [Directory? folder]) async {
-  folder ??= Platform.isAndroid
+  folder ??= isAndroid
       ? Directory(
           p.join((await getApplicationSupportDirectory()).path, 'inbox'),
         )

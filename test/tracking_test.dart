@@ -68,7 +68,7 @@ void main() {
   test('a session becomes one entry, even if finished twice', () async {
     final id = await track().open(SessionsCompanion(activityId: Value(run)));
     await h.settled();
-    await track().addTime(sessions().single, 1800);
+    await track().addTime(sessions().single.id, 1800);
     await track().setValue(sessions().single, 'distance', 5000);
     await h.settled();
     final s = sessions().single;

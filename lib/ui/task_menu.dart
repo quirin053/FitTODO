@@ -11,6 +11,7 @@ import '../data/recurrence.dart';
 import 'common.dart';
 import 'profiles.dart';
 import 'repeat_sheet.dart';
+import 'tags.dart';
 import 'task_tile.dart';
 import 'templates_page.dart';
 import 'tracking_sheet.dart';
@@ -18,6 +19,7 @@ import 'when_picker.dart';
 
 /// What a swipe over a task can do.
 enum SwipeAction {
+  today('Zu heute hinzufügen', Icons.today_outlined, Colors.teal),
   done('Erledigen', Icons.check, Colors.green),
   plan('Planen', Icons.event_outlined, Colors.indigo),
   tomorrow('Auf morgen', Icons.redo, Colors.indigo),
@@ -34,9 +36,11 @@ enum SwipeAction {
 
   Future<void> run(BuildContext context, WidgetRef ref, Task task) async {
     switch (this) {
-      case done when task.isTemplate && task.parentId == null:
+      case today || done when task.isTemplate && task.parentId == null:
         await trigger(context, ref, task);
-      case done when !task.isTemplate:
+      case today when task.status == Status.open && !task.isTemplate:
+        await toggleToday(context, ref, task);
+      case today || done when !task.isTemplate:
         await toggleTask(context, ref, task);
       case plan:
         await planTask(context, ref, task);
@@ -67,7 +71,7 @@ final swipeProvider = Provider((ref) {
   final s = ref.watch(settingsProvider).value ?? const {};
   final actions = SwipeAction.values.asNameMap();
   return (
-    right: actions[s['swipeRight']] ?? SwipeAction.done,
+    right: actions[s['swipeRight']] ?? SwipeAction.today,
     left: actions[s['swipeLeft']] ?? SwipeAction.plan,
   );
 });
@@ -123,13 +127,35 @@ Future<void> postpone(BuildContext context, WidgetRef ref, Task task) async {
   final day = addDays(ref.read(todayProvider), 1);
   final change = await ref
       .read(taskActions)
-      .update(
-        task,
-        TasksCompanion(
-          plannedStart: Value(time == null ? day : '${day}T$time'),
-        ),
-      );
+      .update(task, planned(time == null ? day : '${day}T$time', ref));
   if (context.mounted) showUndo(context, 'Auf morgen verschoben', change);
+}
+
+/// Planning for a later day also takes a task out of "Heute".
+TasksCompanion planned(String? when, WidgetRef ref) => TasksCompanion(
+  plannedStart: Value(when),
+  inToday: when != null && dayPart(when).compareTo(ref.read(todayProvider)) > 0
+      ? const Value(false)
+      : const Value.absent(),
+);
+
+/// Puts the task into "Heute" or takes it out again, its dates stay the same.
+Future<void> toggleToday(BuildContext context, WidgetRef ref, Task task) async {
+  final on = !task.inToday;
+  final change = await ref
+      .read(taskActions)
+      .update(task, TasksCompanion(inToday: Value(on)));
+  if (!context.mounted) return;
+  final dated = ref.read(treeProvider).isToday(task.copyWith(inToday: false));
+  showUndo(
+    context,
+    on
+        ? 'Zu heute hinzugefügt'
+        : dated
+        ? 'Markierung entfernt, der Termin hält den Task in „Heute“'
+        : 'Aus heute entfernt',
+    change,
+  );
 }
 
 Future<void> planTask(BuildContext context, WidgetRef ref, Task task) async {
@@ -143,7 +169,7 @@ Future<void> planTask(BuildContext context, WidgetRef ref, Task task) async {
   if (picked == null) return;
   final change = await ref
       .read(taskActions)
-      .update(task, TasksCompanion(plannedStart: Value(picked.when)));
+      .update(task, planned(picked.when, ref));
   if (context.mounted) {
     showUndo(
       context,
@@ -216,6 +242,15 @@ Future<void> showTaskMenu(
           'Listen …',
           () => pickLists(context, ref, task),
         ),
+        SheetAction(Icons.sell_outlined, 'Tags …', () async {
+          final picked = await pickTags(
+            context,
+            ref.read(treeProvider).tagsOn(task.id),
+          );
+          if (picked == null) return;
+          final change = await actions.setTags(task.id, picked);
+          if (context.mounted) showUndo(context, 'Tags geändert', change);
+        }),
         if (ref.read(treeProvider).parentOf(task) == null)
           SheetAction(
             Icons.repeat,

@@ -69,10 +69,17 @@ const appColors = [
 
 /// Coloured icon. A long press opens the picker.
 class IconBadge extends StatelessWidget {
-  const IconBadge(this.icon, this.color, {super.key, this.onPick});
+  const IconBadge(
+    this.icon,
+    this.color, {
+    super.key,
+    this.onPick,
+    this.radius = 20,
+  });
 
   final String icon;
   final int color;
+  final double radius;
   final void Function(String icon, int color)? onPick;
 
   @override
@@ -86,17 +93,47 @@ class IconBadge extends StatelessWidget {
               if (picked != null) onPick!(picked.$1, picked.$2);
             },
       child: CircleAvatar(
-        radius: 20,
+        radius: radius,
         backgroundColor: tint.withValues(alpha: .16),
         foregroundColor: Color.lerp(
           tint,
           Theme.of(context).colorScheme.onSurface,
           .15,
         ),
-        child: Icon(appIcons[icon] ?? Icons.circle_outlined, size: 22),
+        child: Icon(
+          appIcons[icon] ?? Icons.circle_outlined,
+          size: radius * 1.1,
+        ),
       ),
     );
   }
+}
+
+class ColorChoice extends StatelessWidget {
+  const ColorChoice(this.color, this.onChanged, {super.key});
+
+  final int color;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 10,
+    runSpacing: 10,
+    children: [
+      for (final c in appColors)
+        InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => onChanged(c),
+          child: CircleAvatar(
+            radius: 16,
+            backgroundColor: Color(c),
+            child: c == color
+                ? const Icon(Icons.check, size: 18, color: Colors.white)
+                : null,
+          ),
+        ),
+    ],
+  );
 }
 
 Future<(String, int)?> _pickIcon(
@@ -110,24 +147,7 @@ Future<(String, int)?> _pickIcon(
     builder: (context, setState) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final c in appColors)
-              InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () => setState(() => color = c),
-                child: CircleAvatar(
-                  radius: 16,
-                  backgroundColor: Color(c),
-                  child: c == color
-                      ? const Icon(Icons.check, size: 18, color: Colors.white)
-                      : null,
-                ),
-              ),
-          ],
-        ),
+        ColorChoice(color, (c) => setState(() => color = c)),
         const SizedBox(height: 16),
         Wrap(
           children: [

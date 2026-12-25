@@ -41,6 +41,15 @@ void main() {
     expect(levelOf(-50, 100, 1.5).xp, 0);
   });
 
+  test('a balance is corrected by hand', () {
+    expect(correctedBalance('250', 100), 250);
+    expect(correctedBalance('+50', 100), 150);
+    expect(correctedBalance('- 20,5', 100), 79.5);
+    expect(correctedBalance('-200', 100), 0, reason: 'never below zero');
+    expect(correctedBalance('viel', 100), null);
+    expect(correctedBalance('', 100), null);
+  });
+
   group('ledger', () {
     late Harness h;
 
@@ -99,6 +108,23 @@ void main() {
       expect(await balances(), isEmpty);
       await h.tasks.close(h.task(child), status: Status.dropped);
       expect(await balances(), isEmpty, reason: 'nothing for giving up');
+    });
+
+    test('corrections add up with everything else', () async {
+      final id = await h.add('Kochen');
+      await h.tasks.close(h.task(id));
+      expect(await balances(), {'xp': 10});
+      await ledger().correct('xp', 250);
+      await ledger().correct('fit', 40);
+      expect(await balances(), {'xp': 250, 'fit': 40});
+      expect(h.container.read(totalLevelProvider), levelOf(290, 100, 1.2));
+      await h.tasks.reopen(h.task(id));
+      expect(await balances(), {'xp': 240, 'fit': 40});
+      final change = await ledger().correct('xp', 0);
+      expect(await balances(), {'fit': 40});
+      await change.undo();
+      expect(await balances(), {'xp': 240, 'fit': 40});
+      expect((await ledger().correct('fit', 40)).isEmpty, true);
     });
 
     test('undo takes a gain back, two devices book once', () async {

@@ -1,0 +1,77 @@
+{
+ "fittodo": 1,
+ "id": "fitness",
+ "name": "Fitness",
+ "about": "Laufen, Kraft und Beweglichkeit mit Wochenzielen, Skills und Trainingsplan.",
+ "rows": {
+  "accounts": [
+   {"id": "muenzen", "kind": "currency", "name": "Münzen", "icon": "coin", "color": 4291463684, "sort": 0},
+   {"id": "ausdauer", "kind": "skill", "name": "Ausdauer", "icon": "run", "color": 4279599165, "sort": 1},
+   {"id": "kraft", "kind": "skill", "name": "Kraft", "icon": "gym", "color": 4292617766, "sort": 2},
+   {"id": "beweglich", "kind": "skill", "name": "Beweglichkeit", "icon": "yoga", "color": 4287837162, "sort": 3}
+  ],
+  "activities": [
+   {"id": "laufen", "name": "Laufen", "icon": "run", "color": 4279599165, "sort": 0},
+   {"id": "rad", "name": "Radfahren", "icon": "bike", "color": 4278355143, "sort": 1},
+   {"id": "liege", "name": "Liegestütze", "icon": "gym", "color": 4292617766, "use_sets": 1, "sort": 2},
+   {"id": "kniebeugen", "name": "Kniebeugen", "icon": "gym", "color": 4293548044, "use_sets": 1, "sort": 3},
+   {"id": "dehnen", "name": "Dehnen", "icon": "yoga", "color": 4287837162, "sort": 4}
+  ],
+  "activity_metrics": [
+   {"id": "laufen:time", "activity_id": "laufen", "metric_id": "time", "sort": 0},
+   {"id": "laufen:distance", "activity_id": "laufen", "metric_id": "distance", "sort": 1, "steps": "0,5 1 5"},
+   {"id": "laufen:climb", "activity_id": "laufen", "metric_id": "climb", "sort": 2},
+   {"id": "rad:time", "activity_id": "rad", "metric_id": "time", "sort": 0},
+   {"id": "rad:distance", "activity_id": "rad", "metric_id": "distance", "sort": 1, "steps": "1 5 10"},
+   {"id": "rad:climb", "activity_id": "rad", "metric_id": "climb", "sort": 2},
+   {"id": "liege:reps", "activity_id": "liege", "metric_id": "reps", "sort": 0, "steps": "1 5 10"},
+   {"id": "kniebeugen:reps", "activity_id": "kniebeugen", "metric_id": "reps", "sort": 0, "steps": "1 5 10"},
+   {"id": "kniebeugen:weight", "activity_id": "kniebeugen", "metric_id": "weight", "sort": 1, "steps": "2,5 5 10"},
+   {"id": "dehnen:time", "activity_id": "dehnen", "metric_id": "time", "sort": 0, "mode": "timer", "steps": "1 5 10"}
+  ],
+  "yields": [
+   {"id": "laufen:ausdauer:distance", "owner": "laufen", "account": "ausdauer", "metric_id": "distance", "unit": "km", "amount": 10, "exponent": 1.2},
+   {"id": "laufen:muenzen:distance", "owner": "laufen", "account": "muenzen", "metric_id": "distance", "unit": "km", "amount": 3, "exponent": 1},
+   {"id": "rad:ausdauer:distance", "owner": "rad", "account": "ausdauer", "metric_id": "distance", "unit": "km", "amount": 3, "exponent": 1.1},
+   {"id": "rad:muenzen:distance", "owner": "rad", "account": "muenzen", "metric_id": "distance", "unit": "km", "amount": 1, "exponent": 1},
+   {"id": "liege:kraft:reps", "owner": "liege", "account": "kraft", "metric_id": "reps", "unit": "", "amount": 1, "exponent": 1},
+   {"id": "kniebeugen:kraft:reps", "owner": "kniebeugen", "account": "kraft", "metric_id": "reps", "unit": "", "amount": 1, "exponent": 1},
+   {"id": "dehnen:beweglich:time", "owner": "dehnen", "account": "beweglich", "metric_id": "time", "unit": "min", "amount": 2, "exponent": 1},
+   {"id": "runde:ausdauer:", "owner": "runde", "account": "ausdauer", "amount": 0},
+   {"id": "zirkel:kraft:", "owner": "zirkel", "account": "kraft", "amount": 0},
+   {"id": "zirkel:muenzen:", "owner": "zirkel", "account": "muenzen", "amount": 5},
+   {"id": "abends:beweglich:", "owner": "abends", "account": "beweglich", "amount": 0}
+  ],
+  "goals": [
+   {"id": "laufen.distance.week", "activity_id": "laufen", "metric_id": "distance", "value": 15000, "period": "week"},
+   {"id": "liege.reps.week", "activity_id": "liege", "metric_id": "reps", "value": 150, "period": "week"}
+  ],
+  "task_lists": [
+   {"id": "training", "name": "Training", "icon": "gym", "color": 4279599165, "sort": 0}
+  ],
+  "tasks": [
+   {"id": "runde", "title": "Laufrunde", "is_template": 1, "sort": 0, "rrule": "FREQ=WEEKLY;BYDAY=TU,SA", "auto_complete": 1, "count_external": 1, "xp": 20, "estimate": 2100},
+   {"id": "zirkel", "title": "Kraftzirkel", "is_template": 1, "sort": 1, "rrule": "FREQ=WEEKLY;BYDAY=MO,TH", "auto_complete": 1, "xp": 25, "estimate": 1500, "notes": "Je drei Sätze mit 15 Wiederholungen, dazwischen eine Minute Pause."},
+   {"id": "abends", "title": "Abends dehnen", "is_template": 1, "sort": 2, "rrule": "FREQ=DAILY", "planned_start": "+0T21:00", "auto_complete": 1, "count_external": 1, "xp": 5, "estimate": 600}
+  ],
+  "list_entries": [
+   {"id": "runde:training", "task_id": "runde", "list_id": "training", "sort": 0},
+   {"id": "zirkel:training", "task_id": "zirkel", "list_id": "training", "sort": 1},
+   {"id": "abends:training", "task_id": "abends", "list_id": "training", "sort": 2}
+  ],
+  "targets": [
+   {"id": "runde:laufen:distance", "task_id": "runde", "activity_id": "laufen", "metric_id": "distance", "value": 5000},
+   {"id": "zirkel:liege:reps", "task_id": "zirkel", "activity_id": "liege", "metric_id": "reps", "value": 45},
+   {"id": "zirkel:kniebeugen:reps", "task_id": "zirkel", "activity_id": "kniebeugen", "metric_id": "reps", "value": 45},
+   {"id": "abends:dehnen:time", "task_id": "abends", "activity_id": "dehnen", "metric_id": "time", "value": 600}
+  ],
+  "rewards": [
+   {"id": "schoko", "name": "Schokolade", "icon": "food", "color": 4283913038, "sort": 0, "factor": 1.5, "cool_days": 1},
+   {"id": "schuhe", "name": "Neue Laufschuhe", "icon": "trophy", "color": 4291463684, "sort": 1, "stock": 1}
+  ],
+  "prices": [
+   {"id": "schoko:muenzen", "reward_id": "schoko", "account": "muenzen", "amount": 10},
+   {"id": "schuhe:muenzen", "reward_id": "schuhe", "account": "muenzen", "amount": 1200}
+  ]
+ }
+}

@@ -121,8 +121,11 @@ bool usesSets(Activity? activity, List<Measure> measures) =>
 
 /// An entry with its values by metric id.
 class Tracked {
-  Tracked(this.entry, [this.task]);
+  Tracked(this.entry, {this.task, this.tags = const {}});
   final Entry entry;
+
+  /// Ids, some may have been deleted since.
+  final Set<String> tags;
 
   /// The task it was tracked from.
   final Task? task;
@@ -235,12 +238,20 @@ final spanProvider = StreamProvider.autoDispose.family<List<Tracked>, Span>((
 /// Entries with their values, latest first.
 Stream<List<Tracked>> watchTracked(Db db, Expression<bool> where) {
   final e = db.entries, v = db.entryValues, m = db.metrics, t = db.tasks;
+  final x = db.taggings;
+  // Joining them would repeat every value.
+  final tags = subqueryExpression<String>(
+    db.selectOnly(x)
+      ..addColumns([x.tagId.groupConcat(separator: ' ')])
+      ..where(x.owner.equalsExp(e.id) & x.deleted.not()),
+  );
   final query =
       db.select(e).join([
           leftOuterJoin(v, v.entryId.equalsExp(e.id) & v.deleted.not()),
           leftOuterJoin(m, m.id.equalsExp(v.metricId)),
           leftOuterJoin(t, t.id.equalsExp(e.taskId)),
         ])
+        ..addColumns([tags])
         ..where(e.deleted.not() & where)
         ..orderBy([
           OrderingTerm.desc(e.startedAt),
@@ -252,7 +263,8 @@ Stream<List<Tracked>> watchTracked(Db db, Expression<bool> where) {
       final entry = row.readTable(e), value = row.readTableOrNull(v);
       final tracked = result[entry.id] ??= Tracked(
         entry,
-        row.readTableOrNull(t),
+        task: row.readTableOrNull(t),
+        tags: {...?row.read(tags)?.split(' ')},
       );
       if (value != null) {
         tracked._add(
@@ -357,13 +369,19 @@ class TrackingActions {
   Store get store => ref.read(storeProvider);
   int get now => DateTime.now().millisecondsSinceEpoch;
 
-  String titleOf(Session s) =>
-      (ref.read(activitiesProvider).value ?? <Activity>[])
-          .where((a) => a.id == s.activityId)
-          .firstOrNull
-          ?.name ??
-      ref.read(treeProvider).byId[s.taskId]?.title ??
-      'Sitzung';
+  /// "Lernen · Mathe", or the task if there is no activity.
+  String titleOf(Session s) {
+    final tree = ref.read(treeProvider), tags = tree.tagsOn(s.id);
+    final activity = (ref.read(activitiesProvider).value ?? <Activity>[])
+        .where((a) => a.id == s.activityId)
+        .firstOrNull;
+    if (activity == null) return tree.byId[s.taskId]?.title ?? 'Sitzung';
+    return [
+      activity.name,
+      for (final t in tree.tags.values)
+        if (tags.contains(t.id)) t.name,
+    ].join(' · ');
+  }
 
   /// What a single button can count.
   Measure? counterOf(Session s) =>
@@ -371,12 +389,42 @@ class TrackingActions {
           .where((m) => !m.isTime && m.steps.isNotEmpty)
           .firstOrNull;
 
+  /// Without a time metric there is only something to count.
+  bool isTimed(Session s) =>
+      (ref.read(measuresProvider)[s.activityId] ?? <Measure>[]).any(
+        (m) => m.isTime,
+      );
+
+  /// Counted so far, in all sets.
+  double totalOf(Session s, Measure m) => [
+    ...s.doneSets,
+    if (s.doneSets.isEmpty || hasOpenSet(s)) s.values,
+  ].map((set) => set[m.id]).nonNulls.fold(0, m.metric.aggregation.combine);
+
+  /// How far this session brings the target of its task.
+  ({double done, double of})? reachedOf(Session s, Measure m) {
+    final tree = ref.read(treeProvider), task = tree.byId[s.taskId];
+    if (task == null || m.metric.aggregation != Aggregation.sum) return null;
+    for (final t in tree.targetsOf(task)) {
+      if (t.activityId == s.activityId && t.metricId == m.id && t.value > 0) {
+        return (done: (tree.tracked[t.id] ?? 0) + totalOf(s, m), of: t.value);
+      }
+    }
+    return null;
+  }
+
   Future<Change> save(Session s, SessionsCompanion changes) =>
       store.write([changes.copyWith(id: Value(s.id))]);
 
-  Future<String> open(SessionsCompanion session) async {
+  Future<String> open(
+    SessionsCompanion session, {
+    Set<String> tags = const {},
+  }) async {
     final id = newId();
-    await store.write([session.copyWith(id: Value(id), createdAt: Value(now))]);
+    await store.write([
+      session.copyWith(id: Value(id), createdAt: Value(now)),
+      for (final t in tags) TaskActions.tag(id, t),
+    ]);
     return id;
   }
 
@@ -403,29 +451,32 @@ class TrackingActions {
 
   Future<void> pause(Session s) => store.write([_paused(s)]);
 
+  Future<Session> _stored(String id) => (store.db.select(
+    store.db.sessions,
+  )..where((s) => s.id.equals(id))).getSingle();
+
+  /// Starts from what is stored, however quickly the calls follow each other.
+  Future<void> _add(String id, Future<void> Function(Session s) add) =>
+      store.db.transaction(() async => add(await _stored(id)));
+
   /// Adds or removes time by hand.
-  Future<void> addTime(Session s, double seconds) => save(
-    s,
-    SessionsCompanion(
-      collected: Value(
-        max(
-          s.collected + (seconds * 1000).round(),
-          s.running ? s.runningSince! - now : 0,
+  Future<void> addTime(String id, double seconds) => _add(
+    id,
+    (s) => save(
+      s,
+      SessionsCompanion(
+        collected: Value(
+          max(
+            s.collected + (seconds * 1000).round(),
+            s.running ? s.runningSince! - now : 0,
+          ),
         ),
       ),
     ),
   );
 
-  /// Adds to what is stored, however quickly the calls follow each other.
-  Future<void> count(String sessionId, String metricId, double by) async {
-    final db = store.db;
-    await db.transaction(() async {
-      final s = await (db.select(
-        db.sessions,
-      )..where((s) => s.id.equals(sessionId))).getSingle();
-      await setValue(s, metricId, (s.values[metricId] ?? 0) + by);
-    });
-  }
+  Future<void> count(String id, String metricId, double by) =>
+      _add(id, (s) => setValue(s, metricId, (s.values[metricId] ?? 0) + by));
 
   Future<void> setValue(Session s, String metricId, double value) => save(
     s,
@@ -482,7 +533,8 @@ class TrackingActions {
 
   /// Turns the session into an entry with the same id, so finishing it on two
   /// devices still gives one entry. [seconds] corrects the time.
-  Future<Change> finish(Session s, {double? seconds}) async {
+  Future<Change> finish(Session shown, {double? seconds}) async {
+    final s = await _stored(shown.id); // may be ahead of the screen
     final end = seconds == null ? now : s.createdAt + (seconds * 1000).round();
     seconds ??= s.counted(now);
     final timeMetric = (ref.read(measuresProvider)[s.activityId] ?? [])
@@ -524,12 +576,14 @@ class TrackingActions {
     required DateTime at,
     required List<Values> sets,
     String? note,
+    Set<String>? tags,
   }) async {
-    final e = old?.entry;
+    final e = old?.entry, id = e?.id ?? newId();
     final start = at.millisecondsSinceEpoch;
-    final change = await store.write(
-      await _entry(
-        id: e?.id ?? newId(),
+    final change = await store.write([
+      if (tags != null) ...TaskActions.retag(id, old?.tags ?? const {}, tags),
+      ...await _entry(
+        id: id,
         activityId: e?.activityId ?? activityId,
         taskId: e?.taskId ?? taskId,
         startedAt: start,
@@ -544,7 +598,7 @@ class TrackingActions {
             },
         ],
       ),
-    );
+    ]);
     return change.then(await ref.read(importer).settle(start, start));
   }
 

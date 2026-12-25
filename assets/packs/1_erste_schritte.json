@@ -1,0 +1,88 @@
+{
+ "fittodo": 1,
+ "id": "start",
+ "name": "Erste Schritte",
+ "about": "Eine kurze Tour zum Abhaken, mit Beispielen für Activity, Vorlage und Belohnung.",
+ "rows": {
+  "accounts": [
+   {"id": "muenzen", "kind": "currency", "name": "Münzen", "icon": "coin", "color": 4291463684, "sort": 0},
+   {"id": "wissen", "kind": "skill", "name": "Wissen", "icon": "brain", "color": 4283385573, "sort": 1}
+  ],
+  "metrics": [
+   {"id": "seiten", "name": "Seiten", "dimension": "count", "unit": "Seiten", "aggregation": "sum", "sort": 0}
+  ],
+  "tags": [
+   {"id": "roman", "name": "Roman", "color": 4287837162},
+   {"id": "sachbuch", "name": "Sachbuch", "color": 4278355143}
+  ],
+  "activities": [
+   {"id": "lesen", "name": "Lesen", "icon": "book", "color": 4283385573, "sort": 0}
+  ],
+  "activity_metrics": [
+   {"id": "lesen:time", "activity_id": "lesen", "metric_id": "time", "sort": 0, "mode": "timer", "steps": "5 10 30"},
+   {"id": "lesen:seiten", "activity_id": "lesen", "metric_id": "seiten", "sort": 1, "steps": "1 5 10"}
+  ],
+  "taggings": [
+   {"id": "lesen:roman", "owner": "lesen", "tag_id": "roman"},
+   {"id": "lesen:sachbuch", "owner": "lesen", "tag_id": "sachbuch"}
+  ],
+  "yields": [
+   {"id": "lesen:wissen:time", "owner": "lesen", "account": "wissen", "metric_id": "time", "unit": "min", "amount": 1, "exponent": 1},
+   {"id": "lesen:muenzen:time", "owner": "lesen", "account": "muenzen", "metric_id": "time", "unit": "min", "amount": 0.5, "exponent": 1},
+   {"id": "wischen:muenzen:", "owner": "wischen", "account": "muenzen", "amount": 5},
+   {"id": "menue:muenzen:", "owner": "menue", "account": "muenzen", "amount": 5},
+   {"id": "kurz:muenzen:", "owner": "kurz", "account": "muenzen", "amount": 5},
+   {"id": "schritte:muenzen:", "owner": "schritte", "account": "muenzen", "amount": 5},
+   {"id": "tracken:wissen:", "owner": "tracken", "account": "wissen", "amount": 0},
+   {"id": "tracken:muenzen:", "owner": "tracken", "account": "muenzen", "amount": 5},
+   {"id": "vorlage:muenzen:", "owner": "vorlage", "account": "muenzen", "amount": 5},
+   {"id": "shop:muenzen:", "owner": "shop", "account": "muenzen", "amount": 5},
+   {"id": "sync:muenzen:", "owner": "sync", "account": "muenzen", "amount": 5},
+   {"id": "reise:muenzen:", "owner": "reise", "account": "muenzen", "amount": 10}
+  ],
+  "goals": [
+   {"id": "lesen.time.week", "activity_id": "lesen", "metric_id": "time", "value": 7200, "period": "week"}
+  ],
+  "task_lists": [
+   {"id": "tour", "name": "Erste Schritte", "icon": "flag", "color": 4279203438, "sort": 0}
+  ],
+  "tasks": [
+   {"id": "wischen", "title": "Nach rechts wischen erledigt", "is_template": 0, "sort": 0, "notes": "Probiere es mit diesem Task. Nach links wischen plant ihn.\n\nWas die Richtungen tun, stellst du unter **Mehr → Bedienung** ein.", "xp": 10, "priority": 2},
+   {"id": "menue", "title": "Lange drücken öffnet das Menü", "is_template": 0, "sort": 1, "notes": "Dort stehen alle Aktionen, auch **Mehrere auswählen**.\n\nEin langer Druck auf ein Symbol ändert Symbol und Farbe.", "xp": 10},
+   {"id": "kurz", "title": "Einen Task mit Kurzsyntax anlegen", "is_template": 0, "sort": 2, "notes": "Tippe in das Feld unten zum Beispiel:\n\n`Einkaufen @morgen 18:00 p2 ~30min`\n\nDas Plus links daneben zeigt alle Kürzel.", "xp": 10},
+   {"id": "schritte", "title": "Alle Subtasks abhaken", "is_template": 0, "sort": 3, "notes": "Dieser Task schließt sich von selbst, sobald alle Subtasks fertig sind.", "xp": 10, "auto_complete": 1},
+   {"id": "schritte.1", "title": "Den ersten", "is_template": 0, "parent_id": "schritte", "sort": 4, "xp": 5},
+   {"id": "schritte.2", "title": "Den zweiten", "is_template": 0, "parent_id": "schritte", "sort": 5, "xp": 5},
+   {"id": "schritte.3", "title": "Den dritten", "is_template": 0, "parent_id": "schritte", "sort": 6, "xp": 5},
+   {"id": "tracken", "title": "Zehn Minuten lesen", "is_template": 0, "sort": 7, "notes": "Der Abspielknopf öffnet das Tracking-Fenster. Der Timer kennt das Ziel, und danach hakt sich der Task selbst ab.\n\nWähle dort ein Tag, dann siehst du im Verlauf, womit du die Zeit verbracht hast.", "xp": 10, "auto_complete": 1, "count_external": 1},
+   {"id": "vorlage", "title": "Die Vorlage „Reise vorbereiten“ auslösen", "is_template": 0, "sort": 8, "notes": "Unter **Listen → Vorlagen**. Ihre Termine zählen ab dem Tag, an dem du sie auslöst.\n\nVorlagen können sich auch wiederholen oder an einem Ort starten.", "xp": 10},
+   {"id": "shop", "title": "Den Filmabend kaufen", "is_template": 0, "sort": 9, "notes": "Unter **Belohnung**. Münzen gibt es für erledigte Tasks und fürs Lesen.", "xp": 10},
+   {"id": "sync", "title": "Ein zweites Gerät verbinden", "is_template": 0, "sort": 10, "notes": "**Mehr → Ordner wählen**: derselbe Syncthing-Ordner auf allen Geräten genügt.", "xp": 20},
+   {"id": "reise", "title": "Reise vorbereiten", "is_template": 1, "sort": 11, "notes": "Auslösen, wenn die Reise feststeht.", "due": "+7", "auto_complete": 1, "xp": 20},
+   {"id": "reise.1", "title": "Unterkunft bestätigen", "is_template": 1, "parent_id": "reise", "sort": 12, "xp": 5, "due": "+1"},
+   {"id": "reise.2", "title": "Packliste schreiben", "is_template": 1, "parent_id": "reise", "sort": 13, "xp": 5, "planned_start": "+4"},
+   {"id": "reise.3", "title": "Koffer packen", "is_template": 1, "parent_id": "reise", "sort": 14, "xp": 5, "planned_start": "+6T18:00"},
+   {"id": "reise.4", "title": "Pflanzen und Post klären", "is_template": 1, "parent_id": "reise", "sort": 15, "xp": 5, "due": "+5"}
+  ],
+  "list_entries": [
+   {"id": "wischen:tour", "task_id": "wischen", "list_id": "tour", "sort": 0},
+   {"id": "menue:tour", "task_id": "menue", "list_id": "tour", "sort": 1},
+   {"id": "kurz:tour", "task_id": "kurz", "list_id": "tour", "sort": 2},
+   {"id": "schritte:tour", "task_id": "schritte", "list_id": "tour", "sort": 3},
+   {"id": "tracken:tour", "task_id": "tracken", "list_id": "tour", "sort": 4},
+   {"id": "vorlage:tour", "task_id": "vorlage", "list_id": "tour", "sort": 5},
+   {"id": "shop:tour", "task_id": "shop", "list_id": "tour", "sort": 6},
+   {"id": "sync:tour", "task_id": "sync", "list_id": "tour", "sort": 7},
+   {"id": "reise:tour", "task_id": "reise", "list_id": "tour", "sort": 8}
+  ],
+  "targets": [
+   {"id": "tracken:lesen:time", "task_id": "tracken", "activity_id": "lesen", "metric_id": "time", "value": 600}
+  ],
+  "rewards": [
+   {"id": "film", "name": "Filmabend", "icon": "movie", "color": 4287837162, "sort": 0, "factor": 1.1}
+  ],
+  "prices": [
+   {"id": "film:muenzen", "reward_id": "film", "account": "muenzen", "amount": 30}
+  ]
+ }
+}
