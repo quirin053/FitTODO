@@ -22,6 +22,7 @@ import '../data/sync_runner.dart';
 import '../data/tracking.dart';
 import 'activity_page.dart';
 import 'common.dart';
+import 'connections.dart';
 import 'diagnosis_page.dart';
 import 'places.dart';
 import 'profiles.dart';
@@ -323,26 +324,7 @@ class SettingsPage extends ConsumerWidget {
                 ),
               ),
               const SectionTitle('Verbindungen'),
-              Card(
-                child: Column(
-                  children: [
-                    for (final (key, name) in const [
-                      ('health', 'Health Connect'),
-                      ('garmin', 'Garmin'),
-                      ('strava', 'Strava'),
-                    ])
-                      SwitchListTile(
-                        title: Text(name),
-                        subtitle: const Text(
-                          'Platzhalter, liefert noch keine Daten',
-                        ),
-                        value: settings['connector:$key'] == '1',
-                        onChanged: (on) =>
-                            save('connector:$key', on ? '1' : '0'),
-                      ),
-                  ],
-                ),
-              ),
+              const ConnectionTiles(),
               if (Platform.isAndroid) ...[
                 const SectionTitle('Berechtigungen'),
                 const _Permissions(),

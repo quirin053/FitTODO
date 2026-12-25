@@ -9,6 +9,7 @@ import '../core/dates.dart';
 import '../core/period.dart';
 import '../core/units.dart';
 import 'db.dart';
+import 'importer.dart';
 import 'ledger.dart';
 import 'providers.dart';
 import 'store.dart';
@@ -508,8 +509,11 @@ class TrackingActions {
       ),
       SessionsCompanion(id: Value(s.id), deleted: const Value(true)),
     ];
-    return (await store.write(rows))
+    final change = (await store.write(rows))
       ..gain = ref.read(ledgerProvider).describe(rows);
+    return change.then(
+      await ref.read(importer).settle(s.createdAt, s.createdAt),
+    );
   }
 
   /// Adds or changes an entry by hand. Values of 0 are removed.
@@ -523,7 +527,7 @@ class TrackingActions {
   }) async {
     final e = old?.entry;
     final start = at.millisecondsSinceEpoch;
-    return store.write(
+    final change = await store.write(
       await _entry(
         id: e?.id ?? newId(),
         activityId: e?.activityId ?? activityId,
@@ -541,6 +545,7 @@ class TrackingActions {
         ],
       ),
     );
+    return change.then(await ref.read(importer).settle(start, start));
   }
 
   Future<Change> deleteEntry(Entry e) async => store.write([
@@ -581,10 +586,11 @@ class TrackingActions {
           value: Value(value),
           deleted: Value(value <= 0),
         ),
-    ...await ref.read(ledgerProvider).ofEntry(id, activityId, _combine(sets)),
+    ...await ref.read(ledgerProvider).ofEntry(id, activityId, combine(sets)),
   ];
 
-  Values _combine(List<Values> sets) {
+  /// All sets together, each metric in its own way.
+  Values combine(List<Values> sets) {
     final how = {
       for (final m in ref.read(metricsProvider).value ?? <Metric>[])
         m.id: m.aggregation,

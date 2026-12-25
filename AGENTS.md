@@ -42,6 +42,7 @@ FitTODO ist eine private Offline-First-App für Android und Windows: Tasks, Acti
   - Ort: Google Maps im Vordergrund offen halten, sonst fragt der Emulator keine Position ab. Dann `adb emu geo fix <länge> <breite>` erst außerhalb, dann innerhalb.
   - NFC: `adb shell am start -a android.nfc.action.NDEF_DISCOVERED -d fittodo://start/<id>`
   - Näherungssensor: `adb emu sensor set proximity 0` (nah) oder `5` (fern)
+- Garmin und Strava ohne Konto: mit `--dart-define=GARMIN=http://10.0.2.2:<port>` und `--dart-define=STRAVA=…` gegen einen eigenen Server auf dem PC bauen. Echte Schlüssel gibt nur der Nutzer selbst ein.
 
 ## Befehle
 

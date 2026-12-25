@@ -1,5 +1,6 @@
 package app.fittodo
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+/** A fragment activity, because Health Connect needs one to ask for access. */
+class MainActivity : FlutterFragmentActivity()

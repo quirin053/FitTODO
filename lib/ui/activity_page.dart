@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/dates.dart';
 import '../core/units.dart';
 import '../data/db.dart';
+import '../data/importer.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
 import '../data/tracking.dart';
@@ -308,8 +309,13 @@ class EntryList extends ConsumerWidget {
               title: Text(t.describe(all[t.entry.activityId] ?? measures)),
               subtitle: Text(
                 [
-                  '${whenLabel(t.entry.day, today)}, '
-                      '${DateFormat.Hm('de').format(DateTime.fromMillisecondsSinceEpoch(t.entry.startedAt))}',
+                  if (t.entry.source.isNotEmpty &&
+                      t.entry.endedAt == t.entry.startedAt)
+                    '${whenLabel(t.entry.day, today)}, ganzer Tag'
+                  else
+                    '${whenLabel(t.entry.day, today)}, '
+                        '${DateFormat.Hm('de').format(DateTime.fromMillisecondsSinceEpoch(t.entry.startedAt))}',
+                  ?connectorNames[t.entry.source.split(':').first],
                   if (measures.isEmpty) ?names[t.entry.activityId],
                   if (t.entry.note.isNotEmpty) t.entry.note,
                 ].join(' · '),

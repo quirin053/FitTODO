@@ -27,7 +27,9 @@ Stand: 24.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf
 | Ansicht | Gespeicherter Filter | `SavedView`, `Filter` |
 | Profil | Getrennter Bereich wie privat oder Arbeit | `Profile`, `Tree.within` |
 | Auslöser | Ort, NFC-Tag, Zeitplan oder Hand, startet ein Template | `Source`, `PlaceTrigger` |
-| Verbindung | Fest eingebaute Datenquelle, abschaltbar | `Connector` |
+| Verbindung | Fest eingebaute Datenquelle, je Gerät verbunden | `Connector` |
+| Messwert | Ein Training oder die Summen eines Tages, wie der Dienst sie liefert | `Reading` |
+| Zuordnung | Welcher Metrik welcher Activity ein Wert einer Verbindung zählt | `Link` |
 
 ## 2. Datenmodell
 
@@ -85,6 +87,8 @@ erDiagram
         int startedAt
         int endedAt
         text day
+        text source "z. B. garmin:123, leer von Hand"
+        text mergedInto "Eintrag, in dem dieser aufging"
     }
     ENTRY_VALUE {
         int setIndex
@@ -96,13 +100,14 @@ erDiagram
 |---|---|
 | `sessions`, `settings` | Laufendes Tracking, gemeinsame Einstellungen |
 | `profiles` | Name, Symbol und Farbe. Das Standardprofil `main` gibt es immer |
+| `links` | Zuordnung mit der ID `garmin:running.distance` zu Activity und Metrik |
 | `reminders` | Eigener Zeitpunkt oder Minuten vor einem Termin des Tasks |
 | `views`, `triggers` | Gespeicherte Filter, Auslöse-Protokoll je Gerät |
 | `accounts`, `yields`, `bookings` | Währungen und Skills, Erträge, Buchungen |
 | `rewards`, `prices`, `purchases` | Shop und Inventar |
 | `goals` | Zielwert je Activity, Metrik und Zeitraum |
 | `places`, `place_triggers` | Orte und welche Templates sie auslösen |
-| Nur lokal: `locals`, `outbox`, `imported`, `logs` | Geräte-ID und Ordner, noch nicht geschriebene Änderungen, gelesene Dateien, Diagnose |
+| Nur lokal: `locals`, `outbox`, `imported`, `logs` | Geräte-ID und Ordner, noch nicht geschriebene Änderungen, gelesene Dateien, Diagnose, Zugangsschlüssel der Verbindungen |
 
 **Schema erweitern.** Tabellen wachsen nur. Beim Update legt die App alles an, was in der Datei noch fehlt. Es genügt, die Tabelle zu ändern und `schemaVersion` zu erhöhen. Mitgelieferte Metriken und das Standardprofil sind auf allen Geräten gleich und werden erst mitgeschrieben, wenn sie geändert sind. Ein Backup setzt sie deshalb auf ihren Ausgangswert zurück, statt sie zu löschen.
 
@@ -223,14 +228,41 @@ Syncthing überträgt nur Dateien. Die App sorgt dafür, dass nie zwei Geräte d
 - **Benachrichtigungen.** `Publisher` berechnet, was sichtbar oder geplant sein soll. `Notifications` überträgt nur die Unterschiede. Jeder Hinweis bildet eine eigene Gruppe. Sonst fasst Android sie zusammen, und ein Tipp öffnet nur die App statt des Tasks. Nach einem Neustart stellt Android die Alarme wieder her.
 - `RelayActivity` ist unsichtbar und nimmt geteilte Texte, Tipps auf das Widget und NFC-Tags an.
 - **Orte** überwachen die Google-Play-Dienste, auch bei beendeter App. Sie lösen typischerweise erst nach 2 bis 6 Minuten aus. Android vergisst sie bei Neustart und App-Update, dann meldet ein Empfänger sie sofort neu an. Zusätzlich erneuert die App sie täglich.
-- Die **Karte** lädt Kacheln von OpenStreetMap, der Server sieht also den gezeigten Ausschnitt. Sonst geht nichts ins Netz.
+- Die **Karte** lädt Kacheln von OpenStreetMap, der Server sieht also den gezeigten Ausschnitt. Sonst geht nur ins Netz, was eine verbundene Quelle abruft (Abschnitt 7).
 - **NFC-Tags** tragen eine Adresse: `fittodo://start/<template>` oder `fittodo://track/<activity>`. Sie gelten damit auf allen Geräten.
 - Release-Builds laufen ohne Verkleinerung (`isMinifyEnabled = false`), sonst fehlen Klassen der Hintergrunddienste.
 - **Windows** erinnert nur, solange die App offen ist. Widget, Orte, NFC und Sensor gibt es dort nicht.
 
 ## 7. Verbindungen
 
-Health Connect, Garmin und Strava sind fest eingebaut und in den Einstellungen schaltbar. Bis nach Base sind sie **Platzhalter ohne Daten**. Danach wird jede Statistik einzeln eingebunden und von Hand einer Metrik zugeordnet. Zugangswege und offene Punkte stehen in [REFERENCES.md](REFERENCES.md#garmin-und-health-connect).
+Health Connect (nur Android), Garmin und Strava sind fest eingebaut. Sie liefern nur Werte, keine Activities: Erst eine **Zuordnung** macht aus einem Wert einen Eintrag. Zugangswege und Eigenheiten der Dienste stehen in [REFERENCES.md](REFERENCES.md#garmin-strava-und-health-connect).
+
+```mermaid
+flowchart LR
+    D["Dienst"] --> C["Connector"] --> R["Reading"]
+    R --> I["Importer"]
+    L["Zuordnungen"] --> I
+    I --> E["Einträge und Buchungen"]
+    M["Einträge von Hand"] --> Z["Zusammenführen"]
+    E --> Z
+```
+
+**Zugang.** Schlüssel und Token liegen in `locals`. Sie werden nicht abgeglichen und stehen in keinem Backup. Ein verbundenes Gerät genügt, denn Zuordnungen und Einträge kommen über den Abgleich zu allen.
+
+**Abruf.** Beim Öffnen der App und im Hintergrund, höchstens alle zehn Minuten, dazu von Hand. Abgerufen wird ab sieben Tage vor dem letzten Lauf, weil Uhren oft verspätet liefern. Nach einer geänderten Zuordnung gilt sie für alles seit „Daten ab“.
+
+**Import.**
+- Die ID eines Eintrags folgt aus Dienst, Messwert und Activity. Deshalb ändert ein zweiter Import nichts, auch nicht auf einem anderen Gerät.
+- Importierte Werte haben einen Zeitstempel ohne Datum. Daran erkennt der Import, was von Hand geändert wurde, und lässt es stehen. Gelöschte Importe kommen nicht wieder.
+- Wird eine Zuordnung geändert oder entfernt, ziehen die Einträge um oder verschwinden. Löscht der Dienst selbst ein Training, bleibt der Eintrag.
+- Tageswerte sind eigene Einträge ohne Uhrzeit und zählen zusätzlich zu Trainings. Liefern mehrere Dienste denselben Tageswert für dieselbe Metrik, zählt nur einer.
+
+**Zusammenführen.** Zwei Einträge derselben Activity meinen dasselbe Training, wenn sie sich mindestens über die Hälfte des kürzeren überschneiden. Ein nachgetragener Eintrag ohne Dauer passt bis zu einer Stunde vor oder nach dem Training, und nur zu einem je Dienst.
+
+- Rang: von Hand, Garmin, Strava, Health Connect. Der bessere Eintrag bleibt sichtbar, der andere wird mit `mergedInto` ausgeblendet, seine Buchungen werden zurückgenommen.
+- Fehlende Werte des sichtbaren Eintrags kommen aus dem ausgeblendeten. Verliert der sichtbare seine Zuordnung, erscheint der andere wieder.
+- Geprüft wird nach jedem Import und nach jedem Eintrag von Hand. Rückgängig nimmt beides zurück.
+- Wer den sichtbaren Eintrag löscht, löscht das Training. Der ausgeblendete erscheint dann nicht wieder.
 
 ## 8. Risiken
 

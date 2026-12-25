@@ -16,6 +16,7 @@ import 'package:workmanager/workmanager.dart';
 
 import '../data/backup.dart';
 import '../data/db.dart';
+import '../data/importer.dart';
 import '../data/places.dart';
 import '../data/providers.dart';
 import '../data/recurrence.dart';
@@ -23,6 +24,7 @@ import '../data/store.dart';
 import '../data/sync.dart';
 import '../data/task_actions.dart';
 import '../data/tracking.dart';
+import 'connectors.dart';
 import 'notifications.dart';
 import 'publisher.dart';
 
@@ -104,6 +106,7 @@ Future<void> runCommand(String command) async {
     overrides: [
       storeProvider.overrideWithValue(store),
       notificationsProvider.overrideWithValue(notifications),
+      connectorsProvider.overrideWithValue(allConnectors(store)),
     ],
   );
   try {
@@ -184,6 +187,8 @@ final commands = Provider(
         .where((s) => s.id == id)
         .firstOrNull;
     switch (verb) {
+      case 'sync':
+        await ref.read(importer).run();
       case 'done':
         final task = ref.read(treeProvider).byId[id];
         if (task?.status == Status.open) await tasks.close(task!);

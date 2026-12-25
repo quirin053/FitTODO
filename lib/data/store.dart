@@ -256,6 +256,7 @@ class Store {
     TriggersCompanion() => db.triggers,
     PlacesCompanion() => db.places,
     PlaceTriggersCompanion() => db.placeTriggers,
+    LinksCompanion() => db.links,
     AccountsCompanion() => db.accounts,
     YieldsCompanion() => db.yields,
     BookingsCompanion() => db.bookings,
@@ -264,6 +265,13 @@ class Store {
     PurchasesCompanion() => db.purchases,
     _ => throw ArgumentError(row),
   } as TableInfo).actualTableName;
+
+  /// Whether nobody ever entered this column by hand. Holds for rows that were
+  /// written with `auto` and without a date.
+  static bool isAuto(String meta, String field) {
+    final stamp = stampIn(meta, field);
+    return stamp.isEmpty || stamp.startsWith('0' * 9);
+  }
 
   /// Stamp of one column of a row with this [meta].
   static String stampIn(String meta, String field) =>
