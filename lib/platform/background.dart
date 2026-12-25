@@ -20,6 +20,7 @@ import '../data/db.dart';
 import '../data/importer.dart';
 import '../data/places.dart';
 import '../data/providers.dart';
+import '../data/quick_tasks.dart';
 import '../data/recurrence.dart';
 import '../data/store.dart';
 import '../data/sync.dart';
@@ -151,7 +152,11 @@ Future<void> runAlone(ProviderContainer c, String command) async {
   final folder = await store.local('syncDir');
   if (folder == null) return;
   try {
-    if (await FolderSync(store, folder).run() > 0) await follow();
+    final sync = FolderSync(store, folder), files = await sync.run();
+    if (files > 0) await reload(c);
+    final added = await c.read(inbox).take(folder);
+    if (files + added > 0) await follow();
+    if (added > 0) await sync.push();
     await store.log('Abgeglichen ($command)');
   } on FileSystemException {
     await store.log('Kein Zugriff auf den Sync-Ordner');

@@ -620,6 +620,14 @@ class _SyncCard extends ConsumerWidget {
             ),
             onTap: () => _choose(context, ref),
           ),
+          const ListTile(
+            leading: Icon(Icons.inbox_outlined),
+            title: Text('Eingang'),
+            subtitle: Text(
+              'Textdateien im Unterordner „eingang“ werden zu Tasks, einer je '
+              'Zeile mit Kurzsyntax. Danach wird die Datei gelöscht.',
+            ),
+          ),
           ListTile(
             leading: const Icon(Icons.link_off),
             title: const Text('Abgleich beenden'),

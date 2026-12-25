@@ -38,6 +38,12 @@ class Folder {
 
   Future<String> read(String name) => File(p.join(path, name)).readAsString();
 
+  Future<List<int>> bytes(String name) =>
+      File(p.join(path, name)).readAsBytes();
+
+  Future<DateTime> modified(String name) =>
+      File(p.join(path, name)).lastModified();
+
   /// Others see the file only once it is complete.
   Future<void> write(String name, String text) async {
     final target = File(p.join(path, name));

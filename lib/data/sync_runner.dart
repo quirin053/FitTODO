@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'backup.dart';
 import 'folder.dart';
 import 'providers.dart';
+import 'quick_tasks.dart';
 import 'store.dart';
 import 'sync.dart';
 
@@ -77,7 +78,10 @@ class SyncRunner extends Notifier<SyncState> {
     if (folder == null) return;
     String? error;
     try {
-      await FolderSync(_store, folder).run();
+      // Fresh changes have to arrive everywhere before texts refer to them.
+      if (await FolderSync(_store, folder).run() == 0) {
+        await ref.read(inbox).take(folder);
+      }
     } on FileSystemException {
       error = 'Kein Zugriff auf den Ordner';
     } on NewerVersionException catch (e) {

@@ -16,6 +16,8 @@ extension type _Folders._(JSObject _) implements JSObject {
     String kind,
   );
   external JSPromise<JSString> read(String id, String name);
+  external JSPromise<JSArrayBuffer> bytes(String id, String name);
+  external JSPromise<JSNumber> modified(String id, String name);
   external JSPromise<JSAny?> write(String id, String name, String text);
   external JSPromise<JSAny?> remove(String id, String name);
 }
@@ -47,6 +49,14 @@ class Folder {
 
   Future<String> read(String name) async =>
       (await _try(() => _folders.read(path, name))).toDart;
+
+  Future<List<int>> bytes(String name) async =>
+      (await _try(() => _folders.bytes(path, name))).toDart.asUint8List();
+
+  Future<DateTime> modified(String name) async =>
+      DateTime.fromMillisecondsSinceEpoch(
+        (await _try(() => _folders.modified(path, name))).toDartInt,
+      );
 
   Future<void> write(String name, String text) =>
       _try(() => _folders.write(path, name, text));

@@ -1,56 +1,18 @@
 import 'dart:async';
 
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/dates.dart';
 import '../core/quick_add.dart';
-import '../data/db.dart';
-import '../data/ledger.dart';
 import '../data/providers.dart';
+import '../data/quick_tasks.dart';
 import '../data/store.dart';
 import '../data/task_actions.dart';
-import '../data/tracking.dart';
 import '../platform/notifications.dart';
 import 'common.dart';
 import 'task_view.dart';
-
-/// Everything the short syntax can refer to.
-final namesProvider = Provider((ref) {
-  final tree = ref.watch(hereProvider);
-  final accounts = tree.ownAccounts;
-  final activities = [
-    for (final a in ref.watch(ownActivitiesProvider))
-      if (!a.archived) a,
-  ];
-  final measures = ref.watch(measuresProvider);
-  return Names(
-    lists: {for (final l in tree.lists) l.id: l.name},
-    tasks: {
-      for (final t in tree.tasks)
-        if (t.status == Status.open) t.id: t.title,
-    },
-    activities: {for (final a in activities) a.id: a.name},
-    quantities: {
-      for (final a in activities)
-        a.id: [
-          for (final m in measures[a.id] ?? const <Measure>[])
-            (id: m.id, dimension: m.dimension, unit: m.unit),
-        ],
-    },
-    currencies: {
-      for (final a in accounts)
-        if (a.kind == AccountKind.currency) a.id: a.name,
-    },
-    tags: {for (final t in tree.tags.values) t.id: t.name},
-    skills: {
-      for (final a in accounts)
-        if (a.kind == AccountKind.skill) a.id: a.name,
-    },
-  );
-});
 
 /// Counts requests from outside, such as from the widget.
 final quickAddRequests = NotifierProvider(QuickAddRequests.new);
@@ -127,13 +89,8 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     }
   }
 
-  /// Every line becomes a task, without its bullet.
   Future<void> _paste(String text) async {
-    final bullet = RegExp(r'^\s*(?:(?:[-*+•]|\d+[.)])\s+)?(?:\[[ xX]\]\s+)?');
-    final lines = [
-      for (final l in text.split(RegExp(r'[\r\n]+')))
-        if (l.replaceFirst(bullet, '').trim() case final s when s.isNotEmpty) s,
-    ];
+    final lines = taskLines(text);
     if (lines.length < 2) {
       _controller.text = lines.firstOrNull ?? '';
       return;
@@ -163,37 +120,15 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
   }
 
   Future<Change> _create(QuickAdd q) async {
-    final view = widget.view, today = ref.read(todayProvider);
-    final base = q.base ?? today, repeats = q.repeat != null;
-    String? when(String? w) => repeats ? toRelative(w, base) : w;
+    final view = widget.view;
     final planned =
-        q.planned ?? (view.id == TaskView.today.id && !repeats ? today : null);
+        q.planned ??
+        (view.id == TaskView.today.id && q.repeat == null
+            ? ref.read(todayProvider)
+            : null);
     final (_, change) = await ref
         .read(taskActions)
-        .add(
-          TasksCompanion(
-            title: Value(q.title),
-            priority: Value(q.priority),
-            plannedStart: Value(when(planned)),
-            due: Value(when(q.due)),
-            isTemplate: Value(repeats),
-            rrule: Value(q.repeat?.rule),
-            repeatFrom: Value(repeats ? base : null),
-            afterDone: Value(q.afterDone),
-            parentId: Value(q.parentId),
-            estimate: Value(q.estimate),
-            xp: Value.absentIfNull(q.xp),
-          ),
-          lists: {?q.listId ?? (q.parentId == null ? view.listId : null)},
-          remind: ref.read(autoRemindProvider),
-          attached: (id) => [
-            for (final MapEntry(:key, :value) in q.targets.entries)
-              TaskActions.target(id, q.activityId!, key, value),
-            for (final MapEntry(:key, :value) in q.rewards.entries)
-              Ledger.gives(id, key, amount: value ?? 0),
-            for (final t in q.tags) TaskActions.tag(id, t),
-          ],
-        );
+        .addQuick(q, planned: planned, listId: view.listId);
     if (ref.read(autoRemindProvider) &&
         [planned, q.due].any((w) => w?.contains('T') ?? false)) {
       await ref.read(notificationsProvider)?.askPermission();
