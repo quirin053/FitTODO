@@ -23,6 +23,7 @@ import '../data/prompts.dart';
 import '../data/providers.dart';
 import '../data/quick_tasks.dart';
 import '../data/recurrence.dart';
+import '../data/routines.dart';
 import '../data/store.dart';
 import '../data/sync.dart';
 import '../data/task_actions.dart';
@@ -176,6 +177,9 @@ Future<void> reload(ProviderContainer c) async {
     ..listen(activitiesProvider, (_, _) {})
     ..listen(dayStartProvider, (_, _) {})
     ..listen(watchedPlacesProvider, (_, _) {})
+    ..listen(routinesProvider, (_, _) {})
+    ..listen(guidedProvider, (_, _) {})
+    ..listen(voiceProvider, (_, _) {})
     ..listen(answeredProvider, (_, _) {})
     ..invalidate(rowsProvider)
     ..invalidate(sessionsProvider)
@@ -196,7 +200,10 @@ final commands = Provider(
         .firstOrNull;
     switch (verb) {
       case 'sync':
+        await ref.read(routineActions).finishOver();
         await ref.read(importer).run();
+      case 'over':
+        await ref.read(routineActions).finishOver();
       case 'done':
         final task = ref.read(treeProvider).byId[id];
         if (task?.status == Status.open) await tasks.close(task!);
@@ -209,8 +216,15 @@ final commands = Provider(
         ]);
       case 'pause' when session?.running ?? false:
         await tracking.pause(session!);
+      case 'resume' when session?.routineId != null:
+        await ref.read(routineActions).resume(session!.id);
       case 'resume' when session != null:
         await tracking.start(session.id);
+      case 'next' when session?.routineId != null:
+        await ref.read(routineActions).next(session!.id);
+        await ref.read(routineActions).finishOver();
+      case 'set' when session != null:
+        await tracking.addSet(session);
       case 'save' when session != null:
         await tracking.finish(session);
       case 'plus' when session != null:

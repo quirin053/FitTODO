@@ -8,7 +8,9 @@ import '../data/places.dart';
 import '../data/prompts.dart';
 import '../data/providers.dart';
 import '../data/reminders.dart';
+import '../data/routines.dart';
 import '../data/tracking.dart';
+import 'coach.dart';
 import 'geofences.dart';
 import 'notifications.dart';
 import 'system.dart';
@@ -26,6 +28,7 @@ final loaded = Provider(
         ref.read(activitiesProvider.future),
         ref.read(metricsProvider.future),
         ref.read(activityMetricsProvider.future),
+        ref.read(routinesProvider.future),
         ref.read(settingsProvider.future),
         ref.read(chosenProfileProvider.future),
         ref.read(placesProvider.future),
@@ -86,6 +89,7 @@ class Publisher {
           await notes(),
           late: state != AppLifecycleState.resumed,
         );
+        await ref.read(coach).run();
         if (isAndroid) await ref.read(homeWidgets).run();
         await ref.read(geofences).run();
       }
@@ -147,7 +151,60 @@ class Publisher {
     );
   }
 
+  /// Only the present phase. Coach.kt moves it on.
+  Iterable<Note> _routine(Session s, int now) sync* {
+    final here = s.positionAt(now), over = here.index >= s.phases.length;
+    final name = ref.read(routineActions).nameOf(s.routineId!);
+    final save = {'save:${s.id}': 'Speichern'};
+    final payload = 'session:${s.id}';
+    final stage = over
+        ? null
+        : ref
+              .read(coach)
+              .stageOf(s, here.index, now - (here.since * 1000).round());
+    if (stage == null || !s.running) {
+      yield Note(
+        'run:${s.id}',
+        Channel.running,
+        stage?.title ?? name,
+        body: stage == null ? 'Fertig' : 'Pausiert · ${stage.text}',
+        payload: payload,
+        actions: {if (stage != null) 'resume:${s.id}': 'Fortsetzen', ...save},
+      );
+      return;
+    }
+    yield Note(
+      'run:${s.id}',
+      Channel.running,
+      stage.title,
+      body: stage.text,
+      payload: payload,
+      clock: (when: stage.when, down: stage.down, end: null),
+      actions: {'pause:${s.id}': 'Pause', 'next:${s.id}': 'Weiter'},
+    );
+    if (!stage.down) {
+      yield _forgotten(s, name, stage.when);
+    }
+  }
+
+  Note _forgotten(Session s, String title, int since) {
+    final hours = ref.read(longSessionProvider);
+    return Note(
+      'long:${s.id}',
+      Channel.reminder,
+      'Läuft $title noch?',
+      body: 'Seit $hours Stunden',
+      at: since + hours * 3600000,
+      payload: 'session:${s.id}',
+      actions: {'pause:${s.id}': 'Pause', 'save:${s.id}': 'Speichern'},
+    );
+  }
+
   Iterable<Note> _session(Session s, int now) sync* {
+    if (s.routineId != null) {
+      yield* _routine(s, now);
+      return;
+    }
     final tracking = ref.read(trackingActions);
     final title = tracking.titleOf(s);
     final counted = describeSets([
@@ -165,13 +222,36 @@ class Publisher {
     final progress = reached == null
         ? null
         : (reached.done / reached.of * 100).floor().clamp(0, 100);
+    final resting = s.resting(now);
     final values = [
+      if (resting) 'Satzpause',
       if (counted.isNotEmpty) counted,
       if (reached != null)
         reached.done < reached.of
             ? 'noch ${counter!.format(reached.of - reached.done)}'
             : 'Ziel erreicht',
     ];
+    final next = {
+      if (usesSets(
+            tracking.activityOf(s),
+            ref.read(measuresProvider)[s.activityId] ?? const [],
+          ) &&
+          tracking.hasOpenSet(s))
+        'set:${s.id}': 'Satz fertig',
+    };
+    if (resting) {
+      yield Note(
+        'rest:${s.id}',
+        Channel.timer,
+        'Pause vorbei',
+        body: '$title · Satz ${s.doneSets.length + 1}',
+        at: s.restUntil,
+        payload: payload,
+      );
+    }
+    // Android shows three of them.
+    Map<String, String> actions(Map<String, String> first) =>
+        Map.fromEntries({...first, ...plus, ...next, ...save}.entries.take(3));
     if (!s.running) {
       final timed = tracking.isTimed(s) || s.collected > 0;
       final time = formatDuration(s.counted(now));
@@ -182,11 +262,14 @@ class Publisher {
         title,
         body: body.isEmpty ? null : body,
         payload: payload,
-        chip: timed || counter == null
+        chip: resting
+            ? null
+            : timed || counter == null
             ? time
             : counter.format(tracking.totalOf(s, counter)),
+        clock: resting ? (when: s.restUntil!, down: true, end: null) : null,
         progress: progress,
-        actions: {if (timed) 'resume:${s.id}': 'Weiter', ...plus, ...save},
+        actions: actions({if (timed) 'resume:${s.id}': 'Weiter'}),
       );
       return;
     }
@@ -202,13 +285,15 @@ class Publisher {
         body: values.isEmpty ? null : values.join(' · '),
         payload: payload,
         progress: progress,
-        clock: (
-          when: end ?? zero,
-          down: end != null,
-          // Without overflow the clock disappears when the timer ends.
-          end: end != null && !s.overflow ? end : null,
-        ),
-        actions: {'pause:${s.id}': 'Pause', ...plus, ...save},
+        clock: resting
+            ? (when: s.restUntil!, down: true, end: null)
+            : (
+                when: end ?? zero,
+                down: end != null,
+                // Without overflow the clock disappears when the timer ends.
+                end: end != null && !s.overflow ? end : null,
+              ),
+        actions: actions({'pause:${s.id}': 'Pause'}),
       );
     }
     if (end != null) {
@@ -223,16 +308,7 @@ class Publisher {
       );
     }
     if (end == null || s.overflow) {
-      final hours = ref.read(longSessionProvider);
-      yield Note(
-        'long:${s.id}',
-        Channel.reminder,
-        'Läuft $title noch?',
-        body: 'Seit $hours Stunden',
-        at: (end ?? zero) + hours * 3600000,
-        payload: payload,
-        actions: {'pause:${s.id}': 'Pause', ...save},
-      );
+      yield _forgotten(s, title, end ?? zero);
     }
   }
 }

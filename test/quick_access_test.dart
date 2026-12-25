@@ -4,6 +4,7 @@ import 'package:fittodo/data/db.dart';
 import 'package:fittodo/data/places.dart';
 import 'package:fittodo/data/prompts.dart';
 import 'package:fittodo/data/providers.dart';
+import 'package:fittodo/data/routines.dart';
 import 'package:fittodo/data/task_actions.dart';
 import 'package:fittodo/data/tracking.dart';
 import 'package:fittodo/platform/background.dart';
@@ -91,6 +92,7 @@ void main() {
       treeProvider,
       profileProvider,
       sessionsProvider,
+      routinesProvider,
       measuresProvider,
       activitiesProvider,
       snoozeProvider,
