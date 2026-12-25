@@ -73,17 +73,19 @@ flutter pub get
 
 ```powershell
 flutter devices                    # zeigt angeschlossene Geräte und ihre ID
-flutter run                        # Debug-Version mit Hot Reload
+flutter run                        # „FitTODO Dev“ mit Hot Reload
 flutter build apk --release        # APK für den Alltag
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Release-APKs tragen den Debug-Schlüssel des PCs, auf dem sie gebaut wurden. Android aktualisiert eine installierte App nur mit demselben Schlüssel. Kommt die neue APK von einem anderen PC, musst du die App vorher deinstallieren, und dabei gehen ihre Daten verloren. **Speichere vorher ein Backup.**
+`flutter run` installiert „FitTODO Dev“ als eigene App mit eigenen Daten neben der Alltags-App. Wähle in ihr nicht den Sync-Ordner mit deinen echten Daten.
+
+Release-APKs tragen den Debug-Schlüssel des PCs, auf dem sie gebaut wurden. Android aktualisiert eine installierte App nur mit demselben Schlüssel. Kommt die neue APK von einem anderen PC, musst du die App vorher deinstallieren, und dabei gehen ihre Daten verloren. **Speichere vorher ein Backup.** Bewahre eine Kopie von `%USERPROFILE%\.android\debug.keystore` außerhalb des PCs auf, ohne sie sind nach einem Defekt keine Updates mehr möglich.
 
 ### Windows
 
 ```powershell
-flutter run -d windows
+flutter run -d windows             # Testversion mit eigener Datenbank
 flutter build windows              # Ergebnis: build\windows\x64\runner\Release\fittodo.exe
 ```
 

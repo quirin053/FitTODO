@@ -22,9 +22,20 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["scheme"] = "fittodo"
+        manifestPlaceholders["suffix"] = ""
     }
 
     buildTypes {
+        // An app of its own for development, next to the one with real data.
+        // Its scheme is the one of appScheme in system.dart.
+        configureEach {
+            if (name != "release") {
+                applicationIdSuffix = ".dev"
+                manifestPlaceholders["scheme"] = "fittodo-dev"
+                manifestPlaceholders["suffix"] = " Dev"
+            }
+        }
         release {
             // Private app, installed directly: the debug key is enough.
             signingConfig = signingConfigs.getByName("debug")

@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/common.dart';
 
@@ -499,7 +500,9 @@ class Db extends _$Db {
     : super(
         executor ??
             driftDatabase(
-              name: 'fittodo',
+              // Development never touches real data, on Windows both versions
+              // share a folder.
+              name: kReleaseMode ? 'fittodo' : 'fittodo_dev',
               native: const DriftNativeOptions(
                 databaseDirectory: getApplicationSupportDirectory,
                 setup: _setup,

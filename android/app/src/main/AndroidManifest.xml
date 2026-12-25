@@ -32,7 +32,7 @@
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY"/>
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"/>
     <application
-        android:label="FitTODO"
+        android:label="FitTODO${suffix}"
         android:allowBackup="false"
         android:requestLegacyExternalStorage="true"
         android:name="${applicationName}"
@@ -77,7 +77,7 @@
             android:name=".RelayActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:label="Als Task ablegen"
+            android:label="Als Task ablegen${suffix}"
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
@@ -89,17 +89,17 @@
             <intent-filter>
                 <action android:name="android.nfc.action.NDEF_DISCOVERED"/>
                 <category android:name="android.intent.category.DEFAULT"/>
-                <data android:scheme="fittodo"/>
+                <data android:scheme="${scheme}"/>
             </intent-filter>
             <!-- The way back from signing in at Strava. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="fittodo" android:host="localhost"/>
+                <data android:scheme="${scheme}" android:host="localhost"/>
             </intent-filter>
         </activity>
-        <receiver android:exported="false" android:label="Heute" android:name=".TodayWidget">
+        <receiver android:exported="false" android:label="Heute${suffix}" android:name=".TodayWidget">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>

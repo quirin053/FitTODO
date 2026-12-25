@@ -334,7 +334,7 @@ class TemplateTriggers extends ConsumerWidget {
                   label: const Text('NFC-Tag'),
                   onPressed: () => writeTag(
                     context,
-                    'fittodo://start/${template.id}',
+                    '$appScheme://start/${template.id}',
                     'legt er „${template.title}“ an',
                   ),
                 ),
