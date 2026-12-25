@@ -14,7 +14,7 @@ Jeder Teil hat dieselben Kapitel mit denselben Nummern, Kapitel ohne Eintrag feh
 - **Base:** für die erste nutzbare Version nötig, umgesetzt
 - **Fertig:** nach Base umgesetzt
 - **Aktiv dagegen:** aktiv dagegen entschieden, passt bewusst nicht zum Konzept
-- **Geplant (M15):** einem Meilenstein der Roadmap zugeordnet. M15 bis M21 sind ein Vorschlag und noch nicht freigegeben
+- **Geplant (M18):** von dir freigegeben und diesem Meilenstein der Roadmap zugeordnet
 - **Optional:** sinnvoll, noch offen
 - **Nicht geplant:** derzeit kein Bedarf, aber nicht ausgeschlossen
 
@@ -305,12 +305,12 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | ID | Feature | Kurzbeschreibung | Quelle | Rang | Aufwand | Abhängigkeiten | Begründung |
 |---|---|---|---|---|---|---|---|
 | TPL-11 | Vorschau | Kommende Instanzen in Ansichten zeigen | S | Optional | M | TPL-03 | Lohnt erst mit Zeitplan (DAT-11) |
-| TPL-13 | Verkettung | Abschluss eines Tasks löst ein Template aus | P | Geplant (M19) | S | TPL-01 | Mächtig, braucht Schutz vor Schleifen |
+| TPL-13 | Verkettung | Abschluss eines Tasks löst ein Template aus | P | Optional | S | TPL-01 | Mächtig, braucht Schutz vor Schleifen |
 | TPL-15 | Instanz unter festem Elternteil | Neue Instanz wird Subtask eines laufenden Projekts | E | Optional | S | TPL-01, TSK-03 | Nützlich, aber selten |
 | TPL-16 | Dauer aus Erfahrung | Vorlagen schlagen die Dauer aus den getrackten Zeiten früherer Instanzen vor | E | Optional | S | TPL-01, TSK-14 | Schätzungen werden von selbst besser |
-| TPL-17 | Mehrmals am Tag | Wiederholung zu mehreren Uhrzeiten, etwa 8, 14 und 20 Uhr | E | Geplant (M19) | M | TPL-03, TPL-04 | Medikamente und kurze Übungen. Bisher gibt es nur ganze Tage |
-| TPL-18 | Platzhalter | `{Datum}`, `{KW}` und `{Nr}` im Titel, dazu Felder, die beim Auslösen abgefragt werden | E | Geplant (M19) | M | TPL-01 | Instanzen lassen sich unterscheiden, ohne sie umzubenennen |
-| TPL-19 | Bluetooth-Auslöser | Verbinden oder Trennen eines Geräts löst eine Vorlage aus oder öffnet ein Tracking-Fenster, etwa Auto oder Kopfhörer | E | Geplant (M19) | M | TPL-01, TRK-01, PLT-02 | Reagiert ohne die 2 bis 6 Minuten eines Orts. Android weckt die App dafür auch, wenn sie beendet ist |
+| TPL-17 | Mehrmals am Tag | Wiederholung zu mehreren Uhrzeiten, etwa 8, 14 und 20 Uhr | E | Optional | M | TPL-03, TPL-04 | Medikamente und kurze Übungen. Bisher gibt es nur ganze Tage |
+| TPL-18 | Platzhalter | `{Datum}`, `{KW}` und `{Nr}` im Titel, dazu Felder, die beim Auslösen abgefragt werden | E | Optional | M | TPL-01 | Instanzen lassen sich unterscheiden, ohne sie umzubenennen |
+| TPL-19 | Bluetooth-Auslöser | Verbinden oder Trennen eines Geräts löst eine Vorlage aus oder öffnet ein Tracking-Fenster, etwa Auto oder Kopfhörer | E | Nicht geplant | M | TPL-01, TRK-01, PLT-02 | Von dir als nicht geplant festgelegt. Orte und NFC-Tags lösen schon aus (TPL-06, TPL-12) |
 
 ### 3. Termine, Priorität und Erinnerung
 
@@ -319,7 +319,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | DAT-10 | Gerätekalender anzeigen | Termine lesend in „Heute“ | S | Optional | M | LST-06 | Weitere Berechtigung, kein Kernnutzen |
 | DAT-11 | Zeitplan | Tagesansicht mit Zeitblöcken | S | Optional | L | DAT-02 | Großer Aufwand auf kleinem Bildschirm |
 | DAT-12 | Energiestand | Energiebalken beeinflusst die Sortierung | L | Nicht geplant | M | DAT-09 | Zusätzlicher Pflegeaufwand, in deinen Notizen nicht erwähnt |
-| DAT-14 | Dringlichkeit einstellen | Gewicht von Priorität und Frist sowie den Vorlauf wählen | E | Geplant (M15) | S | DAT-09 | Halb und halb und 14 Tage sind bisher fest |
+| DAT-14 | Dringlichkeit einstellen | Gewicht von Priorität und Frist sowie den Vorlauf wählen | E | Optional | S | DAT-09 | Halb und halb und 14 Tage sind bisher fest |
 | DAT-15 | Tagesbudget | „Heute“ zeigt die Summe der erwarteten Dauern gegen deine verfügbare Zeit | E | Optional | S | TSK-14, LST-06 | Zeigt morgens, ob der Tag überladen ist |
 | DAT-16 | Hartnäckige Erinnerungen | Wiederholen sich bis zum Abhaken, Schlummerzeiten frei wählbar | E | Geplant (M18) | S | DAT-06, DAT-07 | Eine weggewischte Erinnerung ist sonst verloren. Bisher fest 10 min und 1 h |
 | DAT-17 | Auszeit | Zeitraum für Urlaub oder Krankheit: Wiederholungen ruhen, Serien von Vorlagen und Goals reißen nicht | E | Geplant (M17) | M | TPL-08, STA-03, ACT-07 | TPL-08 pausiert nur einzelne Vorlagen, Goals lassen sich gar nicht pausieren |
@@ -331,9 +331,9 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | LST-12 | Vorgaben pro Liste | Neue Tasks erben Priorität, Belohnung und Ähnliches | E | Optional | S | LST-01 | Spart Eingaben, aber nicht dringend |
 | LST-13 | Boards | Kanban oder Eisenhower-Matrix | S | Optional | L | LST-08 | Auf dem Handy wenig Platz |
 | LST-16 | Abschnitte | Überschriften innerhalb einer Liste | S | Optional | S | LST-01 | Unterlisten erfüllen den Zweck meist |
-| LST-18 | Filter mit UND, ODER, NICHT | Bedingungen frei verknüpfen, dazu Dauer, Status und „nicht angefasst seit“ | E | Geplant (M15) | M | LST-08 | „#Arbeit, aber nicht #Warten, unter 30 min“ geht bisher nicht |
-| LST-19 | Gruppieren und mehrstufig sortieren | Zwischenüberschriften nach Liste, Tag, Termin oder Priorität, mehrere Sortierungen nacheinander | E | Geplant (M15) | M | LST-07 | Bisher drei feste Sortierungen. Deckt Abschnitte (LST-16) weitgehend ab |
-| LST-20 | Suche über alles | Findet auch Notizen von Einträgen, Activities und Rewards | E | Geplant (M15) | S | LST-09 | Einträge haben Notizen, die bisher keine Suche findet |
+| LST-18 | Filter mit UND, ODER, NICHT | Bedingungen frei verknüpfen, dazu Dauer, Status und „nicht angefasst seit“ | E | Optional | M | LST-08 | „#Arbeit, aber nicht #Warten, unter 30 min“ geht bisher nicht |
+| LST-19 | Gruppieren und mehrstufig sortieren | Zwischenüberschriften nach Liste, Tag, Termin oder Priorität, mehrere Sortierungen nacheinander | E | Optional | M | LST-07 | Bisher drei feste Sortierungen. Deckt Abschnitte (LST-16) weitgehend ab |
+| LST-20 | Suche über alles | Findet auch Notizen von Einträgen, Activities und Rewards | E | Optional | S | LST-09 | Einträge haben Notizen, die bisher keine Suche findet |
 
 ### 5. Activities, Metriken und Goals
 
@@ -381,11 +381,11 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | UIX-07 | Übersetzbare Texte | Deutsch zuerst, alle Texte ausgelagert, Englisch später ohne Umbau | E | Nicht geplant | S | PLT-01 | Private App auf Deutsch. Ausgelagerte Texte würden den Code nur aufblähen |
 | UIX-08 | Klänge und Haptik | Eigene Töne für Abschluss, Level und Timer | L | Optional | S | TRK-03 | Geschmackssache |
 | UIX-11 | Suche in Einstellungen | Optionen per Text finden | S | Optional | S | – | Lohnt mit vielen Optionen |
-| UIX-17 | Navigation anpassen | Bereiche ordnen und ausblenden, Startbereich wählen, eine eigene Ansicht als Bereich ablegen | E | Geplant (M15) | S | UIX-01, LST-08 | Nicht jeder Bereich wird täglich gebraucht |
+| UIX-17 | Navigation anpassen | Bereiche ordnen und ausblenden, Startbereich wählen, eine eigene Ansicht als Bereich ablegen | E | Optional | S | UIX-01, LST-08 | Nicht jeder Bereich wird täglich gebraucht |
 | UIX-18 | Eigene Startseite | Bausteine frei anordnen: Goals, Ansichten, Diagramme, Schnellstart | E | Optional | M | UIX-17, STA-02 | Lohnt, wenn eine eigene Ansicht als Startbereich nicht reicht |
-| UIX-19 | Aktionsmenü anpassen | Einträge beim langen Tippen ordnen und ausblenden, Doppeltipp frei belegen | E | Geplant (M15) | S | UIX-02 | Swipes sind anpassbar, das Menü noch nicht |
-| UIX-20 | Farbschema | Eigene Leitfarbe statt der dynamischen, reines Schwarz für OLED, je Profil eine andere Farbe | E | Geplant (M15) | S | UIX-16, PRF-01 | Das Profil ist dann auf einen Blick erkennbar |
-| UIX-21 | Befehlspalette per Geste | Die Palette aus UIX-14 auch ohne Tastatur öffnen, etwa durch langes Tippen auf die Suche | E | Geplant (M15) | S | UIX-14 | Auf dem Handy ist sie bisher nur mit angeschlossener Tastatur erreichbar |
+| UIX-19 | Aktionsmenü anpassen | Einträge beim langen Tippen ordnen und ausblenden, Doppeltipp frei belegen | E | Optional | S | UIX-02 | Swipes sind anpassbar, das Menü noch nicht |
+| UIX-20 | Farbschema | Eigene Leitfarbe statt der dynamischen, reines Schwarz für OLED, je Profil eine andere Farbe | E | Optional | S | UIX-16, PRF-01 | Das Profil ist dann auf einen Blick erkennbar |
+| UIX-21 | Befehlspalette per Geste | Die Palette aus UIX-14 auch ohne Tastatur öffnen, etwa durch langes Tippen auf die Suche | E | Optional | S | UIX-14 | Auf dem Handy ist sie bisher nur mit angeschlossener Tastatur erreichbar |
 
 ### 9. Belohnungen und Erfahrung
 
@@ -414,7 +414,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | INT-08 | In Health Connect schreiben | Eigene Trainings weitergeben | E | Optional | M | INT-02 | Erst nützlich, wenn andere Apps mitlesen sollen |
 | INT-09 | Import aus anderen Apps | Microsoft To Do, Todoist, Super Productivity | S | Optional | M | TSK-02, LST-01 | Einmaliger Nutzen beim Umstieg |
 | INT-10 | Issue-Tracker und CalDAV | Jira, GitHub, Kalenderserver | S | Nicht geplant | L | – | Anderes Einsatzgebiet |
-| INT-11 | Schnittstelle für Automatisierung | Tasker und ähnliche Apps dürfen Templates auslösen und Einträge anlegen | E | Geplant (M19) | M | TPL-02, ACT-06 | Ersetzt viele Spezialauslöser. Benachrichtigungen, Orte und NFC laufen intern schon über gemeinsame Kommandos |
+| INT-11 | Schnittstelle für Automatisierung | Tasker und ähnliche Apps dürfen Templates auslösen und Einträge anlegen | E | Nicht geplant | M | TPL-02, ACT-06 | Von dir als nicht geplant festgelegt. Skripte legen Tasks über die Eingangsdatei an (INP-15) |
 | INT-12 | Bildschirmzeit | Nutzungszeit einzelner Apps als Quelle, Zuordnung wie bei anderen Statistiken | E | Geplant (M18) | M | INT-03, ACT-14, PLT-02 | „Höchstens 1 h Social Media“ misst sich selbst. Braucht den Nutzungszugriff von Android |
 | INT-13 | Aufruf durch Gemini | Tasks und Einträge über AppFunctions von Android anlegen | E | Nicht geplant | M | INP-02 | Google verlangt eine Anmeldung und ein Bundle in einem Testkanal, dazu ist die Schnittstelle noch experimentell |
 
@@ -422,7 +422,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 
 | ID | Feature | Kurzbeschreibung | Quelle | Rang | Aufwand | Abhängigkeiten | Begründung |
 |---|---|---|---|---|---|---|---|
-| PLG-02 | Wenn-dann-Regeln | Ereignisse wie „Goal erreicht“, „10 Tage nicht trainiert“ oder „Level gestiegen“ starten Vorlagen, Buchungen oder Hinweise | E | Geplant (M19) | L | TPL-13, RPG-02, ACT-07 | Fest eingebaute Bausteine zum Kombinieren, kein fremder Code wie bei PLG-01 |
+| PLG-02 | Wenn-dann-Regeln | Ereignisse wie „Goal erreicht“, „10 Tage nicht trainiert“ oder „Level gestiegen“ starten Vorlagen, Buchungen oder Hinweise | E | Optional | L | TPL-13, RPG-02, ACT-07 | Fest eingebaute Bausteine zum Kombinieren, kein fremder Code wie bei PLG-01 |
 
 ### 13. Daten, Backup und Sync
 

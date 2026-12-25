@@ -5,7 +5,7 @@ Stand: 25.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 - Jeder Meilenstein endet mit einer lauffähigen App und wird auf einem eigenen Branch entwickelt.
 - **Base** umfasst M0 bis M5. Die Reihenfolge danach lässt sich tauschen.
 - Abgehakt ist nur, was geprüft wurde.
-- *Kursiv* sind geplante Meilensteine. M15 bis M21 sind ein Vorschlag und noch nicht freigegeben, siehe [Geplant](#geplant).
+- *Kursiv* sind geplante Meilensteine in der Reihenfolge der Umsetzung, siehe [Geplant](#geplant).
 
 | Meilenstein | Inhalt |
 |---|---|
@@ -24,11 +24,9 @@ Stand: 25.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 | M12 | Verbindungen: Health Connect, Garmin, Strava |
 | M13 | Tags, Packs, Live Updates, Browser-Version |
 | M14 | Tastatur, Eingangsdatei, Ort am Task, Grenzen für Goals |
-| *M15* | Ansichten und Anpassung |
+| *M18* | Schneller Zugriff auf Android |
 | *M16* | Training |
 | *M17* | Goals und Motivation |
-| *M18* | Schneller Zugriff auf Android |
-| *M19* | Automatisierung |
 | *M20* | Daten und Sicherheit |
 | *M21* | Auswertung |
 
@@ -185,21 +183,21 @@ Der Branch baut auf M12 auf, weil sein Datenbankschema (Version 9) auf dem von M
 
 Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.
 
-- **Reihenfolge:** M15 zuerst, weil es jeden Tag hilft und nichts Neues voraussetzt. M16 bis M18 bauen nicht aufeinander auf und lassen sich tauschen. Die Regeln in M19 werden mit den Goals aus M17 am nützlichsten.
+- **Reihenfolge:** M18, M16, M17, M20, M21, von dir am 25.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
 - **Datenbank:** Jede neue Schema-Version verlangt ein Update auf allen Geräten. Deshalb höchstens eine je Meilenstein.
 - **Gesten:** Neue Gesten stehen im README, einen sichtbaren zweiten Weg brauchen sie nicht.
-- Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“.
+- Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“ oder „Nicht geplant“.
 
-### M15: Ansichten und Anpassung
+### M18: Schneller Zugriff auf Android
 
-**Features:** LST-18, LST-19, LST-20, DAT-14, UIX-17, UIX-19, UIX-20, UIX-21
+**Features:** INP-11, INP-16, INP-17, INP-18, DAT-16, ACT-16, ACT-21, INT-12
 
-- [ ] „#Arbeit, nicht #Warten, unter 30 min“ lässt sich als Ansicht speichern. Vorhandene Ansichten zeigen nach dem Update dieselben Tasks.
-- [ ] Eine Ansicht gruppiert nach Liste und sortiert darin nach Termin, dann nach Priorität.
-- [ ] Geänderte Gewichte der Dringlichkeit wirken auf Leiste und Sortierung, auf allen Geräten gleich.
-- [ ] Eine eigene Ansicht liegt als Bereich in der Navigation und ist der Startbereich.
-- [ ] Die Befehlspalette öffnet sich auf dem Handy ohne Tastatur und erreicht auch ausgeblendete Bereiche.
-- [ ] Jedes Profil hat auf Wunsch seine eigene Leitfarbe, das dunkle Design auf Wunsch reines Schwarz.
+- [ ] Ein Task entsteht über die Kachel, das App-Symbol und das Textfeld in der Benachrichtigung, jeweils mit Kurzsyntax.
+- [ ] „Laufen 5km 30min gestern“ wird ein Eintrag von gestern.
+- [ ] Je ein Widget zeigt eine eigene Ansicht, den Stand eines Goals und den Schnellstart einer Activity. Sie stimmen auch nach einem Abgleich im Hintergrund.
+- [ ] Um 21 Uhr fragt eine Benachrichtigung nach der Stimmung. Die Antwort wird ein Eintrag, ohne dass die App aufgeht.
+- [ ] Eine hartnäckige Erinnerung kommt wieder, bis der Task erledigt ist, auch nach dem Wegwischen und nach einem Neustart.
+- [ ] Die Nutzungszeit einer App zählt für ein Goal mit „Höchstens“. Zwei Handys zählen zusammen und nichts doppelt.
 
 ### M16: Training
 
@@ -221,27 +219,6 @@ Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshal
 - [ ] Eine Woche Auszeit lässt die Serien von Vorlagen und Goals unverändert und legt danach nichts gesammelt an.
 - [ ] „Lernen“ mit dem Tag „Mathe“ bringt XP im Skill „Mathe“.
 - [ ] „1 h Zocken“ einlösen startet einen Timer über eine Stunde.
-
-### M18: Schneller Zugriff auf Android
-
-**Features:** INP-11, INP-16, INP-17, INP-18, DAT-16, ACT-16, ACT-21, INT-12
-
-- [ ] Ein Task entsteht über die Kachel, das App-Symbol und das Textfeld in der Benachrichtigung, jeweils mit Kurzsyntax.
-- [ ] „Laufen 5km 30min gestern“ wird ein Eintrag von gestern.
-- [ ] Je ein Widget zeigt eine eigene Ansicht, den Stand eines Goals und den Schnellstart einer Activity. Sie stimmen auch nach einem Abgleich im Hintergrund.
-- [ ] Um 21 Uhr fragt eine Benachrichtigung nach der Stimmung. Die Antwort wird ein Eintrag, ohne dass die App aufgeht.
-- [ ] Eine hartnäckige Erinnerung kommt wieder, bis der Task erledigt ist, auch nach dem Wegwischen und nach einem Neustart.
-- [ ] Die Nutzungszeit einer App zählt für ein Goal mit „Höchstens“. Zwei Handys zählen zusammen und nichts doppelt.
-
-### M19: Automatisierung
-
-**Features:** INT-11, PLG-02, TPL-13, TPL-17, TPL-18, TPL-19
-
-- [ ] Tasker löst eine Vorlage aus und legt einen Eintrag an, auch bei beendeter App.
-- [ ] „10 Tage nicht trainiert“ startet eine Vorlage, und zwar auf mehreren Geräten nur einmal.
-- [ ] Zwei Vorlagen, die sich gegenseitig auslösen, laufen nicht endlos. Das Protokoll nennt den Grund.
-- [ ] Eine Vorlage für 8, 14 und 20 Uhr legt drei Instanzen am Tag an. Ersetzen, Behalten und Stapeln gelten je Uhrzeit wie bisher je Tag.
-- [ ] Die Verbindung mit dem Autoradio öffnet das Tracking-Fenster, auch bei beendeter App.
 
 ### M20: Daten und Sicherheit
 
