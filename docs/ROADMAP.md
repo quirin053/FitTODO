@@ -26,7 +26,7 @@ Stand: 28.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 | M14 | Tastatur, Eingangsdatei, Ort am Task, Grenzen für Goals |
 | M18 | Schneller Zugriff auf Android |
 | M16 | Training: Satzpausen, Routinen, Ansagen, Trainingsmodus |
-| *M22* | Änderungswünsche vom 28.12.2026 |
+| M22 | Änderungswünsche vom 28.12.2026 |
 | *M17* | Goals und Motivation |
 | *M20* | Daten und Sicherheit |
 | *M21* | Auswertung |
@@ -216,61 +216,67 @@ Geprüft am Emulator mit Android 15 und am 25.12.2026 mit „FitTODO Dev“ auf 
 - [x] Vorhandene Daten überstehen das Update auf Schema 15. Am Emulator über den Stand von M16 geprüft.
 - [ ] Beides auf einem echten Handy.
 
-## Geplant
-
-Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.
-
-- **Reihenfolge:** M18 und M16 (umgesetzt), M22, M17, M20, M21, von dir am 25. und 28.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
-- **Datenbank:** Jede neue Schema-Version verlangt ein Update auf allen Geräten. Deshalb höchstens eine je Meilenstein.
-- **Gesten:** Neue Gesten stehen im README, einen sichtbaren zweiten Weg brauchen sie nicht.
-- Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“ oder „Nicht geplant“.
-
 ### M22: Änderungswünsche vom 28.12.2026
+
+**Features:** TSK-18, TSK-19, TSK-20, LST-12, LST-21, LST-22, ACT-23, INP-19, TPL-21, RPG-19, RPG-24, RPG-25, RPG-26
 
 Von dir am 28.12.2026 vor alles andere gestellt. Gruppiert nach Thema und Aufwand, das Einfachste zuerst. Gruppe 1 bis 4 kommen in einem Pull Request, Garmin danach in einem eigenen.
 
 **Gruppe 1: klein, ohne neue Daten, gemeinsam getestet**
 
-- [ ] An „Heute“ angeheftete Tasks tragen eine Sonne statt der Nadel.
-- [ ] Auf der Task-Seite steht „Belohnung“ unter Subtasks und Zeiterfassung.
-- [ ] Ein Tipp auf die XP-Zahl öffnet die Texteingabe, auch über 100.
-- [ ] Eine neue Farbe gilt sofort, ohne dass danach ein Symbol gewählt wird.
-- [ ] Wochen nennen ihre Kalenderwoche.
-- [ ] „In Sätzen tracken“ und die Satzpause erscheinen erst nach einem Tipp auf die Metrik.
-- [ ] Der Pfeil im Eingabefeld stellt um, ob neue Tasks oben oder unten in der Liste landen.
+- [x] An „Heute“ angeheftete Tasks tragen eine Sonne statt der Nadel.
+- [x] Auf der Task-Seite steht „Belohnung“ unter Subtasks und Zeiterfassung.
+- [x] Ein Tipp auf die XP-Zahl öffnet die Texteingabe, auch über 100.
+- [x] Eine neue Farbe gilt sofort, ohne dass danach ein Symbol gewählt wird.
+- [x] Wochen nennen ihre Kalenderwoche.
+- [x] „In Sätzen tracken“ und die Satzpause erscheinen erst nach einem Tipp auf die Metrik.
+- [x] Der Pfeil im Eingabefeld stellt um, ob neue Tasks oben oder unten in der Liste landen.
 
 **Gruppe 2: mittel**
 
-- [ ] „Schlaf“ ist eine eigene Metrik und zählt immer für den Tag, an dem er endet.
-- [ ] Erträge wie 0,005 XP gehen nicht mehr verloren. Das Journal nennt sie, sobald 1 XP beisammen ist.
-- [ ] Neue Subtasks bekommen halb so viele XP wie ihr Elternteil.
-- [ ] Das Menü einer Liste bietet „Tasks hinzufügen“: Auswahl aus allen Tasks nach Listen, zusätzlich oder verschieben.
-- [ ] Jede Liste kann Vorgaben für neue Tasks haben.
-- [ ] Eine Währung kann einen Kreditrahmen haben.
+- [x] „Schlaf“ ist eine eigene Metrik und zählt immer für den Tag, an dem er endet.
+- [x] Erträge wie 0,005 XP gehen nicht mehr verloren. Das Journal nennt sie, sobald 1 XP beisammen ist.
+- [x] Neue Subtasks bekommen halb so viele XP wie ihr Elternteil.
+- [x] Das Menü einer Liste bietet „Tasks hinzufügen“: Auswahl aus allen Tasks nach Listen, zusätzlich oder verschieben.
+- [x] Jede Liste kann Vorgaben für neue Tasks haben.
+- [x] Eine Währung kann einen Kreditrahmen haben.
 
 **Gruppe 3: groß**
 
-- [ ] Ein Task kann mehrere Elternteile haben. Er wird erst mit dem letzten offenen von ihnen abgeschlossen.
-- [ ] Subtasks lassen sich aus vorhandenen Tasks wählen. Diese bleiben sichtbar, bis man sie ausblendet.
-- [ ] Ein erreichtes Goal bucht seine Belohnung genau einmal, auch wenn zwei Geräte es offline erreichen. Wird der Eintrag gelöscht, verschwindet die Buchung.
-- [ ] QR- und Barcodes lösen aus, was auch ein NFC-Tag auslöst.
-- [ ] Vorhandene Daten überstehen das Update auf Schema 17.
+- [x] Ein Task kann mehrere Elternteile haben. Er wird erst mit dem letzten offenen von ihnen abgeschlossen.
+- [x] Subtasks lassen sich aus vorhandenen Tasks wählen. Diese bleiben sichtbar, bis man sie ausblendet.
+- [x] Ein erreichtes Goal bucht seine Belohnung genau einmal, auch wenn zwei Geräte es offline erreichen. Wird der Eintrag gelöscht, verschwindet die Buchung.
+- [x] QR- und Barcodes lösen aus, was auch ein NFC-Tag auslöst.
+- [x] Vorhandene Daten überstehen das Update auf Schema 17.
 
 **Gruppe 4: Leistung nach langer Nutzung**
 
-- [ ] Gemessen mit 10.000 Tasks und 100.000 Einträgen, dazu eine Empfehlung.
+- [x] Gemessen mit fünf und zehn Jahren Daten, dazu eine Empfehlung, siehe [Architektur](ARCHITECTURE.md#10-leistung-nach-jahren).
+
+**Auf dem Handy**
+
+- [ ] Barcode einer Packung scannen, QR-Code speichern und wieder scannen.
+- [ ] Das Update auf Schema 17 mit einer Kopie echter Daten.
 
 **Eigener Pull Request**
 
 - [ ] Garmin Connect ruft seltener ab, wartet nach einem Fehler und meldet, wie lange.
 
+## Geplant
+
+Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.
+
+- **Reihenfolge:** M18, M16 und M22 (umgesetzt), M17, M20, M21, von dir am 25. und 28.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
+- **Datenbank:** Jede neue Schema-Version verlangt ein Update auf allen Geräten. Deshalb höchstens eine je Meilenstein.
+- **Gesten:** Neue Gesten stehen im README, einen sichtbaren zweiten Weg brauchen sie nicht.
+- Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“ oder „Nicht geplant“.
+
 ### M17: Goals und Motivation
 
-**Features:** ACT-18, ACT-19, ACT-20, DAT-17, STA-07, RPG-13, RPG-19, RPG-21
+**Features:** ACT-18, ACT-19, ACT-20, DAT-17, STA-07, RPG-13, RPG-21
 
 - [ ] „3-mal pro Woche Sport“ zählt Tage mit Einträgen aus Laufen, Rad und Kraft zusammen.
 - [ ] „1000 km im Jahr“ nennt das voraussichtliche Datum. Eine Korrektur am Eintrag ändert es sofort.
-- [ ] Ein erreichtes Goal bucht seine Belohnung genau einmal, auch wenn zwei Geräte es offline erreichen. Wird der Eintrag gelöscht, verschwindet die Buchung.
 - [ ] Eine Woche Auszeit lässt die Serien von Vorlagen und Goals unverändert und legt danach nichts gesammelt an.
 - [ ] „Lernen“ mit dem Tag „Mathe“ bringt XP im Skill „Mathe“.
 - [ ] „1 h Zocken“ einlösen startet einen Timer über eine Stunde.
@@ -305,6 +311,7 @@ Sammelt die offenen Punkte der fertigen Meilensteine.
 | M12 | Garmin und Strava mit echten Konten |
 | M14 | Erinnerung am Ort, Eingangsdatei über Syncthing im Hintergrund |
 | M16 | Die Tasten am Gehäuse im Trainingsmodus (geprüft per `adb`), Countdown und Knöpfe auf dem Sperrbildschirm mit Android 17, leisere Musik bei Ansagen |
+| M22 | QR- und Barcodes mit der Kamera, Update auf Schema 17 mit echten Daten |
 | Ruht | M5: Windows-App im Abgleich mit Android. M13: Ordnerdialog in Chrome und Edge |
 
 ## Von außen
