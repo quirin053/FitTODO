@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:collection/collection.dart';
@@ -93,14 +94,6 @@ final foldersProvider = StreamProvider((ref) {
       .watch();
 });
 
-/// Every task, for searching what is no longer loaded.
-final allTasksProvider = StreamProvider.autoDispose((ref) {
-  final db = ref.watch(storeProvider).db;
-  return (db.select(
-    db.tasks,
-  )..where((t) => t.deleted.not() & t.isTemplate.not())).watch();
-});
-
 /// Whether a quickly added task with a time of day gets a reminder.
 final autoRemindProvider = Provider(
   (ref) => ref.watch(settingsProvider).value?['autoRemind'] != '0',
@@ -134,45 +127,76 @@ class History extends Notifier<int> {
   }
 }
 
+/// All open tasks and what was closed lately.
+final rowsProvider = StreamProvider(
+  (ref) => _watchTree(
+    ref.watch(storeProvider).db,
+    DateTime.now()
+        .subtract(Duration(days: ref.watch(historyProvider)))
+        .millisecondsSinceEpoch,
+  ),
+);
+
+/// Every task, for searching what is no longer loaded.
+final wholeTreeProvider = StreamProvider.autoDispose(
+  (ref) => _watchTree(ref.watch(storeProvider).db, null),
+);
+
 /// Reads everything a [Tree] needs at once. Rows from different moments would
 /// make a template look as if it had lost its targets.
-final rowsProvider = StreamProvider((ref) {
-  final db = ref.watch(storeProvider).db;
-  final recent = DateTime.now()
-      .subtract(Duration(days: ref.watch(historyProvider)))
-      .millisecondsSinceEpoch;
-  Future<Tree> load() => db.transaction(
-    () async => Tree(
-      // Everything open, closed parts of open tasks, and what was closed
-      // lately.
-      tasks: [
-        for (final r
-            in await db
-                .customSelect(
-                  "SELECT * FROM tasks WHERE deleted = 0 AND (status = 'open' "
-                  'OR closed_at > ? OR parent_id IN '
-                  "(SELECT id FROM tasks WHERE deleted = 0 AND status = 'open') "
-                  'OR id IN (SELECT p.task_id FROM task_parents p '
-                  'JOIN tasks o ON o.id = p.parent_id WHERE p.deleted = 0 '
-                  "AND o.deleted = 0 AND o.status = 'open'))",
-                  variables: [Variable(recent)],
-                )
-                .get())
-          db.tasks.map(r.data),
-      ],
-      parents: await (db.select(
-        db.taskParents,
-      )..where((p) => p.deleted.not())).get(),
-      entries: await (db.select(
-        db.listEntries,
-      )..where((e) => e.deleted.not())).get(),
-      targets: await (db.select(
-        db.targets,
-      )..where((t) => t.deleted.not())).get(),
-      reminders: await (db.select(
-        db.reminders,
-      )..where((r) => r.deleted.not())).get(),
-      yields: await (db.select(db.yields)..where((y) => y.deleted.not())).get(),
+///
+/// Holds everything open, closed parts of open tasks, and what was closed after
+/// [since]. What belongs to other tasks stays out, it grows for years and would
+/// slow down every change.
+Stream<Tree> _watchTree(Db db, int? since) {
+  Future<List<D>> rows<D>(
+    TableInfo<Table, D> table,
+    String where,
+    Variable variable,
+  ) async => [
+    for (final r
+        in await db
+            .customSelect(
+              'SELECT * FROM ${table.actualTableName} '
+              'WHERE deleted = 0 AND ($where)',
+              variables: [variable],
+            )
+            .get())
+      await table.map(r.data),
+  ];
+  Future<Tree> load() => db.transaction(() async {
+    final tasks = await rows(
+      db.tasks,
+      "?1 IS NULL OR status = 'open' OR closed_at > ?1 OR parent_id IN "
+      "(SELECT id FROM tasks WHERE deleted = 0 AND status = 'open') "
+      'OR id IN (SELECT p.task_id FROM task_parents p '
+      'JOIN tasks o ON o.id = p.parent_id '
+      "WHERE p.deleted = 0 AND o.deleted = 0 AND o.status = 'open')",
+      Variable<int>(since),
+    );
+    final loaded = Variable(jsonEncode([for (final t in tasks) t.id]));
+    Future<List<D>> parts<D>(TableInfo<Table, D> table) =>
+        rows(table, 'task_id IN ($_loaded)', loaded);
+    // Activities and goals own something as well.
+    Future<List<D>> owned<D>(TableInfo<Table, D> table) => rows(
+      table,
+      'owner IN ($_loaded) '
+      'OR NOT EXISTS (SELECT 1 FROM tasks WHERE id = owner) '
+      // Those of the entries come with them.
+      'AND NOT EXISTS (SELECT 1 FROM entries WHERE id = owner)',
+      loaded,
+    );
+    Future<Map<String, double>> amounts(String sql) async => {
+      for (final r in await db.customSelect(sql, variables: [loaded]).get())
+        r.read<String>('id'): r.read<double>('amount'),
+    };
+    return Tree(
+      tasks: tasks,
+      parents: await parts(db.taskParents),
+      entries: await parts(db.listEntries),
+      targets: await parts(db.targets),
+      reminders: await parts(db.reminders),
+      yields: await owned(db.yields),
       accounts:
           await (db.select(db.accounts)
                 ..where((a) => a.deleted.not())
@@ -186,31 +210,16 @@ final rowsProvider = StreamProvider((ref) {
       tags: await (db.select(db.tags)..where((t) => t.deleted.not()))
           .get()
           .then((all) => all.sortedBy((t) => t.name.toLowerCase())),
-      // Those of the entries come with them.
-      taggings:
-          await (db.select(db.taggings)..where(
-                (t) =>
-                    t.deleted.not() &
-                    t.owner.isNotInQuery(
-                      db.selectOnly(db.entries)..addColumns([db.entries.id]),
-                    ),
-              ))
-              .get(),
+      taggings: await owned(db.taggings),
       profiles:
           await (db.select(db.profiles)
                 ..where((p) => p.deleted.not())
                 ..orderBy([(p) => OrderingTerm(expression: p.sort)]))
               .get(),
-      tracked: {
-        for (final r in await db.customSelect(_trackedSql).get())
-          r.read<String>('id'): r.read<double>('amount'),
-      },
-      spent: {
-        for (final r in await db.customSelect(_spentSql).get())
-          r.read<String>('id'): r.read<double>('amount'),
-      },
-    ),
-  );
+      tracked: await amounts(_trackedSql),
+      spent: await amounts(_spentSql),
+    );
+  });
   return db
       .customSelect(
         "SELECT 'tree'",
@@ -222,16 +231,20 @@ final rowsProvider = StreamProvider((ref) {
       )
       .watch()
       .asyncMap((_) => load());
-});
+}
+
+/// Ids of the loaded tasks.
+const _loaded = 'SELECT value FROM json_each(?1)';
 
 /// Tracked amount per target. Entries count if they were tracked from the
 /// task, or from anywhere since it began if the task allows that. Two separate
 /// joins let each part use its index.
-const _trackedSql = '''
+const _trackedSql =
+    '''
 WITH hits AS (
   SELECT x.id, x.metric_id, e.id entry FROM targets x
   JOIN entries e ON e.task_id = x.task_id AND e.activity_id = x.activity_id
-  WHERE x.deleted = 0 AND e.deleted = 0
+  WHERE x.deleted = 0 AND e.deleted = 0 AND x.task_id IN ($_loaded)
   UNION ALL
   SELECT x.id, x.metric_id, e.id FROM tasks t
   JOIN targets x ON x.task_id = t.id AND x.deleted = 0
@@ -239,6 +252,7 @@ WITH hits AS (
   WHERE t.count_external = 1 AND t.deleted = 0 AND e.deleted = 0
     AND e.task_id IS NOT t.id
     AND (t.closed_at IS NULL OR e.started_at <= t.closed_at)
+    AND t.id IN ($_loaded)
 )
 SELECT h.id, CASE m.aggregation
   WHEN 'max' THEN MAX(v.value)
@@ -255,12 +269,13 @@ JOIN entry_values v ON v.entry_id = h.entry AND v.metric_id = h.metric_id AND v.
 GROUP BY h.id''';
 
 /// Seconds tracked from each task, no matter with which activity.
-const _spentSql = '''
+const _spentSql =
+    '''
 SELECT e.task_id id, SUM(v.value) amount
 FROM entries e
 JOIN entry_values v ON v.entry_id = e.id AND v.deleted = 0
 JOIN metrics m ON m.id = v.metric_id AND m.dimension = 'time'
-WHERE e.task_id IS NOT NULL AND e.deleted = 0
+WHERE e.task_id IN ($_loaded) AND e.deleted = 0
 GROUP BY e.task_id''';
 
 final treeProvider = Provider(

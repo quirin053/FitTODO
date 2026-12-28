@@ -234,8 +234,8 @@ void main() {
     ]);
     await h.settled();
     expect(h.tree.byId[id], isNull);
-    h.container.listen(allTasksProvider, (_, _) {});
-    final all = await h.container.read(allTasksProvider.future);
+    h.container.listen(wholeTreeProvider, (_, _) {});
+    final all = (await h.container.read(wholeTreeProvider.future)).tasks;
     h.container.read(historyProvider.notifier).reach(all.single.closedAt!);
     await h.settled();
     expect(h.task(id).title, 'Uralt');
