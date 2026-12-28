@@ -320,10 +320,77 @@ void main() {
     await tester.pumpAndSettle();
     await tester.longPress(find.byType(IconBadge));
     await tester.pumpAndSettle();
+    Future<TaskList> list() => store.db.select(store.db.taskLists).getSingle();
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is CircleAvatar && w.backgroundColor == Color(appColors[5]),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect((await list()).color, appColors[5], reason: 'without an icon');
+    expect((await list()).icon, 'list');
     await tester.tap(find.byIcon(appIcons['home']!).last);
     await tester.pumpAndSettle();
-    final list = await store.db.select(store.db.taskLists).getSingle();
-    expect(list.icon, 'home');
+    expect((await list()).icon, 'home');
+    expect((await list()).color, appColors[5]);
+  });
+
+  appTest('the arrow puts new tasks on top or below', (tester) async {
+    await store.write([
+      const TaskListsCompanion(id: Value('l'), name: Value('Einkauf')),
+    ]);
+    await tester.tap(find.text('Listen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Einkauf'));
+    await tester.pumpAndSettle();
+    List<String> shown() => [
+      for (final t in tester.widgetList<TaskTile>(find.byType(TaskTile)))
+        t.task.title,
+    ];
+    await quickAdd(tester, 'Brot');
+    await quickAdd(tester, 'Milch');
+    expect(shown(), ['Brot', 'Milch']);
+    await tester.tap(find.byIcon(Icons.arrow_downward));
+    await tester.pumpAndSettle();
+    await quickAdd(tester, 'Eier');
+    expect(shown(), ['Eier', 'Brot', 'Milch']);
+    await tester.enterText(find.byType(TextField).last, 'Tee\nReis');
+    await tester.pumpAndSettle();
+    expect(shown(), ['Tee', 'Reis', 'Eier', 'Brot', 'Milch']);
+    await tester.tap(find.byIcon(Icons.arrow_upward));
+    await tester.pumpAndSettle();
+    await quickAdd(tester, 'Salz');
+    expect(shown().last, 'Salz');
+  });
+
+  appTest('experience can be typed, also above 100', (tester) async {
+    await quickAdd(tester, 'Umzug');
+    await tester.longPress(find.text('Umzug'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.wb_sunny_outlined), findsNothing);
+    Navigator.pop(tester.element(find.text('Planen …')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('Umzug'), const Offset(300, 0));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.wb_sunny_outlined), findsOneWidget);
+    await tester.tap(find.text('Umzug'));
+    await tester.pumpAndSettle();
+    double top(String title) => tester.getTopLeft(find.text(title)).dy;
+    await tester.scrollUntilVisible(
+      find.text('10 XP'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    expect(top('Belohnung'), greaterThan(top('Subtasks')));
+    expect(top('Belohnung'), greaterThan(top('Erfasst')));
+    await tester.tap(find.text('10 XP'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '250');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('250 XP'), findsOneWidget);
+    expect((await store.db.select(store.db.tasks).getSingle()).xp, 250);
   });
 
   appTest('an activity with an own metric can be created and tracked', (

@@ -116,6 +116,19 @@ void main() {
     await store.db.delete(store.db.sessions).go();
   });
 
+  appTest('sets are switched on where the metric is changed', (tester) async {
+    await activity('Rudern', ['reps'], rest: 90);
+    await tap(tester, find.text('Activities'));
+    await tap(tester, find.text('Rudern').last);
+    expect(find.text('In Sätzen tracken'), findsNothing);
+    await tap(tester, find.text('Wiederholungen in Wdh.'));
+    expect(find.text('Satzpause'), findsOneWidget);
+    await tap(tester, find.text('In Sätzen tracken'));
+    expect(find.text('Satzpause'), findsNothing);
+    final saved = await store.db.select(store.db.activities).getSingle();
+    expect(saved.useSets, false);
+  });
+
   appTest('volume keys count in the training mode and nowhere else', (
     tester,
   ) async {

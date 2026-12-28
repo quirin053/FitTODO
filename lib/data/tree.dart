@@ -37,6 +37,9 @@ class ViewOptions {
   bool get sublists => flags.contains('lists');
   bool get dense => flags.contains('dense');
 
+  /// New tasks go above all others instead of below them.
+  bool get onTop => flags.contains('top');
+
   /// Closed tasks stay visible for a while.
   bool get closed => flags.contains('closed');
   bool shows(Field f) => !flags.contains('-${f.name}');

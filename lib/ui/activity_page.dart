@@ -142,25 +142,6 @@ class ActivityPage extends ConsumerWidget {
                           onLongPress: menu,
                         ),
                       ),
-                    if (measures.any((m) => !m.isTime))
-                      SwitchListTile(
-                        title: const Text('In Sätzen tracken'),
-                        value: usesSets(activity, measures),
-                        onChanged: (v) =>
-                            save(ActivitiesCompanion(useSets: Value(v))),
-                      ),
-                    if (usesSets(activity, measures))
-                      ListTile(
-                        title: const Text('Satzpause'),
-                        subtitle: const Text(
-                          'Läuft nach „Satz fertig“ und meldet ihr Ende',
-                        ),
-                        trailing: Text(switch (activity.rest) {
-                          final rest? => shortTime(rest),
-                          null => 'Keine',
-                        }),
-                        onTap: () => editRest(context, ref, activity),
-                      ),
                   ],
                 ),
               ),
@@ -302,6 +283,7 @@ class ActivityPage extends ConsumerWidget {
                 },
               ),
             ],
+            if (!m.isTime) _SetFields(id),
             if (m.answers == null && !m.isTime) _RaiseFields(m, effort, save),
             if (m.answers == null)
               TextFormField(
@@ -340,6 +322,51 @@ class ActivityPage extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Whether the activity [id] is tracked in sets, and the break between them.
+class _SetFields extends ConsumerWidget {
+  const _SetFields(this.id);
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activity = (ref.watch(activitiesProvider).value ?? [])
+        .where((a) => a.id == id)
+        .firstOrNull;
+    if (activity == null) return const SizedBox();
+    final sets = usesSets(
+      activity,
+      ref.watch(measuresProvider)[id] ?? const [],
+    );
+    return Column(
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('In Sätzen tracken'),
+          subtitle: const Text('Gilt für die ganze Activity'),
+          value: sets,
+          onChanged: (v) => ref.read(storeProvider).write([
+            ActivitiesCompanion(id: Value(id), useSets: Value(v)),
+          ]),
+        ),
+        if (sets)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Satzpause'),
+            subtitle: const Text(
+              'Läuft nach „Satz fertig“ und meldet ihr Ende',
+            ),
+            trailing: Text(switch (activity.rest) {
+              final rest? => shortTime(rest),
+              null => 'Keine',
+            }),
+            onTap: () => editRest(context, ref, activity),
+          ),
+      ],
     );
   }
 }

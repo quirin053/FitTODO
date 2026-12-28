@@ -112,8 +112,18 @@ class TaskView {
     };
   }
 
-  ViewOptions options(WidgetRef ref) =>
-      ViewOptions.decode(ref.watch(viewOptionsProvider(id)), sort);
+  ViewOptions options(WidgetRef ref, {bool listen = true}) {
+    final stored = viewOptionsProvider(id);
+    return ViewOptions.decode(
+      listen ? ref.watch(stored) : ref.read(stored),
+      sort,
+    );
+  }
+
+  Future<void> save(WidgetRef ref, ViewOptions o) =>
+      ref.read(storeProvider).write([
+        SettingsCompanion(id: Value('view:$id'), value: Value(o.encode())),
+      ]);
 
   /// Tasks of this view. Subtasks count only if asked for, or if they were put
   /// into "Heute" by hand.
@@ -150,9 +160,7 @@ class TaskViewPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tree = ref.watch(hereProvider);
     final options = view.options(ref), sort = options.sort;
-    void save(ViewOptions o) => ref.read(storeProvider).write([
-      SettingsCompanion(id: Value('view:${view.id}'), value: Value(o.encode())),
-    ]);
+    void save(ViewOptions o) => view.save(ref, o);
 
     final closed = view.open == false;
     final tasks = view.select(tree, options);

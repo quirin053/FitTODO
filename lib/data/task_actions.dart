@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -23,6 +25,17 @@ class TaskActions {
 
   /// Behind all others. Milliseconds leave room between neighbours.
   double get _last => now.toDouble();
+
+  /// Above all others, in every list.
+  double get first =>
+      [
+        _last,
+        for (final t in tree.byId.values) ...[
+          t.sort,
+          for (final e in tree.entriesOf(t)) e.sort,
+        ],
+      ].reduce(min) -
+      1000;
 
   /// [remind] rings at the planned or due time. With [auto] several devices may
   /// create the task [id] on their own, whatever the user does with it wins.

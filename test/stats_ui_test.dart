@@ -105,10 +105,10 @@ void main() {
     final chart = tester.widget<HistoryChart>(find.byType(HistoryChart));
     expect(chart.values.sublist(9), [0, 4, 6]);
     expect(chart.goals, [(10, 'Goal 10')]);
-    expect(find.text('Diese Woche'), findsOneWidget);
-    await tester.tap(find.byTooltip('Letzte Woche: 4 km'));
+    expect(find.textContaining('Diese Woche · KW '), findsOneWidget);
+    await tester.tap(find.byTooltip(RegExp(r'^Letzte Woche · KW \d+: 4 km$')));
     await tester.pumpAndSettle();
-    expect(find.text('Letzte Woche'), findsOneWidget);
+    expect(find.textContaining('Letzte Woche · KW '), findsOneWidget);
     await tester.scrollUntilVisible(
       find.byType(EntryList),
       200,

@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 25.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
+Stand: 28.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 - Jeder Meilenstein endet mit einer lauffähigen App und wird auf einem eigenen Branch entwickelt.
 - **Base** umfasst M0 bis M5. Die Reihenfolge danach lässt sich tauschen.
@@ -26,6 +26,7 @@ Stand: 25.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 | M14 | Tastatur, Eingangsdatei, Ort am Task, Grenzen für Goals |
 | M18 | Schneller Zugriff auf Android |
 | M16 | Training: Satzpausen, Routinen, Ansagen, Trainingsmodus |
+| *M22* | Änderungswünsche vom 28.12.2026 |
 | *M17* | Goals und Motivation |
 | *M20* | Daten und Sicherheit |
 | *M21* | Auswertung |
@@ -219,10 +220,49 @@ Geprüft am Emulator mit Android 15 und am 25.12.2026 mit „FitTODO Dev“ auf 
 
 Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.
 
-- **Reihenfolge:** M18 und M16 (umgesetzt), M17, M20, M21, von dir am 25.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
+- **Reihenfolge:** M18 und M16 (umgesetzt), M22, M17, M20, M21, von dir am 25. und 28.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
 - **Datenbank:** Jede neue Schema-Version verlangt ein Update auf allen Geräten. Deshalb höchstens eine je Meilenstein.
 - **Gesten:** Neue Gesten stehen im README, einen sichtbaren zweiten Weg brauchen sie nicht.
 - Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“ oder „Nicht geplant“.
+
+### M22: Änderungswünsche vom 28.12.2026
+
+Von dir am 28.12.2026 vor alles andere gestellt. Gruppiert nach Thema und Aufwand, das Einfachste zuerst. Gruppe 1 bis 4 kommen in einem Pull Request, Garmin danach in einem eigenen.
+
+**Gruppe 1: klein, ohne neue Daten, gemeinsam getestet**
+
+- [ ] An „Heute“ angeheftete Tasks tragen eine Sonne statt der Nadel.
+- [ ] Auf der Task-Seite steht „Belohnung“ unter Subtasks und Zeiterfassung.
+- [ ] Ein Tipp auf die XP-Zahl öffnet die Texteingabe, auch über 100.
+- [ ] Eine neue Farbe gilt sofort, ohne dass danach ein Symbol gewählt wird.
+- [ ] Wochen nennen ihre Kalenderwoche.
+- [ ] „In Sätzen tracken“ und die Satzpause erscheinen erst nach einem Tipp auf die Metrik.
+- [ ] Der Pfeil im Eingabefeld stellt um, ob neue Tasks oben oder unten in der Liste landen.
+
+**Gruppe 2: mittel**
+
+- [ ] „Schlaf“ ist eine eigene Metrik und zählt immer für den Tag, an dem er endet.
+- [ ] Erträge wie 0,005 XP gehen nicht mehr verloren. Das Journal nennt sie, sobald 1 XP beisammen ist.
+- [ ] Neue Subtasks bekommen halb so viele XP wie ihr Elternteil.
+- [ ] Das Menü einer Liste bietet „Tasks hinzufügen“: Auswahl aus allen Tasks nach Listen, zusätzlich oder verschieben.
+- [ ] Jede Liste kann Vorgaben für neue Tasks haben.
+- [ ] Eine Währung kann einen Kreditrahmen haben.
+
+**Gruppe 3: groß**
+
+- [ ] Ein Task kann mehrere Elternteile haben. Er wird erst mit dem letzten offenen von ihnen abgeschlossen.
+- [ ] Subtasks lassen sich aus vorhandenen Tasks wählen. Diese bleiben sichtbar, bis man sie ausblendet.
+- [ ] Ein erreichtes Goal bucht seine Belohnung genau einmal, auch wenn zwei Geräte es offline erreichen. Wird der Eintrag gelöscht, verschwindet die Buchung.
+- [ ] QR- und Barcodes lösen aus, was auch ein NFC-Tag auslöst.
+- [ ] Vorhandene Daten überstehen das Update auf Schema 17.
+
+**Gruppe 4: Leistung nach langer Nutzung**
+
+- [ ] Gemessen mit 10.000 Tasks und 100.000 Einträgen, dazu eine Empfehlung.
+
+**Eigener Pull Request**
+
+- [ ] Garmin Connect ruft seltener ab, wartet nach einem Fehler und meldet, wie lange.
 
 ### M17: Goals und Motivation
 

@@ -180,13 +180,14 @@ class QuickLines {
       );
 
   /// Null if there is nothing to create. With [templateId] it always becomes a
-  /// task, a template in the text wins.
+  /// task, a template in the text wins. [sort] places it, usually below all others.
   Future<Added?> add(
     String text, {
     Set<String> ignored = const {},
     String? planned,
     String? listId,
     String? templateId,
+    double? sort,
   }) async {
     if (templateId == null) {
       if (entryIn(text, ignored: ignored) case final e?) return addEntry(e);
@@ -206,6 +207,7 @@ class QuickLines {
           q,
           planned: q.repeat == null ? planned : null,
           listId: listId,
+          more: TasksCompanion(sort: Value.absentIfNull(sort)),
         );
     return (
       id: id,

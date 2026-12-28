@@ -49,7 +49,14 @@ class _TaskGainsState extends ConsumerState<TaskGains> {
               children: [
                 Row(
                   children: [
-                    SizedBox(width: 56, child: Text('${xp.round()} XP')),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(64, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                      ),
+                      onPressed: _xp,
+                      child: Text('${xp.round()} XP'),
+                    ),
                     Expanded(
                       child: Slider(
                         max: 100,
@@ -118,6 +125,21 @@ class _TaskGainsState extends ConsumerState<TaskGains> {
         ),
       ],
     );
+  }
+
+  /// The slider ends at 100, more has to be typed.
+  Future<void> _xp() async {
+    final text = await askText(
+      context,
+      'XP für diesen Task',
+      initial: '${widget.task.xp}',
+      keyboard: TextInputType.number,
+    );
+    final xp = parseNumber(text ?? '');
+    if (xp == null || xp < 0) return;
+    await ref
+        .read(taskActions)
+        .update(widget.task, TasksCompanion(xp: Value(xp.round())));
   }
 
   Future<void> _amount(Account a, double? old) async {

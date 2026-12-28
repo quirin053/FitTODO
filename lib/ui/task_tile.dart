@@ -83,7 +83,7 @@ class TaskTile extends ConsumerWidget {
       if (parent != null && options.shows(Field.parent))
         _Meta(Icons.subdirectory_arrow_right, parent.name),
       if (task.inToday && !closed && options.shows(Field.planned))
-        const _Meta(Icons.push_pin_outlined, null),
+        const _Meta(Icons.wb_sunny_outlined, null),
       if (task.start case final w?
           when !tree.isStarted(task) && options.shows(Field.start))
         _Meta(Icons.play_arrow_outlined, 'ab ${whenLabel(w, tree.today)}'),
