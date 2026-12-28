@@ -6,6 +6,7 @@ import 'package:fittodo/data/db.dart';
 import 'package:fittodo/data/importer.dart';
 import 'package:fittodo/data/tracking.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show ClientException;
 
 import 'fake_connector.dart';
 import 'helpers.dart';
@@ -430,6 +431,100 @@ void main() {
       expect(await h.store.local('garmin.error'), isNull);
       await import().disconnect('garmin');
       expect(await h.store.local('garmin.key'), isNull);
+    });
+
+    group('after a failure', () {
+      Future<Wait?> wait() async {
+        final connection = h.container.listen(
+          connectionProvider('garmin'),
+          (_, _) {},
+        );
+        await h.settled();
+        return connection.read().value!.wait;
+      }
+
+      int minutes(Wait? w) =>
+          (w!.until.difference(DateTime.now()).inSeconds / 60).round();
+
+      /// As if the wait was over.
+      Future<void> later() async {
+        final [_, count, busy] =
+            jsonDecode((await h.store.local('garmin.wait'))!) as List;
+        await h.store.setLocal('garmin.wait', jsonEncode([0, count, busy]));
+      }
+
+      test('nobody asks for longer and longer', () async {
+        await import().connect('garmin', 'key');
+        fake.error = const ConnectorException('Fehler 500');
+        await import().run(now: true);
+        expect(minutes(await wait()), 15);
+        await import().run();
+        await link('garmin:running.distance', 'distance');
+        expect(fake.asked, hasLength(2), reason: 'waits');
+        await later();
+        await import().run();
+        expect(minutes(await wait()), 30);
+        await import().run(now: true);
+        expect(fake.asked, hasLength(4), reason: 'by hand is fine');
+        for (var i = 0; i < 9; i++) {
+          await import().run(now: true);
+        }
+        expect(minutes(await wait()), 24 * 60);
+        fake.error = null;
+        await import().run(now: true);
+        expect(await wait(), isNull);
+      });
+
+      test('a busy service is not asked by hand either', () async {
+        fake.error = const BusyException(Duration(hours: 5));
+        await import().connect('garmin', 'key');
+        expect(minutes(await wait()), 300);
+        expect(await h.store.local('garmin.error'), 'Zu viele Abrufe');
+        await import().run(all: true);
+        expect(fake.asked, hasLength(1));
+        await import().connect('garmin', 'new key');
+        expect(fake.asked, hasLength(2));
+      });
+
+      test('without a connection the next try is not delayed', () async {
+        fake.error = ClientException('');
+        await import().connect('garmin', 'key');
+        expect(await wait(), isNull);
+        await import().run();
+        expect(fake.asked, hasLength(2));
+      });
+
+      test('a long import goes on where it stopped', () async {
+        await h.store.write([
+          const SettingsCompanion(
+            id: Value('since:garmin'),
+            value: Value('2020-01-01'),
+          ),
+        ]);
+        await link('garmin:running.distance', 'distance');
+        fake
+          ..readings = [run('1')]
+          ..onRead = (from) =>
+              fake.error = from == '2021-12-31' ? const BusyException() : null;
+        await import().connect('garmin', 'key');
+        expect(fake.asked, [
+          ('2020-01-01', '2020-12-30'),
+          ('2020-12-31', '2021-12-30'),
+          ('2021-12-31', '2022-12-30'),
+        ]);
+        expect(await only(), {'distance': 10000}, reason: 'kept');
+        fake
+          ..asked.clear()
+          ..onRead = null
+          ..error = null;
+        await later();
+        await import().run();
+        expect(fake.asked.first.$1, '2021-12-31');
+        expect(await h.store.local('garmin.part'), isNull);
+        fake.asked.clear();
+        await import().run(now: true);
+        expect(fake.asked, hasLength(1), reason: 'only the last days');
+      });
     });
 
     test('keys are not part of a backup', () async {

@@ -260,7 +260,8 @@ Von dir am 28.12.2026 vor alles andere gestellt. Gruppiert nach Thema und Aufwan
 
 **Eigener Pull Request**
 
-- [ ] Garmin Connect ruft seltener ab, wartet nach einem Fehler und meldet, wie lange.
+- [x] Garmin Connect ruft seltener ab, wartet nach einem Fehler und meldet, wie lange. Vorher waren es im Hintergrund bis zu 384 Abrufe am Tag, jetzt etwa 32. Geprüft mit nachgestelltem Server.
+- [ ] Mit echtem Garmin-Konto über mehrere Tage.
 
 ## Geplant
 

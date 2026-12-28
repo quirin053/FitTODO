@@ -358,7 +358,10 @@ flowchart LR
 
 **Zugang.** Schlüssel und Token liegen in `locals`. Sie werden nicht abgeglichen und stehen in keinem Backup. Ein verbundenes Gerät genügt, denn Zuordnungen und Einträge kommen über den Abgleich zu allen.
 
-**Abruf.** Beim Öffnen der App und im Hintergrund, höchstens alle zehn Minuten, dazu von Hand. Abgerufen wird ab sieben Tage vor dem letzten Lauf, weil Uhren oft verspätet liefern. Nach einer geänderten Zuordnung gilt sie für alles seit „Daten ab“.
+**Abruf.** Beim Öffnen der App und im Hintergrund, höchstens alle zehn Minuten (`Connector.pause`, bei Garmin drei Stunden), dazu von Hand. Abgerufen wird ab sieben Tage vor dem letzten Lauf, weil Uhren oft verspätet liefern. Eine geänderte Zuordnung gilt für alles seit „Daten ab“.
+- **Nach einem Fehler** wartet die App 15 Minuten, danach jeweils doppelt so lange, höchstens einen Tag. Von Hand geht es früher, außer der Dienst hat mit 429 abgelehnt. Nennt er selbst eine längere Zeit, gilt diese. Ohne Netz und bei Quellen auf dem Handy (`Connector.local`) gibt es keine Wartezeit.
+- **Lange Zeiträume** kommen in Teilen von 365 Tagen. Jeder Teil ist sofort gespeichert, nach einer Unterbrechung geht es dort weiter.
+- **Garmin** bekommt immer nur eine Anfrage auf einmal, je Lauf mindestens vier: Trainings, Tageswerte, Gewicht, Schlaf.
 
 **Import.**
 - Die ID eines Eintrags folgt aus Dienst, Messwert und Activity. Deshalb ändert ein zweiter Import nichts, auch nicht auf einem anderen Gerät.

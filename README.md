@@ -463,6 +463,8 @@ Unter „Mehr“ → „Verbindungen“. Nach dem Verbinden ordnest du jeden Wer
 
 **Bildschirmzeit** liefert je Tag, wie lange jede App vorne war, dazu „Alle Apps“. Ordnest du mehrere Apps derselben Activity zu, etwa „Social Media“, zählen sie zusammen. Mit einem Goal „Höchstens 1 h“ misst sich das Limit selbst. Verbinde jedes Handy einzeln, ihre Zeiten werden addiert. Android merkt sich die Nutzung nur etwa eine Woche, weiter zurück reicht der erste Abruf nicht. Startbildschirm und Systemoberfläche zählen nicht. Der Name einer App und ihre Zeit gelangen nur bei zugeordneten Apps in den Abgleich.
 
+**Abruf:** FitTODO fragt beim Öffnen und im Hintergrund nach, bei Garmin höchstens alle drei Stunden, bei den anderen alle zehn Minuten. Der Pfeil bei „Verbunden“ holt sofort, was neu ist. **Lange drücken** ruft alles seit „Daten ab“ noch einmal ab. Meldet ein Dienst zu viele Abrufe, steht dort, ab wann FitTODO es wieder versucht. Bis dahin ist der Pfeil gesperrt, denn weitere Versuche verlängern die Sperre meist nur.
+
 Mit echten Garmin- und Strava-Konten ist der Import noch nicht geprüft.
 
 **Was ins Netz geht:** Abrufe der verbundenen Dienste und Kartenkacheln von OpenStreetMap beim Bearbeiten von Orten. Im Browser werden zusätzlich Emojis nachgeladen.
