@@ -31,7 +31,7 @@ class ConnectionTiles extends ConsumerWidget {
             leading: Icon(_icon(c)),
             title: Text(c.name),
             subtitle: Text(switch (ref.watch(connectionProvider(c.id)).value) {
-              Connection(:final error?) => error,
+              Connection(:final error?, :final wait) => _problem(error, wait),
               Connection(on: true) => 'Verbunden',
               _ => 'Nicht verbunden',
             }),
@@ -44,6 +44,12 @@ class ConnectionTiles extends ConsumerWidget {
     ),
   );
 }
+
+String _problem(String error, Wait? wait) =>
+    wait == null || wait.until.isBefore(DateTime.now())
+    ? error
+    : '$error, nächster Versuch ab '
+          '${DateFormat('d.M., HH:mm').format(wait.until)}';
 
 IconData _icon(Connector c) => switch (c.id) {
   'garmin' => Icons.watch_outlined,
@@ -149,6 +155,10 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
     final links = ref.watch(linksProvider).value ?? const {};
     final since = ref.watch(sinceProvider(c.id));
     final on = state?.on ?? false;
+    final resting =
+        _busy ||
+        (state?.wait?.busy ?? false) &&
+            DateTime.now().isBefore(state!.wait!.until);
     // "kind.stat", as far as something was found or linked.
     final known = {
       ...?state?.found.keys,
@@ -183,7 +193,10 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
                       leading: Icon(_icon(c)),
                       title: Text(on ? 'Verbunden' : 'Nicht verbunden'),
                       subtitle: Text(switch (state) {
-                        Connection(:final error?) => error,
+                        Connection(:final error?, :final wait) => _problem(
+                          error,
+                          wait,
+                        ),
                         Connection(on: true, :final last?) =>
                           'Abgerufen ${DateFormat('d.M., HH:mm').format(last)}',
                         Connection(on: true) => 'Noch nichts abgerufen',
@@ -193,7 +206,14 @@ class _ConnectionPageState extends ConsumerState<ConnectionPage> {
                           ? IconButton(
                               tooltip: 'Jetzt abrufen',
                               icon: const Icon(Icons.refresh),
-                              onPressed: _busy
+                              onPressed: resting
+                                  ? null
+                                  : () => _wait(
+                                      ref
+                                          .read(importer)
+                                          .run(only: c.id, now: true),
+                                    ),
+                              onLongPress: resting
                                   ? null
                                   : () => _wait(
                                       ref

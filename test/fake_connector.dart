@@ -6,6 +6,9 @@ class FakeConnector extends Connector {
   final asked = <(String, String)>[];
   Object? error;
 
+  /// Runs before each answer.
+  void Function(String from)? onRead;
+
   @override
   String get id => 'garmin';
   @override
@@ -14,6 +17,7 @@ class FakeConnector extends Connector {
   @override
   Future<List<Reading>?> read(String from, String to) async {
     asked.add((from, to));
+    onRead?.call(from);
     if (error case final e?) throw e;
     return readings;
   }

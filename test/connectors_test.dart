@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:fittodo/core/readings.dart';
 import 'package:fittodo/data/importer.dart';
@@ -22,6 +23,8 @@ void main() {
     late List<Request> asked;
     var tokens = 0, valid = '';
 
+    var busy = '', expiry = '';
+
     Garmin garmin({int workouts = 1, int? status}) => Garmin(
       store,
       MockClient((r) async {
@@ -31,9 +34,9 @@ void main() {
           if (r.headers['Authorization'] != 'ApiKey test-key') {
             return Response('', 401);
           }
-          return Response(valid = 'token${++tokens}', 200);
+          return Response(valid = 'token${++tokens}$expiry', 200);
         }
-        if (status != null) return Response('', status);
+        if (status != null) return Response(busy, status);
         if (r.headers['Authorization'] != 'Bearer $valid') {
           return Response('', 401);
         }
@@ -79,6 +82,7 @@ void main() {
 
     setUp(() async {
       asked = [];
+      busy = expiry = '';
       await store.setLocal('garmin.key', 'test-key');
     });
 
@@ -88,11 +92,46 @@ void main() {
       expect(
         {for (final r in all.where((r) => r.day != null)) r.id: r.values},
         {
-          '2027-01-30': {Stat.sleep: 60, Stat.water: 500},
+          '2027-01-31': {Stat.sleep: 60},
           '2027-02-05': {Stat.sleep: 60, Stat.water: 500},
         },
       );
       expect(asked.where((r) => r.url.path.endsWith('/token')), hasLength(1));
+      expect(asked, hasLength(7), reason: '2 pages, 2 months of sleep');
+    });
+
+    test('asks one after the other', () async {
+      var open = 0, most = 0;
+      final service = Garmin(
+        store,
+        MockClient((r) async {
+          most = max(most, ++open);
+          await Future<void>.delayed(Duration.zero);
+          open--;
+          return r.url.path.endsWith('/token')
+              ? Response('token', 200)
+              : Response('', 204);
+        }),
+      );
+      await service.read('2025-01-01', '2027-02-05');
+      expect(most, 1);
+    });
+
+    test('keeps the token until shortly before it ends', () async {
+      Future<int> minutes(Duration left) async {
+        final end = DateTime.now().add(left).millisecondsSinceEpoch ~/ 1000;
+        final body = base64Url.encode(utf8.encode('{"exp":$end}'));
+        expiry = '.${body.replaceAll('=', '')}.x';
+        await store.setLocal('garmin.token', null);
+        await garmin().read('2027-01-01', '2027-01-02');
+        final until = (await store.local('garmin.token'))!.split('|').first;
+        return ((int.parse(until) - DateTime.now().millisecondsSinceEpoch) /
+                60000)
+            .round();
+      }
+
+      expect(await minutes(const Duration(hours: 24)), 23 * 60);
+      expect(await minutes(const Duration(minutes: 40)), 40);
     });
 
     test('an expired token is replaced', () async {
@@ -105,7 +144,18 @@ void main() {
     test('says what is wrong', () async {
       await expectLater(
         garmin(status: 429).read('2027-01-01', '2027-01-02'),
-        fails('Zu viele Abrufe, bitte später'),
+        fails('Zu viele Abrufe'),
+      );
+      busy = '{"message": "Too many requests", "retryInSeconds": 90}';
+      await expectLater(
+        garmin(status: 429).read('2027-01-01', '2027-01-02'),
+        throwsA(
+          isA<BusyException>().having(
+            (e) => e.after,
+            'after',
+            const Duration(seconds: 90),
+          ),
+        ),
       );
       await store.setLocal('garmin.key', 'old');
       await store.setLocal('garmin.token', null);

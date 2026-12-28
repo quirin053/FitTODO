@@ -34,14 +34,25 @@ Object? _decode(Response r) => switch (r.statusCode) {
   200 => r.body.isEmpty ? null : jsonDecode(utf8.decode(r.bodyBytes)),
   204 => null,
   401 || 403 => throw const ConnectorException('Zugang abgelehnt'),
-  429 => throw const ConnectorException('Zu viele Abrufe, bitte später'),
+  429 => throw BusyException(_retry(r)),
   final code => throw ConnectorException('Fehler $code'),
 };
+
+/// Garmin says it in the body, others in the header.
+Duration? _retry(Response r) {
+  final seconds =
+      int.tryParse(r.headers['retry-after'] ?? '') ??
+      int.tryParse(
+        RegExp(r'"retryInSeconds"\s*:\s*"?(\d+)').firstMatch(r.body)?[1] ?? '',
+      );
+  return seconds == null ? null : Duration(seconds: seconds);
+}
 
 const _patience = Duration(seconds: 30);
 
 /// The user's own data through Garmin's Personal API. The key is exchanged for
-/// a token that lasts a day.
+/// a token that lasts a day. Garmin limits requests without saying how many are
+/// fine, so this makes few of them, one after the other.
 class Garmin extends Connector {
   Garmin(this.store, this.http);
   final Store store;
@@ -63,6 +74,10 @@ class Garmin extends Connector {
     Stat.intensity, Stat.sleep, Stat.weight, Stat.water,
   ];
 
+  /// Every run takes at least four requests.
+  @override
+  Duration get pause => const Duration(hours: 3);
+
   @override
   Future<List<Reading>> read(String from, String to) async {
     final result = <Reading>[];
@@ -79,19 +94,26 @@ class Garmin extends Connector {
       result.addAll(garminWorkouts(part));
       if (part.length < page) break;
     }
-    // Sleep comes in parts of at most 31 days.
-    for (final (a, b) in dayRanges(from, to, 30)) {
-      final range = {'startDate': a, 'endDate': b};
-      final [days, sleep, weights] = await Future.wait([
-        _get('usersummary-service/v2/dailysummaries', range),
-        _get('sleep-service/sleep/dailySleepSummariesByDate', range),
-        _get('weight-service/weight/range/$a/$b', {'includeAll': 'true'}),
-      ]);
+    // The longest ranges Garmin answers.
+    for (final (a, b) in dayRanges(from, to, 365)) {
+      final days = await _get('usersummary-service/v2/dailysummaries', {
+        'startDate': a,
+        'endDate': b,
+      });
       if (days is Map<String, dynamic>) result.addAll(garminDays(days));
-      if (sleep is List) result.addAll(garminSleep(sleep));
+      final weights = await _get('weight-service/weight/range/$a/$b', {
+        'includeAll': 'true',
+      });
       if (weights is Map<String, dynamic>) {
         result.addAll(garminWeights(weights));
       }
+    }
+    for (final (a, b) in dayRanges(from, to, 31)) {
+      final sleep = await _get(
+        'sleep-service/sleep/dailySleepSummariesByDate',
+        {'startDate': a, 'endDate': b},
+      );
+      if (sleep is List) result.addAll(garminSleep(sleep));
     }
     return joinDays(result);
   }
@@ -114,13 +136,9 @@ class Garmin extends Connector {
     return _decode(response);
   }
 
-  Future<String>? _exchange;
-
-  /// Several requests start at once, one of them gets the token for all.
-  Future<String> _token() =>
-      _exchange ??= _newToken().whenComplete(() => _exchange = null);
-
-  Future<String> _newToken() async {
+  /// Garmin limits exchanging the key even more, so the token is kept until
+  /// shortly before it ends.
+  Future<String> _token() async {
     final now = DateTime.now().millisecondsSinceEpoch;
     if (await store.local('garmin.token') case final kept?) {
       final [until, token] = kept.split('|');
@@ -144,8 +162,23 @@ class Garmin extends Connector {
     }
     if (response.statusCode != 200) _decode(response);
     final token = response.body.trim();
-    await store.setLocal('garmin.token', '${now + 23 * 3600000}|$token');
+    final end = _endOf(token) ?? now + 24 * _hour;
+    final until = end - _hour > now ? end - _hour : end;
+    await store.setLocal('garmin.token', '$until|$token');
     return token;
+  }
+
+  static const _hour = 3600000;
+
+  /// When [token] says it ends. That can be sooner than a day, with the key.
+  static int? _endOf(String token) {
+    try {
+      final body = base64Url.decode(base64Url.normalize(token.split('.')[1]));
+      final json = jsonDecode(utf8.decode(body)) as Map;
+      return (json['exp'] as int) * 1000;
+    } catch (_) {
+      return null;
+    }
   }
 }
 
@@ -344,6 +377,8 @@ class HealthConnect extends Connector {
   ];
 
   @override
+  bool get local => true;
+  @override
   String get id => 'health';
   @override
   List<Stat> get daily => const [
@@ -472,6 +507,8 @@ class ScreenTime extends Connector {
   /// Android forgets single events after about a week.
   static const _reach = 10;
 
+  @override
+  bool get local => true;
   @override
   String get id => 'screen';
   @override

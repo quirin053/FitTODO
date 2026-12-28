@@ -58,6 +58,20 @@ void main() {
 
       await tester.scrollUntilVisible(find.text('Schritte'), 200);
       expect(find.text('Noch kein Wert'), findsWidgets);
+
+      await tester.scrollUntilVisible(find.text('Verbunden'), -200);
+      final asked = fake.asked.length;
+      fake.error = const BusyException();
+      final refresh = find.byTooltip('Jetzt abrufen');
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(refresh);
+        await tester.pumpAndSettle();
+      }
+      expect(
+        find.textContaining('Zu viele Abrufe, nächster Versuch ab'),
+        findsOneWidget,
+      );
+      expect(fake.asked, hasLength(asked + 1), reason: 'locked by now');
     },
     overrides: [
       connectorsProvider.overrideWithValue([fake]),

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
@@ -34,6 +35,13 @@ abstract class Connector {
   /// What a single day can bring there.
   List<Stat> get daily;
 
+  /// Least time between two runs nobody asked for. Shorter than what lies
+  /// between two in the background, which are 15 minutes apart.
+  Duration get pause => const Duration(minutes: 10);
+
+  /// Whether this only asks the phone, which can be tried again at any time.
+  bool get local => false;
+
   /// Everything between two days, both included. Null if this has to wait
   /// until the app is open.
   Future<List<Reading>?> read(String from, String to);
@@ -43,6 +51,29 @@ abstract class Connector {
 class ConnectorException implements Exception {
   const ConnectorException(this.message);
   final String message;
+}
+
+/// The service wants to be left alone for a while.
+class BusyException extends ConnectorException {
+  const BusyException([this.after]) : super('Zu viele Abrufe');
+
+  /// How long, if it said so.
+  final Duration? after;
+}
+
+/// After [count] failures in a row nothing is asked before [until]. Somebody
+/// who does not want to wait can try earlier, unless the service itself is
+/// [busy].
+typedef Wait = ({DateTime until, int count, bool busy});
+
+Wait? _wait(String? json) {
+  if (json == null) return null;
+  final [until, count, busy] = jsonDecode(json) as List;
+  return (
+    until: DateTime.fromMillisecondsSinceEpoch(until as int),
+    count: count as int,
+    busy: busy as bool,
+  );
 }
 
 final connectorsProvider = Provider<List<Connector>>((_) => const []);
@@ -64,6 +95,7 @@ typedef Connection = ({
   bool on,
   DateTime? last,
   String? error,
+  Wait? wait,
 
   /// Latest value and its day by "kind.stat".
   Map<String, (double, String)> found,
@@ -86,6 +118,7 @@ final connectionProvider = StreamProvider.autoDispose
               ? null
               : DateTime.fromMillisecondsSinceEpoch(last['at'] as int),
           error: all['error'],
+          wait: _wait(all['wait']),
           found: _found(all['found']),
           names: (jsonDecode(all['names'] ?? '{}') as Map).cast(),
         );
@@ -107,8 +140,12 @@ class Importer {
   Importer(this.ref);
   final Ref ref;
 
-  /// Less than the time between two runs in the background.
-  static const _pause = Duration(minutes: 10);
+  /// After the first failure. Doubles with each further one.
+  static const _firstWait = Duration(minutes: 15);
+  static const _longestWait = Duration(days: 1);
+
+  /// Long imports keep what they have after each of these parts, in days.
+  static const _part = 365;
   static const _day = 86400000;
 
   Future<void> _run = Future.value();
@@ -119,22 +156,22 @@ class Importer {
   Store get store => ref.read(storeProvider);
   Db get db => store.db;
 
-  /// Asks all connected services, or [only] one. Without [all] just for what
-  /// may be new, and not too often.
-  Future<void> run({String? only, bool all = false}) =>
+  /// Asks all connected services, or [only] one, for what may be new. Not too
+  /// often, unless somebody wants it [now]. With [all] for everything again.
+  Future<void> run({String? only, bool now = false, bool all = false}) =>
       _run = _run.then((_) async {
         for (final c in ref.read(connectorsProvider)) {
           if (only != null && c.id != only) continue;
           if (await store.local('${c.id}.key') == null) continue;
           await _loaded;
           try {
-            await _import(c, all: all);
+            await _import(c, asked: now || all, all: all);
           } on ConnectorException catch (e) {
-            await _failed(c, e.message);
+            await _failed(c, e.message, busy: e is BusyException ? e : null);
           } on ClientException {
-            await _failed(c, 'Keine Verbindung');
+            await _offline(c);
           } on IOException {
-            await _failed(c, 'Keine Verbindung');
+            await _offline(c);
           } on TimeoutException {
             await _failed(c, 'Keine Antwort');
           } catch (e) {
@@ -161,10 +198,37 @@ class Importer {
     return ref.read(provider.future);
   }
 
-  Future<void> _failed(Connector c, String error) =>
-      store.setLocal('${c.id}.error', error);
+  /// The service was not even reached, so there is no need to wait.
+  Future<void> _offline(Connector c) => _stopped(c, 'Keine Verbindung');
 
-  Future<void> _import(Connector c, {required bool all}) async {
+  Future<void> _stopped(Connector c, String error) async {
+    await store.setLocal('${c.id}.tried', null);
+    await store.setLocal('${c.id}.error', error);
+  }
+
+  Future<void> _failed(Connector c, String error, {BusyException? busy}) async {
+    if (c.local) return _stopped(c, error);
+    final count = _wait(await store.local('${c.id}.wait'))?.count ?? 0;
+    // Beyond 7 doublings it is more than a day anyway.
+    var wait = _firstWait * (1 << min(count, 7));
+    if (wait > _longestWait) wait = _longestWait;
+    if (busy?.after case final after? when after > wait) wait = after;
+    await store.setLocal(
+      '${c.id}.wait',
+      jsonEncode([
+        DateTime.now().add(wait).millisecondsSinceEpoch,
+        count + 1,
+        busy != null,
+      ]),
+    );
+    await _stopped(c, error);
+  }
+
+  Future<void> _import(
+    Connector c, {
+    required bool asked,
+    required bool all,
+  }) async {
     final since = await _since(c.id), now = DateTime.now();
     final links = await _links();
     // Changed links also concern what was already imported.
@@ -177,12 +241,17 @@ class Importer {
     final last = jsonDecode(await store.local('${c.id}.last') ?? '{}') as Map;
     final same = last['plan'] == plan && !all;
     final tried = int.parse(await store.local('${c.id}.tried') ?? '0');
-    if (!all && now.millisecondsSinceEpoch - tried < _pause.inMilliseconds) {
+    final wait = _wait(await store.local('${c.id}.wait'));
+    final blocked =
+        wait != null && now.isBefore(wait.until) && (wait.busy || !asked);
+    if (blocked ||
+        !asked && now.millisecondsSinceEpoch - tried < c.pause.inMilliseconds) {
       if (same) return;
       if (_latest[c.id] case (final from, final known) when from == since) {
         await take(c.id, known.values);
-        return _done(c, now, plan);
+        return _keep(c, last['at'] as int, plan);
       }
+      if (blocked) return;
     }
 
     // Watches often deliver days later.
@@ -192,26 +261,40 @@ class Importer {
             -7,
           )
         : since;
-    final readings = await c.read(
-      from.compareTo(since) < 0 ? since : from,
-      dayOf(now),
-    );
-    if (readings == null) return;
+    // Goes on where a long import was interrupted.
+    final part = jsonDecode(await store.local('${c.id}.part') ?? '[]') as List;
+    final resumed = !same && part.firstOrNull == plan;
+    final start = resumed
+        ? addDays(part.last as String, 1)
+        : from.compareTo(since) < 0
+        ? since
+        : from;
+    // Before asking, so the app and its background work do not both ask.
     await store.setLocal('${c.id}.tried', '${now.millisecondsSinceEpoch}');
-    if (!same) _latest[c.id] = (since, {});
-    _latest[c.id]?.$2.addAll({for (final r in readings) r.id: r});
-    await take(c.id, readings);
-    await _remember(c.id, readings);
-    await _done(c, now, plan);
+    final found = <String, Reading>{};
+    for (final (a, b) in dayRanges(start, dayOf(now), _part)) {
+      final readings = await c.read(a, b);
+      if (readings == null) return store.setLocal('${c.id}.tried', null);
+      found.addAll({for (final r in readings) r.id: r});
+      await take(c.id, readings);
+      await _remember(c.id, readings);
+      if (!same) await store.setLocal('${c.id}.part', jsonEncode([plan, b]));
+    }
+    if (same) {
+      _latest[c.id]?.$2.addAll(found);
+    } else if (resumed) {
+      _latest.remove(c.id);
+    } else {
+      _latest[c.id] = (since, found);
+    }
+    await _keep(c, now.millisecondsSinceEpoch, plan);
+    for (final key in ['part', 'wait', 'error']) {
+      await store.setLocal('${c.id}.$key', null);
+    }
   }
 
-  Future<void> _done(Connector c, DateTime at, String plan) async {
-    await store.setLocal(
-      '${c.id}.last',
-      jsonEncode({'at': at.millisecondsSinceEpoch, 'plan': plan}),
-    );
-    await store.setLocal('${c.id}.error', null);
-  }
+  Future<void> _keep(Connector c, int at, String plan) =>
+      store.setLocal('${c.id}.last', jsonEncode({'at': at, 'plan': plan}));
 
   /// Keeps [key] on this device and gets everything for the first time.
   Future<void> connect(String id, String key) async {
@@ -221,6 +304,7 @@ class Importer {
       ]);
     }
     await store.setLocal('$id.key', key);
+    await store.setLocal('$id.wait', null);
     await run(only: id, all: true);
   }
 
