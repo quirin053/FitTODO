@@ -14,6 +14,8 @@ import '../data/sync_runner.dart';
 import '../data/tracking.dart';
 import 'activities_page.dart';
 import 'activity_page.dart';
+import '../platform/system.dart';
+import 'codes.dart';
 import 'common.dart';
 import 'history.dart';
 import 'icons.dart';
@@ -99,6 +101,12 @@ List<Command> _commands(BuildContext context, WidgetRef ref) {
       'Vorlagen',
       () => push(const TemplatesPage()),
     ),
+    if (isAndroid)
+      Command(
+        Icons.qr_code_scanner,
+        'Code scannen',
+        () => openScanner(context),
+      ),
     Command(Icons.bar_chart, 'Verlauf', () => push(const HistoryPage())),
     Command(Icons.playlist_add, 'Neue Liste …', () => newList(context, ref)),
     Command(Icons.bolt, 'Neue Activity …', () => newActivity(context)),

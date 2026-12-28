@@ -290,6 +290,7 @@ void main() {
               aggregation: a,
               kind: MetricKind.amount,
               answers: '',
+              endDay: false,
               sort: 0,
               deleted: false,
               meta: '{}',

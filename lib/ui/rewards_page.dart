@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:drift/drift.dart' show Insertable, Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -73,9 +75,21 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
           );
         return;
       }
+      final owed = [
+        for (final MapEntry(:key, :value) in o.cost().entries)
+          if (ledger.balanceOf(key) - value case final left when left < 0)
+            '${formatNumber(left)} ${ref.read(treeProvider).accounts[key]?.name}',
+      ];
       final change = await ledger.buy(o);
       if (context.mounted) {
-        showUndo(context, '„${o.reward.name}“ liegt im Inventar', change);
+        showUndo(
+          context,
+          [
+            '„${o.reward.name}“ liegt im Inventar',
+            if (owed.isNotEmpty) 'auf Kredit: ${owed.join(', ')}',
+          ].join(' · '),
+          change,
+        );
       }
     }
 
@@ -424,6 +438,23 @@ class _AccountTile extends ConsumerWidget {
                 await save(AccountsCompanion(name: Value(name.trim())));
               }
             }),
+            if (!skill)
+              SheetAction(Icons.credit_score_outlined, 'Kredit …', () async {
+                final text = await askText(
+                  context,
+                  'Kredit für „${a.name}“',
+                  initial: formatNumber(a.credit),
+                  keyboard: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  hint:
+                      'So weit darf der Stand beim Kaufen unter null fallen. '
+                      'Mit 0 gibt es keinen Kredit.',
+                );
+                final credit = parseNumber(text ?? '');
+                if (credit == null || credit < 0) return;
+                await save(AccountsCompanion(credit: Value(credit)));
+              }, hint: 'Auf Pump kaufen, neue Erträge zahlen ihn ab'),
             ...shareWithProfiles(
               context,
               ref,
@@ -442,7 +473,16 @@ class _AccountTile extends ConsumerWidget {
               save(AccountsCompanion(icon: Value(icon), color: Value(color))),
         ),
         title: Text(skill ? '${a.name} · Level ${level.level}' : a.name),
-        subtitle: skill ? LevelBar(level, color: Color(a.color)) : null,
+        subtitle: skill
+            ? LevelBar(level, color: Color(a.color))
+            : a.credit > 0 || balance < 0
+            ? Text(
+                balance < 0
+                    ? '${formatNumber(-balance)} Schulden, noch '
+                          '${formatNumber(max(0, a.credit + balance))} Kredit'
+                    : 'Kredit bis ${formatNumber(a.credit)}',
+              )
+            : null,
         trailing: skill
             ? null
             : Text(
@@ -725,8 +765,7 @@ class _BookingsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bookings =
-        ref.watch(bookingsProvider(account.id)).value ?? <Booking>[];
+    final bookings = ref.watch(journalProvider(account.id)).value ?? const [];
     final format = DateFormat('E, d.M.yyyy HH:mm', 'de');
     return Scaffold(
       appBar: AppBar(title: Text(account.name)),
@@ -739,7 +778,9 @@ class _BookingsPage extends ConsumerWidget {
                   children: [
                     for (final b in bookings)
                       ListTile(
-                        title: Text(b.note),
+                        title: Text(
+                          b.collected ? 'Gesammelt, zuletzt ${b.note}' : b.note,
+                        ),
                         subtitle: Text(
                           format.format(
                             DateTime.fromMillisecondsSinceEpoch(b.at),

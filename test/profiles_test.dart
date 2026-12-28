@@ -154,7 +154,7 @@ void main() {
     expect(shown(), {'a'});
     expect(h.task(b).parentId, isNull);
     await h.tasks.toProfile([h.task(a)], 'job');
-    await h.tasks.move(h.task(b), h.task(a));
+    await h.tasks.setParents(h.task(b), [h.task(a)]);
     await h.settled();
     expect(h.tree.profileOf(h.task(b)), 'job');
     await h.tasks.toProfile([h.task(a), h.task(b)], mainProfile);

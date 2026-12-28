@@ -151,12 +151,18 @@ final rowsProvider = StreamProvider((ref) {
                 .customSelect(
                   "SELECT * FROM tasks WHERE deleted = 0 AND (status = 'open' "
                   'OR closed_at > ? OR parent_id IN '
-                  "(SELECT id FROM tasks WHERE deleted = 0 AND status = 'open'))",
+                  "(SELECT id FROM tasks WHERE deleted = 0 AND status = 'open') "
+                  'OR id IN (SELECT p.task_id FROM task_parents p '
+                  'JOIN tasks o ON o.id = p.parent_id WHERE p.deleted = 0 '
+                  "AND o.deleted = 0 AND o.status = 'open'))",
                   variables: [Variable(recent)],
                 )
                 .get())
           db.tasks.map(r.data),
       ],
+      parents: await (db.select(
+        db.taskParents,
+      )..where((p) => p.deleted.not())).get(),
       entries: await (db.select(
         db.listEntries,
       )..where((e) => e.deleted.not())).get(),
@@ -209,7 +215,7 @@ final rowsProvider = StreamProvider((ref) {
       .customSelect(
         "SELECT 'tree'",
         readsFrom: {
-          db.tasks, db.listEntries, db.targets, db.reminders, //
+          db.tasks, db.taskParents, db.listEntries, db.targets, db.reminders, //
           db.metrics, db.entries, db.entryValues, db.yields, db.accounts,
           db.taskLists, db.profiles, db.tags, db.taggings,
         },

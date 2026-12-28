@@ -9,6 +9,7 @@ import '../data/routines.dart';
 import '../data/task_actions.dart';
 import '../data/tracking.dart';
 import '../platform/system.dart';
+import 'codes.dart';
 import 'common.dart';
 import 'fields.dart';
 import 'icons.dart';
@@ -349,6 +350,13 @@ class RoutinePage extends ConsumerWidget {
                 '$appScheme://routine/$id',
                 'startet er „${r.name}“',
               ),
+            ),
+          if (isAndroid)
+            IconButton(
+              tooltip: 'QR- und Barcodes',
+              icon: const Icon(Icons.qr_code_2),
+              onPressed: () =>
+                  showCodes(context, 'routine/$id', 'startest du „${r.name}“'),
             ),
           IconButton(
             tooltip: 'Löschen',

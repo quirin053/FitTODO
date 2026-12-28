@@ -201,6 +201,8 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     final parts = tree.childrenOf(t).length, targets = tree.targetsOf(t).length;
     return [
       if (t.priority > 0) 'Priorität ${priorityLabels[t.priority]}',
+      if (t.id == tree.defaultsOf(widget.view.listId)?.id)
+        '${formatNumber(t.fullXp)} XP',
       if (t.start case final w?) 'Beginn ${day(w)}',
       if (t.plannedStart case final w?) 'Geplant ${day(w)}',
       if (t.due case final w?) 'Fällig ${day(w)}',
@@ -278,7 +280,14 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
         template,
       ...offered,
     ];
-    final presets = template == null ? '' : _presets(template);
+    // The defaults of the list only matter once something is typed.
+    final defaults = template == null && _controller.text.isNotEmpty
+        ? tree.defaultsOf(widget.view.listId)
+        : null;
+    final presets = switch (template ?? defaults) {
+      final t? => _presets(t),
+      null => '',
+    };
     final entry = _entry(_controller.text);
     final task = _parse(_controller.text);
     final tokens = entry?.tokens ?? task.tokens;

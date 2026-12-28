@@ -152,6 +152,7 @@ class DerivedMeasure extends Measure {
           sort: 0,
           kind: MetricKind.amount,
           answers: '',
+          endDay: false,
           deleted: false,
           meta: '{}',
         ),
@@ -470,17 +471,23 @@ final daysProvider = StreamProvider.autoDispose
       (ref, key) => daysOf(ref.watch(storeProvider).db, key.$1, key.$2).watch(),
     );
 
-Selectable<(String, double)> daysOf(Db db, String activity, String metric) => db
+/// With [from] only that day and later ones.
+Selectable<(String, double)> daysOf(
+  Db db,
+  String activity,
+  String metric, {
+  String from = '',
+}) => db
     .customSelect(
       "SELECT e.day, CASE m.aggregation WHEN 'max' THEN MAX(v.value) "
       "WHEN 'min' THEN MIN(v.value) ELSE SUM(v.value) END amount "
       'FROM entries e '
       'JOIN entry_values v ON v.entry_id = e.id AND v.metric_id = ?2 '
       'AND v.deleted = 0 JOIN metrics m ON m.id = v.metric_id '
-      'WHERE e.activity_id = ?1 AND e.deleted = 0 '
+      'WHERE e.activity_id = ?1 AND e.deleted = 0 AND e.day >= ?3 '
       "GROUP BY CASE WHEN m.aggregation IN ('avg', 'last') THEN v.id "
       'ELSE e.day END ORDER BY MIN(e.started_at), MIN(v.set_index)',
-      variables: [Variable(activity), Variable(metric)],
+      variables: [Variable(activity), Variable(metric), Variable(from)],
       readsFrom: {db.entries, db.entryValues, db.metrics},
     )
     .map((r) => (r.read<String>('day'), r.read<double>('amount')));
@@ -971,12 +978,7 @@ class TrackingActions {
       taskId: Value(taskId),
       startedAt: Value(startedAt),
       endedAt: Value(endedAt),
-      day: Value(
-        todayAt(
-          DateTime.fromMillisecondsSinceEpoch(startedAt),
-          ref.read(dayStartProvider),
-        ),
-      ),
+      day: Value(dayFor(startedAt, endedAt, sets)),
       note: Value.absentIfNull(note),
     ),
     for (final (i, values) in sets.indexed)
@@ -993,6 +995,63 @@ class TrackingActions {
         .read(ledgerProvider)
         .ofEntry(id, activityId, combine([for (final s in sets) counted(s)])),
   ];
+
+  /// The day an entry belongs to: usually the one it began on. Sleep counts for
+  /// the day on which it ended.
+  String dayFor(int startedAt, int endedAt, List<Values> sets) {
+    final late = {
+      for (final m in ref.read(metricsProvider).value ?? <Metric>[])
+        if (m.endDay) m.id,
+    };
+    final seconds = [
+      for (final s in sets)
+        for (final MapEntry(:key, :value) in s.entries)
+          if (late.contains(key) && value > 0) value,
+    ];
+    return _dayFor(startedAt, endedAt, seconds.isEmpty ? null : seconds.sum);
+  }
+
+  String _dayFor(int startedAt, int endedAt, double? seconds) {
+    var at = startedAt;
+    if (seconds != null) {
+      // Entered by hand there is only a length. If that led into the future,
+      // the time of the entry was the end.
+      final end = max(endedAt, startedAt + (seconds * 1000).round());
+      at = end > now ? endedAt : end;
+    }
+    return todayAt(
+      DateTime.fromMillisecondsSinceEpoch(at),
+      ref.read(dayStartProvider),
+    );
+  }
+
+  /// Moves what was tracked with [m] to the day it belongs to, after that
+  /// metric began or stopped to count for the day of its end. What came for a
+  /// whole day stays there.
+  Future<void> redate(Metric m) async {
+    final e = store.db.entries, v = store.db.entryValues;
+    final seconds = v.value.sum();
+    final found =
+        await (store.db.select(e).join([
+                innerJoin(v, v.entryId.equalsExp(e.id) & v.deleted.not()),
+              ])
+              ..addColumns([seconds])
+              ..where(
+                e.deleted.not() &
+                    v.metricId.equals(m.id) &
+                    (e.source.equals('') |
+                        e.endedAt.equalsExp(e.startedAt).not()),
+              )
+              ..groupBy([e.id]))
+            .map((r) => (r.readTable(e), r.read(seconds)))
+            .get();
+    await store.write([
+      for (final (entry, seconds) in found)
+        if (_dayFor(entry.startedAt, entry.endedAt, m.endDay ? seconds : null)
+            case final day when day != entry.day)
+          EntriesCompanion(id: Value(entry.id), day: Value(day)),
+    ]);
+  }
 
   /// All sets together, each metric in its own way.
   Values combine(List<Values> sets) => _combine(sets, {

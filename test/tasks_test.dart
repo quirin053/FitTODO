@@ -1,4 +1,6 @@
 import 'package:fittodo/data/db.dart';
+import 'package:fittodo/data/quick_tasks.dart';
+import 'package:fittodo/data/task_actions.dart';
 import 'package:fittodo/data/tree.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,10 +17,137 @@ void main() {
     }
     expect(h.tree.ancestorsOf(h.task(ids.last)).length, 4);
     expect(h.tasks.canMove(h.task(ids.first), h.task(ids.last)), false);
-    await h.tasks.move(h.task(ids[2]), null);
+    await h.tasks.setParents(h.task(ids[2]), const []);
     await h.settled();
     expect(h.tree.subtreeOf(h.task(ids[2])).length, 3);
     expect(h.tree.parentOf(h.task(ids[2])), null);
+  });
+
+  group('several parents', () {
+    late String a, b, both, own;
+    setUp(() async {
+      a = await h.add('a');
+      b = await h.add('b');
+      both = await h.add('both');
+      own = await h.add('own', parent: both);
+      await h.tasks.setParents(h.task(both), [h.task(a), h.task(b)]);
+      await h.settled();
+    });
+    bool open(String id) => h.task(id).status == Status.open;
+
+    test('a part appears below each, and still in lists', () async {
+      expect(h.tree.childrenOf(h.task(a)).single.id, both);
+      expect(h.tree.childrenOf(h.task(b)).single.id, both);
+      expect(h.tree.parentsOf(h.task(both)).map((p) => p.id), [a, b]);
+      expect(h.tree.ancestorsOf(h.task(own)).length, 3);
+      expect(h.tree.isListed(h.task(both)), true);
+      expect(h.tree.isListed(h.task(own)), false, reason: 'typed below it');
+      expect(h.tasks.canMove(h.task(a), h.task(own)), false);
+    });
+
+    test('only the last open parent closes it', () async {
+      expect(h.tasks.openBelow([h.task(a)]), isEmpty);
+      expect(h.tasks.openBelow([h.task(a), h.task(b)]).length, 2);
+      await h.tasks.close(h.task(a), withSubtasks: true);
+      await h.settled();
+      expect(open(both), true);
+      expect(h.tree.childrenOf(h.task(a)).single.id, both);
+      final change = await h.tasks.close(h.task(b), withSubtasks: true);
+      await h.settled();
+      expect([open(both), open(own)], [false, false]);
+      await change.undo();
+      await h.settled();
+      expect([open(b), open(both), open(own)], [true, true, true]);
+    });
+
+    test('reopening needs one open parent', () async {
+      await h.tasks.close(h.task(a));
+      await h.tasks.close(h.task(both), withSubtasks: true);
+      await h.settled();
+      await h.tasks.reopen(h.task(own));
+      await h.settled();
+      expect([open(a), open(b), open(both)], [false, true, true]);
+      await h.tasks.closeAll([h.task(b), h.task(both)], withSubtasks: true);
+      await h.settled();
+      await h.tasks.reopen(h.task(both));
+      await h.settled();
+      expect([open(a), open(b), open(own)], [true, true, false]);
+    });
+
+    test('deleting one parent leaves the part to the other', () async {
+      await h.tasks.delete(h.task(a));
+      await h.settled();
+      expect(h.tree.parentOf(h.task(both))!.id, b);
+      await h.tasks.delete(h.task(b));
+      await h.settled();
+      expect(h.tree.byId, isEmpty);
+    });
+
+    test('copies keep the inner relations', () async {
+      final root = await h.add('root');
+      await h.tasks.addParts(h.task(root), [h.task(a), h.task(b)]);
+      await h.settled();
+      final (id, _) = await h.tasks.duplicate(h.task(root));
+      await h.settled();
+      final copies = h.tree.subtreeOf(h.task(id)).toList();
+      expect(copies.length, 5);
+      final copy = copies.singleWhere((t) => t.title == 'both');
+      expect(h.tree.parentsOf(copy).map((p) => p.title), {'a', 'b'});
+      expect(h.tree.parentsOf(copy).any((p) => p.id == a), false);
+    });
+
+    test('loops over several parents are cut', () async {
+      await h.store.write([TaskActions.parent(a, own)]);
+      await h.settled();
+      expect(h.tree.subtreeOf(h.task(b)).length, lessThanOrEqualTo(4));
+      expect(h.tree.childrenOf(null), isNotEmpty);
+    });
+  });
+
+  test('existing tasks join a list or move there', () async {
+    await h.store.write([
+      for (final id in ['x', 'y'])
+        TaskListsCompanion(id: Value(id), name: Value(id)),
+    ]);
+    await h.settled();
+    final a = await h.add('a', lists: {'x'});
+    final part = await h.add('part', parent: a);
+    final b = await h.add('b', lists: {'x'});
+    Set<String> lists(String id) => h.tree.listsOf(h.task(id));
+    await h.tasks.addToList('y', [h.task(a), h.task(part)], move: false);
+    await h.tasks.addToList('y', [h.task(b)], move: true);
+    await h.settled();
+    expect(lists(a), {'x', 'y'});
+    expect(lists(part), {'x', 'y'});
+    expect(lists(b), {'y'});
+  });
+
+  test('the defaults of a list fill in new tasks', () async {
+    await h.store.write([
+      const TaskListsCompanion(id: Value('x'), name: Value('Einkauf')),
+    ]);
+    await h.settled();
+    TaskList list() => h.tree.lists.single;
+    final id = await h.tasks.defaultsOf(list());
+    await h.settled();
+    expect(await h.tasks.defaultsOf(list()), id, reason: 'only one');
+    expect(h.tree.templates, isEmpty, reason: 'not offered');
+    await h.tasks.update(
+      h.task(id),
+      withXp(3).copyWith(priority: const Value(2)),
+    );
+    await h.settled();
+    final lines = h.container.read(quickLines);
+    final added = await lines.add('Milch', listId: 'x');
+    final other = await lines.add('Brot');
+    await h.settled();
+    final milk = h.task(added!.id!);
+    expect((milk.priority, milk.xp, milk.title), (2, 3, 'Milch'));
+    expect(h.tree.listsOf(milk), {'x'});
+    expect(h.task(other!.id!).priority, 0);
+    await h.tasks.deleteList(list());
+    await h.settled();
+    expect(h.tree.byId.containsKey(id), false);
   });
 
   test('a loop made by two devices is cut the same way everywhere', () async {

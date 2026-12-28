@@ -7,6 +7,7 @@ import 'package:fittodo/data/db.dart';
 import 'package:fittodo/data/filter.dart';
 import 'package:fittodo/data/packs.dart';
 import 'package:fittodo/data/store.dart';
+import 'package:fittodo/data/task_actions.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart' hide Value;
@@ -200,6 +201,58 @@ void main() {
     expect(b.tree.byId, isEmpty);
     expect(b.tree.lists, isEmpty);
     expect(await count(b, 'activities'), 0);
+  });
+
+  test('takes further parents, defaults and rewards of goals along', () async {
+    final a = await harness();
+    await fill(a);
+    await a.store.write([
+      const TasksCompanion(id: Value('fest'), title: Value('Fest')),
+      const TasksCompanion(
+        id: Value('plain'),
+        parentId: Value('party'),
+        listed: Value(true),
+      ),
+      const TasksCompanion(id: Value('party'), title: Value('Party')),
+      TaskActions.parent('plain', 'fest'),
+      const TaskListsCompanion(id: Value('sub'), defaultsId: Value('preset')),
+      const TasksCompanion(
+        id: Value('preset'),
+        label: Value('Vorgaben: Klausuren'),
+        isTemplate: Value(true),
+        priority: Value(3),
+      ),
+      const GoalsCompanion(
+        id: Value('goal'),
+        activityId: Value('learn'),
+        metricId: Value('time'),
+        value: Value(3600),
+        xp: Value(9),
+        rewardFrom: Value('2025-01-01'),
+      ),
+      const YieldsCompanion(
+        id: Value('goal:skill:'),
+        owner: Value('goal'),
+        account: Value('skill'),
+      ),
+    ]);
+    await a.settled();
+    final all = await packs(a).present(mainProfile);
+    expect(all.items.keys, isNot(contains('goal')));
+    final chosen = all.only({'party', 'learn', 'sub'});
+    expect(chosen.rows, isNot(contains('task_parents')));
+    expect(chosen.items.keys, containsAll(['preset', 'skill']));
+
+    final b = await harness();
+    await bring(b, Pack.decode(all.encode()));
+    final plain = b.tree.tasks.singleWhere((t) => t.title == 'Buch kaufen');
+    expect(b.tree.parentsOf(plain).map((p) => p.title), ['Party', 'Fest']);
+    expect(plain.listed, true);
+    final list = b.tree.lists.singleWhere((l) => l.name == 'Klausuren');
+    expect(b.tree.defaultsOf(list.id)!.priority, 3);
+    final goal = await b.store.db.select(b.store.db.goals).getSingle();
+    expect((goal.xp, goal.rewardFrom), (9.0, today));
+    expect(b.tree.yieldsOf(goal.id), hasLength(1));
   });
 
   test('a second import adds nothing, one after deleting does', () async {

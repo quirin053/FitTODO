@@ -56,8 +56,9 @@ const _parts = {
   'yields': 'owner',
   'taggings': 'owner',
   'prices': 'reward_id',
-  // Only if the list was chosen as well.
+  // Only if the list or the other parent was chosen as well.
   'list_entries': 'task_id',
+  'task_parents': 'task_id',
 };
 
 const _elements = [
@@ -69,7 +70,7 @@ const _elements = [
 const _state = {
   'meta', 'deleted', 'profile', 'profiles', 'status', 'closed_at', 'since', //
   'template_id', 'occurrence', 'snoozed', 'paused_until', 'archived', //
-  'collapsed', 'in_today',
+  'collapsed', 'in_today', 'reward_from',
 };
 const _day = 86400;
 const _dates = ['start', 'planned_start', 'planned_end', 'due'];
@@ -133,7 +134,7 @@ class Pack {
         final t? =>
           t.status == Status.open &&
               here.contains(t) &&
-              (here.ancestorsOf(t).lastOrNull ?? t).templateId == null,
+              (here.pathOf(t).lastOrNull ?? t).templateId == null,
         null => false,
       },
       'reminders' => here.byId[r['task_id']]?.isTemplate ?? false,
@@ -161,10 +162,13 @@ class Pack {
   late final _parents = {
     for (final t in rows['tasks'] ?? const <Json>[])
       if (_tasks.contains(t['parent_id'])) t['id']: t['parent_id'],
+    // What a goal brings belongs to its activity.
+    for (final g in rows['goals'] ?? const <Json>[]) g['id']: g['activity_id'],
   };
   late final _tasks = {for (final t in rows['tasks'] ?? const []) t['id']};
 
-  /// The topmost parent of a task. Anything else stands for itself.
+  /// The topmost parent of a task, the activity of a goal. Anything else stands
+  /// for itself.
   Object? _root(Object? id) {
     final seen = <Object?>{};
     while (_parents.containsKey(id) && seen.add(id)) {
@@ -215,14 +219,14 @@ class Pack {
     void add(Object? owner, Iterable<Object?> ids) => (result[owner] ??= {})
         .addAll(ids.whereType<String>().where(items.containsKey));
     for (final MapEntry(key: table, value: owner) in _parts.entries) {
-      if (table == 'list_entries') continue;
+      if (const {'list_entries', 'task_parents'}.contains(table)) continue;
       for (final row in rows[table] ?? const <Json>[]) {
         add(_root(row[owner]), _refs(row, owner));
       }
     }
     for (final table in _elements) {
       for (final row in rows[table] ?? const <Json>[]) {
-        if (row['folder_id'] case final folder?) add(row['id'], [folder]);
+        add(row['id'], [?row['folder_id'], ?row['defaults_id']]);
       }
     }
     for (final v in rows['views'] ?? const <Json>[]) {
@@ -261,7 +265,8 @@ class Pack {
               })
                 {...row}..removeWhere(
                   (column, id) =>
-                      column == 'folder_id' && !has(id) ||
+                      const {'folder_id', 'defaults_id'}.contains(column) &&
+                          !has(id) ||
                       column == 'parent_id' &&
                           !(table == 'tasks'
                               ? _parents.containsKey(row['id'])
@@ -337,6 +342,7 @@ class Pack {
                 if (table == 'list_entries' ||
                     _elements.contains(table) && table != 'tags')
                   'sort': now.toDouble() + i,
+                if (table == 'goals') 'reward_from': today,
                 if (table == 'tasks') ...{
                   'since': now,
                   'xp': row['xp'] ?? xp,

@@ -13,6 +13,7 @@ import '../data/providers.dart';
 import '../data/task_actions.dart';
 import '../data/tracking.dart';
 import '../platform/system.dart';
+import 'codes.dart';
 import 'common.dart';
 import 'fields.dart';
 import 'gains.dart';
@@ -55,6 +56,16 @@ class ActivityPage extends ConsumerWidget {
                 context,
                 '$appScheme://track/$id',
                 'öffnet er „${activity.name}“ im Tracking-Fenster',
+              ),
+            ),
+          if (isAndroid)
+            IconButton(
+              tooltip: 'QR- und Barcodes',
+              icon: const Icon(Icons.qr_code_2),
+              onPressed: () => showCodes(
+                context,
+                'track/$id',
+                'trackst du „${activity.name}“',
               ),
             ),
           IconButton(
@@ -555,8 +566,13 @@ Future<void> editEntry(
             .firstOrNull,
         measures,
       );
-  Widget field(Measure m, TextEditingController c) => TextField(
+  Widget field(
+    Measure m,
+    TextEditingController c, [
+    ValueChanged<String>? onChanged,
+  ]) => TextField(
     controller: c,
+    onChanged: onChanged,
     inputFormatters: numberInput,
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
     decoration: InputDecoration(labelText: m.name, suffixText: m.unit),
@@ -634,7 +650,8 @@ Future<void> editEntry(
               ),
             ],
           ),
-          for (final MapEntry(:key, :value) in time.entries) field(key, value),
+          for (final MapEntry(:key, :value) in time.entries)
+            field(key, value, (_) => setState(() {})),
           for (final (i, set) in sets.indexed) ...[
             Row(
               spacing: 8,
@@ -659,6 +676,10 @@ Future<void> editEntry(
               label: const Text('Satz'),
               onPressed: () =>
                   setState(() => sets.add(fields(others, read(sets.last)))),
+            ),
+          if (measures.any((m) => m.metric.endDay))
+            Text(
+              'Zählt für ${whenLabel(ref.read(trackingActions).dayFor(at.millisecondsSinceEpoch, at.millisecondsSinceEpoch + (old == null ? 0 : old.entry.endedAt - old.entry.startedAt), [read(time)]), ref.read(todayProvider))}',
             ),
           TagChoice(
             old?.entry.activityId ?? activityId,
@@ -710,6 +731,7 @@ Future<String?> editMetric(BuildContext context, WidgetRef ref, [Metric? old]) {
   var dimension = old?.dimension ?? Dimension.count;
   var unit = old?.unit ?? '';
   var aggregation = old?.aggregation ?? Aggregation.sum;
+  var endDay = old?.endDay ?? false;
   return showSheet<String>(
     context,
     title: old == null ? 'Eigene Metrik' : 'Metrik ändern',
@@ -809,6 +831,14 @@ Future<String?> editMetric(BuildContext context, WidgetRef ref, [Metric? old]) {
                   ),
               ],
             ),
+          if (kind == MetricKind.amount && dimension == Dimension.time)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Zählt für den Tag, an dem es endet'),
+              subtitle: const Text('Für Schlaf und alles über Mitternacht'),
+              value: endDay,
+              onChanged: (on) => setState(() => endDay = on),
+            ),
           FilledButton(
             onPressed: () async {
               final labels = [
@@ -832,11 +862,17 @@ Future<String?> editMetric(BuildContext context, WidgetRef ref, [Metric? old]) {
                   aggregation: Value(aggregation),
                   kind: Value(kind),
                   answers: Value(asks ? labels.join('\n') : ''),
+                  endDay: Value(endDay && dimension == Dimension.time),
                   sort: old == null
                       ? Value(DateTime.now().millisecondsSinceEpoch.toDouble())
                       : const Value.absent(),
                 ),
               ]);
+              if (old != null && old.endDay != endDay) {
+                await ref
+                    .read(trackingActions)
+                    .redate(old.copyWith(endDay: endDay));
+              }
               if (context.mounted) Navigator.pop(context, id);
             },
             child: const Text('Speichern'),

@@ -62,12 +62,8 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
     }
 
     Future<void> done() async {
-      final open = {for (final t in tasks) ...actions.openBelow(t)};
-      final all = await closeBelow(
-        context,
-        ref,
-        open.where((t) => !ids.contains(t.id)).length,
-      );
+      final open = actions.openBelow(tasks).length;
+      final all = await closeBelow(context, ref, open);
       if (all == null) return;
       await run('Erledigt', () => actions.closeAll(tasks, withSubtasks: all));
     }
@@ -161,14 +157,12 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
                 }),
                 SheetAction(
                   Icons.account_tree_outlined,
-                  'Übergeordneter Task …',
+                  'Übergeordnete Tasks …',
                   () async {
-                    final picked = await chooseParent(context, ref, tasks);
-                    if (picked == null) return;
-                    await run(
-                      'Verschoben',
-                      () => each((t) => actions.move(t, picked.parent)),
-                    );
+                    final change = await chooseParents(context, ref, tasks);
+                    if (change != null) {
+                      await run('Zugeordnet', () async => change);
+                    }
                   },
                 ),
                 ...moveToProfile(

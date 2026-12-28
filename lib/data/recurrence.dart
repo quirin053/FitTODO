@@ -71,13 +71,15 @@ class Recurrence {
     if (t.backlog != Backlog.replace || t.afterDone) return;
     await store.write(auto: true, [
       for (final x in open)
-        for (final part in tree.subtreeOf(tree.byId[x.id] ?? x))
-          if (part.status == Status.open)
-            TasksCompanion(
-              id: Value(part.id),
-              status: const Value(Status.missed),
-              closedAt: Value(DateTime.now().millisecondsSinceEpoch),
-            ),
+        for (final part in [
+          x,
+          ...ref.read(taskActions).openBelow([tree.byId[x.id] ?? x]),
+        ])
+          TasksCompanion(
+            id: Value(part.id),
+            status: const Value(Status.missed),
+            closedAt: Value(DateTime.now().millisecondsSinceEpoch),
+          ),
     ]);
   }
 
@@ -176,7 +178,7 @@ class Recurrence {
         dayPart(occurrence),
       ).copyWith(hour: ref.read(dayStartProvider)),
       Source.place => DateTime.parse(occurrence),
-      Source.hand || Source.tag => DateTime.now(),
+      Source.hand || Source.tag || Source.code => DateTime.now(),
     }.millisecondsSinceEpoch;
     final id = _instanceId(template, occurrence), device = store.clock.device;
     final change = await store.write(auto: auto, at: begin, [

@@ -125,13 +125,11 @@ class TaskView {
         SettingsCompanion(id: Value('view:$id'), value: Value(o.encode())),
       ]);
 
-  /// Tasks of this view. Subtasks count only if asked for, or if they were put
-  /// into "Heute" by hand.
+  /// Tasks of this view. Subtasks count only if asked for in the view or at
+  /// the task, or if they were put into "Heute" by hand.
   List<Task> select(Tree tree, ViewOptions o) => [
     for (final t in tree.tasks)
-      if ((o.subtasks ||
-              tree.parentOf(t) == null ||
-              id == today.id && t.inToday) &&
+      if ((o.subtasks || tree.isListed(t) || id == today.id && t.inToday) &&
           (open == null || (t.status == Status.open) == open) &&
           test(tree, t, o))
         t,
@@ -142,7 +140,7 @@ class TaskView {
     for (final t in tree.tasks)
       if (t.status != Status.open &&
           (t.closedAt ?? 0) >= since &&
-          (o.subtasks || tree.parentOf(t) == null) &&
+          (o.subtasks || tree.isListed(t)) &&
           (id == today.id || test(tree, t, o)))
         t,
   ]..sort((a, b) => b.closedAt!.compareTo(a.closedAt!));
@@ -353,7 +351,11 @@ class _OptionsForm extends ConsumerWidget {
             selected: {o.sort},
             onSelectionChanged: (s) => save(o.sorted(s.single)),
           ),
-        toggle('sub', 'Subtasks einzeln zeigen'),
+        toggle(
+          'sub',
+          'Alle Subtasks einzeln zeigen',
+          'Sonst nur die, bei denen es eingeschaltet ist',
+        ),
         if (hasSublists && view.id.startsWith('list:'))
           toggle('lists', 'Unterlisten einbeziehen'),
         if (view.open ?? false)

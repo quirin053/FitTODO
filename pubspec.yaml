@@ -26,12 +26,14 @@ dependencies:
   intl: ^0.20.3
   latlong2: ^0.10.1
   material_ui: ^1.1.0
+  mobile_scanner: ^7.5.1
   native_geofence: ^1.5.1
   nfc_manager: ^4.4.0
   path: ^1.9.1
   path_provider: ^2.1.7
   permission_handler: ^13.1.1
   proximity_sensor: ^2.0.0
+  qr: ^4.0.1
   quick_actions: ^1.1.1
   sqlite3: ^3.9.4
   timezone: ^0.11.2

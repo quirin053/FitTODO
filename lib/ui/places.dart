@@ -13,6 +13,7 @@ import '../data/task_actions.dart';
 import '../platform/notifications.dart';
 import '../platform/system.dart';
 import 'common.dart';
+import 'codes.dart';
 import 'nfc.dart';
 
 /// All places. Tap to change, swipe to delete.
@@ -279,7 +280,7 @@ class _PlacePageState extends ConsumerState<_PlacePage> {
   }
 }
 
-/// Places and tags that start a template, part of its card.
+/// Places, tags and codes that start a template, part of its card.
 class TemplateTriggers extends ConsumerWidget {
   const TemplateTriggers(this.template, {super.key});
 
@@ -330,6 +331,16 @@ class TemplateTriggers extends ConsumerWidget {
                     context,
                     '$appScheme://start/${template.id}',
                     'legt er „${template.name}“ an',
+                  ),
+                ),
+              if (isAndroid)
+                ActionChip(
+                  avatar: const Icon(Icons.qr_code_2, size: 18),
+                  label: const Text('QR- oder Barcode'),
+                  onPressed: () => showCodes(
+                    context,
+                    'start/${template.id}',
+                    'legst du „${template.name}“ an',
                   ),
                 ),
             ],

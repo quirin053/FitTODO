@@ -240,6 +240,8 @@ class Store {
   String _tableOf(Insertable row) => (switch (row) {
     TasksCompanion() => db.tasks,
     TaskListsCompanion() => db.taskLists,
+    TaskParentsCompanion() => db.taskParents,
+    CodesCompanion() => db.codes,
     ProfilesCompanion() => db.profiles,
     ListEntriesCompanion() => db.listEntries,
     ActivitiesCompanion() => db.activities,

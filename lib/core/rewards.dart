@@ -4,8 +4,8 @@ import 'dart:math';
 /// distances bring more than several short ones.
 double earn(double units, double amount, double exponent) => units <= 0
     ? 0
-    // The epsilon hides binary rounding such as 2.9999999.
-    : (amount * pow(units, exponent) + 1e-9).floorToDouble();
+    // Hides binary rounding such as 2.9999999.
+    : (amount * pow(units, exponent) * 1e6).round() / 1e6;
 
 /// How far purchases have driven up a price. Each adds 1, and without any it
 /// falls by 1 every [coolDays]. [times] and [now] are milliseconds.
@@ -41,13 +41,13 @@ extension PricingAt on Pricing {
 }
 
 /// The balance somebody entered: a new one, or a change such as "+50" or
-/// "-20". Never below zero.
+/// "-20". Never below zero, or below the debts there were.
 double? correctedBalance(String input, double balance) {
   final text = input.replaceAll(' ', '').replaceAll(',', '.');
   final number = double.tryParse(text);
   if (number == null || !number.isFinite) return null;
   final change = text.startsWith('+') || text.startsWith('-');
-  return max(0, change ? balance + number : number);
+  return max(min(0, balance), change ? balance + number : number);
 }
 
 typedef Level = ({int level, double xp, double needed});

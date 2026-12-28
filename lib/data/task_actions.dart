@@ -53,17 +53,27 @@ class TaskActions {
       (Anchor.plannedStart, task.plannedStart),
       (Anchor.due, task.due),
     ].where((a) => a.$2.present && (a.$2.value?.contains('T') ?? false));
+    final parent = tree.byId[task.parentId.value];
+    // A part is worth half of the whole.
+    final xp = task.xp.present
+        ? const TasksCompanion()
+        : withXp(
+            parent == null
+                ? ref.read(defaultXpProvider).toDouble()
+                : parent.fullXp / 2,
+          );
     final change = await store.write(auto: auto, [
       task.copyWith(
         id: Value(own),
         sort: Value(sort),
         since: Value(now),
-        profile: Value(switch (tree.byId[task.parentId.value]) {
+        profile: Value(switch (parent) {
           final parent? => tree.profileOf(parent),
           null when task.profile.present => task.profile.value,
           null => ref.read(profileProvider),
         }),
-        xp: task.xp.present ? null : Value(ref.read(defaultXpProvider)),
+        xp: xp.xp.present ? xp.xp : null,
+        xpPart: xp.xp.present ? xp.xpPart : null,
       ),
       for (final l in lists) entry(own, l, sort: sort),
       if (remind && anchor.isNotEmpty)
@@ -104,6 +114,29 @@ class TaskActions {
     deleted: const Value(false),
   );
 
+  static TaskParentsCompanion parent(
+    String taskId,
+    String parentId, {
+    bool deleted = false,
+  }) => TaskParentsCompanion(
+    id: Value('$taskId:$parentId'),
+    taskId: Value(taskId),
+    parentId: Value(parentId),
+    deleted: Value(deleted),
+  );
+
+  /// Makes [next] the parents of [t], the first one leads. Only what changes.
+  static List<Insertable> _parented(
+    Task t,
+    List<String> old,
+    List<String> next,
+  ) => [
+    TasksCompanion(id: Value(t.id), parentId: Value(next.firstOrNull)),
+    for (final p in next.skip(1)) parent(t.id, p),
+    for (final p in old)
+      if (!next.skip(1).contains(p)) parent(t.id, p, deleted: true),
+  ];
+
   static TaggingsCompanion tag(
     String owner,
     String tagId, {
@@ -134,43 +167,60 @@ class TaskActions {
     required TasksCompanion Function(Task) more,
     String? Function(String?) when = _unchanged,
     double? sort,
-  }) => [
-    for (final (t, own) in tree.subtreeOf(root).map((t) => (t, more(t)))) ...[
-      own.copyWith(
-        id: Value(idOf(t)),
-        title: own.title.present ? null : Value(t.title),
-        notes: Value(t.notes),
-        profile: Value(tree.profileOf(t)),
-        parentId: Value(t.id == root.id ? null : idOf(tree.parentOf(t)!)),
-        sort: Value(t.id == root.id ? sort ?? t.sort : t.sort),
-        priority: Value(t.priority),
-        start: Value(when(t.start)),
-        plannedStart: Value(when(t.plannedStart)),
-        plannedEnd: Value(when(t.plannedEnd)),
-        due: Value(when(t.due)),
-        autoComplete: Value(t.autoComplete),
-        countExternal: Value(t.countExternal),
-        xp: Value(t.xp),
-        estimate: Value(t.estimate),
-      ),
-      for (final e in tree.entriesOf(t))
-        entry(idOf(t), e.listId, sort: sort ?? e.sort),
-      for (final x in tree.targetsOf(t))
-        target(idOf(t), x.activityId, x.metricId, x.value),
-      for (final r in tree.remindersOf(t))
-        RemindersCompanion(
-          id: Value(copyId(idOf(t), r.id)),
-          taskId: Value(idOf(t)),
-          at: Value(when(r.at)),
-          anchor: Value(r.anchor),
-          minutes: Value(r.minutes),
-          every: Value(r.every),
+  }) {
+    final all = tree.subtreeOf(root).toList();
+    final ids = {for (final t in all) t.id: idOf(t)};
+    return [
+      for (final (t, own) in all.map((t) => (t, more(t)))) ...[
+        own.copyWith(
+          id: Value(idOf(t)),
+          title: own.title.present ? null : Value(t.title),
+          notes: Value(t.notes),
+          profile: Value(tree.profileOf(t)),
+          parentId: Value(
+            t.id == root.id
+                ? null
+                : ids[tree
+                      .parentsOf(t)
+                      .firstWhere((p) => ids.containsKey(p.id))
+                      .id],
+          ),
+          listed: Value(t.id != root.id && t.listed),
+          sort: Value(t.id == root.id ? sort ?? t.sort : t.sort),
+          priority: Value(t.priority),
+          start: Value(when(t.start)),
+          plannedStart: Value(when(t.plannedStart)),
+          plannedEnd: Value(when(t.plannedEnd)),
+          due: Value(when(t.due)),
+          autoComplete: Value(t.autoComplete),
+          countExternal: Value(t.countExternal),
+          xp: Value(t.xp),
+          xpPart: Value(t.xpPart),
+          estimate: Value(t.estimate),
         ),
-      for (final y in tree.yieldsOf(t.id))
-        Ledger.gives(idOf(t), y.account, amount: y.amount),
-      for (final x in tree.tagsOn(t.id)) tag(idOf(t), x),
-    ],
-  ];
+        for (final e in tree.entriesOf(t))
+          entry(idOf(t), e.listId, sort: sort ?? e.sort),
+        for (final x in tree.targetsOf(t))
+          target(idOf(t), x.activityId, x.metricId, x.value),
+        for (final r in tree.remindersOf(t))
+          RemindersCompanion(
+            id: Value(copyId(idOf(t), r.id)),
+            taskId: Value(idOf(t)),
+            at: Value(when(r.at)),
+            anchor: Value(r.anchor),
+            minutes: Value(r.minutes),
+            every: Value(r.every),
+          ),
+        for (final y in tree.yieldsOf(t.id))
+          Ledger.gives(idOf(t), y.account, amount: y.amount),
+        for (final x in tree.tagsOn(t.id)) tag(idOf(t), x),
+        if (t.id != root.id)
+          for (final p
+              in tree.parentsOf(t).map((p) => ids[p.id]).nonNulls.skip(1))
+            parent(idOf(t), p),
+      ],
+    ];
+  }
 
   static String? _unchanged(String? when) => when;
 
@@ -209,15 +259,27 @@ class TaskActions {
           idOf: (x) => ids[x.id]!,
           toTemplate: true,
         ),
-      if (tree.parentOf(t) case final p?)
-        TasksCompanion(id: Value(ids[t.id]!), parentId: Value(p.id)),
+      for (final (i, p) in tree.parentsOf(t).indexed)
+        i == 0
+            ? TasksCompanion(
+                id: Value(ids[t.id]!),
+                parentId: Value(p.id),
+                listed: Value(t.listed),
+              )
+            : parent(ids[t.id]!, p.id),
     ]);
     return (ids[t.id]!, change);
   }
 
-  /// Open tasks below [t], which would be left behind when closing it.
-  List<Task> openBelow(Task t) =>
-      tree.subtreeOf(t).skip(1).where((c) => c.status == Status.open).toList();
+  /// Open tasks below [tasks] that would be left behind when closing them. Parts
+  /// of something else that is still open have to stay open anyway.
+  List<Task> openBelow(Iterable<Task> tasks) {
+    final ids = {for (final t in tasks) t.id};
+    return [
+      for (final t in tree.onlyIn(tasks, (p) => p.status == Status.open))
+        if (t.status == Status.open && !ids.contains(t.id)) t,
+    ];
+  }
 
   Future<Change> close(
     Task t, {
@@ -231,16 +293,14 @@ class TaskActions {
     bool withSubtasks = false,
   }) async {
     final closing = {
-      for (final t in tasks) ...[
-        t.id,
-        if (withSubtasks) ...openBelow(t).map((c) => c.id),
-      ],
+      for (final t in tasks) t.id,
+      if (withSubtasks) ...openBelow(tasks).map((c) => c.id),
     };
     // Parents that close automatically belong to the same undo step.
-    for (final t in tasks) {
-      for (final p in tree.ancestorsOf(t)) {
-        if (!fulfilled(p, closing)) break;
-        closing.add(p.id);
+    final next = [for (final id in closing) tree.byId[id]!];
+    for (var i = 0; i < next.length; i++) {
+      for (final p in tree.parentsOf(next[i])) {
+        if (fulfilled(p, closing) && closing.add(p.id)) next.add(p);
       }
     }
     final gains = [
@@ -261,22 +321,39 @@ class TaskActions {
 
   Ledger get ledger => ref.read(ledgerProvider);
 
-  /// Also reopens closed parents, otherwise the task would stay hidden.
+  /// Also reopens closed parents, otherwise the task would stay hidden. With
+  /// another one that is open, only those are that wait for all their parts.
   /// Everything they brought is taken back.
-  Future<Change> reopen(Task t) async => store.write([
-    ...await ledger.revoke([t.id, ...tree.ancestorsOf(t).map((a) => a.id)]),
-    for (final x in [t, ...tree.ancestorsOf(t)])
-      if (x.status != Status.open)
-        TasksCompanion(
-          id: Value(x.id),
-          status: const Value(Status.open),
-          closedAt: const Value(null),
-          // It would close again at once.
-          autoComplete: x.id == t.id && fulfilled(t, const {}, reopening: true)
-              ? const Value(false)
-              : const Value.absent(),
-        ),
-  ]);
+  Future<Change> reopen(Task t) async {
+    final all = {t};
+    for (final x in all.toList()) {
+      void above(Task x) {
+        final parents = tree.parentsOf(x);
+        final reachable = parents.any((p) => p.status == Status.open);
+        for (final p in parents) {
+          if (p.status == Status.open || reachable && !p.autoComplete) continue;
+          if (all.add(p)) above(p);
+        }
+      }
+
+      above(x);
+    }
+    return store.write([
+      ...await ledger.revoke([for (final x in all) x.id]),
+      for (final x in all)
+        if (x.status != Status.open)
+          TasksCompanion(
+            id: Value(x.id),
+            status: const Value(Status.open),
+            closedAt: const Value(null),
+            // It would close again at once.
+            autoComplete:
+                x.id == t.id && fulfilled(t, const {}, reopening: true)
+                ? const Value(false)
+                : const Value.absent(),
+          ),
+    ]);
+  }
 
   bool fulfilled(Task t, Set<String> closing, {bool reopening = false}) {
     if (!t.autoComplete || t.isTemplate) return false;
@@ -319,8 +396,9 @@ class TaskActions {
     }
   }
 
+  /// What is also a part of something else stays there.
   Future<Change> delete(Task t) => store.write([
-    for (final x in tree.subtreeOf(t))
+    for (final x in tree.onlyIn([t], (_) => true))
       TasksCompanion(id: Value(x.id), deleted: const Value(true)),
   ]);
 
@@ -329,19 +407,37 @@ class TaskActions {
       parent.isTemplate == t.isTemplate &&
           !tree.subtreeOf(t).any((x) => x.id == parent.id);
 
-  Future<Change> move(Task t, Task? parent) {
-    assert(canMove(t, parent));
-    return update(
-      t,
+  /// Makes [parents] the only ones of [t]. The first one it had stays first. A
+  /// task that becomes a part of something is still shown where it was.
+  Future<Change> setParents(Task t, Iterable<Task> parents) =>
+      store.write(_reparented(t, parents, _last));
+
+  /// Adds existing [tasks] below [parent], in this order.
+  Future<Change> addParts(Task parent, Iterable<Task> tasks) => store.write([
+    for (final (i, t) in tasks.indexed)
+      ..._reparented(t, [...tree.parentsOf(t), parent], _last + i),
+  ]);
+
+  List<Insertable> _reparented(Task t, Iterable<Task> parents, double sort) {
+    assert(parents.every((p) => canMove(t, p)));
+    final old = [for (final p in tree.parentsOf(t)) p.id];
+    final next = {for (final p in parents) p.id};
+    final added = next.difference({...old});
+    final ordered = [...old.where(next.contains), ...added];
+    if (added.isEmpty && ordered.length == old.length) return const [];
+    return [
+      ..._parented(t, old, ordered),
       TasksCompanion(
-        parentId: Value(parent?.id),
-        profile: Value(tree.profileOf(parent ?? t)),
-        sort: Value(_last),
+        id: Value(t.id),
+        profile: Value(tree.profileOf(tree.byId[ordered.firstOrNull] ?? t)),
+        listed: old.isEmpty ? const Value(true) : const Value.absent(),
+        sort: added.isEmpty ? const Value.absent() : Value(sort),
       ),
-    );
+    ];
   }
 
-  /// Open instances go with their template. Subtasks leave their parent.
+  /// Open instances go with their template. Subtasks leave their parents, and
+  /// parts of something that stays are left behind.
   Future<Change> toProfile(Iterable<Task> tasks, String profile) {
     final moving = {
       for (final t in tasks) ...[
@@ -352,21 +448,33 @@ class TaskActions {
       ],
     };
     return store.write([
-      for (final t in moving.map((id) => tree.byId[id]).nonNulls)
-        if (!tree.ancestorsOf(t).any((a) => moving.contains(a.id)))
-          ..._inProfile(t, profile),
+      ..._inProfile(moving.map((id) => tree.byId[id]).nonNulls, profile),
     ]);
   }
 
   /// The parts carry the profile as well, in case their parent is not loaded.
-  Iterable<TasksCompanion> _inProfile(Task root, String profile) => [
-    for (final t in tree.subtreeOf(root))
-      TasksCompanion(
-        id: Value(t.id),
-        profile: Value(profile),
-        parentId: t.id == root.id ? const Value(null) : const Value.absent(),
-      ),
-  ];
+  Iterable<Insertable> _inProfile(Iterable<Task> tasks, String profile) {
+    final moving = tree.onlyIn(tasks, (_) => true);
+    List<Insertable> keep(Task t, bool Function(Task parent) stays) {
+      final old = tree.parentsOf(t), next = old.where(stays);
+      return next.isNotEmpty && next.length == old.length
+          ? const []
+          : _parented(
+              t,
+              [for (final p in old) p.id],
+              [for (final p in next) p.id],
+            );
+    }
+
+    return [
+      for (final t in moving) ...[
+        TasksCompanion(id: Value(t.id), profile: Value(profile)),
+        ...keep(t, moving.contains),
+        for (final c in tree.childrenOf(t))
+          if (!moving.contains(c)) ...keep(c, (p) => !moving.contains(p)),
+      ],
+    ];
+  }
 
   Future<Change> setLists(Task t, Set<String> lists) {
     final old = {for (final e in tree.entriesOf(t)) e.listId};
@@ -375,6 +483,24 @@ class TaskActions {
       for (final l in old.difference(lists)) entry(t.id, l, deleted: true),
     ]);
   }
+
+  /// Puts [tasks] into the list, in this order. They stay in their other lists
+  /// unless they [move].
+  Future<Change> addToList(
+    String listId,
+    Iterable<Task> tasks, {
+    required bool move,
+  }) => store.write([
+    for (final (i, t) in tasks.indexed) ...[
+      entry(t.id, listId, sort: _last + i),
+      if (move)
+        for (final e in tree.entriesOf(t).where((e) => e.listId != listId))
+          entry(t.id, e.listId, deleted: true)
+      // An own list replaces those of the parents.
+      else if (tree.entriesOf(t).isEmpty)
+        for (final l in tree.listsOf(t)) entry(t.id, l, sort: t.sort),
+    ],
+  ]);
 
   Future<Change> setTags(String owner, Set<String> tags) =>
       store.write(retag(owner, tree.tagsOn(owner), tags));
@@ -429,6 +555,33 @@ class TaskActions {
           ),
   ]);
 
+  /// The template with the defaults of [list], created if there is none.
+  Future<String> defaultsOf(TaskList list) async {
+    if (tree.defaultsOf(list.id) case final t?) return t.id;
+    final (id, _) = await add(
+      TasksCompanion(
+        label: Value('Vorgaben: ${list.name}'),
+        isTemplate: const Value(true),
+        profile: Value(list.profile),
+      ),
+      attached: (id) => [
+        TaskListsCompanion(id: Value(list.id), defaultsId: Value(id)),
+      ],
+    );
+    return id;
+  }
+
+  Future<Change> removeDefaults(TaskList list) =>
+      store.write(_withoutDefaults(list));
+
+  List<Insertable> _withoutDefaults(TaskList list) => [
+    if (tree.defaultsOf(list.id) case final template?) ...[
+      TaskListsCompanion(id: Value(list.id), defaultsId: const Value(null)),
+      for (final t in tree.subtreeOf(template))
+        TasksCompanion(id: Value(t.id), deleted: const Value(true)),
+    ],
+  ];
+
   /// Takes along its sublists and every task in them, also closed ones.
   Future<Change> listToProfile(TaskList list, String profile) async {
     final db = store.db, inside = tree.inside(list.id);
@@ -451,8 +604,10 @@ class TaskActions {
           parentId: id == list.id ? const Value(null) : const Value.absent(),
           folderId: const Value(null),
         ),
-      for (final t in {for (final t in tasks) t.id: t}.values)
-        ..._inProfile(t, profile),
+      ..._inProfile({
+        ...tasks,
+        for (final id in inside) ?tree.defaultsOf(id),
+      }, profile),
     ]);
   }
 
@@ -464,6 +619,7 @@ class TaskActions {
     )..where((e) => e.listId.equals(list.id) & e.deleted.not())).get();
     return store.write([
       TaskListsCompanion(id: Value(list.id), deleted: const Value(true)),
+      ..._withoutDefaults(list),
       for (final l in tree.lists.where((l) => l.parentId == list.id))
         TaskListsCompanion(
           id: Value(l.id),

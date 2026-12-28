@@ -24,6 +24,7 @@ import 'repeat_sheet.dart';
 import 'tags.dart';
 import 'targets.dart';
 import 'task_menu.dart';
+import 'task_picker.dart';
 import 'task_tile.dart';
 import 'templates_page.dart';
 import 'tracking_sheet.dart';
@@ -50,7 +51,7 @@ class TaskPage extends ConsumerWidget {
     final actions = ref.watch(taskActions);
     final theme = Theme.of(context);
     Future<void> save(TasksCompanion c) => actions.update(task, c);
-    final path = tree.ancestorsOf(task).toList().reversed;
+    final path = tree.pathOf(task).toList().reversed;
 
     return Scaffold(
       appBar: AppBar(
@@ -117,7 +118,18 @@ class TaskPage extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              if (task.isTemplate && path.isEmpty) _Template(task),
+              if (tree.listWithDefaults(id) case final list?)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.playlist_add_check),
+                    title: Text('Gilt für neue Tasks in „${list.name}“'),
+                    subtitle: const Text(
+                      'Was du beim Anlegen selbst angibst, geht vor',
+                    ),
+                  ),
+                )
+              else if (task.isTemplate && path.isEmpty)
+                _Template(task),
               _Details(task),
               TargetsSection(task),
               _Subtasks(task),
@@ -265,6 +277,32 @@ class _Details extends ConsumerWidget {
                           const TasksCompanion(estimate: Value(null)),
                         ),
                 ),
+                // The first one is in the title bar.
+                for (final p in tree.parentsOf(task).skip(1))
+                  InputChip(
+                    avatar: const Icon(
+                      Icons.subdirectory_arrow_right,
+                      size: 18,
+                    ),
+                    label: Text(p.name),
+                    onPressed: () => openTask(context, p.id),
+                    onDeleted: () async {
+                      final change = await actions.setParents(task, [
+                        for (final x in tree.parentsOf(task))
+                          if (x.id != p.id) x,
+                      ]);
+                      if (context.mounted) {
+                        showUndo(context, 'Nicht mehr Teil davon', change);
+                      }
+                    },
+                  ),
+                if (tree.parentOf(task) != null && !task.isTemplate)
+                  FilterChip(
+                    label: const Text('In Listen zeigen'),
+                    selected: task.listed,
+                    onSelected: (on) =>
+                        actions.update(task, TasksCompanion(listed: Value(on))),
+                  ),
                 if (tree.parentOf(task) == null)
                   InputChip(
                     avatar: const Icon(Icons.repeat, size: 18),
@@ -502,9 +540,16 @@ class _SubtasksState extends ConsumerState<_Subtasks> {
           controller: _controller,
           focusNode: _focus,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'Subtask hinzufügen',
-            prefixIcon: Icon(Icons.add),
+            prefixIcon: const Icon(Icons.add),
+            suffixIcon: task.isTemplate
+                ? null
+                : IconButton(
+                    tooltip: 'Aus vorhandenen Tasks wählen',
+                    icon: const Icon(Icons.playlist_add),
+                    onPressed: () => addExistingParts(context, ref, task),
+                  ),
           ),
           onSubmitted: _add,
         ),
