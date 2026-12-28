@@ -247,7 +247,7 @@ class HomeWidgets {
     };
   }
 
-  /// A new task, and what was tracked by hand last.
+  /// A new task, the scanner, and what was tracked by hand last.
   Future<void> _updateShortcuts() async {
     final names = {for (final a in _activities) a.id: a.name};
     final last = await _db
@@ -261,6 +261,7 @@ class HomeWidgets {
     final shown = {...last, ...names.keys}.where(names.containsKey).take(3);
     final items = {
       'add': 'Neuer Task',
+      'scan': 'Code scannen',
       for (final id in shown) 'track:$id': names[id]!,
     };
     if (_shortcuts == '$items') return;
@@ -270,7 +271,10 @@ class HomeWidgets {
         ShortcutItem(
           type: key,
           localizedTitle: value,
-          icon: key == 'add' ? 'shortcut_add' : 'shortcut_track',
+          icon: switch (key) {
+            'add' || 'scan' => 'shortcut_$key',
+            _ => 'shortcut_track',
+          },
         ),
     ]);
   }

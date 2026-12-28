@@ -18,13 +18,13 @@ Die App ist für den privaten Gebrauch gedacht und erscheint in keinem Store. Vi
 
 ## Funktionen
 
-- **Tasks:** Subtasks in beliebiger Tiefe, Beginn, Planung und Fälligkeit getrennt, Dringlichkeit, Erinnerungen, Beschreibung in Markdown
-- **Vorlagen:** Knöpfe je Liste für vorausgefüllte Tasks, Wiederholung nach Kalender oder ab Erledigung, Auslöser per Ort und NFC-Tag
+- **Tasks:** Subtasks in beliebiger Tiefe, auch unter mehreren Tasks zugleich, Beginn, Planung und Fälligkeit getrennt, Dringlichkeit, Erinnerungen, Beschreibung in Markdown
+- **Vorlagen:** Knöpfe je Liste für vorausgefüllte Tasks, Wiederholung nach Kalender oder ab Erledigung, Auslöser per Ort, NFC-Tag, QR- und Barcode
 - **Schnelle Eingabe:** Kurzsyntax für Tasks und Einträge, Befehlspalette mit Strg+K, Kachel, Widgets, Textfeld in der Benachrichtigung, Textdateien im Sync-Ordner
 - **Tracking:** Stoppuhr, Timer, Zähler, Sätze, Skalen und Auswahl, frei oder als Ziel eines Tasks, dazu Abfragen per Benachrichtigung
 - **Training:** Satzpausen, Routinen für Zirkel, Intervalle und Pomodoro, Ansagen, Trainingsmodus mit großen Tasten, Vorschläge zum Steigern
 - **Auswertung:** Verlauf, Diagramme, Goals, Serien, Tags, Pace und Volumen, Export als CSV und JSON
-- **Belohnungen:** XP, Skills, eigene Währungen, Shop mit steigenden Preisen, Inventar
+- **Belohnungen:** XP, Skills, eigene Währungen, Shop mit steigenden Preisen, Kredit, Inventar, Belohnungen für Goals
 - **Ordnung:** Listen, Unterlisten, Ordner, gespeicherte Ansichten, getrennte Profile
 - **Austausch:** Abgleich über einen Ordner, Backups, Packs, Import aus Health Connect, Garmin, Strava und der Bildschirmzeit
 
@@ -38,7 +38,7 @@ Jede Funktion mit Rang und Begründung steht in [docs/FEATURES.md](docs/FEATURES
 | Abgleich über einen Ordner | ja, auch im Hintergrund | solange die App offen ist | nur Chrome und Edge am PC, solange der Tab offen ist |
 | Dynamische Farben | ab Android 12 aus dem Hintergrundbild | Akzentfarbe von Windows | nein |
 | Erinnerungen und Timer-Ende | ja, auch bei geschlossener App | solange die App offen ist | solange der Tab offen ist |
-| Widgets, Kachel, Schnelleingabe, Abfragen, Teilen-Menü, NFC, Orte als Auslöser und Erinnerung, Zählen per Sensor, Ansagen beim Training | ja | nein | nein |
+| Widgets, Kachel, Schnelleingabe, Abfragen, Teilen-Menü, NFC, QR- und Barcodes, Orte als Auslöser und Erinnerung, Zählen per Sensor, Ansagen beim Training | ja | nein | nein |
 | Health Connect, Bildschirmzeit | ja | nein | nein |
 | Garmin und Strava | ja | ja | nein, Einträge kommen über den Abgleich |
 
@@ -167,20 +167,20 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 
 | Wo | Wirkung |
 |---|---|
-| Task, Vorlage | Aktionsmenü: Priorität, Planen, Listen, Tags, Wiederholen, Duplizieren, übergeordneter Task und mehr |
+| Task, Vorlage | Aktionsmenü: Priorität, Planen, Listen, Tags, Wiederholen, Duplizieren, übergeordnete Tasks, Subtasks aus vorhandenen Tasks, in Listen ausblenden und mehr |
 | Task während einer Mehrfachauswahl | Task aus- oder abwählen |
-| Liste | Umbenennen, Unterliste, Vorlagen, Ordner, Verschieben, Löschen |
+| Liste | Umbenennen, Tasks hinzufügen, Unterliste, Vorlagen, Vorgaben für neue Tasks, Ordner, Verschieben, Löschen |
 | Eigene Ansicht | Filter ändern, Umbenennen, Löschen |
 | Ordner | Inhalt wählen, Umbenennen, Löschen |
 | Activity | Tracken, Nachtragen, Intervalle, Bearbeiten, Werte in der Liste, Ordner, Profile, Entfernen |
 | Routine | Starten, Bearbeiten, Duplizieren, Profile, Löschen |
 | Farbiges Symbol von Liste, Ansicht, Ordner, Activity, Routine, Reward, Skill, Währung oder Profil | Symbol und Farbe wählen |
 | Schnelltaste im Tracking-Fenster, Feld im Trainingsmodus | Zieht den Wert ab, statt ihn zu addieren |
-| Metrik auf der Seite einer Activity | Metrik selbst bearbeiten. Kurzes Tippen ändert nur Einheit, Modus und Tasten für diese Activity |
+| Metrik auf der Seite einer Activity | Metrik selbst bearbeiten. Kurzes Tippen ändert Einheit, Modus und Tasten für diese Activity, dazu „In Sätzen tracken“ und die Satzpause |
 | Tag | Überall umbenennen, umfärben oder löschen |
 | Reward im Shop | Bearbeiten, Ordner, Profile |
 | Reward im Inventar | Letzten Kauf zurückgeben |
-| Skill, Währung | Umbenennen, Profile, bei Skills auch Ordner |
+| Skill, Währung | Umbenennen, Profile, bei Skills auch Ordner, bei Währungen Kredit |
 | Profilsymbol oben links | Zum nächsten Profil wechseln. Kurzes Tippen zeigt alle |
 | Task oder Vorlage in der Befehlspalette | Aktionsmenü, statt zu öffnen |
 | Knopf einer Vorlage über dem Eingabefeld | Aktionsmenü der Vorlage |
@@ -192,6 +192,8 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 - **Lautstärketasten** zählen im [Trainingsmodus](#training).
 - **Tippen auf Zeit oder Wert** im Tracking-Fenster gibt ihn direkt ein.
 - **Tippen auf den Pfad** oben auf einer Task-Seite öffnet den übergeordneten Task.
+- **Tippen auf die XP-Zahl** neben dem Regler gibt sie direkt ein, auch über 100 oder mit Komma.
+- **Tippen auf den Pfeil** rechts im Eingabefeld legt fest, ob neue Tasks ganz oben oder ganz unten in die Liste kommen. Das merkt sich jede Ansicht, abgeschickt wird mit Enter.
 - **Tippen auf einen Tag** in der Aufschlüsselung des Verlaufs zeigt nur dessen Einträge.
 - **Tippen auf das Plus** links im Eingabefeld zeigt die Kurzsyntax.
 - **Tippen auf eine Erinnerung** auf der Task-Seite legt fest, wie oft sie wieder klingelt. **Tippen auf eine Abfrage** auf der Seite einer Activity ändert sie.
@@ -267,6 +269,9 @@ Add-Content eingang\notiz.txt 'Steuer abgeben !31.12. #Büro ~2h'
 - **Ziele:** Lege unter „Ziele“ eine Activity mit Werten fest. „Außerhalb Erfasstes zählt mit“ rechnet auch Einträge an, die frei oder aus anderen Tasks getrackt wurden.
 - **Ort (Android):** „Ort“ auf der Task-Seite erinnert dich beim Betreten, Verlassen oder Verweilen, zum Beispiel an Batterien beim Einkaufen. Das gilt bei jedem Besuch, bis der Task erledigt ist, und erst ab seinem „Beginn“. Warten mehrere Tasks am selben Ort, kommt nur eine Benachrichtigung mit allen. Einrichten geht auf jedem Gerät. Wiederholst du den Task oder speicherst ihn als Vorlage, bekommen auch die neuen Tasks den Ort.
 - **Hartnäckige Erinnerung:** „Wieder klingeln, bis erledigt“ wiederholt sie im gewählten Abstand, auch nach dem Wegwischen und nach einem Neustart. Was klingeln sollte, während das Handy aus war, holt sie nicht nach, sondern macht beim nächsten Termin weiter. Erledigst du den Task auf einem anderen Gerät, kann es bis zum nächsten Abgleich noch klingeln.
+- **Subtasks:** Das Symbol rechts im Feld „Subtask hinzufügen“ wählt vorhandene Tasks aus, nach Listen gruppiert. Ein Haken an der Liste nimmt alle. Neue Subtasks bekommen halb so viele XP wie ihr Elternteil.
+- **Mehrere übergeordnete Tasks:** Über das Menü eines Tasks. Hakst du einen davon ab, bleibt der Subtask offen, bis der letzte erledigt ist. Der zuerst gewählte steht im Pfad und bestimmt das Profil.
+- **„In Listen zeigen“** auf der Seite eines Subtasks legt fest, ob er auch einzeln in Listen und Übersichten steht. Bei vorhandenen Tasks, die zum Subtask werden, ist es an, bei neu getippten aus. „Alle Subtasks einzeln zeigen“ in der Ansicht zeigt auch die übrigen.
 - **Beschreibung:** Markdown, speichert von selbst. Checklisten lassen sich direkt abhaken.
 - **Mehrere auswählen:** In einer Ansicht lange tippen und „Mehrere auswählen“ wählen. Danach genügt ein Tipp je Task.
 
@@ -299,9 +304,19 @@ Vorlagen füllen neue Tasks aus. Beispiel Einkaufsliste mit einer Vorlage je Lad
 - Der neue Task steht für sich. Änderst du die Vorlage später, bleibt er, wie er ist.
 - Löst ein Ort, ein NFC-Tag oder ein Zeitplan eine Vorlage ohne Titel aus, heißt der Task wie die Vorlage.
 
+#### Vorgaben je Liste
+
+Sollen alle neuen Tasks einer Liste gleich beginnen, halte sie gedrückt und wähle „Vorgaben für neue Tasks …“. Was du auf der Seite einstellst, gilt ohne weiteren Knopf für jeden neuen Task dieser Liste: Priorität, Termine, Tags, Subtasks, Ziele, XP und Belohnungen. Eingetipptes und eine gewählte Vorlage gehen vor. „Vorgaben entfernen“ steht danach im selben Menü.
+
 #### Auslöser
 
 Nur auf Android. „Ort“ gibt den Tasks einen Ort mit, an dem sie erinnern. Etwas anderes ist „Ort als Auslöser“: Dort legt die Vorlage selbst einen Task an. Auf der Seite der Vorlage richtest du „Ort als Auslöser“ (Betreten, Verlassen, Verweilen) oder einen „NFC-Tag“ ein. Orte brauchen den Standortzugriff „Immer“ und reagieren meist erst nach 2 bis 6 Minuten. Ein NFC-Tag kann auch das Tracking-Fenster einer Activity öffnen oder eine Routine starten, über das NFC-Symbol auf ihrer Seite.
+
+**QR- und Barcodes** lösen dasselbe aus wie NFC-Tags. Öffne „Code scannen“ oben unter „Listen“, in der Befehlspalette oder mit langem Tippen auf das App-Symbol.
+
+- **Nachkaufen:** Scanne den Barcode einer Packung. Beim ersten Mal tippst du ein, was passieren soll, etwa „Milch kaufen“, und wählst die Liste. Ab dann genügt der Scan. Ist der Task noch offen, entsteht kein zweiter. Du kannst mehrere Packungen hintereinander scannen.
+- **Eigener QR-Code:** Auf der Seite einer Vorlage, Activity oder Routine zeigt das QR-Symbol einen Code zum Speichern und Ausdrucken. Dort ordnest du auch vorhandene Codes zu oder entfernst sie.
+- Gescannt wird in FitTODO. Die Kamera-App des Handys löst nichts aus. Die Bilder bleiben auf dem Gerät.
 
 ### Tracking
 
@@ -311,19 +326,21 @@ Nur auf Android. „Ort“ gibt den Tasks einen Ort mit, an dem sie erinnern. Et
 
 - **Zeit** läuft auch bei beendeter App richtig weiter. Ein Zeitziel im Task öffnet den Timer mit der Restzeit.
 - **Fenster anpassen** (Regler oben rechts im Tracking-Fenster) ordnet Bereiche, blendet sie aus und ändert die Größe.
-- **Sätze** schaltest du auf der Seite der Activity mit „In Sätzen tracken“ ein. „Satz fertig“ schließt einen Satz ab.
+- **Sätze** schaltest du ein, indem du auf der Seite der Activity auf eine Metrik tippst und „In Sätzen tracken“ wählst. „Satz fertig“ schließt einen Satz ab.
 - **Per Sensor zählen (Android):** Das Sensorsymbol an einer Zählmetrik zählt, sobald etwas dem Handy nahekommt, zum Beispiel die Brust bei Liegestützen.
 - **Skala, Ja/Nein und Auswahl** sind weitere Arten von Metriken, zum Beispiel Stimmung 😣 bis 😀, Schmerz ja oder nein, Ort Halle oder Draußen. Die Antworten legst du unter „Mehr“ → „Metriken“ fest. Bei einer Skala zählt die Stelle: Der erste Wert ist 1. „Stimmung“ ist schon dabei.
 - **Abfragen (Android)** auf der Seite der Activity fragen zu festen Zeiten nach einem Wert, etwa um 21:00 nach der Stimmung. Bei bis zu drei Antworten gibt es Tasten, sonst ein Textfeld mit Vorschlägen. Die Antwort wird zum Eintrag, ohne dass die App aufgeht. Ein Tipp auf die Frage öffnet stattdessen das Fenster zum Nachtragen.
 - **Nachtragen** geht über langes Tippen auf die Activity. Ein Tipp auf einen Eintrag ändert ihn.
 - **Werte in der Liste:** Unter jeder Activity steht, was heute zusammenkam, etwa „8432 Schritte“. Das Kalendersymbol oben stellt für alle auf diese Woche, diesen Monat, insgesamt oder nur die Namen der Metriken um. Langes Tippen auf eine Activity → „Werte in der Liste“ gibt ihr einen eigenen Zeitraum und blendet Metriken aus. Eine laufende Sitzung zählt erst nach dem Speichern.
 - **Goals** auf der Seite der Activity gelten pro Tag, Woche, Monat oder insgesamt, ganz ohne Task. „Mindestens“ und „Höchstens“ gehen einzeln oder zusammen als Bereich: höchstens 2 Kaffee, 7 bis 9 h Schlaf.
+- **Schlaf** ist eine eigene Metrik und zählt für den Tag, an dem du aufwachst. Trägst du die Nacht morgens nach, genügt die Dauer. Den Schalter „Zählt für den Tag, an dem es endet“ hat jede Zeit-Metrik unter „Mehr“ → „Metriken“. Eigene Schlaf-Metriken stellst du dort um, frühere Einträge wandern mit.
+- **Belohnung für ein Goal:** Das Geschenk am Goal legt XP, Skills und Beträge je Zeitraum fest. Ohne Obergrenze kommen sie, sobald das Goal erreicht ist, mit Obergrenze am Ende des Zeitraums. Korrigierst du einen Eintrag, folgt die Belohnung. Sie gilt ab dem laufenden Zeitraum, nicht rückwirkend.
 - **Serie mit Höchstwert:** Ein Tag zählt erst, wenn er vorbei ist. Wird die Grenze überschritten, reißt die Serie sofort. Tage ohne Eintrag gelten bei einer Summe als eingehalten, ab dem ersten Eintrag. „Höchstens 0“ zählt so die Tage seit dem letzten Mal.
 - **Mehrere Werte einer Metrik** werden je nach Metrik zusammengefasst: Summe, Höchstwert, Durchschnitt, Minimum oder letzter Wert. Einstellbar unter „Mehr“ → „Metriken“. Der Durchschnitt einer Woche zählt jeden einzelnen Wert gleich, nicht die Tage. Beim Minimum ist der kleinste Wert der Rekord.
 
 ### Training
 
-**Satzpause.** Stelle sie auf der Seite der Activity oder mit der Sanduhr neben „Satz fertig“ ein, zum Beispiel `90` Sekunden, `1:30` oder `2 min`, `0` schaltet sie aus. Nach „Satz fertig“ läuft die Pause, am Ende meldet sich das Handy auch bei gesperrtem Bildschirm. „+30 s“ verlängert sie. „Satz fertig“ gibt es auch in der Benachrichtigung.
+**Satzpause.** Stelle sie nach einem Tipp auf eine Metrik auf der Seite der Activity oder mit der Sanduhr neben „Satz fertig“ ein, zum Beispiel `90` Sekunden, `1:30` oder `2 min`, `0` schaltet sie aus. Nach „Satz fertig“ läuft die Pause, am Ende meldet sich das Handy auch bei gesperrtem Bildschirm. „+30 s“ verlängert sie. „Satz fertig“ gibt es auch in der Benachrichtigung.
 
 **Trainingsmodus.** Das Symbol mit den vier Ecken im Tracking-Fenster zeigt die Sitzung bildschirmfüllend, und das Display bleibt an.
 
@@ -363,6 +380,10 @@ Misst die Activity nichts Zählbares, und überall sonst in der App, regeln die 
 
 Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne Käufe über einige Tage wieder sinken. Öffnest du einen Task wieder, wird seine Belohnung zurückgebucht. Ein Reward kann mehrere Währungen kosten, „Weitere Währung“ fügt eine hinzu. Faktor, Aufschlag und Abkühlung gelten je Währung. Ein leerer Preis zählt nicht.
 
+**Kleine Beträge:** XP und Währungen gehen auch mit Nachkommastellen, etwa 0,005 XP je Schritt. Sie zählen sofort. Im Verlauf eines Skills oder einer Währung steht aber erst etwas, wenn 1 zusammengekommen ist.
+
+**Kredit:** Halte eine Währung gedrückt und lege unter „Kredit …“ fest, wie weit sie beim Kaufen unter null fallen darf. Neue Erträge gleichen die Schulden aus. Zinsen gibt es nicht.
+
 **Sortieren** (Pfeile oben rechts) zeigt überall Griffe:
 
 - „Bereiche“ legt fest, in welcher Reihenfolge Inventar, Shop, Skills und Währungen erscheinen.
@@ -385,7 +406,7 @@ Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne K�
 - **Widget „Activity“:** Startet, pausiert und speichert, ohne die App zu öffnen. Ohne Zeitmessung zählt die Taste den ersten Schritt der Schnelltasten. Ein Tipp daneben öffnet das Tracking-Fenster.
 - Was ein Widget zeigt, wählst du beim Ablegen. Ab Android 12 änderst du es später mit langem Tippen auf das Widget.
 - **Kachel „Neuer Task“** in den Schnelleinstellungen öffnet das Eingabefeld. Du musst sie dort einmal über „Bearbeiten“ hinzufügen.
-- **Langes Tippen auf das App-Symbol** bietet „Neuer Task“ und die drei zuletzt getrackten Activities.
+- **Langes Tippen auf das App-Symbol** bietet „Neuer Task“, „Code scannen“ und die drei zuletzt getrackten Activities.
 - **Schnelleingabe** („Mehr“ → „Schnelleingabe“): eine stille, dauerhafte Benachrichtigung mit Textfeld für Tasks und Einträge. Ab Android 14 lässt sie sich wegwischen und kommt beim nächsten Lauf im Hintergrund oder beim Öffnen der App wieder.
 - **App-Icon:** Schaltest du im Launcher „Themen-Icons“ ein (ab Android 13), nimmt es die Farben des Hintergrundbilds an.
 - **Teilen-Menü:** „Als Task ablegen“ legt Text oder Links unter „Ohne Liste“ ab, ohne die App zu öffnen.

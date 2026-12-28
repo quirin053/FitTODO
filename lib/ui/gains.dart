@@ -9,129 +9,218 @@ import '../data/ledger.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
 import '../data/tracking.dart';
+import '../data/tree.dart';
 import 'common.dart';
 import 'fields.dart';
 import 'icons.dart';
 
 /// What closing a task brings.
-class TaskGains extends ConsumerStatefulWidget {
+class TaskGains extends ConsumerWidget {
   const TaskGains(this.task, {super.key});
 
   final Task task;
 
   @override
-  ConsumerState<TaskGains> createState() => _TaskGainsState();
+  Widget build(BuildContext context, WidgetRef ref) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SectionTitle('Belohnung'),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          child: Gains(
+            task.id,
+            task.fullXp,
+            onXp: (xp) => ref.read(taskActions).update(task, withXp(xp)),
+            onYield: (y) => ref.read(storeProvider).write([y]),
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
-class _TaskGainsState extends ConsumerState<TaskGains> {
+/// What each kept span of a goal brings, from the present one on.
+Future<void> editGoalGains(BuildContext context, Goal goal) => showSheet<void>(
+  context,
+  title: 'Belohnung ${goal.period.per}',
+  builder: (_) => Consumer(
+    builder: (context, ref, _) {
+      final g = (ref.watch(goalsProvider).value?[goal.activityId] ?? <Goal>[])
+          .where((g) => g.id == goal.id)
+          .firstOrNull;
+      if (g == null) return const SizedBox();
+      final today = ref.watch(todayProvider);
+      Future<void> save([GoalsCompanion? goal, YieldsCompanion? y]) =>
+          ref.read(storeProvider).write([
+            (goal ?? const GoalsCompanion()).copyWith(
+              id: Value(g.id),
+              rewardFrom: Value(g.period.startOf(today)),
+            ),
+            ?y,
+          ]);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Gains(
+            g.id,
+            g.xp,
+            onXp: (xp) => save(GoalsCompanion(xp: Value(xp))),
+            onYield: (y) => save(null, y),
+          ),
+          Text(
+            g.most == null
+                ? 'Gutgeschrieben, sobald das Goal erreicht ist. Werte, die '
+                      'wieder fallen können, zählen erst am Ende.'
+                : 'Mit einer Obergrenze gibt es die Belohnung erst, wenn der '
+                      'Zeitraum vorbei ist.',
+          ),
+        ],
+      );
+    },
+  ),
+);
+
+/// "20 XP · 5 Münzen", empty without a reward.
+String goalGains(Tree tree, Goal g) => [
+  if (g.xp > 0) '${formatNumber(g.xp)} XP',
+  for (final y in tree.yieldsOf(g.id))
+    if (tree.accounts[y.account] case final a?
+        when a.kind == AccountKind.currency)
+      '${formatNumber(y.amount)} ${a.name}',
+].join(' · ');
+
+/// Experience with the skills that share it, and currencies.
+class Gains extends ConsumerStatefulWidget {
+  const Gains(
+    this.owner,
+    this.xp, {
+    super.key,
+    required this.onXp,
+    required this.onYield,
+  });
+
+  final String owner;
+  final double xp;
+  final Future<void> Function(double xp) onXp;
+  final Future<void> Function(YieldsCompanion) onYield;
+
+  @override
+  ConsumerState<Gains> createState() => _GainsState();
+}
+
+class _GainsState extends ConsumerState<Gains> {
   double? _dragged;
 
   @override
   Widget build(BuildContext context) {
-    final task = widget.task, tree = ref.watch(treeProvider);
+    final owner = widget.owner, tree = ref.watch(treeProvider);
     final here = ref.watch(hereProvider);
-    final yields = {for (final y in tree.yieldsOf(task.id)) y.account: y};
+    final yields = {for (final y in tree.yieldsOf(owner)) y.account: y};
     final accounts = [
       for (final a in tree.accounts.values)
         if (here.shows(a.profiles) || yields.containsKey(a.id)) a,
     ];
-    final store = ref.read(storeProvider);
-    final xp = _dragged ?? task.xp.toDouble();
+    final xp = _dragged ?? widget.xp;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionTitle('Belohnung'),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    SizedBox(width: 56, child: Text('${xp.round()} XP')),
-                    Expanded(
-                      child: Slider(
-                        max: 100,
-                        divisions: 20,
-                        value: xp.clamp(0, 100),
-                        label: '${xp.round()}',
-                        onChanged: (v) => setState(() => _dragged = v),
-                        onChangeEnd: (v) async {
-                          await ref
-                              .read(taskActions)
-                              .update(
-                                task,
-                                TasksCompanion(xp: Value(v.round())),
-                              );
-                          if (mounted) setState(() => _dragged = null);
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final a in accounts)
-                      if (a.kind == AccountKind.skill)
-                        FilterChip(
-                          avatar: Icon(
-                            appIcons[a.icon],
-                            size: 18,
-                            color: Color(a.color),
-                          ),
-                          label: Text(a.name),
-                          showCheckmark: false,
-                          selected: yields.containsKey(a.id),
-                          onSelected: (on) => store.write([
-                            Ledger.gives(task.id, a.id, deleted: !on),
-                          ]),
-                        )
-                      else
-                        InputChip(
-                          avatar: Icon(
-                            appIcons[a.icon],
-                            size: 18,
-                            color: Color(a.color),
-                          ),
-                          label: Text(
-                            yields[a.id] == null
-                                ? a.name
-                                : '${formatNumber(yields[a.id]!.amount)} ${a.name}',
-                          ),
-                          showCheckmark: false,
-                          selected: yields.containsKey(a.id),
-                          onPressed: () => _amount(a, yields[a.id]?.amount),
-                          onDeleted: yields[a.id] == null
-                              ? null
-                              : () => store.write([
-                                  Ledger.gives(task.id, a.id, deleted: true),
-                                ]),
-                        ),
-                  ],
-                ),
-              ],
+        Row(
+          children: [
+            TextButton(
+              style: TextButton.styleFrom(
+                minimumSize: const Size(64, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+              ),
+              onPressed: _xp,
+              child: Text('${formatNumber(xp)} XP'),
             ),
-          ),
+            Expanded(
+              child: Slider(
+                max: 100,
+                divisions: 20,
+                value: xp.clamp(0, 100),
+                label: '${xp.round()}',
+                onChanged: (v) => setState(() => _dragged = v),
+                onChangeEnd: (v) async {
+                  await widget.onXp(v);
+                  if (mounted) setState(() => _dragged = null);
+                },
+              ),
+            ),
+          ],
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final a in accounts)
+              if (a.kind == AccountKind.skill)
+                FilterChip(
+                  avatar: Icon(
+                    appIcons[a.icon],
+                    size: 18,
+                    color: Color(a.color),
+                  ),
+                  label: Text(a.name),
+                  showCheckmark: false,
+                  selected: yields.containsKey(a.id),
+                  onSelected: (on) =>
+                      widget.onYield(Ledger.gives(owner, a.id, deleted: !on)),
+                )
+              else
+                InputChip(
+                  avatar: Icon(
+                    appIcons[a.icon],
+                    size: 18,
+                    color: Color(a.color),
+                  ),
+                  label: Text(
+                    yields[a.id] == null
+                        ? a.name
+                        : '${formatNumber(yields[a.id]!.amount)} ${a.name}',
+                  ),
+                  showCheckmark: false,
+                  selected: yields.containsKey(a.id),
+                  onPressed: () => _amount(a, yields[a.id]?.amount),
+                  onDeleted: yields[a.id] == null
+                      ? null
+                      : () => widget.onYield(
+                          Ledger.gives(owner, a.id, deleted: true),
+                        ),
+                ),
+          ],
         ),
       ],
     );
   }
 
+  /// The slider ends at 100, more has to be typed.
+  Future<void> _xp() async {
+    final text = await askText(
+      context,
+      'XP',
+      initial: formatNumber(widget.xp),
+      keyboard: const TextInputType.numberWithOptions(decimal: true),
+    );
+    final xp = parseNumber(text ?? '');
+    if (xp == null || xp < 0) return;
+    await widget.onXp(xp);
+  }
+
   Future<void> _amount(Account a, double? old) async {
     final text = await askText(
       context,
-      '${a.name} für diesen Task',
+      a.name,
       initial: old == null ? '' : formatNumber(old),
       keyboard: const TextInputType.numberWithOptions(decimal: true),
     );
     final amount = parseNumber(text ?? '');
     if (amount == null) return;
-    await ref.read(storeProvider).write([
-      Ledger.gives(widget.task.id, a.id, amount: amount, deleted: amount <= 0),
-    ]);
+    await widget.onYield(
+      Ledger.gives(widget.owner, a.id, amount: amount, deleted: amount <= 0),
+    );
   }
 }
 

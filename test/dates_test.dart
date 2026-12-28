@@ -1,4 +1,5 @@
 import 'package:fittodo/core/dates.dart';
+import 'package:fittodo/core/period.dart';
 import 'package:fittodo/core/units.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -18,6 +19,15 @@ void main() {
     expect(daysBetween('2026-03-28', '2026-03-30T08:00'), 2);
     expect(addDays('2028-02-28', 1), '2028-02-29');
     expect(addDays('2026-12-31', 1), '2027-01-01');
+  });
+
+  test('calendar weeks follow their Thursday', () {
+    expect(weekOf('2026-12-28'), 53);
+    expect(weekOf('2027-01-03'), 53, reason: 'the first days of 2027');
+    expect(weekOf('2027-01-04'), 1);
+    expect(weekOf('2024-12-30'), 1, reason: 'the last days of 2024');
+    expect(weekOf('2026-01-01'), 1);
+    expect(Period.week.title('2026-12-14', '2026-12-28'), endsWith('· KW 51'));
   });
 
   test('relative dates resolve against the occurrence', () {

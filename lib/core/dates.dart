@@ -30,6 +30,12 @@ int daysBetween(String a, String b) {
   return utc(b).difference(utc(a)).inDays;
 }
 
+/// Number of the calendar week. The first one of a year has its Thursday in it.
+int weekOf(String day) {
+  final thursday = addDays(day, 4 - DateTime.parse(day).weekday);
+  return daysBetween('${thursday.substring(0, 4)}-01-01', thursday) ~/ 7 + 1;
+}
+
 /// Turns "+4T18:00" into a date, absolute dates stay as they are.
 String? resolveWhen(String? when, String base) {
   if (when == null || !isRelative(when)) return when;

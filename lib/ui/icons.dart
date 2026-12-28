@@ -87,10 +87,7 @@ class IconBadge extends StatelessWidget {
     final tint = Color(color);
     final pick = onPick == null
         ? null
-        : () async {
-            final picked = await _pickIcon(context, icon, color);
-            if (picked != null) onPick!(picked.$1, picked.$2);
-          };
+        : () => _pickIcon(context, icon, color, onPick!);
     return GestureDetector(
       onLongPress: pick,
       onSecondaryTap: pick,
@@ -138,18 +135,24 @@ class ColorChoice extends StatelessWidget {
   );
 }
 
-Future<(String, int)?> _pickIcon(
+/// Both take effect at once. A colour leaves the sheet open, there may be an
+/// icon to go with it.
+Future<void> _pickIcon(
   BuildContext context,
   String icon,
   int color,
-) => showSheet<(String, int)>(
+  void Function(String icon, int color) onPick,
+) => showSheet<void>(
   context,
   title: 'Symbol und Farbe',
   builder: (context) => StatefulBuilder(
     builder: (context, setState) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ColorChoice(color, (c) => setState(() => color = c)),
+        ColorChoice(color, (c) {
+          setState(() => color = c);
+          onPick(icon, c);
+        }),
         const SizedBox(height: 16),
         Wrap(
           children: [
@@ -158,7 +161,10 @@ Future<(String, int)?> _pickIcon(
                 isSelected: key == icon,
                 color: Color(color),
                 icon: Icon(value),
-                onPressed: () => Navigator.pop(context, (key, color)),
+                onPressed: () {
+                  Navigator.pop(context);
+                  onPick(key, color);
+                },
               ),
           ],
         ),

@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: 25.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf [FEATURES.md](FEATURES.md).
+Stand: 28.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 **Leitlinien**
 - Alle Geräte (mehrere Android-Geräte, Windows und Browser) haben über Syncthing denselben Stand. Das gilt ab dem ersten Meilenstein.
@@ -12,7 +12,7 @@ Stand: 25.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf
 | Begriff | Bedeutung | Im Code |
 |---|---|---|
 | Task | Etwas zu Erledigendes, kann Subtasks und Ziele enthalten | `Task` |
-| Subtask | Ein Task mit Elternteil, sonst ohne Unterschied | `Task.parentId` |
+| Subtask | Ein Task mit mindestens einem Elternteil, sonst ohne Unterschied | `Task.parentId`, `TaskParent`, `Tree.parentsOf` |
 | Template | Inaktive Vorlage, mit oder ohne Wiederholungsregel. Ihr Name kann vom Titel ihrer Tasks abweichen | `Task.isTemplate`, `Task.label`, `Task.name` |
 | Instanz | Normaler Task, der aus einem Template entstanden ist | `Task.templateId`, `Task.occurrence` |
 | Activity | Etwas Ausführbares wie Laufen, auch ohne Task trackbar | `Activity` |
@@ -31,7 +31,9 @@ Stand: 25.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf
 | Ertrag | Was ein Task oder eine Activity einbringt | `Yield` |
 | Ansicht | Gespeicherter Filter | `SavedView`, `Filter` |
 | Profil | Getrennter Bereich wie privat oder Arbeit | `Profile`, `Tree.within` |
-| Auslöser | Ort, NFC-Tag, Zeitplan oder Hand, startet ein Template. Ein Ort an einem Task erinnert nur | `Source`, `PlaceTrigger` |
+| Auslöser | Ort, NFC-Tag, Code, Zeitplan oder Hand, startet ein Template. Ein Ort an einem Task erinnert nur | `Source`, `PlaceTrigger` |
+| Code | QR- oder Barcode, der etwas auslöst | `Codes`, `CodeActions` |
+| Vorgaben | Vorlage, die neue Tasks einer Liste ausfüllt | `TaskList.defaultsId`, `Tree.defaultsOf` |
 | Eingang | Textdateien im Sync-Ordner, deren Zeilen Tasks werden | `Inbox` |
 | Verbindung | Fest eingebaute Datenquelle, je Gerät verbunden | `Connector` |
 | Messwert | Ein Training oder die Summen eines Tages, wie der Dienst sie liefert | `Reading` |
@@ -115,12 +117,14 @@ erDiagram
 | `routines`, `routine_steps` | Runden, Vorlauf und Rundenpause, dazu je Schritt Activity (leer = nur Zeit), Sätze, Sekunden (leer = bis man weitertippt) und Pause |
 | `profiles` | Name, Symbol und Farbe. Das Standardprofil `main` gibt es immer |
 | `links` | Zuordnung mit der ID `garmin:running.distance` zu Activity und Metrik |
+| `task_parents` | Weitere Elternteile neben `parent_id`, die ID `<Task>:<Elternteil>` verhindert doppelte |
+| `codes` | Die ID ist der Inhalt des Codes, `target` das Ziel wie `start/<template>` |
 | `reminders` | Eigener Zeitpunkt oder Minuten vor einem Termin des Tasks, `every` = Minuten bis zum nächsten Klingeln |
 | `prompts` | Activity, Metrik, Uhrzeiten und Wochentage einer Abfrage |
 | `views`, `triggers` | Gespeicherte Filter, Auslöse-Protokoll je Gerät |
 | `accounts`, `yields`, `bookings` | Währungen und Skills, Erträge, Buchungen |
 | `rewards`, `prices`, `purchases` | Shop und Inventar |
-| `goals` | `value` (mindestens, 0 = ohne) und `most` (höchstens, leer = ohne) je Activity, Metrik und Zeitraum |
+| `goals` | `value` (mindestens, 0 = ohne) und `most` (höchstens, leer = ohne) je Activity, Metrik und Zeitraum. `xp` und Erträge mit der ID des Goals als Träger sind die Belohnung, `reward_from` der erste Tag, ab dem sie gilt |
 | `places`, `place_triggers` | Orte und was an ihnen passiert. `template_id` ist ein Template, das ausgelöst wird, oder ein Task, der erinnert. Mit `pass_on` löst das Template nicht aus, sondern gibt den Ort an seine Tasks weiter |
 | `tags`, `taggings` | Name und Farbe, dazu wer welches Tag trägt. Die ID `<Träger>:<Tag>` verhindert doppelte |
 | `folders` | Ordner für genau eine Art: Listen, Activities, Rewards oder Skills. Die Elemente verweisen mit `folder_id` darauf |
@@ -136,6 +140,15 @@ erDiagram
 - Immer: Einträge, die aus diesem Task getrackt wurden.
 - Zusätzlich, wenn `countExternal` an ist: alle Einträge derselben Activity seit Beginn des Tasks, egal ob frei oder aus einem anderen Task getrackt.
 - Ist zugleich „stapeln“ gewählt, warnt die App: Ein einziger Eintrag kann dann mehrere gestapelte Instanzen erfüllen.
+
+**Mehrere Elternteile**
+- Der erste Elternteil steht in `tasks.parent_id`, weitere in `task_parents`. Er bestimmt Profil und Pfad. Fällt er weg, rückt der nächste nach.
+- Beim Abschließen eines Elternteils gehen nur Subtasks mit, deren andere Elternteile alle zu sind oder mit abgeschlossen werden (`Tree.onlyIn`). Löschen folgt derselben Regel, dort zählen alle Elternteile.
+- Wird ein Subtask wieder geöffnet und ein Elternteil ist noch offen, öffnen sich von den anderen nur die mit „Automatisch abschließen“.
+- `listed` sagt, ob ein Subtask auch einzeln in Listen steht. Der Schalter der Ansicht zeigt zusätzlich alle anderen.
+- Teile von Vorlagen behalten einen Elternteil, denn Auslösen kopiert einen Baum.
+
+**Schlaf.** Metriken mit `end_day` zählen für den Tag, an dem sie enden: Beginn plus erfasste Zeit. Läge das in der Zukunft, wurde morgens nachgetragen, und die Uhrzeit des Eintrags ist das Ende. Importierte Tageswerte behalten den Tag, den der Dienst nennt.
 
 **Dringlichkeit.** `score = 50 × priorität/3 + 50 × nähe`. Die Nähe steigt in den letzten 14 Tagen vor der Fälligkeit gleichmäßig von 0 auf 1 und bleibt danach bei 1. Ohne Fälligkeit ist sie 0. Der Score färbt die Leiste am rechten Rand von Grün über Gelb nach Rot.
 
@@ -162,10 +175,13 @@ erDiagram
 - Eingetipptes geht vor der Vorlage, sie geht vor der Ansicht. Listen der Ansicht und der Vorlage gelten zusammen, eine mit `#` genannte ersetzt beide.
 - Ein leerer Titel heißt „beim Anlegen eingeben“. Entsteht der Task ohne Eingabe, wird der Name der Vorlage sein Titel.
 
+**Vorgaben je Liste** sind eine Vorlage, auf die nur die Liste verweist. Sie erscheint in keiner Auswahl und gilt, wenn weder Vorlage noch Elternteil angegeben ist. Verschwindet die Liste, verschwindet sie mit.
+
 **Auslöser**
 - Ein Ort legt nichts an, solange eine Instanz offen ist (außer bei „stapeln“) oder der Ort in den letzten 15 Minuten schon ausgelöst hat. An der Grenze eines Umkreises springt die Position hin und her.
 - Kommen zwei Handys gemeinsam an, entsteht trotzdem ein Task: Seine ID hängt an der angefangenen Viertelstunde, und er wird als automatische Änderung geschrieben. Nur wenn beide knapp vor und nach einer Viertelstunde auslösen, ohne sich abzugleichen, werden es zwei.
-- Ein NFC-Tag zeigt bei offener Instanz diese an.
+- Ein NFC-Tag oder Code zeigt bei offener Instanz diese an.
+- Eigene QR-Codes tragen dieselbe Adresse wie NFC-Tags. Fremde Codes stehen mit ihrem Inhalt in `codes` und gelten damit auf allen Geräten.
 - Android überwacht höchstens 100 Orte je App. Tasks mit demselben Ort, Ereignis und derselben Dauer teilen sich deshalb eine Überwachung und eine Benachrichtigung (`fenceOf`).
 - Ein Ort an einem Task erinnert, solange der Task offen ist und begonnen hat. Jedes Gerät erinnert für sich und merkt sich lokal, wann. Innerhalb von 15 Minuten erinnert es nicht noch einmal.
 
@@ -173,6 +189,9 @@ erDiagram
 - Jede Gutschrift und Ausgabe ist eine Buchung. Ihre ID besteht aus Quelle und Konto, doppeltes Abschließen auf zwei Geräten bucht also einmal.
 - Wieder öffnen, Eintrag löschen oder ändern nimmt die Buchung zurück oder ersetzt sie.
 - Activities: `Menge × Einheiten ^ Exponent`. Preise: Grundpreis mal Faktor je Kauf plus Aufschlag, mit Abkühlung über Tage. Diese drei Werte stehen seit Schema 16 an jedem Preis (`prices`). Fehlt dort der Faktor, gelten alle drei vom Reward, so behalten ältere Rewards und Packs ihre Preise.
+- XP und Beträge haben Nachkommastellen, auf ein Millionstel gerundet. Bei Tasks steht der Bruchteil in `xp_part`, weil `xp` schon eine ganze Zahl war. Gebucht wird immer sofort, nur das Journal sammelt: Buchungen unter 1 erscheinen, sobald ihre Summe die nächste ganze Zahl erreicht.
+- **Goals** buchen je eingehaltenem Zeitraum unter `<Goal>@<erster Tag>`. Ohne Obergrenze sofort, wenn der Wert nur wachsen kann (Summe, Höchstwert), sonst nach Ende des Zeitraums. Ändert sich ein Eintrag, folgt die Buchung. Ändert sich das Goal oder seine Belohnung, gilt das ab dem laufenden Zeitraum, Früheres bleibt.
+- **Kredit** ist nur eine Grenze beim Kaufen. Der Stand bleibt die Summe der Buchungen und darf negativ sein. Zinsen gibt es nicht.
 - Die XP eines Tasks teilen sich seine Skills gleichmäßig. Ohne Skill zählen sie nur für das Gesamtlevel.
 - Shop und Inventar teilen sich die Reihenfolge (`rewards.sort`). Beim Umsortieren ändert sich nur das bewegte Element, solange zwischen den Nachbarn Platz ist (`resort`). So überschreiben sich zwei Geräte kaum.
 
@@ -366,3 +385,26 @@ flowchart LR
 | Browser räumt bei wenig Speicher auf | Die App bittet um dauerhaften Speicher, der Ordner hält eine zweite Kopie |
 | Master-Kanal bricht etwas | Funktionierende Flutter-Revision in AGENTS.md festhalten |
 | Syncthing auf Android ist ein Fork mit neuem Betreuer | Das Format hängt nicht an Syncthing, jeder Ordnerabgleich genügt |
+
+## 10. Leistung nach Jahren
+
+Gemessen am 28.12.2026 auf einem Server mit erfundenen Daten: 8 erledigte Tasks und 12 Einträge am Tag, zusammen bis zu 87.600 Werte. Ein Handy braucht grob das Zwei- bis Vierfache, das ist eine Schätzung.
+
+| | 5 Jahre | 10 Jahre |
+|---|---|---|
+| Erledigte Tasks, Einträge | 14.600 und 21.900 | 29.200 und 43.800 |
+| Datenbank | 15 MB | 30 MB |
+| Neu laden nach jeder Änderung, vorher | 68 ms | 115 ms |
+| Neu laden nach jeder Änderung, jetzt | 36 ms | 46 ms |
+| Goal über alle Einträge | 29 ms | 62 ms |
+| Suche in allem Erledigten | 0,35 s | 0,65 s |
+| Gesamtstand schreiben (nach 200 Dateien, Backup) | 1,1 s, 27 MB | 2,3 s, 55 MB |
+| Erster Abgleich eines neuen Geräts | 10 s | 20 s |
+
+**Was gebremst hat:** Nach jeder Änderung las die App alle Listenzuordnungen, Ziele, Erinnerungen und Tags, auch die längst erledigter Tasks. Jetzt liest sie nur, was zu geladenen Tasks gehört. Geladen ist alles Offene und was in den letzten 14 Tagen erledigt wurde.
+
+**Kein Verdichten der Einträge.** Einzelne Einträge zu Tageswerten zusammenzufassen spart wenig, nimmt aber viel: Korrekturen, Sätze, Tags, Bestwerte und zurückgenommene Buchungen brauchen das Original. Dazu müssten sich alle Geräte einig sein, was wann verdichtet wird.
+
+**Falls es doch zäh wird,** in dieser Reihenfolge:
+1. Den Gesamtstand beim Abgleich in Jahresdateien teilen. Alte Jahre ändern sich kaum und würden nicht jedes Mal neu geschrieben. Das ist der erste Wert, der wirklich mitwächst.
+2. Tagessummen je Activity und Metrik in einer lokalen Tabelle halten (Rollup). Sie wird nicht abgeglichen und lässt sich jederzeit aus den Einträgen neu berechnen.

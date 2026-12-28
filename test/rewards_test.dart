@@ -9,11 +9,12 @@ import 'helpers.dart';
 
 void main() {
   test('long distances bring more', () {
-    expect(earn(5, 10, 1.2), 68);
-    expect(earn(10, 10, 1.2), 158);
+    expect(earn(5, 10, 1.2), closeTo(68.99, .01));
+    expect(earn(10, 10, 1.2), closeTo(158.49, .01));
     expect(earn(3, 10, 1), 30);
     expect(earn(0, 10, 1.2), 0);
     expect(earn(.3, 10, 1), 3, reason: 'no rounding error');
+    expect(earn(2, .003, 1), .006, reason: 'small steps count');
   });
 
   test('every purchase raises the price', () {
@@ -88,7 +89,7 @@ void main() {
         more: const TasksCompanion(xp: Value(50), autoComplete: Value(true)),
       );
       final child = await h.add('Teil', parent: parent);
-      expect(h.task(child).xp, 10, reason: 'default');
+      expect(h.task(child).xp, 25, reason: 'half of the whole');
       await h.store.write([
         Ledger.gives(parent, 'coin', amount: 5),
         Ledger.gives(parent, 'fit'),
@@ -96,9 +97,9 @@ void main() {
       ]);
       await h.settled();
       final change = await h.tasks.close(h.task(child));
-      expect(change.gain, '+60 XP · +5 Münzen');
-      expect(await balances(), {'xp': 10, 'fit': 25, 'mut': 25, 'coin': 5});
-      expect(h.container.read(totalLevelProvider), levelOf(60, 100, 1.2));
+      expect(change.gain, '+75 XP · +5 Münzen');
+      expect(await balances(), {'xp': 25, 'fit': 25, 'mut': 25, 'coin': 5});
+      expect(h.container.read(totalLevelProvider), levelOf(75, 100, 1.2));
 
       // Changed settings do not change the past.
       await h.tasks.update(h.task(parent), const TasksCompanion(xp: Value(9)));
@@ -196,11 +197,146 @@ void main() {
             sets: [values],
           );
       await save({'distance': 5000, 'time': 1800});
-      expect(await balances(), {'fit': 68, 'coin': 30});
+      expect(await balances(), {'fit': closeTo(68.99, .01), 'coin': 30});
       await save({'distance': 10000}, await entry());
-      expect(await balances(), {'fit': 158}, reason: 'time was removed');
+      expect(await balances(), {
+        'fit': closeTo(158.49, .01),
+      }, reason: 'time was removed');
       await track.deleteEntry((await entry()).entry);
       expect(await balances(), isEmpty);
+    });
+
+    test('small amounts add up, the journal waits for a whole one', () async {
+      expect(
+        h.container.read(journalProvider('fit').future),
+        completion(isEmpty),
+      );
+      h.container.listen(journalProvider('fit'), (_, _) {});
+      final ids = [
+        for (var i = 0; i < 5; i++) await h.add('T$i', more: withXp(.4)),
+      ];
+      final big = await h.add('Groß', more: withXp(2.5));
+      await h.store.write([
+        for (final id in [...ids, big]) Ledger.gives(id, 'fit'),
+      ]);
+      await h.settled();
+      List<(String, double, bool)> journal() => [
+        for (final l in h.container.read(journalProvider('fit')).value!)
+          (l.note, l.amount, l.collected),
+      ];
+      for (final (i, id) in ids.indexed) {
+        await h.tasks.close(h.task(id));
+        await h.settled();
+        expect(journal().length, [0, 0, 1, 1, 2][i]);
+      }
+      expect(journal().first, ('T4', 1, true));
+      await h.tasks.close(h.task(big));
+      expect(await balances(), {'fit': closeTo(4.5, 1e-6)});
+      expect(journal().first, ('Groß', 2.5, false));
+    });
+
+    test('parts are worth half, typed amounts win', () async {
+      final a = await h.add('a', more: withXp(5));
+      final b = await h.add('b', parent: a), c = await h.add('c', parent: b);
+      expect(h.task(b).fullXp, 2.5);
+      expect(h.task(c).fullXp, 1.25);
+      expect(h.task(await h.add('d')).fullXp, 10, reason: 'default');
+      expect(h.task(await h.add('e', parent: a, more: withXp(7))).fullXp, 7);
+    });
+
+    test('currencies can be spent on credit', () async {
+      await h.store.write([
+        const RewardsCompanion(id: Value('film'), name: Value('Film')),
+        const PricesCompanion(
+          id: Value('film:coin'),
+          rewardId: Value('film'),
+          account: Value('coin'),
+          amount: Value(30),
+        ),
+      ]);
+      await h.settled();
+      Offer film() => h.container.read(offersProvider).single;
+      expect(ledger().missing(film()).single.id, 'coin');
+      await h.store.write([
+        const AccountsCompanion(id: Value('coin'), credit: Value(50)),
+      ]);
+      await h.settled();
+      expect(ledger().missing(film()), isEmpty);
+      await ledger().buy(film());
+      expect(await balances(), {'coin': -30});
+      expect(
+        ledger().missing(film()).single.id,
+        'coin',
+        reason: 'only 20 left',
+      );
+      expect(correctedBalance('+10', -30), -20);
+      expect(correctedBalance('-10', -30), -30);
+    });
+
+    group('goals', () {
+      Future<void> track(String day, double meters) async {
+        final (y, m, d) = (
+          int.parse(day.substring(0, 4)),
+          int.parse(day.substring(5, 7)),
+          int.parse(day.substring(8)),
+        );
+        await h.container
+            .read(trackingActions)
+            .saveEntry(
+              activityId: 'run',
+              at: DateTime(y, m, d, 12),
+              sets: [
+                {'distance': meters},
+              ],
+            );
+      }
+
+      Future<Map<String, double>> settled() async {
+        await h.settled();
+        await ledger().settleGoals();
+        return balances();
+      }
+
+      GoalsCompanion goal({double least = 0, double? most}) => GoalsCompanion(
+        id: const Value('g'),
+        activityId: const Value('run'),
+        metricId: const Value('distance'),
+        value: Value(least),
+        most: Value(most),
+        xp: const Value(20),
+        rewardFrom: const Value('2026-12-21'),
+      );
+
+      test('bring something once per week, and only while kept', () async {
+        await track('2026-12-18', 9000); // before the reward existed
+        await h.store.write([
+          goal(least: 5000),
+          Ledger.gives('g', 'coin', amount: 3),
+          Ledger.gives('g', 'fit'),
+        ]);
+        expect(await settled(), isEmpty);
+        await track('2026-12-22', 3000);
+        expect(await settled(), isEmpty);
+        await track('2026-12-23', 3000);
+        expect(await settled(), {'fit': 20, 'coin': 3});
+        await track('2026-12-24', 3000);
+        expect(await settled(), {'fit': 20, 'coin': 3}, reason: 'once');
+        await h.goTo('2026-12-29');
+        await track('2026-12-28', 6000);
+        expect(await settled(), {'fit': 40, 'coin': 6});
+
+        await h.store.write([goal(least: 7000)]);
+        expect(await settled(), {'fit': 20, 'coin': 3}, reason: 'missed now');
+      });
+
+      test('with a limit are settled when the time is over', () async {
+        await h.store.write([goal(most: 5000)]);
+        expect(await settled(), isEmpty);
+        await h.goTo('2026-12-29');
+        expect(await settled(), {'xp': 20}, reason: 'nothing is within it');
+        await track('2026-12-25', 9000);
+        expect(await settled(), isEmpty, reason: 'added later');
+      });
     });
 
     test('shop and inventory', () async {

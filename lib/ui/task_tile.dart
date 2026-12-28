@@ -38,7 +38,7 @@ class TaskTile extends ConsumerWidget {
   /// List that is being shown, its name is left out.
   final String? listId;
 
-  /// Shown below its parent, whose name is left out.
+  /// Shown below a parent, whose name is left out if it is the only one.
   final bool inParent;
   final Widget? handle;
   final ViewOptions options;
@@ -49,7 +49,7 @@ class TaskTile extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final closed = task.status != Status.open;
     final overdue = tree.isOverdue(task);
-    final parent = inParent ? null : tree.parentOf(task);
+    final parents = tree.parentsOf(task);
     final children = tree.childrenOf(task);
     final lists = {for (final l in tree.lists) l.id: l};
     final targets = tree.targetsOf(task);
@@ -80,10 +80,14 @@ class TaskTile extends ConsumerWidget {
       if (task.status == Status.missed)
         _Meta(Icons.event_busy, 'Verpasst', color: scheme.error),
       if (task.status == Status.dropped) const _Meta(Icons.block, 'Verworfen'),
-      if (parent != null && options.shows(Field.parent))
-        _Meta(Icons.subdirectory_arrow_right, parent.name),
+      // Below one parent only the others are news.
+      if (parents.length > (inParent ? 1 : 0) && options.shows(Field.parent))
+        _Meta(
+          Icons.subdirectory_arrow_right,
+          parents.map((p) => p.name).join(', '),
+        ),
       if (task.inToday && !closed && options.shows(Field.planned))
-        const _Meta(Icons.push_pin_outlined, null),
+        const _Meta(Icons.wb_sunny_outlined, null),
       if (task.start case final w?
           when !tree.isStarted(task) && options.shows(Field.start))
         _Meta(Icons.play_arrow_outlined, 'ab ${whenLabel(w, tree.today)}'),

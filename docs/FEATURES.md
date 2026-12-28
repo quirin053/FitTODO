@@ -1,6 +1,6 @@
 # Feature-Liste
 
-Stand: 25.12.2026. Begriffe sind in [ARCHITECTURE.md](ARCHITECTURE.md#1-begriffe) definiert, die Reihenfolge steht in [ROADMAP.md](ROADMAP.md).
+Stand: 28.12.2026. Begriffe sind in [ARCHITECTURE.md](ARCHITECTURE.md#1-begriffe) definiert, die Reihenfolge steht in [ROADMAP.md](ROADMAP.md).
 
 1. [Fertig](#fertig): umgesetzt
 2. [Aktiv dagegen entschieden](#aktiv-dagegen-entschieden): kommt bewusst nicht
@@ -46,6 +46,9 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | TSK-10 | Weitere Endzustände | „Wird nicht erledigt“ und „Verpasst“ neben „Erledigt“ | S | Base | S | TSK-01 | Nötig für TPL-04 und ehrliche Statistik |
 | TSK-11 | Mehrfachauswahl | Mehrere Tasks verschieben, planen, abhaken | S | Fertig | M | UIX-02 | Häufige Aktion von Power-Usern |
 | TSK-14 | Zeitschätzung | Erwartete Dauer, Vergleich mit getrackter Zeit („12 / 30 min“). Tasks mit Dauer oder getrackter Zeit haben die Tracken-Taste | S, L | Fertig | S | TRK-08 | Kleine Ergänzung mit Planungsnutzen, kein Zielwert |
+| TSK-18 | Mehrere Elternteile | Ein Task gehört zu mehreren Projekten. Abgeschlossen wird er mit dem letzten offenen von ihnen | N | Fertig | L | TSK-02, TSK-08 | Ausdrücklich gefordert |
+| TSK-19 | Subtasks aus vorhandenen Tasks | Auswahl nach Listen, auch ganze Listen auf einmal | N | Fertig | M | TSK-03 | Ausdrücklich gefordert |
+| TSK-20 | Subtask in Listen zeigen | Schalter je Subtask. An, wenn ein vorhandener Task zum Subtask wird, sonst aus | N | Fertig | S | TSK-05 | Ausdrücklich gefordert. Ergänzt den Schalter der Ansicht |
 
 ### 2. Templates, Auslöser und Wiederholung
 
@@ -64,6 +67,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | TPL-12 | NFC-Auslöser | NFC-Tag löst Template aus oder öffnet ein Tracking-Fenster | E | Fertig | M | TPL-01, TRK-01 | Auf deinen Wunsch aufgenommen. Training startet mit einer Berührung |
 | TPL-14 | Auslöse-Protokoll | Wann, wodurch und auf welchem Gerät ausgelöst wurde | P | Fertig | S | TPL-01 | Nötig, um Hintergrundprobleme zu verstehen |
 | TPL-20 | Vorlagen beim Anlegen | Knöpfe über dem Eingabefeld, eigene je Liste, und `/Name` in der Kurzsyntax füllen einen neuen Task aus. Offen bleibt nur, was in der Vorlage leer ist, etwa der Titel. Die Vorlage hat einen eigenen Namen und gibt auch Orte weiter | N | Fertig | M | TPL-01, INP-02, LST-01, DAT-13 | Ausdrücklich gefordert. Einkaufsliste mit einer Vorlage je Laden |
+| TPL-21 | QR- und Barcodes | Ein Scan löst aus, was auch ein NFC-Tag auslöst. Eigene QR-Codes zum Ausdrucken, vorhandene Codes lassen sich beim ersten Scan zuordnen | N | Fertig | M | TPL-12 | Ausdrücklich gefordert, etwa zum Nachkaufen über den Barcode der Packung |
 
 ### 3. Termine, Priorität und Erinnerung
 
@@ -96,9 +100,12 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | LST-09 | Volltextsuche | Titel und Beschreibung | P, S, M | Fertig | M | TSK-01, INP-07 | Wird mit wachsendem Bestand wichtig |
 | LST-10 | Unterlisten einbeziehen | Elternliste zeigt auf Wunsch die Tasks aller Unterlisten | E | Fertig | S | LST-02 | Folgefrage aus LST-02 |
 | LST-11 | Tags | Freie Schlagworte mit Farbe für Tasks, Activities und Einträge. Ein Tag am Task gilt auch für seine Subtasks. Der Verlauf schlüsselt eine Activity danach auf, etwa Lernen nach Fächern | N, S, M | Fertig | M | TSK-01, ACT-06, STA-01 | Ausdrücklich gefordert. Listen ordnen Tasks, Tags werten zusätzlich Einträge aus |
+| LST-12 | Vorgaben pro Liste | Eine Vorlage je Liste füllt neue Tasks aus: Priorität, Termine, Tags, Subtasks, Ziele, Belohnung | N | Fertig | M | LST-01, TPL-20 | Ausdrücklich gefordert |
 | LST-14 | „Mein Tag“ | Tasks von Hand in „Heute“ legen, ohne ihre Termine zu ändern. Sie bleiben, bis sie erledigt oder herausgenommen sind | M, N | Fertig | S | LST-06 | Ausdrücklich gefordert, anders als im Vorbild ohne tägliches Leeren |
 | LST-15 | Erledigte archivieren | Alte erledigte Tasks aus Listen ausblenden, durchsuchbar lassen | S | Fertig | S | LST-06 | Hält Listen klein, reine Filterregel |
 | LST-17 | Ordner | Listen, Activities, Rewards und Skills in auf- und zuklappbare Ordner legen, mit Symbol und Farbe | N | Fertig | M | LST-01, ACT-01, RPG-01 | Ausdrücklich gefordert. Eine Ebene, darunter ordnen bei Listen die Unterlisten |
+| LST-21 | Tasks zu einer Liste hinzufügen | Aus allen Tasks nach Listen wählen, zusätzlich oder verschieben | N | Fertig | S | LST-03 | Ausdrücklich gefordert |
+| LST-22 | Kalenderwochen | Wochen im Verlauf und bei den Werten nennen ihre KW | N | Fertig | S | STA-01 | Ausdrücklich gefordert |
 
 ### 5. Activities, Metriken und Goals
 
@@ -120,6 +127,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | ACT-17 | Steigerung vorschlagen | Das nächste Training schlägt Werte nach deiner Regel vor, etwa +2,5 kg nach drei vollen Sätzen | E | Fertig | M | ACT-08, ACT-11 | Der letzte Wert stand schon da, der nächste Schritt fehlte |
 | ACT-21 | Abfrage per Benachrichtigung | Fragt zu festen Zeiten und Wochentagen einen Wert ab, die Antwort wird ohne App-Start zum Eintrag. Bis drei Antworten als Tasten, sonst als Textfeld mit Vorschlägen | E | Fertig | M | ACT-16, DAT-07 | Stimmung oder Gewicht trägt man nur ein, wenn es eine Sekunde dauert |
 | ACT-22 | Werte in der Liste | Jede Activity zeigt in der Liste, was heute, diese Woche, diesen Monat oder insgesamt zusammenkam. Zeitraum für alle oder einzeln, Metriken ausblendbar | N | Fertig | S | ACT-06, ACT-15 | Ausdrücklich gefordert. Schritte und Zeiten sieht man so ohne Öffnen |
+| ACT-23 | Schlaf | Eigene Metrik, die für den Tag zählt, an dem sie endet. Für jede Zeit-Metrik einschaltbar | N | Fertig | S | ACT-03 | Ausdrücklich gefordert. Die Nacht gehört zum Morgen danach |
 
 ### 6. Tracking
 
@@ -163,6 +171,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | INP-16 | Einträge per Kurzsyntax | „Laufen 5km 30min gestern“ direkt als Eintrag speichern, mit `=` am Anfang auch für heute und jeden früheren Tag | E | Fertig | M | INP-03, ACT-06 | Der schnellste Weg zum Nachtragen |
 | INP-17 | Weitere Widgets | Jede Liste und Ansicht, Goals mit Fortschritt, Schnellstart für Activities | E | Fertig | M | INP-10, LST-08, ACT-07 | Jeder braucht etwas anderes auf dem Startbildschirm |
 | INP-18 | Eingabe in der Benachrichtigung | Dauerhafte Benachrichtigung mit Textfeld, legt Tasks und Einträge mit Kurzsyntax an | E | Fertig | S | INP-02, DAT-07 | Erfassen aus jeder App heraus, ohne sie zu verlassen |
+| INP-19 | Oben oder unten anfügen | Der Pfeil im Eingabefeld legt je Ansicht fest, wo neue Tasks landen | N | Fertig | S | INP-01, LST-07 | Ausdrücklich gefordert |
 
 ### 8. Bedienung und Darstellung
 
@@ -198,7 +207,11 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | RPG-11 | XP-Slider | Ein einzelner Regler pro Task bestimmt die XP, keine getrennten Faktoren | N, L | Fertig | S | RPG-03 | Von dir festgelegt, statt Schwierigkeit, Dringlichkeit und Angst |
 | RPG-12 | Charakterkopf | Gesamtlevel, XP-Balken und Guthaben der ersten drei Währungen kompakt oben | L, P | Fertig | S | RPG-01, RPG-04 | Macht Fortschritt sichtbar, ausblendbar |
 | RPG-14 | XP anpassen | XP je Skill und ohne Skill von Hand setzen, unter „Erweitert“ in den Einstellungen | N | Fertig | S | RPG-02 | Ausdrücklich gefordert. Gebucht wird nur der Unterschied, der Verlauf bleibt |
+| RPG-19 | Goals belohnen | XP, Skills und Währungen je eingehaltenem Zeitraum, mit Rücknahme nach Korrekturen wie bei Tasks | N | Fertig | M | ACT-07, RPG-02 | Ausdrücklich gefordert |
 | RPG-23 | Belohnungen sortieren | Bereiche, Ordner, Rewards, Inventar, Skills und Währungen am Griff ordnen, auch in Ordner hinein und heraus | N | Fertig | S | RPG-06, LST-17 | Ausdrücklich gefordert. Bestimmt auch, welche drei Währungen oben stehen |
+| RPG-24 | Kredit | Je Währung ein Rahmen, bis zu dem der Stand unter null fallen darf | N | Fertig | S | RPG-01, RPG-06 | Ausdrücklich gefordert |
+| RPG-25 | Kleine Beträge | XP und Währungen mit Nachkommastellen. Das Journal sammelt Beträge unter 1, bis ein ganzer zusammenkommt | N | Fertig | M | RPG-02 | Ausdrücklich gefordert |
+| RPG-26 | Halbe XP für Subtasks | Neue Subtasks bekommen halb so viele XP wie ihr Elternteil | N | Fertig | S | RPG-11 | Ausdrücklich gefordert |
 
 ### 10. Profile
 
@@ -345,7 +358,6 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 
 | ID | Feature | Kurzbeschreibung | Quelle | Rang | Aufwand | Abhängigkeiten | Begründung |
 |---|---|---|---|---|---|---|---|
-| LST-12 | Vorgaben pro Liste | Neue Tasks erben Priorität, Belohnung und Ähnliches | E | Optional | S | LST-01 | Spart Eingaben, aber nicht dringend |
 | LST-13 | Boards | Kanban oder Eisenhower-Matrix | S | Optional | L | LST-08 | Auf dem Handy wenig Platz |
 | LST-16 | Abschnitte | Überschriften innerhalb einer Liste | S | Optional | S | LST-01 | Unterlisten erfüllen den Zweck meist |
 | LST-18 | Filter mit UND, ODER, NICHT | Bedingungen frei verknüpfen, dazu Dauer, Status und „nicht angefasst seit“ | E | Optional | M | LST-08 | „#Arbeit, aber nicht #Warten, unter 30 min“ geht bisher nicht |
@@ -399,7 +411,6 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | RPG-15 | Strafen | Abzug für verpasste Tasks | E | Nicht geplant | S | RPG-02, TPL-04 | Bestraft Krankheit und Urlaub. Belohnen passt besser zu deinen Notizen |
 | RPG-16 | Erfolge | Abzeichen für Meilensteine | E | Optional | M | STA-02 | Nett, trägt aber nicht |
 | RPG-18 | Dauerhafte Items | Nicht verbrauchbar oder direkt im Inventar angelegt | L | Optional | S | RPG-07 | Vorbild vorhanden, Nutzen offen |
-| RPG-19 | Goals belohnen | XP und Währung beim Erreichen, mit Rücknahme nach Korrekturen wie bei Tasks | E | Geplant (M17) | S | ACT-07, RPG-02 | Goals und Belohnungen sind bisher nicht verbunden |
 | RPG-20 | Boni und Multiplikatoren | Mehr Ertrag für pünktliches Erledigen, lange Serien oder Aktionstage | E | Optional | M | RPG-02, STA-03 | Reizvoll, macht Erträge aber schwerer nachvollziehbar |
 | RPG-21 | Rewards mit Laufzeit | Einlösen von „1 h Zocken“ startet gleich den Timer | E | Geplant (M17) | S | RPG-07, TRK-03 | Eine gekaufte Stunde endet dann auch nach einer Stunde |
 | RPG-22 | Währungen tauschen | Eigener Wechselkurs, wahlweise mit Verlust | E | Optional | S | RPG-01, RPG-02 | Ersparnisse stecken sonst in einer Währung fest |
@@ -456,6 +467,6 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 |---|---|---|---|---|---|---|---|
 | PLT-06 | iOS, macOS, Linux | Weitere Plattformen | P, S | Nicht geplant | L | – | Android, Windows und Browser reichen |
 | PLT-07 | Uhren-App | Eigene App für Wear OS oder Garmin | E | Nicht geplant | L | – | Health Connect liefert die Uhrdaten |
-| PLT-11 | Große Datenmengen | Start, Listen, Verlauf und Abgleich mit 10.000 Tasks und 100.000 Einträgen messen und Engpässe beheben | E | Geplant (M20) | M | SYN-05, STA-01 | Offene Tasks liegen komplett im Speicher. Nach Jahren soll nichts zäh werden |
+| PLT-11 | Große Datenmengen | Start, Listen, Verlauf und Abgleich mit 10.000 Tasks und 100.000 Einträgen messen und Engpässe beheben | E | Geplant (M20) | M | SYN-05, STA-01 | Auf dem Server gemessen und beschleunigt, siehe [Architektur](ARCHITECTURE.md#10-leistung-nach-jahren). Offen sind die Messung auf einem echten Handy und der Gesamtstand beim Abgleich |
 | PLT-12 | App-Sperre | Öffnen mit Fingerabdruck, wahlweise nur für einzelne Profile | E | Optional | S | PRF-01 | Schützt, wenn das Handy herumgereicht wird |
 | PLT-13 | Update über den Sync-Ordner | Liegt eine neuere APK im Ordner, bietet die App die Installation an | E | Optional | M | SYN-05, SYN-19 | Alle Geräte kommen gemeinsam auf denselben Stand. Hängt an der Entwicklerprüfung von Android, siehe Roadmap |

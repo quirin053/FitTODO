@@ -13,6 +13,7 @@ import '../data/providers.dart';
 import '../data/task_actions.dart';
 import '../data/tracking.dart';
 import '../platform/system.dart';
+import 'codes.dart';
 import 'common.dart';
 import 'fields.dart';
 import 'gains.dart';
@@ -55,6 +56,16 @@ class ActivityPage extends ConsumerWidget {
                 context,
                 '$appScheme://track/$id',
                 'öffnet er „${activity.name}“ im Tracking-Fenster',
+              ),
+            ),
+          if (isAndroid)
+            IconButton(
+              tooltip: 'QR- und Barcodes',
+              icon: const Icon(Icons.qr_code_2),
+              onPressed: () => showCodes(
+                context,
+                'track/$id',
+                'trackst du „${activity.name}“',
               ),
             ),
           IconButton(
@@ -141,25 +152,6 @@ class ActivityPage extends ConsumerWidget {
                           onTap: () => _editMeasure(context, ref, m),
                           onLongPress: menu,
                         ),
-                      ),
-                    if (measures.any((m) => !m.isTime))
-                      SwitchListTile(
-                        title: const Text('In Sätzen tracken'),
-                        value: usesSets(activity, measures),
-                        onChanged: (v) =>
-                            save(ActivitiesCompanion(useSets: Value(v))),
-                      ),
-                    if (usesSets(activity, measures))
-                      ListTile(
-                        title: const Text('Satzpause'),
-                        subtitle: const Text(
-                          'Läuft nach „Satz fertig“ und meldet ihr Ende',
-                        ),
-                        trailing: Text(switch (activity.rest) {
-                          final rest? => shortTime(rest),
-                          null => 'Keine',
-                        }),
-                        onTap: () => editRest(context, ref, activity),
                       ),
                   ],
                 ),
@@ -302,6 +294,7 @@ class ActivityPage extends ConsumerWidget {
                 },
               ),
             ],
+            if (!m.isTime) _SetFields(id),
             if (m.answers == null && !m.isTime) _RaiseFields(m, effort, save),
             if (m.answers == null)
               TextFormField(
@@ -340,6 +333,51 @@ class ActivityPage extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Whether the activity [id] is tracked in sets, and the break between them.
+class _SetFields extends ConsumerWidget {
+  const _SetFields(this.id);
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activity = (ref.watch(activitiesProvider).value ?? [])
+        .where((a) => a.id == id)
+        .firstOrNull;
+    if (activity == null) return const SizedBox();
+    final sets = usesSets(
+      activity,
+      ref.watch(measuresProvider)[id] ?? const [],
+    );
+    return Column(
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('In Sätzen tracken'),
+          subtitle: const Text('Gilt für die ganze Activity'),
+          value: sets,
+          onChanged: (v) => ref.read(storeProvider).write([
+            ActivitiesCompanion(id: Value(id), useSets: Value(v)),
+          ]),
+        ),
+        if (sets)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Satzpause'),
+            subtitle: const Text(
+              'Läuft nach „Satz fertig“ und meldet ihr Ende',
+            ),
+            trailing: Text(switch (activity.rest) {
+              final rest? => shortTime(rest),
+              null => 'Keine',
+            }),
+            onTap: () => editRest(context, ref, activity),
+          ),
+      ],
     );
   }
 }
@@ -528,8 +566,13 @@ Future<void> editEntry(
             .firstOrNull,
         measures,
       );
-  Widget field(Measure m, TextEditingController c) => TextField(
+  Widget field(
+    Measure m,
+    TextEditingController c, [
+    ValueChanged<String>? onChanged,
+  ]) => TextField(
     controller: c,
+    onChanged: onChanged,
     inputFormatters: numberInput,
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
     decoration: InputDecoration(labelText: m.name, suffixText: m.unit),
@@ -607,7 +650,8 @@ Future<void> editEntry(
               ),
             ],
           ),
-          for (final MapEntry(:key, :value) in time.entries) field(key, value),
+          for (final MapEntry(:key, :value) in time.entries)
+            field(key, value, (_) => setState(() {})),
           for (final (i, set) in sets.indexed) ...[
             Row(
               spacing: 8,
@@ -632,6 +676,10 @@ Future<void> editEntry(
               label: const Text('Satz'),
               onPressed: () =>
                   setState(() => sets.add(fields(others, read(sets.last)))),
+            ),
+          if (measures.any((m) => m.metric.endDay))
+            Text(
+              'Zählt für ${whenLabel(ref.read(trackingActions).dayFor(at.millisecondsSinceEpoch, at.millisecondsSinceEpoch + (old == null ? 0 : old.entry.endedAt - old.entry.startedAt), [read(time)]), ref.read(todayProvider))}',
             ),
           TagChoice(
             old?.entry.activityId ?? activityId,
@@ -683,6 +731,7 @@ Future<String?> editMetric(BuildContext context, WidgetRef ref, [Metric? old]) {
   var dimension = old?.dimension ?? Dimension.count;
   var unit = old?.unit ?? '';
   var aggregation = old?.aggregation ?? Aggregation.sum;
+  var endDay = old?.endDay ?? false;
   return showSheet<String>(
     context,
     title: old == null ? 'Eigene Metrik' : 'Metrik ändern',
@@ -782,6 +831,14 @@ Future<String?> editMetric(BuildContext context, WidgetRef ref, [Metric? old]) {
                   ),
               ],
             ),
+          if (kind == MetricKind.amount && dimension == Dimension.time)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Zählt für den Tag, an dem es endet'),
+              subtitle: const Text('Für Schlaf und alles über Mitternacht'),
+              value: endDay,
+              onChanged: (on) => setState(() => endDay = on),
+            ),
           FilledButton(
             onPressed: () async {
               final labels = [
@@ -805,11 +862,17 @@ Future<String?> editMetric(BuildContext context, WidgetRef ref, [Metric? old]) {
                   aggregation: Value(aggregation),
                   kind: Value(kind),
                   answers: Value(asks ? labels.join('\n') : ''),
+                  endDay: Value(endDay && dimension == Dimension.time),
                   sort: old == null
                       ? Value(DateTime.now().millisecondsSinceEpoch.toDouble())
                       : const Value.absent(),
                 ),
               ]);
+              if (old != null && old.endDay != endDay) {
+                await ref
+                    .read(trackingActions)
+                    .redate(old.copyWith(endDay: endDay));
+              }
               if (context.mounted) Navigator.pop(context, id);
             },
             child: const Text('Speichern'),

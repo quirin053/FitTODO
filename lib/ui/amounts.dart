@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/dates.dart';
 import '../core/period.dart';
 import '../core/units.dart';
 import '../data/amounts.dart';
@@ -55,7 +56,9 @@ class AmountLine extends ConsumerWidget {
       spacing: 12,
       children: [
         Text(
-          _present(period),
+          period == Period.week
+              ? '${_present(period)} · KW ${weekOf(ref.watch(todayProvider))}'
+              : _present(period),
           style: TextStyle(color: theme.colorScheme.primary),
         ),
         for (final m in shown)

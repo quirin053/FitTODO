@@ -98,7 +98,7 @@ class QuickAdd {
   String? planned, due, listId, parentId, activityId, templateId;
   Repeat? repeat;
   bool afterDone = false;
-  int? xp;
+  double? xp;
 
   /// Expected seconds.
   int? estimate;
@@ -239,8 +239,8 @@ class QuickAdd {
           final name = after.substring(gap.end);
           final start = w.start, nameStart = w.start + 1 + gap.end;
           if (RegExp(r'^xp(?=\s|$)', caseSensitive: false).hasMatch(name)) {
-            final xp = amount.round();
-            add('xp', start, nameStart + 2, '$xp XP', (q) => q.xp = xp);
+            final label = '${formatNumber(amount)} XP';
+            add('xp', start, nameStart + 2, label, (q) => q.xp = amount);
           } else if (_nameAt(name, names.currencies) case final c?) {
             add(
               'currency:${c.id}',

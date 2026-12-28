@@ -37,6 +37,9 @@ class ViewOptions {
   bool get sublists => flags.contains('lists');
   bool get dense => flags.contains('dense');
 
+  /// New tasks go above all others instead of below them.
+  bool get onTop => flags.contains('top');
+
   /// Closed tasks stay visible for a while.
   bool get closed => flags.contains('closed');
   bool shows(Field f) => !flags.contains('-${f.name}');
@@ -68,6 +71,7 @@ class Tree {
   Tree({
     this.today = '1970-01-01',
     List<Task> tasks = const [],
+    List<TaskParent> parents = const [],
     List<ListEntry> entries = const [],
     List<Target> targets = const [],
     List<Reminder> reminders = const [],
@@ -82,6 +86,7 @@ class Tree {
   }) : profile = null,
        _lists = lists,
        byId = {for (final t in tasks) t.id: t},
+       _parents = {},
        _children = {},
        _entries = {},
        _targets = {},
@@ -90,8 +95,12 @@ class Tree {
        _tags = {},
        tags = {for (final t in tags) t.id: t},
        accounts = {for (final a in accounts) a.id: a} {
+    _connect(parents);
     for (final t in tasks) {
-      (_children[parentOf(t)?.id] ??= []).add(t);
+      for (final p in parentsOf(t)) {
+        (_children[p.id] ??= []).add(t);
+      }
+      if (parentsOf(t).isEmpty) (_children[null] ??= []).add(t);
     }
     final listProfiles = {for (final l in lists) l.id: home(l.profile)};
     for (final e in entries) {
@@ -124,6 +133,7 @@ class Tree {
     : byId = other.byId,
       tracked = other.tracked,
       spent = other.spent,
+      _parents = other._parents,
       _children = other._children,
       _entries = other._entries,
       _targets = other._targets,
@@ -151,6 +161,7 @@ class Tree {
 
   /// Seconds tracked from a task, by its id.
   final Map<String, double> spent;
+  final Map<String, List<Task>> _parents;
   final Map<String?, List<Task>> _children;
   final Map<String, List<ListEntry>> _entries;
   final Map<String, List<Target>> _targets;
@@ -179,8 +190,8 @@ class Tree {
 
   bool _isHere(String id) => profile == null || home(id) == profile;
 
-  /// Subtasks are always in the profile of their topmost parent.
-  String profileOf(Task t) => home((ancestorsOf(t).lastOrNull ?? t).profile);
+  /// Subtasks are always in the profile of their topmost first parent.
+  String profileOf(Task t) => home((pathOf(t).lastOrNull ?? t).profile);
 
   bool contains(Task t) => profile == null || profileOf(t) == profile;
 
@@ -210,10 +221,25 @@ class Tree {
     for (final t in byId.values)
       if (!t.isTemplate && contains(t)) t,
   ];
-  late final templates = [
-    for (final t in childrenOf(null))
-      if (t.isTemplate && contains(t)) t,
-  ];
+  late final templates = () {
+    final defaults = {for (final l in _lists) l.defaultsId};
+    return [
+      for (final t in childrenOf(null))
+        if (t.isTemplate && contains(t) && !defaults.contains(t.id)) t,
+    ];
+  }();
+
+  /// The template that fills in new tasks of a list, if it has one. It is
+  /// offered nowhere else.
+  Task? defaultsOf(String? listId) {
+    final list = _lists.where((l) => l.id == listId).firstOrNull;
+    final template = byId[list?.defaultsId];
+    return template?.isTemplate ?? false ? template : null;
+  }
+
+  /// The list that this template fills in new tasks for.
+  TaskList? listWithDefaults(String templateId) =>
+      _lists.where((l) => l.defaultsId == templateId).firstOrNull;
 
   /// Templates of a list in the order they have there, or those of no list.
   List<Task> templatesIn(String? listId) => [
@@ -243,41 +269,88 @@ class Tree {
   };
 
   /// Two devices can make two tasks each other's parent. All of them cut such
-  /// a loop at the smallest id.
-  Task? parentOf(Task t) {
-    final path = {t.id};
-    var up = byId[t.parentId];
-    while (up != null && path.add(up.id)) {
-      up = byId[up.parentId];
+  /// a loop at the smallest id, whose turn comes last here.
+  void _connect(List<TaskParent> further) {
+    final wanted = <String, List<String>>{
+      for (final t in byId.values)
+        if (t.parentId case final p?) t.id: [p],
+    };
+    for (final p in [...further]..sort((a, b) => a.id.compareTo(b.id))) {
+      (wanted[p.taskId] ??= []).add(p.parentId);
     }
-    final loop = up?.id == t.id;
-    if (loop && path.every((id) => t.id.compareTo(id) <= 0)) return null;
-    return byId[t.parentId];
+    for (final id in wanted.keys.toList()..sort((a, b) => b.compareTo(a))) {
+      if (!byId.containsKey(id)) continue;
+      for (final parent in {...wanted[id]!}.map((p) => byId[p]).nonNulls) {
+        if (parent.id == id || ancestorsOf(parent).any((a) => a.id == id)) {
+          continue;
+        }
+        (_parents[id] ??= []).add(parent);
+      }
+    }
   }
 
-  Iterable<Task> ancestorsOf(Task t) sync* {
+  /// All tasks [t] is a part of. The first one decides about its profile.
+  List<Task> parentsOf(Task t) => _parents[t.id] ?? const [];
+
+  Task? parentOf(Task t) => parentsOf(t).firstOrNull;
+
+  /// The first parent, its first parent and so on.
+  Iterable<Task> pathOf(Task t) sync* {
     for (var p = parentOf(t); p != null; p = parentOf(p)) {
       yield p;
     }
   }
 
-  /// [t] and everything below it.
-  Iterable<Task> subtreeOf(Task t) sync* {
+  /// Everything above [t], the nearest first.
+  Iterable<Task> ancestorsOf(Task t) sync* {
+    final seen = <String>{}, next = [...parentsOf(t)];
+    for (var i = 0; i < next.length; i++) {
+      if (!seen.add(next[i].id)) continue;
+      yield next[i];
+      next.addAll(parentsOf(next[i]));
+    }
+  }
+
+  /// [t] and everything below it, each task once.
+  Iterable<Task> subtreeOf(Task t) => _below(t, {});
+
+  Iterable<Task> _below(Task t, Set<String> seen) sync* {
+    if (!seen.add(t.id)) return;
     yield t;
     for (final c in childrenOf(t)) {
-      yield* subtreeOf(c);
+      yield* _below(c, seen);
     }
+  }
+
+  /// [tasks] and what depends on them alone: parts whose other parents fulfil
+  /// [spared] stay out, and so does everything below these.
+  Set<Task> onlyIn(Iterable<Task> tasks, bool Function(Task parent) spared) {
+    final result = {...tasks};
+    var size = 0;
+    while (size < result.length) {
+      size = result.length;
+      for (final t in result.toList()) {
+        for (final c in childrenOf(t)) {
+          if (parentsOf(c).every((p) => result.contains(p) || !spared(p))) {
+            result.add(c);
+          }
+        }
+      }
+    }
+    return result;
   }
 
   List<ListEntry> entriesOf(Task t) => _entries[t.id] ?? const [];
 
-  /// Own lists, or those of the nearest ancestor that has any.
+  /// Own lists, or else those of the parents.
   Set<String> listsOf(Task t) {
     final own = {for (final e in entriesOf(t)) e.listId};
     if (own.isNotEmpty) return own;
-    final parent = parentOf(t);
-    return parent == null ? const {} : listsOf(parent);
+    return {for (final p in parentsOf(t)) ...listsOf(p)};
   }
+
+  /// Whether lists show [t] by itself, even without subtasks.
+  bool isListed(Task t) => t.listed || parentsOf(t).isEmpty;
 
   double targetProgress(Target t) =>
       t.value <= 0 ? 1 : ((tracked[t.id] ?? 0) / t.value).clamp(0, 1);

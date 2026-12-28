@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/period.dart';
 import '../core/rewards.dart';
 import '../core/units.dart';
 import 'db.dart';
@@ -171,15 +172,46 @@ final inventoryProvider = Provider((ref) {
   ];
 });
 
-final bookingsProvider = StreamProvider.autoDispose
-    .family<List<Booking>, String>((ref, account) {
+/// A line of the journal. What brings less than 1 is [collected] until that
+/// makes a whole one, and appears with the booking that did.
+typedef JournalLine = ({int at, String note, double amount, bool collected});
+
+final journalProvider = StreamProvider.autoDispose
+    .family<List<JournalLine>, String>((ref, account) {
       final db = ref.watch(storeProvider).db;
-      return (db.select(db.bookings)
-            ..where((b) => b.account.equals(account) & b.deleted.not())
-            ..orderBy([(b) => OrderingTerm.desc(b.at)])
-            ..limit(200))
-          .watch();
+      return db
+          .customSelect(
+            _journalSql,
+            variables: [Variable(account)],
+            readsFrom: {db.bookings},
+          )
+          .watch()
+          .map(
+            (rows) => [
+              for (final r in rows)
+                (
+                  at: r.read<int>('at'),
+                  note: r.read<String>('note'),
+                  amount: r.read<double>('amount'),
+                  collected: r.read<bool>('collected'),
+                ),
+            ],
+          );
     });
+
+/// The tiny part added to the sums hides binary rounding.
+const _journalSql = '''
+WITH small AS (
+  SELECT id, at, note, amount, 1e-6 + SUM(amount) OVER (ORDER BY at, id) total
+  FROM bookings WHERE account = ?1 AND deleted = 0 AND ABS(amount) < 1
+)
+SELECT id, at, note, amount, 0 collected FROM bookings
+WHERE account = ?1 AND deleted = 0 AND ABS(amount) >= 1
+UNION ALL
+SELECT id, at, note,
+  CAST(CAST(total AS INTEGER) - CAST(total - amount AS INTEGER) AS REAL), 1
+FROM small WHERE CAST(total AS INTEGER) <> CAST(total - amount AS INTEGER)
+ORDER BY at DESC, id DESC LIMIT 200''';
 
 final ledgerProvider = Provider(Ledger.new);
 
@@ -229,24 +261,101 @@ class Ledger {
 
   /// Gains for closing [t]. The ids are fixed, so closing it on two devices
   /// books once.
-  List<BookingsCompanion> ofTask(Task t) {
+  List<BookingsCompanion> ofTask(Task t) => [
+    for (final MapEntry(:key, :value) in _gains(
+      t.id,
+      t.fullXp,
+      tree.profileOf(t),
+    ).entries)
+      _book(t.id, key, value, at: now, note: t.title),
+  ];
+
+  /// What [owner] brings per account. Its skills share the [xp].
+  Map<String, double> _gains(String owner, double xp, String profile) {
     final gains = <String, double>{};
     final skills = <String>[];
-    for (final y in tree.yieldsOf(t.id)) {
+    for (final y in tree.yieldsOf(owner)) {
       if (tree.accounts[y.account]!.kind == AccountKind.skill) {
         skills.add(y.account);
       } else {
         gains[y.account] = y.amount;
       }
     }
-    if (skills.isEmpty) skills.add(generalXp(tree.profileOf(t)));
+    if (skills.isEmpty) skills.add(generalXp(profile));
     for (final s in skills) {
-      gains[s] = t.xp / skills.length;
+      gains[s] = xp / skills.length;
     }
-    return [
-      for (final MapEntry(:key, :value) in gains.entries)
-        if (value != 0) _book(t.id, key, value, at: now, note: t.title),
-    ];
+    return gains..removeWhere((_, amount) => amount == 0);
+  }
+
+  /// Books every span in which a goal was kept, and takes that back if entries
+  /// change later. Fixed ids let several devices do this.
+  Future<void> settleGoals() async {
+    final db = store.db, today = ref.read(todayProvider);
+    final goals =
+        await (db.select(db.goals).join([
+              innerJoin(db.metrics, db.metrics.id.equalsExp(db.goals.metricId)),
+              innerJoin(
+                db.activities,
+                db.activities.id.equalsExp(db.goals.activityId),
+              ),
+            ])..where(db.goals.deleted.not() & db.goals.rewardFrom.isNotNull()))
+            .map(
+              (r) => (
+                r.readTable(db.goals),
+                r.readTable(db.metrics).aggregation,
+                r.readTable(db.activities),
+              ),
+            )
+            .get();
+    for (final (g, how, activity) in goals) {
+      final gains = _gains(g.id, g.xp, tree.sharing(activity.profiles).first);
+      if (gains.isEmpty) continue;
+      final from = g.period.startOf(g.rewardFrom!);
+      final current = g.period.startOf(today);
+      final totals = totalsBy(
+        g.period,
+        await daysOf(db, g.activityId, g.metricId, from: from).get(),
+        how,
+      );
+      final booked = {
+        for (final b
+            in await (db.select(db.bookings)..where(
+                  (b) =>
+                      b.id.isBetweenValues('${g.id}@', '${g.id}@~') &
+                      b.deleted.not(),
+                ))
+                .get())
+          b.source,
+      };
+      // Only these cannot fall below what was reached.
+      final grows = how == Aggregation.sum || how == Aggregation.max;
+      final rows = <Insertable>[];
+      for (var start = from; ; start = g.period.shift(start, 1)) {
+        final source = '${g.id}@$start', over = start != current;
+        final total = totals[start] ?? (how == Aggregation.sum ? 0 : null);
+        final met = total != null && g.bounds.contains(total);
+        final paid = booked.contains(source);
+        if (met && !paid) {
+          if (over || (grows ? g.most == null : g.period == Period.total)) {
+            rows.addAll([
+              for (final MapEntry(:key, :value) in gains.entries)
+                _book(
+                  source,
+                  key,
+                  value,
+                  at: now,
+                  note: 'Goal „${activity.name}“ ${g.period.per}',
+                ),
+            ]);
+          }
+        } else if (paid && !met && (over || grows)) {
+          rows.addAll(await revoke([source]));
+        }
+        if (start.compareTo(current) >= 0) break;
+      }
+      if (rows.isNotEmpty) await store.write(auto: true, rows);
+    }
   }
 
   /// Gains for an entry, replacing what it brought before.
@@ -327,12 +436,17 @@ class Ledger {
     ]);
   }
 
-  /// Accounts whose balance is too low for [o].
+  double balanceOf(String account) =>
+      ref.read(balancesProvider).value?[account] ?? 0;
+
+  /// Accounts whose balance is too low for [o], even on credit.
   List<Account> missing(Offer o) {
-    final balances = ref.read(balancesProvider).value ?? const {};
     return [
       for (final MapEntry(:key, :value) in o.cost().entries)
-        if ((balances[key] ?? 0) < value) ?tree.accounts[key],
+        if (tree.accounts[key] case final a?
+            // Fractions add up to a little less than they should.
+            when balanceOf(key) + a.credit < value - 1e-6)
+          a,
     ];
   }
 

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/dates.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
+import '../data/store.dart';
 import '../data/task_actions.dart';
 import '../data/tree.dart';
 import '../data/recurrence.dart';
@@ -13,6 +14,7 @@ import 'profiles.dart';
 import 'repeat_sheet.dart';
 import 'routine_page.dart';
 import 'tags.dart';
+import 'task_picker.dart';
 import 'task_tile.dart';
 import 'templates_page.dart';
 import 'tracking_sheet.dart';
@@ -112,7 +114,7 @@ Future<void> toggleTask(BuildContext context, WidgetRef ref, Task task) async {
     if (context.mounted) showUndo(context, 'Wieder geöffnet', change);
     return;
   }
-  final open = actions.openBelow(task).length;
+  final open = actions.openBelow([task]).length;
   final all = await closeBelow(context, ref, open);
   if (all == null) return;
   final change = await actions.close(task, withSubtasks: all);
@@ -300,11 +302,37 @@ Future<void> showTaskMenu(
           );
           if (context.mounted) showUndo(context, 'Subtask angelegt', change);
         }),
+        if (!task.isTemplate)
+          SheetAction(
+            Icons.playlist_add,
+            'Vorhandene Tasks als Subtasks …',
+            () => addExistingParts(context, ref, task),
+          ),
         SheetAction(
           Icons.account_tree_outlined,
-          'Übergeordneter Task …',
-          () => pickParent(context, ref, task),
+          task.isTemplate ? 'Übergeordneter Task …' : 'Übergeordnete Tasks …',
+          () => pickParents(context, ref, task),
         ),
+        if (ref.read(treeProvider).parentOf(task) != null && !task.isTemplate)
+          SheetAction(
+            task.listed
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
+            task.listed ? 'In Listen ausblenden' : 'In Listen zeigen',
+            () async {
+              final change = await actions.update(
+                task,
+                TasksCompanion(listed: Value(!task.listed)),
+              );
+              if (context.mounted) {
+                showUndo(
+                  context,
+                  task.listed ? 'In Listen ausgeblendet' : 'In Listen sichtbar',
+                  change,
+                );
+              }
+            },
+          ),
         ...moveToProfile(context, ref, ref.read(treeProvider).profileOf(task), (
           id,
         ) async {
@@ -391,34 +419,44 @@ Future<Set<String>?> chooseLists(
   );
 }
 
-Future<void> pickParent(BuildContext context, WidgetRef ref, Task task) async {
-  final picked = await chooseParent(context, ref, [task]);
-  if (picked == null) return;
-  final change = await ref.read(taskActions).move(task, picked.parent);
-  if (context.mounted) showUndo(context, 'Verschoben', change);
+Future<void> pickParents(BuildContext context, WidgetRef ref, Task task) async {
+  final change = await chooseParents(context, ref, [task]);
+  if (change != null && context.mounted) {
+    showUndo(context, 'Übergeordnete Tasks geändert', change);
+  }
 }
 
-/// A task that can be the parent of all [tasks].
-Future<({Task? parent})?> chooseParent(
+/// Changes what all [tasks] belong to. Parents that only some of them have
+/// stay as they are.
+Future<Change?> chooseParents(
   BuildContext context,
   WidgetRef ref,
   List<Task> tasks,
-) {
+) async {
   final tree = ref.read(hereProvider), actions = ref.read(taskActions);
-  final options = tree.byId.values
-      .where(
-        (t) =>
-            t.status == Status.open &&
-            tree.contains(t) &&
-            tasks.every((task) => actions.canMove(task, t)),
-      )
-      .toList();
+  final initial = [
+    for (final p in tree.parentsOf(tasks.first))
+      if (tasks.every((t) => tree.parentsOf(t).any((x) => x.id == p.id))) p,
+  ];
+  // Triggering copies a template as a whole, its parts belong to it alone.
+  final single = tasks.first.isTemplate;
+  final options = [
+    ...initial,
+    for (final t in tree.byId.values)
+      if (t.status == Status.open &&
+          tree.contains(t) &&
+          !initial.contains(t) &&
+          tasks.every((task) => actions.canMove(task, t)))
+        t,
+  ];
   var filter = '';
-  return showSheet<({Task? parent})>(
+  final chosen = {...initial};
+  final done = await showSheet<bool>(
     context,
-    title: 'Übergeordneter Task',
+    title: single ? 'Übergeordneter Task' : 'Übergeordnete Tasks',
     builder: (context) => StatefulBuilder(
       builder: (context, setState) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           TextField(
             decoration: const InputDecoration(
@@ -427,25 +465,43 @@ Future<({Task? parent})?> chooseParent(
             ),
             onChanged: (v) => setState(() => filter = v.toLowerCase()),
           ),
-          if (tasks.any((t) => t.parentId != null))
-            ListTile(
-              leading: const Icon(Icons.vertical_align_top),
-              title: const Text('Keiner, eigenständig machen'),
-              onTap: () => Navigator.pop(context, (parent: null)),
-            ),
-          for (final t
-              in options
-                  .where((t) => t.name.toLowerCase().contains(filter))
-                  .take(30))
-            ListTile(
+          for (final t in {
+            ...chosen,
+            ...options
+                .where((t) => t.name.toLowerCase().contains(filter))
+                .take(30),
+          })
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
               title: Text(t.name),
               subtitle: tree.parentOf(t) == null
                   ? null
-                  : Text(tree.ancestorsOf(t).map((a) => a.name).join(' › ')),
-              onTap: () => Navigator.pop(context, (parent: t)),
+                  : Text(tree.pathOf(t).map((a) => a.name).join(' › ')),
+              value: chosen.contains(t),
+              onChanged: (on) => setState(() {
+                if (single) chosen.clear();
+                on! ? chosen.add(t) : chosen.remove(t);
+              }),
             ),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Übernehmen'),
+          ),
         ],
       ),
     ),
   );
+  if (done == null) return null;
+  var change = await actions.store.write(const []);
+  for (final t in tasks) {
+    change = change.then(
+      await actions.setParents(t, [
+        for (final p in tree.parentsOf(t))
+          if (!initial.contains(p)) p,
+        ...chosen,
+      ]),
+    );
+  }
+  return change;
 }

@@ -64,8 +64,8 @@ final namesProvider = Provider(
 
 extension QuickTasks on TaskActions {
   /// Creates what [q] says. [planned] and [listId] are used where it says
-  /// nothing itself, for [id] see [TaskActions.add]. A template fills in
-  /// everything else, the new task then stands on its own.
+  /// nothing itself, for [id] see [TaskActions.add]. A template or else the
+  /// defaults of the list fill in the rest, the new task then stands on its own.
   Future<(String, Change)> addQuick(
     QuickAdd q, {
     String? planned,
@@ -76,7 +76,9 @@ extension QuickTasks on TaskActions {
     final String base = q.base ?? ref.read(todayProvider);
     final repeats = q.repeat != null, tree = this.tree;
     String? when(String? w) => repeats ? toRelative(w, base) : w;
-    final template = tree.templateOf(q);
+    final template =
+        tree.templateOf(q) ??
+        (q.parentId == null ? tree.defaultsOf(q.listId ?? listId) : null);
     final own = id ?? newId();
     String idOf(Task t) =>
         t.id == template!.id ? own : TaskActions.copyId(own, t.id);
@@ -123,7 +125,8 @@ extension QuickTasks on TaskActions {
         afterDone: Value(q.afterDone),
         parentId: Value(q.parentId),
         estimate: Value(q.estimate ?? template?.estimate),
-        xp: q.xp == null ? null : Value(q.xp!),
+        xp: q.xp == null ? null : withXp(q.xp!).xp,
+        xpPart: q.xp == null ? null : withXp(q.xp!).xpPart,
       ),
       lists: q.listId != null
           ? {q.listId!}
@@ -180,13 +183,14 @@ class QuickLines {
       );
 
   /// Null if there is nothing to create. With [templateId] it always becomes a
-  /// task, a template in the text wins.
+  /// task, a template in the text wins. [sort] places it, usually below all others.
   Future<Added?> add(
     String text, {
     Set<String> ignored = const {},
     String? planned,
     String? listId,
     String? templateId,
+    double? sort,
   }) async {
     if (templateId == null) {
       if (entryIn(text, ignored: ignored) case final e?) return addEntry(e);
@@ -206,6 +210,7 @@ class QuickLines {
           q,
           planned: q.repeat == null ? planned : null,
           listId: listId,
+          more: TasksCompanion(sort: Value.absentIfNull(sort)),
         );
     return (
       id: id,

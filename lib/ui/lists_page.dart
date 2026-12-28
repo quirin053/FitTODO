@@ -6,11 +6,15 @@ import '../data/db.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
 import '../data/tree.dart';
+import '../platform/system.dart';
+import 'codes.dart';
 import 'common.dart';
 import 'folders.dart';
 import 'icons.dart';
 import 'profiles.dart';
 import 'search_page.dart';
+import 'task_picker.dart';
+import 'task_tile.dart';
 import 'task_view.dart';
 import 'templates_page.dart';
 
@@ -92,6 +96,12 @@ class ListsPage extends ConsumerWidget {
         leading: profileButton(context, ref),
         title: const Text('Listen'),
         actions: [
+          if (isAndroid)
+            IconButton(
+              tooltip: 'Code scannen',
+              icon: const Icon(Icons.qr_code_scanner),
+              onPressed: () => openScanner(context),
+            ),
           IconButton(
             tooltip: 'Suchen und filtern',
             icon: const Icon(Icons.search),
@@ -267,6 +277,12 @@ class ListsPage extends ConsumerWidget {
             }
           }),
           SheetAction(
+            Icons.add_task,
+            'Tasks hinzufügen …',
+            () => addExistingTo(context, ref, list),
+            hint: 'Vorhandene Tasks oder ganze Listen',
+          ),
+          SheetAction(
             Icons.playlist_add,
             'Unterliste anlegen …',
             () => newList(context, ref, list),
@@ -277,6 +293,22 @@ class ListsPage extends ConsumerWidget {
             () => openTemplates(context, listId: list.id),
             hint: 'Knöpfe über dem Eingabefeld dieser Liste',
           ),
+          SheetAction(
+            Icons.playlist_add_check,
+            'Vorgaben für neue Tasks …',
+            () async {
+              final id = await actions.defaultsOf(list);
+              if (context.mounted) openTask(context, id);
+            },
+            hint: 'Priorität, Termine, Tags, XP und mehr',
+          ),
+          if (ref.read(treeProvider).defaultsOf(list.id) != null)
+            SheetAction(Icons.playlist_remove, 'Vorgaben entfernen', () async {
+              final change = await actions.removeDefaults(list);
+              if (context.mounted) {
+                showUndo(context, 'Vorgaben entfernt', change);
+              }
+            }),
           ?folder,
           SheetAction(Icons.drive_file_move_outline, 'Verschieben …', () {
             showSheet<void>(

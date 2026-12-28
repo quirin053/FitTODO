@@ -1,3 +1,4 @@
+import 'package:fittodo/core/dates.dart';
 import 'package:fittodo/core/units.dart';
 import 'package:fittodo/data/db.dart';
 import 'package:fittodo/data/task_actions.dart';
@@ -35,6 +36,41 @@ void main() {
       metrics.where((m) => {'time', 'distance'}.contains(m.id)),
     );
     await h.settled();
+  });
+
+  test('sleep counts for the day it ends on', () async {
+    final all = h.container.read(metricsProvider).value!;
+    final bed = await track().addActivity(
+      'Bett',
+      all.where((m) => m.id == 'sleep'),
+    );
+    await h.settled();
+    Future<String> day(String id) async => (await (h.store.db.select(
+      h.store.db.entries,
+    )..where((e) => e.id.equals(id))).getSingle()).day;
+    Future<void> save(String id, DateTime at, double hours) =>
+        track().saveEntry(
+          id: id,
+          activityId: bed,
+          at: at,
+          sets: [
+            {'sleep': hours * 3600},
+          ],
+        );
+    await save('night', DateTime(2026, 11, 10, 23), 8);
+    await save('nap', DateTime(2026, 11, 10, 14), 1);
+    expect(await day('night'), '2026-11-11');
+    expect(await day('nap'), '2026-11-10');
+    // Entered in the morning, with the present time.
+    final now = DateTime.now();
+    await save('today', now, 8);
+    expect(await day('today'), dayOf(now));
+
+    final sleep = all.firstWhere((m) => m.id == 'sleep');
+    await track().redate(sleep.copyWith(endDay: false));
+    expect(await day('night'), '2026-11-10');
+    await track().redate(sleep);
+    expect(await day('night'), '2026-11-11');
   });
 
   test('time comes from timestamps, not from counting', () {

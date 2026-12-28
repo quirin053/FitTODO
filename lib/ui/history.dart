@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/dates.dart';
 import '../core/derived.dart';
 import '../core/period.dart';
 import '../core/units.dart';
@@ -378,7 +379,7 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
     return switch (_period) {
       Period.day => DateFormat('E', 'de').format(d).substring(0, 2),
       Period.month => DateFormat('MMM', 'de').format(d).replaceAll('.', ''),
-      _ => DateFormat('d.M.').format(d),
+      _ => 'KW ${weekOf(start)}',
     };
   }
 }

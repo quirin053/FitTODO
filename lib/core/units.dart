@@ -1,3 +1,4 @@
+import 'dart:math' show ln10, log, min;
 import 'dart:math' as math;
 
 /// How several values of a metric become one.
@@ -105,8 +106,13 @@ class Answers {
   }
 }
 
+/// Two decimals, or as many as it takes to show two digits of a small number.
 String formatNumber(double v) {
-  final s = v.toStringAsFixed(2);
+  final size = v.abs();
+  final digits = size > 0 && size < .1
+      ? min(8, 1 - (log(size) / ln10).floor())
+      : 2;
+  final s = v.toStringAsFixed(digits);
   return s.replaceFirst(RegExp(r'\.?0+$'), '').replaceFirst('.', ',');
 }
 

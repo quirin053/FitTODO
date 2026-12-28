@@ -10,6 +10,7 @@ import '../data/task_actions.dart';
 import '../data/tracking.dart';
 import 'common.dart';
 import 'fields.dart';
+import 'gains.dart';
 
 /// Section of the activity page. Tap to change, swipe to delete.
 class GoalSection extends ConsumerWidget {
@@ -24,6 +25,7 @@ class GoalSection extends ConsumerWidget {
       for (final m in this.measures)
         if (m.metric.kind != MetricKind.choice) m,
     ];
+    final tree = ref.watch(treeProvider);
     final goals = ref.watch(goalsProvider).value?[activityId] ?? <Goal>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -62,7 +64,20 @@ class GoalSection extends ConsumerWidget {
                   onTap: () => _edit(context, ref, measures, g),
                   child: Padding(
                     padding: const EdgeInsets.all(14),
-                    child: GoalBar(g, m, streak: true),
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(child: GoalBar(g, m, streak: true)),
+                        TextButton.icon(
+                          icon: const Icon(Icons.redeem, size: 18),
+                          label: Text(switch (goalGains(tree, g)) {
+                            '' => 'Belohnung',
+                            final gains => gains,
+                          }),
+                          onPressed: () => editGoalGains(context, g),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -108,6 +123,10 @@ class GoalSection extends ConsumerWidget {
                 value: Value(measure.toBase(from)),
                 most: Value(to == null ? null : measure.toBase(to)),
                 period: Value(period),
+                // What was earned under the old terms stays.
+                rewardFrom: old?.rewardFrom == null
+                    ? const Value.absent()
+                    : Value(period.startOf(ref.read(todayProvider))),
               ),
             ]);
             if (sheet.mounted) Navigator.pop(sheet);

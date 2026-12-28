@@ -12,6 +12,7 @@ import '../data/places.dart';
 import '../data/providers.dart';
 import '../data/quick_tasks.dart';
 import '../data/store.dart';
+import '../data/task_actions.dart';
 import '../platform/notifications.dart';
 import 'common.dart';
 import 'task_menu.dart';
@@ -107,7 +108,7 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     final template = _template;
     _controller.clear();
     _ignored.clear();
-    final added = await _create(text, ignored, template);
+    final added = await _create(text, ignored, template, sort: _first);
     // Without a title of its own it waits for the next task.
     if (template != null && template.title.isNotEmpty && mounted) {
       setState(() => _chosen = null);
@@ -126,8 +127,14 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     }
     _controller.clear();
     Change? all;
-    for (final l in lines) {
-      final change = (await _create(l, const {}, _template))?.change;
+    final first = _first;
+    for (final (i, l) in lines.indexed) {
+      final change = (await _create(
+        l,
+        const {},
+        _template,
+        sort: first == null ? null : first + i,
+      ))?.change;
       if (change != null) all = all?.then(change) ?? change;
     }
     if (all != null && mounted) {
@@ -194,6 +201,8 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     final parts = tree.childrenOf(t).length, targets = tree.targetsOf(t).length;
     return [
       if (t.priority > 0) 'Priorität ${priorityLabels[t.priority]}',
+      if (t.id == tree.defaultsOf(widget.view.listId)?.id)
+        '${formatNumber(t.fullXp)} XP',
       if (t.start case final w?) 'Beginn ${day(w)}',
       if (t.plannedStart case final w?) 'Geplant ${day(w)}',
       if (t.due case final w?) 'Fällig ${day(w)}',
@@ -218,11 +227,17 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     _focus.requestFocus();
   }
 
+  /// Null if new tasks go below all others.
+  double? get _first => widget.view.options(ref, listen: false).onTop
+      ? ref.read(taskActions).first
+      : null;
+
   Future<Added?> _create(
     String text,
     Set<String> ignored,
-    Task? template,
-  ) async {
+    Task? template, {
+    double? sort,
+  }) async {
     final view = widget.view;
     final today = view.id == TaskView.today.id ? ref.read(todayProvider) : null;
     final timed =
@@ -242,6 +257,7 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
           planned: today,
           listId: view.listId,
           templateId: template?.id,
+          sort: sort,
         );
     if (timed) await ref.read(notificationsProvider)?.askPermission();
     return added;
@@ -250,9 +266,9 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
   @override
   Widget build(BuildContext context) {
     final names = ref.watch(namesProvider), tree = ref.watch(hereProvider);
-    final template = _template;
+    final template = _template, options = widget.view.options(ref);
     if (template != null) ref.watch(placesOfProvider(template.id));
-    final offered = widget.view.options(ref).flags.contains('plain')
+    final offered = options.flags.contains('plain')
         ? <Task>[]
         : [
             for (final t in tree.templatesIn(widget.view.listId))
@@ -264,7 +280,14 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
         template,
       ...offered,
     ];
-    final presets = template == null ? '' : _presets(template);
+    // The defaults of the list only matter once something is typed.
+    final defaults = template == null && _controller.text.isNotEmpty
+        ? tree.defaultsOf(widget.view.listId)
+        : null;
+    final presets = switch (template ?? defaults) {
+      final t? => _presets(t),
+      null => '',
+    };
     final entry = _entry(_controller.text);
     final task = _parse(_controller.text);
     final tokens = entry?.tokens ?? task.tokens;
@@ -386,9 +409,14 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
                     ),
                   ),
                   suffixIcon: IconButton(
-                    tooltip: 'Anlegen',
-                    icon: const Icon(Icons.arrow_upward),
-                    onPressed: _submit,
+                    tooltip: options.onTop
+                        ? 'Neue Tasks kommen nach oben'
+                        : 'Neue Tasks kommen nach unten',
+                    icon: Icon(
+                      options.onTop ? Icons.arrow_upward : Icons.arrow_downward,
+                    ),
+                    onPressed: () =>
+                        widget.view.save(ref, options.toggle('top')),
                   ),
                 ),
               ),

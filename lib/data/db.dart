@@ -127,6 +127,12 @@ class Tasks extends Table with Synced, InProfile {
   /// Experience for closing the task, shared equally by its skills.
   IntColumn get xp => integer().withDefault(const Constant(0))();
 
+  /// What [xp] leaves out behind the comma, see [TaskXp].
+  RealColumn get xpPart => real().withDefault(const Constant(0))();
+
+  /// A subtask that lists and overviews show like any other task.
+  BoolColumn get listed => boolean().withDefault(const Constant(false))();
+
   // Templates only.
   BoolColumn get isTemplate => boolean().withDefault(const Constant(false))();
   TextColumn get rrule => text().nullable()();
@@ -145,6 +151,24 @@ class Tasks extends Table with Synced, InProfile {
   TextColumn get occurrence => text().nullable()();
 }
 
+/// Further parents of a task besides [Tasks.parentId], id is "task:parent".
+@TableIndex(name: 'task_parents_parent', columns: {#parentId})
+class TaskParents extends Table with Synced {
+  TextColumn get taskId => text().withDefault(const Constant(''))();
+  TextColumn get parentId => text().withDefault(const Constant(''))();
+}
+
+extension TaskXp on Task {
+  double get fullXp => xp + xpPart;
+}
+
+/// Sets [TaskXp.fullXp].
+TasksCompanion withXp(double xp) => TasksCompanion(
+  xp: Value(xp.floor()),
+  // Hides binary rounding.
+  xpPart: Value(((xp - xp.floor()) * 1e6).round() / 1e6),
+);
+
 extension TemplateName on Task {
   /// What a template is called. Its title may be empty, then every task gets
   /// its own.
@@ -158,6 +182,9 @@ class TaskLists extends Table with Synced, InProfile, InFolder {
   IntColumn get color => integer().withDefault(const Constant(0xFF0F766E))();
   TextColumn get parentId => text().nullable()();
   RealColumn get sort => real().withDefault(const Constant(0))();
+
+  /// The template that fills in new tasks of this list by itself.
+  TextColumn get defaultsId => text().nullable()();
 }
 
 /// Membership of a task in a list, id is "task:list".
@@ -204,6 +231,10 @@ class Metrics extends Table with Synced {
 
   /// Names of the answers, one per line. Entries hold their position.
   TextColumn get answers => text().withDefault(const Constant(''))();
+
+  /// Entries count for the day on which they end, such as the night for the
+  /// day after it.
+  BoolColumn get endDay => boolean().withDefault(const Constant(false))();
 }
 
 /// How an activity tracks a metric, id is "activity:metric".
@@ -271,7 +302,8 @@ class Targets extends Table with Synced {
 }
 
 /// What an activity should reach in every [period], without any task: at least
-/// [value], 0 for any, and at most [most].
+/// [value], 0 for any, and at most [most]. What it brings each time are its
+/// [Yields] and [xp], shared like that of a task.
 @TableIndex(name: 'goals_activity', columns: {#activityId})
 class Goals extends Table with Synced {
   TextColumn get activityId => text().withDefault(const Constant(''))();
@@ -280,6 +312,10 @@ class Goals extends Table with Synced {
   RealColumn get most => real().nullable()();
   TextColumn get period =>
       textEnum<Period>().withDefault(const Constant('week'))();
+  RealColumn get xp => real().withDefault(const Constant(0))();
+
+  /// Periods before the one with this day were settled under other terms.
+  TextColumn get rewardFrom => text().nullable()();
 }
 
 /// Either a date of its own in [at], or [minutes] before a date of the task.
@@ -324,7 +360,8 @@ enum Source {
   schedule('Zeitplan'),
   hand('Von Hand'),
   place('Ort'),
-  tag('NFC-Tag');
+  tag('NFC-Tag'),
+  code('QR- oder Barcode');
 
   const Source(this.label);
   final String label;
@@ -397,6 +434,15 @@ class Accounts extends Table with Synced, InProfiles, InFolder {
   TextColumn get icon => text().withDefault(const Constant('star'))();
   IntColumn get color => integer().withDefault(const Constant(0xFFD97706))();
   RealColumn get sort => real().withDefault(const Constant(0))();
+
+  /// How far purchases may bring a currency below zero.
+  RealColumn get credit => real().withDefault(const Constant(0))();
+}
+
+/// What scanning a code does, the id is its content. [target] looks like the
+/// address on an NFC tag without its scheme, such as "start/template".
+class Codes extends Table with Synced {
+  TextColumn get target => text().withDefault(const Constant(''))();
 }
 
 /// What a task or an activity brings, id is "owner:account:metric".
@@ -584,6 +630,8 @@ class Logs extends Table {
     Targets, Entries, EntryValues, Sessions, Settings, Reminders, //
     Views, Triggers, Accounts, Yields, Bookings, Rewards, Prices, Purchases, //
     Goals,
+    TaskParents,
+    Codes,
     Prompts,
     Routines,
     RoutineSteps,
@@ -621,7 +669,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -690,6 +738,7 @@ MetricsCompanion _seed(
   Aggregation aggregation = Aggregation.sum,
   MetricKind kind = MetricKind.amount,
   String answers = '',
+  bool endDay = false,
 ]) => MetricsCompanion.insert(
   id: id,
   name: Value(name),
@@ -699,6 +748,7 @@ MetricsCompanion _seed(
   aggregation: Value(aggregation),
   kind: Value(kind),
   answers: Value(answers),
+  endDay: Value(endDay),
 );
 
 /// Every device has these.
@@ -723,5 +773,16 @@ final _metrics = [
     Aggregation.avg,
     MetricKind.scale,
     '😣\n🙁\n😐\n🙂\n😀',
+  ),
+  _seed(
+    'sleep',
+    'Schlaf',
+    Dimension.time,
+    'h',
+    10,
+    Aggregation.sum,
+    MetricKind.amount,
+    '',
+    true,
   ),
 ];

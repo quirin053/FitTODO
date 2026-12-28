@@ -32,15 +32,19 @@ enum Period {
   static String _month(DateTime d, int n) =>
       dayOf(DateTime(d.year, d.month + n));
 
-  /// "Diese Woche", "14.–20. Dez.", "November 2026".
+  /// "Diese Woche · KW 53", "14.–20. Dez. · KW 51", "November 2026".
   String title(String start, String today) {
     DateFormat format(String f) => DateFormat(f, 'de');
     final d = DateTime.tryParse(start), current = startOf(today);
     return switch (this) {
       Period.day => whenLabel(start, today),
-      week when start == current => 'Diese Woche',
-      week when start == shift(current, -1) => 'Letzte Woche',
-      week => _range(d!, DateTime(d.year, d.month, d.day + 6), format),
+      week =>
+        '${start == current
+                ? 'Diese Woche'
+                : start == shift(current, -1)
+                ? 'Letzte Woche'
+                : _range(d!, DateTime(d.year, d.month, d.day + 6), format)} '
+            '· KW ${weekOf(start)}',
       month => format('MMMM y').format(d!),
       total => label,
     };

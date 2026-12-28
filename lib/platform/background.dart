@@ -18,6 +18,7 @@ import 'package:workmanager/workmanager.dart';
 import '../data/backup.dart';
 import '../data/db.dart';
 import '../data/importer.dart';
+import '../data/ledger.dart';
 import '../data/places.dart';
 import '../data/prompts.dart';
 import '../data/providers.dart';
@@ -142,6 +143,7 @@ Future<void> runAlone(ProviderContainer c, String command) async {
     await reload(c);
     await c.read(recurrence).run();
     await reload(c);
+    await c.read(ledgerProvider).settleGoals();
     await c.read(publisher).run();
   }
 
