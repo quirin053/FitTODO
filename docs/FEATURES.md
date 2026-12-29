@@ -84,6 +84,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | DAT-09 | Dringlichkeit | Score aus Priorität und Fälligkeit. Farbige Leiste am rechten Rand jeder Zeile, auch als Sortierung | N, L | Base | S | DAT-01, DAT-05 | Von dir festgelegt |
 | DAT-13 | Erinnerung am Ort | Ein offener Task erinnert beim Betreten, Verlassen oder Verweilen, bei jedem Besuch bis er erledigt ist. Mehrere Tasks am selben Ort teilen sich eine Benachrichtigung | E | Fertig | S | DAT-06, TPL-06, TPL-07 | „Batterien kaufen“ hat keine Uhrzeit, aber einen Ort. Nutzt die Überwachung der Vorlagen mit |
 | DAT-16 | Hartnäckige Erinnerungen | Klingeln im gewählten Abstand wieder, bis der Task erledigt ist. Eine oder zwei Schlummerzeiten frei wählbar | E | Fertig | S | DAT-06, DAT-07 | Eine weggewischte Erinnerung ist sonst verloren |
+| DAT-17 | Auszeit | Zeitraum für Urlaub oder Krankheit: Wiederholungen ruhen, Serien von Vorlagen und Goals reißen nicht. Je Vorlage abschaltbar, etwa für Medikamente | E | Fertig | M | TPL-08, STA-03, ACT-07 | TPL-08 pausiert nur einzelne Vorlagen, Goals lassen sich gar nicht pausieren |
 
 ### 4. Listen und Ansichten
 
@@ -126,6 +127,9 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | ACT-15 | Durchschnitt, Minimum, letzter Wert | Weitere Arten, mehrere Werte einer Metrik zusammenzufassen | E | Fertig | S | ACT-03 | Körpergewicht, Ruhepuls und Rundenzeit sind weder Summe noch Höchstwert |
 | ACT-16 | Skala, Ja/Nein und Auswahl | Weitere Arten von Metriken: Stimmung 1 bis 5, Schmerz ja oder nein, Anstrengung je Satz | E | Fertig | M | ACT-03 | Nicht alles Trackbare ist eine Menge |
 | ACT-17 | Steigerung vorschlagen | Das nächste Training schlägt Werte nach deiner Regel vor, etwa +2,5 kg nach drei vollen Sätzen | E | Fertig | M | ACT-08, ACT-11 | Der letzte Wert stand schon da, der nächste Schritt fehlte |
+| ACT-18 | Häufigkeits-Goals | „3-mal pro Woche“: zählt Einträge oder Tage statt einer Menge | E | Fertig | S | ACT-07 | Goals brauchen bisher eine Metrik, die häufigste Art von Gewohnheit fehlt damit |
+| ACT-19 | Goals über mehrere Activities | Ein Goal für mehrere Activities, einen Ordner, ein Tag oder beides zusammen | E | Fertig | M | ACT-07, LST-11, LST-17 | „5 h Sport pro Woche“ verteilt sich auf Laufen, Rad und Kraft |
+| ACT-20 | Zeitraum Jahr | Goals und Verlauf auch pro Jahr | E | Fertig | S | ACT-07, STA-01 | „1000 km im Jahr“. Bisher Tag, Woche, Monat und insgesamt |
 | ACT-21 | Abfrage per Benachrichtigung | Fragt zu festen Zeiten und Wochentagen einen Wert ab, die Antwort wird ohne App-Start zum Eintrag. Bis drei Antworten als Tasten, sonst als Textfeld mit Vorschlägen | E | Fertig | M | ACT-16, DAT-07 | Stimmung oder Gewicht trägt man nur ein, wenn es eine Sekunde dauert |
 | ACT-22 | Werte in der Liste | Jede Activity zeigt in der Liste, was heute, diese Woche, diesen Monat oder insgesamt zusammenkam. Zeitraum für alle oder einzeln, Metriken ausblendbar | N | Fertig | S | ACT-06, ACT-15 | Ausdrücklich gefordert. Schritte und Zeiten sieht man so ohne Öffnen |
 | ACT-23 | Schlaf | Eigene Metrik, die für den Tag zählt, an dem sie endet. Für jede Zeit-Metrik einschaltbar | N | Fertig | S | ACT-03 | Ausdrücklich gefordert. Die Nacht gehört zum Morgen danach |
@@ -207,8 +211,10 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | RPG-10 | Stückzahl | Begrenzt oder unbegrenzt kaufbar | L, P | Fertig | S | RPG-06 | Kleine Ergänzung |
 | RPG-11 | XP-Slider | Ein einzelner Regler pro Task bestimmt die XP, keine getrennten Faktoren | N, L | Fertig | S | RPG-03 | Von dir festgelegt, statt Schwierigkeit, Dringlichkeit und Angst |
 | RPG-12 | Charakterkopf | Gesamtlevel, XP-Balken und Guthaben der ersten drei Währungen kompakt oben | L, P | Fertig | S | RPG-01, RPG-04 | Macht Fortschritt sichtbar, ausblendbar |
+| RPG-13 | Erträge nach Tag | Eigener Skill oder Betrag je Tag, etwa XP für Mathe. Tasks ohne eigenen Skill geben ihre XP den Skills ihrer Tags | E | Fertig | M | LST-11, RPG-02 | Tags gibt es seit M13. So bekommt jedes Fach einen eigenen Skill |
 | RPG-14 | XP anpassen | XP je Skill und ohne Skill von Hand setzen, unter „Erweitert“ in den Einstellungen | N | Fertig | S | RPG-02 | Ausdrücklich gefordert. Gebucht wird nur der Unterschied, der Verlauf bleibt |
 | RPG-19 | Goals belohnen | XP, Skills und Währungen je eingehaltenem Zeitraum, mit Rücknahme nach Korrekturen wie bei Tasks | N | Fertig | M | ACT-07, RPG-02 | Ausdrücklich gefordert |
+| RPG-21 | Rewards mit Laufzeit | Einlösen von „1 h Zocken“ startet gleich den Timer, auf Wunsch zählt die Zeit für eine Activity | E | Fertig | S | RPG-07, TRK-03 | Eine gekaufte Stunde endet dann auch nach einer Stunde |
 | RPG-23 | Belohnungen sortieren | Bereiche, Ordner, Rewards, Inventar, Skills und Währungen am Griff ordnen, auch in Ordner hinein und heraus | N | Fertig | S | RPG-06, LST-17 | Ausdrücklich gefordert. Bestimmt auch, welche drei Währungen oben stehen |
 | RPG-24 | Kredit | Je Währung ein Rahmen, bis zu dem der Stand unter null fallen darf | N | Fertig | S | RPG-01, RPG-06 | Ausdrücklich gefordert |
 | RPG-25 | Kleine Beträge | XP und Währungen mit Nachkommastellen. Das Journal sammelt Beträge unter 1, bis ein ganzer zusammenkommt | N | Fertig | M | RPG-02 | Ausdrücklich gefordert |
@@ -256,6 +262,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | STA-01 | Verlauf | Einträge und Zeiten nach Tag, Woche und Monat | S | Fertig | M | ACT-06, TRK-08 | Ohne Rückblick ist Tracking zwecklos |
 | STA-02 | Diagramme | Verlauf je Activity und Metrik | L, S | Fertig | M | STA-01 | Fortschritt erkennen |
 | STA-03 | Serien | Aufeinanderfolgende Erfüllung bei Templates und Goals | S, E | Fertig | S | TPL-04, ACT-07 | Starke Motivation bei wenig Aufwand |
+| STA-07 | Prognose und Trend | „Bei diesem Tempo am 27. erreicht“, dazu ein gleitender Durchschnitt im Diagramm | E | Fertig | S | STA-02, ACT-07 | Macht aus dem Rückblick eine Hilfe für heute |
 
 ### 15. Plattform und Technik
 
@@ -353,7 +360,6 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | DAT-12 | Energiestand | Energiebalken beeinflusst die Sortierung | L | Nicht geplant | M | DAT-09 | Zusätzlicher Pflegeaufwand, in deinen Notizen nicht erwähnt |
 | DAT-14 | Dringlichkeit einstellen | Gewicht von Priorität und Frist sowie den Vorlauf wählen | E | Optional | S | DAT-09 | Halb und halb und 14 Tage sind bisher fest |
 | DAT-15 | Tagesbudget | „Heute“ zeigt die Summe der erwarteten Dauern gegen deine verfügbare Zeit | E | Optional | S | TSK-14, LST-06 | Zeigt morgens, ob der Tag überladen ist |
-| DAT-17 | Auszeit | Zeitraum für Urlaub oder Krankheit: Wiederholungen ruhen, Serien von Vorlagen und Goals reißen nicht | E | Geplant (M17) | M | TPL-08, STA-03, ACT-07 | TPL-08 pausiert nur einzelne Vorlagen, Goals lassen sich gar nicht pausieren |
 
 ### 4. Listen und Ansichten
 
@@ -369,9 +375,6 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 
 | ID | Feature | Kurzbeschreibung | Quelle | Rang | Aufwand | Abhängigkeiten | Begründung |
 |---|---|---|---|---|---|---|---|
-| ACT-18 | Häufigkeits-Goals | „3-mal pro Woche“: zählt Einträge oder Tage statt einer Menge | E | Geplant (M17) | S | ACT-07 | Goals brauchen bisher eine Metrik, die häufigste Art von Gewohnheit fehlt damit |
-| ACT-19 | Goals über mehrere Activities | Ein Goal für mehrere Activities, einen Ordner oder ein Tag | E | Geplant (M17) | M | ACT-07, LST-11, LST-17 | „5 h Sport pro Woche“ verteilt sich auf Laufen, Rad und Kraft |
-| ACT-20 | Zeitraum Jahr | Goals und Verlauf auch pro Jahr | E | Geplant (M17) | S | ACT-07, STA-01 | „1000 km im Jahr“. Bisher Tag, Woche, Monat und insgesamt |
 
 ### 6. Tracking
 
@@ -408,12 +411,10 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 
 | ID | Feature | Kurzbeschreibung | Quelle | Rang | Aufwand | Abhängigkeiten | Begründung |
 |---|---|---|---|---|---|---|---|
-| RPG-13 | Erträge nach Tag | Eigener Skill oder Betrag je Tag, etwa XP für Mathe | E | Geplant (M17) | M | LST-11, RPG-02 | Tags gibt es seit M13. So bekommt jedes Fach einen eigenen Skill |
 | RPG-15 | Strafen | Abzug für verpasste Tasks | E | Nicht geplant | S | RPG-02, TPL-04 | Bestraft Krankheit und Urlaub. Belohnen passt besser zu deinen Notizen |
 | RPG-16 | Erfolge | Abzeichen für Meilensteine | E | Optional | M | STA-02 | Nett, trägt aber nicht |
 | RPG-18 | Dauerhafte Items | Nicht verbrauchbar oder direkt im Inventar angelegt | L | Optional | S | RPG-07 | Vorbild vorhanden, Nutzen offen |
 | RPG-20 | Boni und Multiplikatoren | Mehr Ertrag für pünktliches Erledigen, lange Serien oder Aktionstage | E | Optional | M | RPG-02, STA-03 | Reizvoll, macht Erträge aber schwerer nachvollziehbar |
-| RPG-21 | Rewards mit Laufzeit | Einlösen von „1 h Zocken“ startet gleich den Timer | E | Geplant (M17) | S | RPG-07, TRK-03 | Eine gekaufte Stunde endet dann auch nach einer Stunde |
 | RPG-22 | Währungen tauschen | Eigener Wechselkurs, wahlweise mit Verlust | E | Optional | S | RPG-01, RPG-02 | Ersparnisse stecken sonst in einer Währung fest |
 
 ### 10. Profile
@@ -457,7 +458,6 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | STA-04 | Skill-Radar | Netzdiagramm der Skills | L | Optional | S | RPG-04 | Schön, wenig Aussage |
 | STA-05 | Tagesabschluss | Kurzer Rückblick mit Notiz | S, M | Optional | M | STA-01 | Braucht eine feste Gewohnheit |
 | STA-06 | Jahresübersicht | Kalenderraster nach Intensität | E | Geplant (M21) | S | STA-01 | Lücken und starke Phasen eines Jahres auf einen Blick |
-| STA-07 | Prognose und Trend | „Bei diesem Tempo am 27. erreicht“, dazu ein gleitender Durchschnitt im Diagramm | E | Geplant (M17) | S | STA-02, ACT-07 | Macht aus dem Rückblick eine Hilfe für heute |
 | STA-08 | Zusammenhänge | Zwei Metriken gegeneinander, etwa Schlaf und Trainingsleistung | E | Geplant (M21) | M | STA-02, ACT-15 | Der eigentliche Lohn für jahrelanges Tracken |
 | STA-09 | SQL-Konsole | Eigene Abfragen auf der Datenbank, nur lesend, speicherbar und als Diagramm darstellbar | E | Geplant (M21) | M | SYN-01, STA-02 | Beantwortet jede Frage, für die es keine Seite gibt |
 | STA-10 | Task-Statistik | Erledigte, verpasste und verschobene Tasks nach Zeitraum, Liste und Tag, Pünktlichkeit, geschätzte gegen getrackte Zeit | E | Geplant (M21) | M | TSK-10, TSK-14, STA-01 | Der Verlauf kennt bisher nur Getracktes |

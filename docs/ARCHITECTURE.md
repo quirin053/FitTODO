@@ -18,7 +18,8 @@ Stand: 29.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf
 | Activity | Etwas Ausführbares wie Laufen, auch ohne Task trackbar | `Activity` |
 | Metrik | Messbare Größe wie Zeit oder Distanz | `Metric` |
 | Ziel | Zielwert einer Activity in einem Task | `Target` |
-| Goal | Unter- oder Obergrenze einer Activity ohne Task, mit Zeitraum | `Goal`, `Bounds`, `Period` |
+| Goal | Unter- oder Obergrenze ohne Task, mit Zeitraum, für eine oder mehrere Activities | `Goal`, `Bounds`, `Period`, `Counted` |
+| Auszeit | Freie Tage wie Urlaub oder Krankheit | `Break`, `Rest`, `Tree.restsOf` |
 | Antwort | Benannter Wert einer Skala, Ja/Nein- oder Auswahl-Metrik, gespeichert als Zahl | `MetricKind`, `Answers` |
 | Abfrage | Fragt zu festen Zeiten per Benachrichtigung nach einer Metrik | `Prompt`, `Slot` |
 | Eintrag | Eine getrackte Ausführung mit einem oder mehreren Werten | `Entry`, `EntryValue` |
@@ -28,7 +29,7 @@ Stand: 29.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf
 | Phase | Abschnitt einer laufenden Routine: Vorlauf, Arbeit oder Pause | `Phase`, `Session.plan` |
 | Berechneter Wert | Pace, Tempo, Volumen oder Maximalgewicht aus den Werten eines Eintrags | `Derived`, `DerivedMeasure` |
 | Konto | Währung oder Skill, auf dem Buchungen landen | `Account`, `Booking` |
-| Ertrag | Was ein Task oder eine Activity einbringt | `Yield` |
+| Ertrag | Was ein Task, eine Activity oder ein Tag einbringt | `Yield` |
 | Ansicht | Gespeicherter Filter | `SavedView`, `Filter` |
 | Profil | Getrennter Bereich wie privat oder Arbeit | `Profile`, `Tree.within` |
 | Auslöser | Ort, NFC-Tag, Code, Zeitplan oder Hand, startet ein Template. Ein Ort an einem Task erinnert nur | `Source`, `PlaceTrigger` |
@@ -113,7 +114,7 @@ erDiagram
 
 | Weitere Tabellen | Inhalt |
 |---|---|
-| `sessions`, `settings` | Laufendes Tracking mit Ende der Satzpause, gemeinsame Einstellungen |
+| `sessions`, `settings` | Laufendes Tracking mit Ende der Satzpause, `reward_id` bei der Zeit eines Rewards, gemeinsame Einstellungen |
 | `routines`, `routine_steps` | Runden, Vorlauf und Rundenpause, dazu je Schritt Activity (leer = nur Zeit), Sätze, Sekunden (leer = bis man weitertippt) und Pause |
 | `profiles` | Name, Symbol und Farbe. Das Standardprofil `main` gibt es immer |
 | `links` | Zuordnung mit der ID `garmin:running.distance` zu Activity und Metrik |
@@ -123,8 +124,9 @@ erDiagram
 | `prompts` | Activity, Metrik, Uhrzeiten und Wochentage einer Abfrage |
 | `views`, `triggers` | Gespeicherte Filter, Auslöse-Protokoll je Gerät |
 | `accounts`, `yields`, `bookings` | Währungen und Skills, Erträge, Buchungen |
-| `rewards`, `prices`, `purchases` | Shop und Inventar |
-| `goals` | `value` (mindestens, 0 = ohne) und `most` (höchstens, leer = ohne) je Activity, Metrik und Zeitraum. `xp` und Erträge mit der ID des Goals als Träger sind die Belohnung, `reward_from` der erste Tag, ab dem sie gilt |
+| `rewards`, `prices`, `purchases` | Shop und Inventar. `seconds` ist die Laufzeit eines Rewards, `activity_id` die Activity, für die sie zählt |
+| `goals` | `value` (mindestens, 0 = ohne) und `most` (höchstens, leer = ohne) je Activity, Metrik und Zeitraum. `xp` und Erträge mit der ID des Goals als Träger sind die Belohnung, `reward_from` der erste Tag, ab dem sie gilt. `counts` zählt statt einer Menge Einträge oder Tage, dann ist `metric_id` leer. Ohne `activity_id` gilt das Goal für `activities` (IDs mit Leerzeichen) und den Ordner in `folder_id` und hat ein eigenes `profile`. `tag_id` lässt nur Einträge mit diesem Tag zählen |
+| `breaks` | Auszeiten: erster und letzter Tag (beide zählen mit), Name, Profile |
 | `places`, `place_triggers` | Orte und was an ihnen passiert. `template_id` ist ein Template, das ausgelöst wird, oder ein Task, der erinnert. Mit `pass_on` löst das Template nicht aus, sondern gibt den Ort an seine Tasks weiter |
 | `tags`, `taggings` | Name und Farbe, dazu wer welches Tag trägt. Die ID `<Träger>:<Tag>` verhindert doppelte |
 | `folders` | Ordner für genau eine Art: Listen, Activities, Rewards oder Skills. Die Elemente verweisen mit `folder_id` darauf |
@@ -166,6 +168,7 @@ erDiagram
 - **Stapeln:** Jedes Vorkommen wird angelegt, nach langer Pause höchstens die letzten 30.
 - **Ab Erledigung:** Der Abstand zählt ab dem Tag des Abschlusses.
 - Von Hand ausgelöste Instanzen ändern den Rhythmus nicht. Übersprungene Vorkommen werden als gelöschte Instanz gespeichert, damit alle Geräte sie kennen.
+- **Auszeit:** Vorkommen darin entstehen nicht und werden nicht nachgeholt, außer das Template hat `restless`. Bei „Ab Erledigung“ gibt es keinen festen Rhythmus, dort rückt das Vorkommen auf den ersten Tag danach.
 - Kurze Monate nehmen ihren letzten Tag: „am 31.“ wird im Februar zum 28. oder 29. Das RRULE-Paket ließe den Monat aus, deshalb die eigene Klasse.
 
 - Ändert sich ein Template, bietet es an, offene Instanzen anzupassen. Felder, die danach an der Instanz geändert wurden, bleiben.
@@ -190,9 +193,11 @@ erDiagram
 - Wieder öffnen, Eintrag löschen oder ändern nimmt die Buchung zurück oder ersetzt sie.
 - Activities: `Menge × Einheiten ^ Exponent`. Preise: Grundpreis mal Faktor je Kauf plus Aufschlag, mit Abkühlung über Tage. Diese drei Werte stehen seit Schema 16 an jedem Preis (`prices`). Fehlt dort der Faktor, gelten alle drei vom Reward, so behalten ältere Rewards und Packs ihre Preise.
 - XP und Beträge haben Nachkommastellen, auf ein Millionstel gerundet. Bei Tasks steht der Bruchteil in `xp_part`, weil `xp` schon eine ganze Zahl war. Gebucht wird immer sofort, nur das Journal sammelt: Buchungen unter 1 erscheinen, sobald ihre Summe die nächste ganze Zahl erreicht.
+- **Tags** haben Erträge wie Activities, mit der ID des Tags als Träger. Sie kommen bei einem Eintrag zu denen der Activity dazu. Gezählt werden die Tags des Eintrags, nicht die an der Activity angebotenen.
+- **Rewards mit Laufzeit:** Einlösen schreibt den Verbrauch und eine laufende Sitzung mit `reward_id` in einer Änderung, „Rückgängig“ nimmt beides zurück. Ohne Activity hinterlässt die Sitzung keinen Eintrag.
 - **Goals** buchen je eingehaltenem Zeitraum unter `<Goal>@<erster Tag>`. Ohne Obergrenze sofort, wenn der Wert nur wachsen kann (Summe, Höchstwert), sonst nach Ende des Zeitraums. Ändert sich ein Eintrag, folgt die Buchung. Ändert sich das Goal oder seine Belohnung, gilt das ab dem laufenden Zeitraum, Früheres bleibt.
 - **Kredit** ist nur eine Grenze beim Kaufen. Der Stand bleibt die Summe der Buchungen und darf negativ sein. Zinsen gibt es nicht.
-- Die XP eines Tasks teilen sich seine Skills gleichmäßig. Ohne Skill zählen sie nur für das Gesamtlevel.
+- Die XP eines Tasks teilen sich seine Skills gleichmäßig. Ohne eigenen gelten die Skills, für die seine Tags etwas einbringen, sonst zählen sie nur für das Gesamtlevel.
 - Shop und Inventar teilen sich die Reihenfolge (`rewards.sort`). Beim Umsortieren ändert sich nur das bewegte Element, solange zwischen den Nachbarn Platz ist (`resort`). So überschreiben sich zwei Geräte kaum. Listen, Ansichten, Activities, Routinen und Ordner machen es mit ihrem `sort` genauso.
 
 **Profile**
@@ -229,6 +234,10 @@ erDiagram
 - Wochen beginnen am Montag. Ein Eintrag zählt für jedes passende Goal.
 - Eine Serie reißt erst, wenn der laufende Zeitraum vorbei ist. Mit Obergrenze zählt er auch erst dann, und bei Summe oder Höchstwert reißt sie sofort, wenn die Grenze überschritten ist. Durchschnitt, Minimum und letzter Wert können sich noch ändern.
 - Ein Zeitraum ohne Eintrag hält eine Obergrenze nur bei einer Summe ein, und nur nach dem ersten Eintrag. Sonst ist nichts bekannt, und die Serie reißt. Bei Templates beendet eine verpasste Instanz die Serie, übersprungene zählen nicht.
+- **Auszeit und Serien:** Ein verfehlter Zeitraum mit mindestens einem freien Tag wird übergangen, er zählt nicht und reißt nichts. Dasselbe gilt für eine verpasste Instanz, wenn zwischen ihr und dem nächsten Vorkommen ein freier Tag liegt. Weil Serien berechnet werden, wirkt eine Auszeit auch nachträglich.
+- **Goals über mehrere Activities** filtern in derselben Abfrage wie alle anderen (`daysOf`). Einträge, die nur aus „Nein“ oder 0 bestehen, zählen weder als Eintrag noch als Tag.
+- **Prognose:** bisherige Menge durch vergangene Tage ohne Auszeit, ab dem Beginn des Zeitraums oder dem ersten Eintrag. Nur für Summen und Anzahlen, denn nur sie wachsen mit jedem Tag. Liegt das Ziel hinter dem Ende, steht dort die erwartete Menge, beim Jahr zusätzlich das Datum.
+- **Trend:** Mittel aus 7 Tagen, 4 Wochen oder 3 Monaten. Der laufende Zeitraum fehlt darin, er würde die Linie jedes Mal nach unten ziehen.
 
 **Training**
 - Berechnete Werte entstehen beim Anzeigen und werden nie gespeichert. Mehrere Einträge zusammen zählen gewichtet: Pace ist die ganze Zeit durch die ganze Distanz, nicht der Durchschnitt der Paces. Einträge, denen Zeit oder Distanz fehlt, bleiben außen vor.
