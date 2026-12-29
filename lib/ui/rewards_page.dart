@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/order.dart';
 import '../core/rewards.dart';
 import '../core/units.dart';
 import '../data/db.dart';
@@ -242,23 +241,7 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
       required Insertable Function(String id, double sort) place,
     }) {
       if (!_sorting) return SliverList.list(children: items.map(tile).toList());
-      return HandleSliver(
-        [
-          for (final x in items)
-            IgnorePointer(key: ValueKey('sort-${id(x)}'), child: tile(x)),
-        ],
-        onMove: (from, to) {
-          final order = [...items]
-            ..removeAt(from)
-            ..insert(to, items[from]);
-          ref.read(storeProvider).write([
-            for (final MapEntry(:key, :value) in resort([
-              for (final x in order) sort(x),
-            ], to).entries)
-              place(id(order[key]), value),
-          ]);
-        },
-      );
+      return SortableSliver(items, tile, id: id, sort: sort, place: place);
     }
 
     Widget foldered<T>(Foldered<T> f, Widget Function(T) tile) => _sorting
@@ -348,11 +331,7 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
               offers.isNotEmpty ||
               inventory.isNotEmpty ||
               accounts.isNotEmpty)
-            IconButton(
-              tooltip: _sorting ? 'Fertig' : 'Sortieren',
-              icon: Icon(_sorting ? Icons.check : Icons.swap_vert),
-              onPressed: () => setState(() => _sorting = !_sorting),
-            ),
+            SortButton(_sorting, (on) => setState(() => _sorting = on)),
         ],
       ),
       // Would cover handles.

@@ -188,7 +188,7 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 
 **Weitere Griffe**
 
-- **Ziehen am Griff** ordnet Subtasks, Tasks in Ansichten mit der Sortierung „Manuell“, Vorlagen, die Schritte einer Routine, die Bereiche des Tracking-Fensters und nach einem Tipp auf „Sortieren“ alles unter „Belohnung“.
+- **Ziehen am Griff** ordnet Subtasks, Tasks in Ansichten mit der Sortierung „Manuell“, Vorlagen, die Schritte einer Routine, die Bereiche des Tracking-Fensters und nach einem Tipp auf [„Sortieren“](#suchen-filtern-ordnen) alles unter „Listen“, „Activities“ und „Belohnung“.
 - **Lautstärketasten** zählen im [Trainingsmodus](#training).
 - **Tippen auf Zeit oder Wert** im Tracking-Fenster gibt ihn direkt ein.
 - **Tippen auf den Pfad** oben auf einer Task-Seite öffnet den übergeordneten Task.
@@ -306,13 +306,13 @@ Vorlagen füllen neue Tasks aus. Beispiel Einkaufsliste mit einer Vorlage je Lad
 
 #### Vorgaben je Liste
 
-Sollen alle neuen Tasks einer Liste gleich beginnen, halte sie gedrückt und wähle „Vorgaben für neue Tasks …“. Was du auf der Seite einstellst, gilt ohne weiteren Knopf für jeden neuen Task dieser Liste: Priorität, Termine, Tags, Subtasks, Ziele, XP und Belohnungen. Eingetipptes und eine gewählte Vorlage gehen vor. „Vorgaben entfernen“ steht danach im selben Menü.
+Sollen alle neuen Tasks einer Liste gleich beginnen, halte sie gedrückt und wähle „Vorgaben für neue Tasks …“. Was du auf der Seite einstellst, gilt ohne weiteren Knopf für jeden neuen Task dieser Liste: Priorität, Termine, Tags, Subtasks, Ziele, XP, Skills und Währungen. Was davon gilt, steht beim Tippen über dem Eingabefeld. Eingetipptes und eine gewählte Vorlage gehen vor. „Vorgaben entfernen“ steht danach im selben Menü. In der geöffneten Liste erreichst du die Vorgaben auch über „Ansicht anpassen“ (Regler oben rechts). Unterlisten haben eigene Vorgaben.
 
 #### Auslöser
 
 Nur auf Android. „Ort“ gibt den Tasks einen Ort mit, an dem sie erinnern. Etwas anderes ist „Ort als Auslöser“: Dort legt die Vorlage selbst einen Task an. Auf der Seite der Vorlage richtest du „Ort als Auslöser“ (Betreten, Verlassen, Verweilen) oder einen „NFC-Tag“ ein. Orte brauchen den Standortzugriff „Immer“ und reagieren meist erst nach 2 bis 6 Minuten. Ein NFC-Tag kann auch das Tracking-Fenster einer Activity öffnen oder eine Routine starten, über das NFC-Symbol auf ihrer Seite.
 
-**QR- und Barcodes** lösen dasselbe aus wie NFC-Tags. Öffne „Code scannen“ oben unter „Listen“, in der Befehlspalette oder mit langem Tippen auf das App-Symbol.
+**QR- und Barcodes** lösen dasselbe aus wie NFC-Tags. Öffne „Code scannen“ oben in „Heute“ oder „Listen“, in der Befehlspalette oder mit langem Tippen auf das App-Symbol.
 
 - **Nachkaufen:** Scanne den Barcode einer Packung. Beim ersten Mal tippst du ein, was passieren soll, etwa „Milch kaufen“, und wählst die Liste. Ab dann genügt der Scan. Ist der Task noch offen, entsteht kein zweiter. Du kannst mehrere Packungen hintereinander scannen.
 - **Eigener QR-Code:** Auf der Seite einer Vorlage, Activity oder Routine zeigt das QR-Symbol einen Code zum Speichern und Ausdrucken. Dort ordnest du auch vorhandene Codes zu oder entfernst sie.
@@ -395,6 +395,7 @@ Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne K�
 
 - **Suche:** Die Lupe findet Text in Titel und Beschreibung und filtert nach Status, Termin, Priorität, Listen, Tags und Activity. Das Lesezeichen speichert den Filter als Ansicht unter „Listen“.
 - **Ansicht anpassen** (Regler oben rechts): Sortierung, Subtasks, Erledigte, kompakte Zeilen und welche Angaben sichtbar sind. Das gilt je Ansicht.
+- **Sortieren** (Pfeile oben rechts unter „Listen“, „Activities“ und „Belohnung“) zeigt Griffe, an denen du Listen, eigene Ansichten, Activities, Routinen und Ordner an ihren Platz ziehst. Unter einem Ordner abgelegt, landet etwas darin, unter „Ohne Ordner“ verlässt es ihn. Eine Liste nimmt ihre Unterlisten mit. Eine Unterliste bleibt in ihrer Liste, zum Umhängen gibt es „Verschieben …“ beim langen Tippen.
 - **Ordner** gibt es für Listen, Activities, Rewards und Skills. Ein Tipp klappt sie auf und zu.
 - **Tags** gelten für Tasks, Activities und Einträge. Der Verlauf schlüsselt eine Activity danach auf, etwa Lernen nach Fächern.
 - **Profile** trennen Bereiche wie privat und Arbeit. Tasks, Listen und Ansichten gehören zu einem Profil. Activities, Skills, Währungen und Rewards lassen sich teilen. Das Profilsymbol erscheint ab dem zweiten Profil.

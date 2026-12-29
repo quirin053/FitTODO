@@ -11,6 +11,18 @@ import '../data/task_actions.dart';
 import 'common.dart';
 import 'task_tile.dart';
 
+/// What new tasks of [list] start with.
+Future<void> openDefaults(
+  BuildContext context,
+  WidgetRef ref,
+  TaskList list,
+) async {
+  // The sheet this was chosen in may be gone by then.
+  final navigator = Navigator.of(context);
+  final id = await ref.read(taskActions).defaultsOf(list);
+  if (navigator.mounted) openTask(navigator.context, id);
+}
+
 /// Templates grouped by what triggers them, all of them or those of a list.
 class TemplatesPage extends ConsumerWidget {
   const TemplatesPage({super.key, this.listId});

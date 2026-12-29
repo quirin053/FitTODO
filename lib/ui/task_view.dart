@@ -7,6 +7,7 @@ import '../data/filter.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
 import '../data/tree.dart';
+import 'codes.dart';
 import 'common.dart';
 import 'icons.dart';
 import 'profiles.dart';
@@ -204,6 +205,7 @@ class TaskViewPage extends ConsumerWidget {
                       : null,
                   title: Text(view.title),
                   actions: [
+                    if (view.id == TaskView.today.id) ?scanButton(context, ref),
                     IconButton(
                       tooltip: 'Suchen',
                       icon: const Icon(Icons.search),
@@ -327,10 +329,11 @@ class _OptionsForm extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final o = view.options(ref);
-    final hasSublists = ref
-        .watch(treeProvider)
-        .lists
-        .any((l) => l.parentId != null && l.parentId == view.listId);
+    final lists = ref.watch(treeProvider).lists;
+    final list = lists.where((l) => l.id == view.listId).firstOrNull;
+    final hasSublists = lists.any(
+      (l) => l.parentId != null && l.parentId == view.listId,
+    );
     Widget toggle(String flag, String title, [String? hint]) => SwitchListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(title),
@@ -374,6 +377,13 @@ class _OptionsForm extends ConsumerWidget {
             view.listId == null ? 'Vorlagen …' : 'Vorlagen dieser Liste …',
             () => openTemplates(context, listId: view.listId),
           ),
+          if (list != null && view.id.startsWith('list:'))
+            SheetAction(
+              Icons.playlist_add_check,
+              'Vorgaben für neue Tasks …',
+              () => openDefaults(context, ref, list),
+              hint: 'Priorität, Termine, Tags, Skills, XP und mehr',
+            ),
         ],
         const SectionTitle('Angaben'),
         Wrap(

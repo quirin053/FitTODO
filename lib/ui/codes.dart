@@ -47,6 +47,19 @@ void openScanner(BuildContext context) => Navigator.push(
   MaterialPageRoute<void>(builder: (_) => const ScanPage()),
 );
 
+/// Whether this device has a scanner. Tests decide themselves.
+final canScanProvider = Provider((_) => isAndroid);
+
+/// Null where there is no scanner.
+Widget? scanButton(BuildContext context, WidgetRef ref) =>
+    !ref.watch(canScanProvider)
+    ? null
+    : IconButton(
+        tooltip: 'Code scannen',
+        icon: const Icon(Icons.qr_code_scanner),
+        onPressed: () => openScanner(context),
+      );
+
 /// Carries out what codes are made for, one after the other. With [single] it
 /// only returns the first one.
 class ScanPage extends ConsumerStatefulWidget {

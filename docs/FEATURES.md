@@ -1,6 +1,6 @@
 # Feature-Liste
 
-Stand: 28.12.2026. Begriffe sind in [ARCHITECTURE.md](ARCHITECTURE.md#1-begriffe) definiert, die Reihenfolge steht in [ROADMAP.md](ROADMAP.md).
+Stand: 29.12.2026. Begriffe sind in [ARCHITECTURE.md](ARCHITECTURE.md#1-begriffe) definiert, die Reihenfolge steht in [ROADMAP.md](ROADMAP.md).
 
 1. [Fertig](#fertig): umgesetzt
 2. [Aktiv dagegen entschieden](#aktiv-dagegen-entschieden): kommt bewusst nicht
@@ -67,7 +67,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | TPL-12 | NFC-Auslöser | NFC-Tag löst Template aus oder öffnet ein Tracking-Fenster | E | Fertig | M | TPL-01, TRK-01 | Auf deinen Wunsch aufgenommen. Training startet mit einer Berührung |
 | TPL-14 | Auslöse-Protokoll | Wann, wodurch und auf welchem Gerät ausgelöst wurde | P | Fertig | S | TPL-01 | Nötig, um Hintergrundprobleme zu verstehen |
 | TPL-20 | Vorlagen beim Anlegen | Knöpfe über dem Eingabefeld, eigene je Liste, und `/Name` in der Kurzsyntax füllen einen neuen Task aus. Offen bleibt nur, was in der Vorlage leer ist, etwa der Titel. Die Vorlage hat einen eigenen Namen und gibt auch Orte weiter | N | Fertig | M | TPL-01, INP-02, LST-01, DAT-13 | Ausdrücklich gefordert. Einkaufsliste mit einer Vorlage je Laden |
-| TPL-21 | QR- und Barcodes | Ein Scan löst aus, was auch ein NFC-Tag auslöst. Eigene QR-Codes zum Ausdrucken, vorhandene Codes lassen sich beim ersten Scan zuordnen | N | Fertig | M | TPL-12 | Ausdrücklich gefordert, etwa zum Nachkaufen über den Barcode der Packung |
+| TPL-21 | QR- und Barcodes | Ein Scan löst aus, was auch ein NFC-Tag auslöst, erreichbar in „Heute“ und „Listen“. Eigene QR-Codes zum Ausdrucken, vorhandene Codes lassen sich beim ersten Scan zuordnen | N | Fertig | M | TPL-12 | Ausdrücklich gefordert, etwa zum Nachkaufen über den Barcode der Packung |
 
 ### 3. Termine, Priorität und Erinnerung
 
@@ -100,12 +100,13 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | LST-09 | Volltextsuche | Titel und Beschreibung | P, S, M | Fertig | M | TSK-01, INP-07 | Wird mit wachsendem Bestand wichtig |
 | LST-10 | Unterlisten einbeziehen | Elternliste zeigt auf Wunsch die Tasks aller Unterlisten | E | Fertig | S | LST-02 | Folgefrage aus LST-02 |
 | LST-11 | Tags | Freie Schlagworte mit Farbe für Tasks, Activities und Einträge. Ein Tag am Task gilt auch für seine Subtasks. Der Verlauf schlüsselt eine Activity danach auf, etwa Lernen nach Fächern | N, S, M | Fertig | M | TSK-01, ACT-06, STA-01 | Ausdrücklich gefordert. Listen ordnen Tasks, Tags werten zusätzlich Einträge aus |
-| LST-12 | Vorgaben pro Liste | Eine Vorlage je Liste füllt neue Tasks aus: Priorität, Termine, Tags, Subtasks, Ziele, Belohnung | N | Fertig | M | LST-01, TPL-20 | Ausdrücklich gefordert |
+| LST-12 | Vorgaben pro Liste | Eine Vorlage je Liste füllt neue Tasks aus: Priorität, Termine, Tags, Subtasks, Ziele, Skills und andere Belohnungen. Beim Tippen stehen sie über dem Eingabefeld | N | Fertig | M | LST-01, TPL-20 | Ausdrücklich gefordert |
 | LST-14 | „Mein Tag“ | Tasks von Hand in „Heute“ legen, ohne ihre Termine zu ändern. Sie bleiben, bis sie erledigt oder herausgenommen sind | M, N | Fertig | S | LST-06 | Ausdrücklich gefordert, anders als im Vorbild ohne tägliches Leeren |
 | LST-15 | Erledigte archivieren | Alte erledigte Tasks aus Listen ausblenden, durchsuchbar lassen | S | Fertig | S | LST-06 | Hält Listen klein, reine Filterregel |
 | LST-17 | Ordner | Listen, Activities, Rewards und Skills in auf- und zuklappbare Ordner legen, mit Symbol und Farbe | N | Fertig | M | LST-01, ACT-01, RPG-01 | Ausdrücklich gefordert. Eine Ebene, darunter ordnen bei Listen die Unterlisten |
 | LST-21 | Tasks zu einer Liste hinzufügen | Aus allen Tasks nach Listen wählen, zusätzlich oder verschieben | N | Fertig | S | LST-03 | Ausdrücklich gefordert |
 | LST-22 | Kalenderwochen | Wochen im Verlauf und bei den Werten nennen ihre KW | N | Fertig | S | STA-01 | Ausdrücklich gefordert |
+| LST-23 | Listen und Activities sortieren | Listen, Unterlisten, eigene Ansichten, Activities, Routinen und Ordner am Griff ordnen, auch in Ordner hinein und heraus | N | Fertig | S | LST-17, RPG-23 | Ausdrücklich gefordert, gleiche Bedienung wie bei den Belohnungen |
 
 ### 5. Activities, Metriken und Goals
 

@@ -27,6 +27,7 @@ Stand: 28.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 | M18 | Schneller Zugriff auf Android |
 | M16 | Training: Satzpausen, Routinen, Ansagen, Trainingsmodus |
 | M22 | Änderungswünsche vom 28.12.2026 |
+| M23 | Änderungswünsche vom 29.12.2026 |
 | *M17* | Goals und Motivation |
 | *M20* | Daten und Sicherheit |
 | *M21* | Auswertung |
@@ -263,11 +264,21 @@ Von dir am 28.12.2026 vor alles andere gestellt. Gruppiert nach Thema und Aufwan
 - [x] Garmin Connect ruft seltener ab, wartet nach einem Fehler und meldet, wie lange. Vorher waren es im Hintergrund bis zu 384 Abrufe am Tag, jetzt etwa 32. Geprüft mit nachgestelltem Server.
 - [ ] Mit echtem Garmin-Konto über mehrere Tage.
 
+### M23: Änderungswünsche vom 29.12.2026
+
+**Features:** LST-23, LST-12, TPL-21. Ohne neue Schema-Version.
+
+- [x] Listen, Unterlisten, Ansichten, Activities und Routinen lassen sich am Griff ordnen, auch in Ordner hinein und heraus.
+- [x] Eine verschobene Liste nimmt ihre Unterlisten mit, eine Unterliste bleibt in ihrer Liste.
+- [x] „Code scannen“ steht auch in „Heute“.
+- [x] Vorgaben einer Liste nennen beim Tippen auch Skills und Währungen und sind in der geöffneten Liste erreichbar. „Wiederholen“ gibt es dort nicht mehr, es hätte von selbst Tasks ohne Titel angelegt.
+- [ ] Ziehen auf einem echten Handy.
+
 ## Geplant
 
 Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.
 
-- **Reihenfolge:** M18, M16 und M22 (umgesetzt), M17, M20, M21, von dir am 25. und 28.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
+- **Reihenfolge:** M18, M16, M22 und M23 (umgesetzt), M17, M20, M21, von dir am 25., 28. und 29.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
 - **Datenbank:** Jede neue Schema-Version verlangt ein Update auf allen Geräten. Deshalb höchstens eine je Meilenstein.
 - **Gesten:** Neue Gesten stehen im README, einen sichtbaren zweiten Weg brauchen sie nicht.
 - Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“ oder „Nicht geplant“.
@@ -313,6 +324,7 @@ Sammelt die offenen Punkte der fertigen Meilensteine.
 | M14 | Erinnerung am Ort, Eingangsdatei über Syncthing im Hintergrund |
 | M16 | Die Tasten am Gehäuse im Trainingsmodus (geprüft per `adb`), Countdown und Knöpfe auf dem Sperrbildschirm mit Android 17, leisere Musik bei Ansagen |
 | M22 | QR- und Barcodes mit der Kamera, Update auf Schema 17 mit echten Daten |
+| M23 | Listen, Activities und Routinen am Griff ziehen |
 | Ruht | M5: Windows-App im Abgleich mit Android. M13: Ordnerdialog in Chrome und Edge |
 
 ## Von außen

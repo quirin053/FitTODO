@@ -6,23 +6,30 @@ import '../data/db.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
 import '../data/tree.dart';
-import '../platform/system.dart';
 import 'codes.dart';
 import 'common.dart';
 import 'folders.dart';
 import 'icons.dart';
 import 'profiles.dart';
 import 'search_page.dart';
+import 'sorting.dart';
 import 'task_picker.dart';
-import 'task_tile.dart';
 import 'task_view.dart';
 import 'templates_page.dart';
 
-class ListsPage extends ConsumerWidget {
+class ListsPage extends ConsumerStatefulWidget {
   const ListsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ListsPage> createState() => _ListsPageState();
+}
+
+class _ListsPageState extends ConsumerState<ListsPage> {
+  /// Everything has handles and does nothing else.
+  bool _sorting = false;
+
+  @override
+  Widget build(BuildContext context) {
     final tree = ref.watch(hereProvider);
     final lists = flattenLists(tree.lists);
     // A folder takes the topmost lists, each with everything below it.
@@ -37,6 +44,10 @@ class ListsPage extends ConsumerWidget {
       name: (l) => l.name,
       folder: (l) => l.folderId,
       move: (id, f) => TaskListsCompanion(id: Value(id), folderId: f),
+      sort: (l) => l.sort,
+      place: (id, f, sort) =>
+          TaskListsCompanion(id: Value(id), folderId: f, sort: sort),
+      parts: (l) => below[l.id]!.sublist(1),
     );
     final actions = ref.watch(taskActions);
     int count(TaskView v) => v.select(tree, v.options(ref)).length;
@@ -91,17 +102,144 @@ class ListsPage extends ConsumerWidget {
       ),
     );
 
+    Widget viewRow(SavedView v) => _Row(
+      key: ValueKey(v.id),
+      leading: IconBadge(
+        v.icon,
+        v.color,
+        radius: 14,
+        onPick: (icon, color) => saveView(
+          v,
+          ViewsCompanion(icon: Value(icon), color: Value(color)),
+          'Symbol geändert',
+        ),
+      ),
+      title: v.name,
+      count: count(TaskView.saved(v)),
+      onTap: () => open(TaskView.saved(v)),
+      onLongPress: () => viewMenu(v),
+    );
+
+    Widget listRow(TaskList list, {bool top = false}) => _Row(
+      leading: IconBadge(
+        list.icon,
+        list.color,
+        radius: 14,
+        onPick: (icon, color) => actions.saveList(
+          TaskListsCompanion(
+            id: Value(list.id),
+            icon: Value(icon),
+            color: Value(color),
+          ),
+        ),
+      ),
+      title: list.name,
+      count: count(TaskView.list(list)),
+      onTap: () => open(TaskView.list(list)),
+      onLongPress: () => _menu(
+        context,
+        ref,
+        list,
+        top ? foldered.action(context, ref, list) : null,
+      ),
+    );
+
+    final slivers = [
+      SliverToBoxAdapter(
+        child: Card(
+          child: LayoutBuilder(
+            builder: (context, box) => Wrap(
+              children: [
+                for (final v in [
+                  TaskView.upcoming,
+                  TaskView.all,
+                  TaskView.unassigned,
+                  TaskView.closed,
+                ])
+                  SizedBox(
+                    width: box.maxWidth / 2,
+                    child: _Row(
+                      leading: Icon(v.icon, size: 20),
+                      title: v.title,
+                      count: v == TaskView.closed ? null : count(v),
+                      onTap: () => open(v),
+                    ),
+                  ),
+                SizedBox(
+                  width: box.maxWidth / 2,
+                  child: _Row(
+                    leading: const Icon(Icons.copy_all_outlined, size: 20),
+                    title: 'Vorlagen',
+                    count: tree.templates.length,
+                    onTap: () => openTemplates(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      if (views.isNotEmpty) ...[
+        const SliverToBoxAdapter(child: SectionTitle('Ansichten')),
+        if (_sorting)
+          SortableSliver(
+            views,
+            viewRow,
+            id: (v) => v.id,
+            sort: (v) => v.sort,
+            place: (id, sort) =>
+                ViewsCompanion(id: Value(id), sort: Value(sort)),
+          )
+        else
+          SliverToBoxAdapter(
+            child: Card(child: Column(children: views.map(viewRow).toList())),
+          ),
+      ],
+      SliverToBoxAdapter(
+        child: SectionTitle(
+          'Meine Listen',
+          trailing: lists.isEmpty ? null : foldered.newButton(context, ref),
+        ),
+      ),
+      if (lists.isEmpty)
+        const SliverToBoxAdapter(
+          child: EmptyHint(
+            Icons.playlist_add,
+            'Lege unten rechts deine erste Liste an.',
+          ),
+        )
+      else if (_sorting)
+        foldered.sortable(context, ref, listRow, compact: true)
+      else
+        SliverToBoxAdapter(
+          child: Card(
+            child: Column(
+              children: foldered.build(
+                context,
+                ref,
+                compact: true,
+                (top) => Column(
+                  key: ValueKey(top.id),
+                  children: [
+                    for (final (list, depth) in below[top.id]!)
+                      Padding(
+                        padding: EdgeInsets.only(left: depth * 20),
+                        child: listRow(list, top: depth == 0),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+    ];
+
     return Scaffold(
       appBar: AppBar(
         leading: profileButton(context, ref),
         title: const Text('Listen'),
         actions: [
-          if (isAndroid)
-            IconButton(
-              tooltip: 'Code scannen',
-              icon: const Icon(Icons.qr_code_scanner),
-              onPressed: () => openScanner(context),
-            ),
+          ?scanButton(context, ref),
           IconButton(
             tooltip: 'Suchen und filtern',
             icon: const Icon(Icons.search),
@@ -110,140 +248,28 @@ class ListsPage extends ConsumerWidget {
               MaterialPageRoute<void>(builder: (_) => const SearchPage()),
             ),
           ),
+          if (_sorting || lists.isNotEmpty || views.isNotEmpty)
+            SortButton(_sorting, (on) => setState(() => _sorting = on)),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: null,
-        tooltip: 'Neue Liste',
-        onPressed: () => newList(context, ref),
-        child: const Icon(Icons.playlist_add),
-      ),
+      // Would cover handles.
+      floatingActionButton: _sorting
+          ? null
+          : FloatingActionButton(
+              heroTag: null,
+              tooltip: 'Neue Liste',
+              onPressed: () => newList(context, ref),
+              child: const Icon(Icons.playlist_add),
+            ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
-            children: [
-              Card(
-                child: LayoutBuilder(
-                  builder: (context, box) => Wrap(
-                    children: [
-                      for (final v in [
-                        TaskView.upcoming,
-                        TaskView.all,
-                        TaskView.unassigned,
-                        TaskView.closed,
-                      ])
-                        SizedBox(
-                          width: box.maxWidth / 2,
-                          child: _Row(
-                            leading: Icon(v.icon, size: 20),
-                            title: v.title,
-                            count: v == TaskView.closed ? null : count(v),
-                            onTap: () => open(v),
-                          ),
-                        ),
-                      SizedBox(
-                        width: box.maxWidth / 2,
-                        child: _Row(
-                          leading: const Icon(
-                            Icons.copy_all_outlined,
-                            size: 20,
-                          ),
-                          title: 'Vorlagen',
-                          count: tree.templates.length,
-                          onTap: () => openTemplates(context),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+          child: CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
+                sliver: SliverMainAxisGroup(slivers: slivers),
               ),
-              if (views.isNotEmpty) ...[
-                const SectionTitle('Ansichten'),
-                Card(
-                  child: Column(
-                    children: [
-                      for (final v in views)
-                        _Row(
-                          key: ValueKey(v.id),
-                          leading: IconBadge(
-                            v.icon,
-                            v.color,
-                            radius: 14,
-                            onPick: (icon, color) => saveView(
-                              v,
-                              ViewsCompanion(
-                                icon: Value(icon),
-                                color: Value(color),
-                              ),
-                              'Symbol geändert',
-                            ),
-                          ),
-                          title: v.name,
-                          count: count(TaskView.saved(v)),
-                          onTap: () => open(TaskView.saved(v)),
-                          onLongPress: () => viewMenu(v),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-              SectionTitle(
-                'Meine Listen',
-                trailing: lists.isEmpty
-                    ? null
-                    : foldered.newButton(context, ref),
-              ),
-              if (lists.isEmpty)
-                const EmptyHint(
-                  Icons.playlist_add,
-                  'Lege unten rechts deine erste Liste an.',
-                ),
-              if (lists.isNotEmpty)
-                Card(
-                  child: Column(
-                    children: foldered.build(
-                      context,
-                      ref,
-                      compact: true,
-                      (top) => Column(
-                        key: ValueKey(top.id),
-                        children: [
-                          for (final (list, depth) in below[top.id]!)
-                            Padding(
-                              padding: EdgeInsets.only(left: depth * 20),
-                              child: _Row(
-                                leading: IconBadge(
-                                  list.icon,
-                                  list.color,
-                                  radius: 14,
-                                  onPick: (icon, color) => actions.saveList(
-                                    TaskListsCompanion(
-                                      id: Value(list.id),
-                                      icon: Value(icon),
-                                      color: Value(color),
-                                    ),
-                                  ),
-                                ),
-                                title: list.name,
-                                count: count(TaskView.list(list)),
-                                onTap: () => open(TaskView.list(list)),
-                                onLongPress: () => _menu(
-                                  context,
-                                  ref,
-                                  list,
-                                  depth == 0
-                                      ? foldered.action(context, ref, list)
-                                      : null,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
             ],
           ),
         ),
@@ -296,11 +322,8 @@ class ListsPage extends ConsumerWidget {
           SheetAction(
             Icons.playlist_add_check,
             'Vorgaben für neue Tasks …',
-            () async {
-              final id = await actions.defaultsOf(list);
-              if (context.mounted) openTask(context, id);
-            },
-            hint: 'Priorität, Termine, Tags, XP und mehr',
+            () => openDefaults(context, ref, list),
+            hint: 'Priorität, Termine, Tags, Skills, XP und mehr',
           ),
           if (ref.read(treeProvider).defaultsOf(list.id) != null)
             SheetAction(Icons.playlist_remove, 'Vorgaben entfernen', () async {

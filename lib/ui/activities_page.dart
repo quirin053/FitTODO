@@ -14,13 +14,22 @@ import 'history.dart';
 import 'icons.dart';
 import 'profiles.dart';
 import 'routine_page.dart';
+import 'sorting.dart';
 import 'tracking_sheet.dart';
 
-class ActivitiesPage extends ConsumerWidget {
+class ActivitiesPage extends ConsumerStatefulWidget {
   const ActivitiesPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ActivitiesPage> createState() => _ActivitiesPageState();
+}
+
+class _ActivitiesPageState extends ConsumerState<ActivitiesPage> {
+  /// Everything has handles and does nothing else.
+  bool _sorting = false;
+
+  @override
+  Widget build(BuildContext context) {
     final all = ref.watch(ownActivitiesProvider);
     final measures = ref.watch(measuresProvider);
     final goals = ref.watch(goalsProvider).value ?? const {};
@@ -35,6 +44,9 @@ class ActivitiesPage extends ConsumerWidget {
       name: (a) => a.name,
       folder: (a) => a.folderId,
       move: (id, f) => ActivitiesCompanion(id: Value(id), folderId: f),
+      sort: (a) => a.sort,
+      place: (id, f, sort) =>
+          ActivitiesCompanion(id: Value(id), folderId: f, sort: sort),
     );
     void open(Activity a) => Navigator.push(
       context,
@@ -184,14 +196,19 @@ class ActivitiesPage extends ConsumerWidget {
               MaterialPageRoute<void>(builder: (_) => const HistoryPage()),
             ),
           ),
+          if (_sorting || all.isNotEmpty)
+            SortButton(_sorting, (on) => setState(() => _sorting = on)),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: null,
-        tooltip: 'Neue Activity',
-        onPressed: () => newActivity(context),
-        child: const Icon(Icons.add),
-      ),
+      // Would cover handles.
+      floatingActionButton: _sorting
+          ? null
+          : FloatingActionButton(
+              heroTag: null,
+              tooltip: 'Neue Activity',
+              onPressed: () => newActivity(context),
+              child: const Icon(Icons.add),
+            ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
@@ -200,17 +217,30 @@ class ActivitiesPage extends ConsumerWidget {
                   Icons.bolt,
                   'Lege eine Activity an, zum Beispiel „Laufen“ mit Zeit und Distanz.',
                 )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
-                  children: [
-                    ...foldered.build(context, ref, tile),
-                    const RoutineSection(),
-                    if (archived.isNotEmpty)
-                      ExpansionTile(
-                        title: Text('Archiviert (${archived.length})'),
-                        shape: const Border(),
-                        children: archived.map(tile).toList(),
+              : CustomScrollView(
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
+                      sliver: SliverMainAxisGroup(
+                        slivers: [
+                          if (_sorting)
+                            foldered.sortable(context, ref, tile)
+                          else
+                            SliverList.list(
+                              children: foldered.build(context, ref, tile),
+                            ),
+                          RoutineSection(sorting: _sorting),
+                          if (archived.isNotEmpty && !_sorting)
+                            SliverToBoxAdapter(
+                              child: ExpansionTile(
+                                title: Text('Archiviert (${archived.length})'),
+                                shape: const Border(),
+                                children: archived.map(tile).toList(),
+                              ),
+                            ),
+                        ],
                       ),
+                    ),
                   ],
                 ),
         ),

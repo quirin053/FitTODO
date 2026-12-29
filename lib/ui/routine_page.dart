@@ -15,6 +15,7 @@ import 'fields.dart';
 import 'icons.dart';
 import 'nfc.dart';
 import 'profiles.dart';
+import 'sorting.dart';
 import 'training_page.dart';
 
 /// Usual times to start from, all of them can be changed afterwards.
@@ -202,24 +203,44 @@ class _NewRoutineState extends ConsumerState<_NewRoutine> {
   );
 }
 
-/// All routines of the profile, below the activities.
+/// All routines of the profile, below the activities. A sliver.
 class RoutineSection extends ConsumerWidget {
-  const RoutineSection({super.key});
+  const RoutineSection({super.key, this.sorting = false});
+
+  /// Every routine has a handle.
+  final bool sorting;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Column(
-    children: [
-      SectionTitle(
-        'Routinen',
-        trailing: TextButton.icon(
-          onPressed: () => newRoutine(context),
-          icon: const Icon(Icons.add, size: 18),
-          label: const Text('Routine'),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final routines = ref.watch(ownRoutinesProvider);
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: SectionTitle(
+            'Routinen',
+            trailing: TextButton.icon(
+              onPressed: () => newRoutine(context),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Routine'),
+            ),
+          ),
         ),
-      ),
-      for (final r in ref.watch(ownRoutinesProvider)) _RoutineTile(r),
-    ],
-  );
+        if (sorting)
+          SortableSliver(
+            routines,
+            _RoutineTile.new,
+            id: (r) => r.id,
+            sort: (r) => r.sort,
+            place: (id, sort) =>
+                RoutinesCompanion(id: Value(id), sort: Value(sort)),
+          )
+        else
+          SliverList.list(
+            children: [for (final r in routines) _RoutineTile(r)],
+          ),
+      ],
+    );
+  }
 }
 
 /// A swipe to the right starts, one to the left deletes.

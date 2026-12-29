@@ -303,7 +303,8 @@ class _Details extends ConsumerWidget {
                     onSelected: (on) =>
                         actions.update(task, TasksCompanion(listed: Value(on))),
                   ),
-                if (tree.parentOf(task) == null)
+                if (tree.parentOf(task) == null &&
+                    tree.listWithDefaults(task.id) == null)
                   InputChip(
                     avatar: const Icon(Icons.repeat, size: 18),
                     label: Text(
