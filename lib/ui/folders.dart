@@ -11,6 +11,9 @@ import 'common.dart';
 import 'icons.dart';
 import 'sorting.dart';
 
+/// A row while sorting. The title at the end has neither folder nor item.
+typedef _Line<T> = ({ItemFolder? folder, T? item, int depth, double indent});
+
 /// What a page puts into folders of one [kind].
 class Foldered<T> {
   const Foldered(
@@ -22,6 +25,7 @@ class Foldered<T> {
     required this.move,
     this.sort,
     this.place,
+    this.parts,
   });
 
   final FolderKind kind;
@@ -36,6 +40,10 @@ class Foldered<T> {
   final double Function(T)? sort;
   final Insertable Function(String id, Value<String?> folder, Value<double>)?
   place;
+
+  /// Only for [sortable]: what belongs to an element and follows it, such as
+  /// sublists, each with its depth from 1 on.
+  final List<(T, int)> Function(T)? parts;
 
   /// Folders of the present profile, and those of others that hold something
   /// it shares with them.
@@ -78,12 +86,14 @@ class Foldered<T> {
   }
 
   /// Like [build], but with handles. An element goes into the folder that it
-  /// is dropped below, the title at the end leads out of all folders.
+  /// is dropped below, the title at the end leads out of all folders. Its
+  /// [parts] only change places among themselves.
   Widget sortable(
     BuildContext context,
     WidgetRef ref,
-    Widget Function(T) tile,
-  ) {
+    Widget Function(T) tile, {
+    bool compact = false,
+  }) {
     final folders = _folders(
       ref.watch(hereProvider),
       ref.watch(foldersProvider).value,
@@ -94,20 +104,36 @@ class Foldered<T> {
       for (final x in items)
         if (home(x) == id) x,
     ];
-    // A row without both is the title at the end.
-    final rows = <({ItemFolder? folder, T? item})>[
+    List<_Line<T>> within(String? id) {
+      final start = id == null ? 0.0 : 16.0;
+      return [
+        for (final x in inside(id)) ...[
+          (folder: null, item: x, depth: 0, indent: start),
+          for (final (part, depth) in parts?.call(x) ?? <(T, int)>[])
+            (
+              folder: null,
+              item: part,
+              depth: depth,
+              indent: start + depth * 20,
+            ),
+        ],
+      ];
+    }
+
+    final rows = <_Line<T>>[
       for (final f in folders) ...[
-        (folder: f, item: null),
-        if (!f.collapsed)
-          for (final x in inside(f.id)) (folder: null, item: x),
+        (folder: f, item: null, depth: 0, indent: 0),
+        if (!f.collapsed) ...within(f.id),
       ],
-      if (folders.isNotEmpty) (folder: null, item: null),
-      for (final x in inside(null)) (folder: null, item: x),
+      if (folders.isNotEmpty) (folder: null, item: null, depth: 0, indent: 0),
+      ...within(null),
     ];
 
     void onMove(int from, int to) {
       final above = ([...rows]..removeAt(from)).take(to);
       final store = ref.read(storeProvider);
+      int before(List<T> order) =>
+          above.where((r) => order.contains(r.item)).length;
       final moved = rows[from], x = moved.item;
       if (x == null) {
         final order = [...folders]..remove(moved.folder);
@@ -121,13 +147,35 @@ class Foldered<T> {
         ]);
         return;
       }
+      if (moved.depth > 0) {
+        // Its siblings have the same depth below the same element.
+        final first =
+            rows.lastIndexWhere((r) => r.depth < moved.depth, from) + 1;
+        final order = [
+          for (final r
+              in rows.skip(first).takeWhile((r) => r.depth >= moved.depth))
+            if (r.depth == moved.depth) r.item as T,
+        ];
+        final old = order.indexOf(x);
+        final at = before(order..removeAt(old));
+        if (at == old) return;
+        order.insert(at, x);
+        store.write([
+          for (final MapEntry(:key, :value) in resort([
+            for (final o in order) sort!(o),
+          ], at).entries)
+            place!(id(order[key]), const Value.absent(), Value(value)),
+        ]);
+        return;
+      }
       // Above the first folder is meant to be in it.
       final target =
           (above.where((r) => r.item == null).lastOrNull ?? rows[0]).folder;
       final order = inside(target?.id)..remove(x);
       final at = target != null && target.collapsed
           ? order.length
-          : above.where((r) => order.contains(r.item)).length;
+          : before(order);
+      if (home(x) == target?.id && at == inside(target?.id).indexOf(x)) return;
       order.insert(at, x);
       final sorts = resort([for (final o in order) sort!(o)], at);
       store.write([
@@ -145,11 +193,11 @@ class Foldered<T> {
       [
         for (final r in rows)
           if (r.folder case final f?)
-            _header(context, ref, f, false)
+            _header(context, ref, f, compact)
           else if (r.item case final x?)
             Padding(
               key: ValueKey('sort-${id(x)}'),
-              padding: EdgeInsets.only(left: home(x) == null ? 0 : 16),
+              padding: EdgeInsets.only(left: r.indent),
               child: IgnorePointer(child: tile(x)),
             )
           else

@@ -212,6 +212,11 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
       for (final l in tree.lists)
         if (lists.contains(l.id) && l.id != widget.view.listId) '# ${l.name}',
       for (final id in tree.tagsOn(t.id)) ?tree.tags[id]?.name,
+      for (final y in tree.yieldsOf(t.id))
+        if (tree.accounts[y.account] case final a?)
+          a.kind == AccountKind.skill
+              ? '+${a.name}'
+              : '+${formatNumber(y.amount)} ${a.name}',
       if (parts > 0) '$parts Subtasks',
       if (targets > 0) targets == 1 ? '1 Ziel' : '$targets Ziele',
       if (tree.remindersOf(t).isNotEmpty) 'Erinnerung',

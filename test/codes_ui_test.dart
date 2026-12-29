@@ -83,4 +83,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('123'), findsNothing);
   }, overrides: overrides);
+
+  appTest('"Heute" and "Listen" open the scanner', (tester) async {
+    for (final area in ['Heute', 'Listen']) {
+      await tester.tap(find.text(area).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Code scannen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kamera'), findsOneWidget);
+      Navigator.pop(navigatorKey.currentContext!);
+      await tester.pumpAndSettle();
+    }
+  }, overrides: [...overrides, canScanProvider.overrideWithValue(true)]);
 }

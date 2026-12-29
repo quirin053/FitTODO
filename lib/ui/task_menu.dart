@@ -261,7 +261,9 @@ Future<void> showTaskMenu(
           final change = await actions.setTags(task.id, picked);
           if (context.mounted) showUndo(context, 'Tags geändert', change);
         }),
-        if (ref.read(treeProvider).parentOf(task) == null)
+        // Defaults would bring tasks by themselves.
+        if (ref.read(treeProvider).parentOf(task) == null &&
+            ref.read(treeProvider).listWithDefaults(task.id) == null)
           SheetAction(
             Icons.repeat,
             'Wiederholen …',

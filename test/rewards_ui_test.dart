@@ -39,46 +39,6 @@ Future<void> _open(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Drags the handle beside [name] to just below or above [target].
-Future<void> _drag(
-  WidgetTester tester,
-  String name,
-  String target, {
-  bool above = false,
-}) async {
-  Finder row(String text) => find
-      .ancestor(
-        of: find.text(text),
-        matching: find.byWidgetPredicate(
-          (w) =>
-              w is Row && w.children.lastOrNull is ReorderableDragStartListener,
-        ),
-      )
-      .first;
-  final handle = find.descendant(
-    of: row(name),
-    matching: find.byIcon(Icons.drag_indicator),
-  );
-  await tester.ensureVisible(handle);
-  await tester.pumpAndSettle();
-  final from = tester.getCenter(handle);
-  final to = find.text(target).last;
-  final gesture = await tester.startGesture(from);
-  await tester.pump(const Duration(milliseconds: 50));
-  final box = tester.getRect(to);
-  // Rows make way as soon as the edge of the dragged one passes their middle.
-  final goal = above
-      ? box.top + 4
-      : box.bottom + (from.dy > box.bottom ? 26 : 6);
-  for (var i = 1; i <= 10; i++) {
-    await gesture.moveTo(Offset(from.dx, from.dy + (goal - from.dy) * i / 10));
-    await tester.pump(const Duration(milliseconds: 50));
-  }
-  await tester.pumpAndSettle();
-  await gesture.up();
-  await tester.pumpAndSettle();
-}
-
 void main() {
   appTest('a price has one line per currency', (tester) async {
     await _open(tester);
@@ -158,33 +118,33 @@ void main() {
 
     await tester.tap(find.byTooltip('Sortieren'));
     await tester.pumpAndSettle();
-    await _drag(tester, 'Herzen', 'Münzen', above: true);
+    await drag(tester, 'Herzen', 'Münzen', above: true);
     expect(shown(), ['Herzen', 'Münzen', 'Fit']);
 
-    await _drag(tester, 'Buch', 'Kino', above: true);
+    await drag(tester, 'Buch', 'Kino', above: true);
     expect(top('Buch'), lessThan(top('Kino')));
     expect((await reward('Buch')).folderId, isNull);
 
-    await _drag(tester, 'Eis', 'Essen');
+    await drag(tester, 'Eis', 'Essen');
     expect((await reward('Eis')).folderId, 'f');
-    await _drag(tester, 'Kino', 'Medien');
+    await drag(tester, 'Kino', 'Medien');
     expect((await reward('Kino')).folderId, 'g');
     expect(find.text('Kino'), findsNothing, reason: 'the folder is closed');
-    await _drag(tester, 'Eis', 'Ohne Ordner');
+    await drag(tester, 'Eis', 'Ohne Ordner');
     expect((await reward('Eis')).folderId, isNull);
     expect(top('Eis'), lessThan(top('Buch')));
 
-    await _drag(tester, 'Buch', 'Essen', above: true);
+    await drag(tester, 'Buch', 'Essen', above: true);
     expect(
       (await reward('Buch')).folderId,
       'f',
       reason: 'as far up as it goes',
     );
 
-    await _drag(tester, 'Medien', 'Essen', above: true);
+    await drag(tester, 'Medien', 'Essen', above: true);
     expect(top('Medien'), lessThan(top('Essen')));
 
-    await _drag(tester, 'Währungen', 'Inventar', above: true);
+    await drag(tester, 'Währungen', 'Inventar', above: true);
     await tester.tap(find.byTooltip('Fertig'));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.drag_indicator), findsNothing);
