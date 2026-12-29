@@ -3,6 +3,7 @@ import 'package:fittodo/core/period.dart';
 import 'package:fittodo/core/readings.dart';
 import 'package:fittodo/core/screen_time.dart';
 import 'package:fittodo/data/db.dart';
+import 'package:fittodo/data/goals.dart';
 import 'package:fittodo/data/importer.dart';
 import 'package:fittodo/data/tracking.dart';
 import 'package:fittodo/platform/connectors.dart';

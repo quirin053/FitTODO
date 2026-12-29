@@ -177,7 +177,7 @@ Stream<Tree> _watchTree(Db db, int? since) {
     final loaded = Variable(jsonEncode([for (final t in tasks) t.id]));
     Future<List<D>> parts<D>(TableInfo<Table, D> table) =>
         rows(table, 'task_id IN ($_loaded)', loaded);
-    // Activities and goals own something as well.
+    // Activities, goals and tags own something as well.
     Future<List<D>> owned<D>(TableInfo<Table, D> table) => rows(
       table,
       'owner IN ($_loaded) '
@@ -216,6 +216,11 @@ Stream<Tree> _watchTree(Db db, int? since) {
                 ..where((p) => p.deleted.not())
                 ..orderBy([(p) => OrderingTerm(expression: p.sort)]))
               .get(),
+      breaks:
+          await (db.select(db.breaks)
+                ..where((b) => b.deleted.not())
+                ..orderBy([(b) => OrderingTerm.desc(b.firstDay)]))
+              .get(),
       tracked: await amounts(_trackedSql),
       spent: await amounts(_spentSql),
     );
@@ -227,6 +232,7 @@ Stream<Tree> _watchTree(Db db, int? since) {
           db.tasks, db.taskParents, db.listEntries, db.targets, db.reminders, //
           db.metrics, db.entries, db.entryValues, db.yields, db.accounts,
           db.taskLists, db.profiles, db.tags, db.taggings,
+          db.breaks,
         },
       )
       .watch()

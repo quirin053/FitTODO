@@ -8,6 +8,7 @@ import '../data/providers.dart';
 import '../data/task_actions.dart';
 import '../data/tree.dart';
 import 'codes.dart';
+import 'breaks.dart';
 import 'common.dart';
 import 'icons.dart';
 import 'profiles.dart';
@@ -247,6 +248,17 @@ class TaskViewPage extends ConsumerWidget {
                     child: const Padding(
                       padding: EdgeInsets.fromLTRB(12, 0, 12, 4),
                       child: CharacterCard(),
+                    ),
+                  ),
+                ),
+              if (view.id == TaskView.today.id)
+                Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: const Padding(
+                      padding: EdgeInsets.fromLTRB(12, 0, 12, 4),
+                      child: BreakBanner(),
                     ),
                   ),
                 ),

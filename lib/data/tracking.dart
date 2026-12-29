@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/dates.dart';
 import '../core/derived.dart';
-import '../core/period.dart';
 import '../core/units.dart';
 import 'db.dart';
 import 'importer.dart';
@@ -452,109 +451,6 @@ Stream<List<Tracked>> watchTracked(Db db, Expression<bool> where) {
   });
 }
 
-final goalsProvider = StreamProvider((ref) {
-  final db = ref.watch(storeProvider).db;
-  return (db.select(db.goals)
-        ..where((g) => g.deleted.not())
-        ..orderBy([
-          (g) => OrderingTerm(expression: g.metricId),
-          (g) => OrderingTerm(expression: g.value),
-        ]))
-      .watch()
-      .map((all) => groupBy(all, (g) => g.activityId));
-});
-
-/// Values with their day from first to last, for one metric of an activity.
-/// Whatever can be combined further is already one value per day.
-final daysProvider = StreamProvider.autoDispose
-    .family<List<(String, double)>, (String activity, String metric)>(
-      (ref, key) => daysOf(ref.watch(storeProvider).db, key.$1, key.$2).watch(),
-    );
-
-/// With [from] only that day and later ones.
-Selectable<(String, double)> daysOf(
-  Db db,
-  String activity,
-  String metric, {
-  String from = '',
-}) => db
-    .customSelect(
-      "SELECT e.day, CASE m.aggregation WHEN 'max' THEN MAX(v.value) "
-      "WHEN 'min' THEN MIN(v.value) ELSE SUM(v.value) END amount "
-      'FROM entries e '
-      'JOIN entry_values v ON v.entry_id = e.id AND v.metric_id = ?2 '
-      'AND v.deleted = 0 JOIN metrics m ON m.id = v.metric_id '
-      'WHERE e.activity_id = ?1 AND e.deleted = 0 AND e.day >= ?3 '
-      "GROUP BY CASE WHEN m.aggregation IN ('avg', 'last') THEN v.id "
-      'ELSE e.day END ORDER BY MIN(e.started_at), MIN(v.set_index)',
-      variables: [Variable(activity), Variable(metric), Variable(from)],
-      readsFrom: {db.entries, db.entryValues, db.metrics},
-    )
-    .map((r) => (r.read<String>('day'), r.read<double>('amount')));
-
-extension GoalBounds on Goal {
-  Bounds get bounds => (least: value, most: most);
-
-  /// "12 von 20 km pro Woche".
-  String describe(Measure m, double reached) =>
-      '${formatNumber(m.toShown(reached))} von ${wanted(m)}';
-
-  /// "20 km pro Woche". With a limit "höchstens 2 × pro Tag" or "7 bis 9 h pro
-  /// Tag".
-  String wanted(Measure m) => [
-    if (value > 0 && most != null)
-      '${formatNumber(m.toShown(value))} bis'
-    else if (most != null)
-      'höchstens',
-    m.amount(most ?? value),
-    period.per,
-  ].join(' ');
-
-  /// Without entries only a sum is known.
-  bool isMet(Measure m, double reached) =>
-      bounds.contains(reached) &&
-      (reached > 0 || m.metric.aggregation == Aggregation.sum);
-
-  /// How far the bar reaches, up to 1.
-  double shareOf(double reached) => switch (most ?? value) {
-    final full when full > 0 => (reached / full).clamp(0, 1),
-    _ => bounds.exceeded(reached) ? 1 : 0,
-  };
-
-  Progress progress(
-    Aggregation how,
-    Iterable<(String, double)> days,
-    String today,
-  ) {
-    final totals = totalsBy(period, days, how);
-    return (
-      value: totals[period.startOf(today)] ?? 0,
-      streak: streakOf(period, totals, bounds, how, today),
-    );
-  }
-
-  /// "Serie 4 · beste 9 Wochen", empty before the first.
-  String streakLabel(Streak s) => s.best == 0 || period == Period.total
-      ? ''
-      : 'Serie ${s.now} · beste ${s.best} '
-            '${s.best == 1 ? period.label : period.many}';
-}
-
-typedef Progress = ({double value, Streak streak});
-
-/// What the present period of a goal has reached.
-final progressProvider = Provider.autoDispose.family<Progress, Goal>((ref, g) {
-  final today = ref.watch(todayProvider);
-  final metric = (ref.watch(metricsProvider).value ?? <Metric>[])
-      .where((m) => m.id == g.metricId)
-      .firstOrNull;
-  return g.progress(
-    metric?.aggregation ?? Aggregation.sum,
-    ref.watch(daysProvider((g.activityId, g.metricId))).value ?? const [],
-    today,
-  );
-});
-
 extension SessionTime on Session {
   bool get running => runningSince != null;
 
@@ -612,6 +508,16 @@ class TrackingActions {
   /// "Lernen · Mathe", or the task if there is no activity.
   String titleOf(Session s) {
     if (s.routineId case final id?) return ref.read(routineActions).nameOf(id);
+    if (s.rewardId case final id?) {
+      return ref
+              .read(shopRowsProvider)
+              .value
+              ?.rewards
+              .where((r) => r.id == id)
+              .firstOrNull
+              ?.name ??
+          'Reward';
+    }
     final tree = ref.read(treeProvider), tags = tree.tagsOn(s.id);
     final activity = (ref.read(activitiesProvider).value ?? <Activity>[])
         .where((a) => a.id == s.activityId)
@@ -629,7 +535,7 @@ class TrackingActions {
   Session? latestOf(String activityId) {
     final own = [
       for (final s in ref.read(sessionsProvider).value ?? <Session>[])
-        if (s.activityId == activityId) s,
+        if (s.activityId == activityId && s.rewardId == null) s,
     ];
     return own.where((s) => s.running).firstOrNull ?? own.lastOrNull;
   }
@@ -672,6 +578,7 @@ class TrackingActions {
   /// Without a time metric there is only something to count.
   bool isTimed(Session s) =>
       s.routineId != null ||
+      s.rewardId != null ||
       (ref.read(measuresProvider)[s.activityId] ?? <Measure>[]).any(
         (m) => m.isTime,
       );
@@ -711,14 +618,38 @@ class TrackingActions {
     return id;
   }
 
+  Future<List<Session>> _all() =>
+      (store.db.select(store.db.sessions)..where((s) => s.deleted.not())).get();
+
+  /// Everything it takes to start the time of a reward. While it still runs it
+  /// gets longer.
+  Future<List<Insertable>> timed(Reward reward) async {
+    final sessions = await _all(), seconds = reward.seconds!.toDouble();
+    final old = sessions.where((s) => s.rewardId == reward.id).firstOrNull;
+    return [
+      for (final s in sessions)
+        if (s.id != old?.id && s.running) _paused(s),
+      if (old != null)
+        SessionsCompanion(
+          id: Value(old.id),
+          target: Value(max(old.target ?? 0, old.elapsed(now)) + seconds),
+          runningSince: Value(old.runningSince ?? now),
+        )
+      else
+        newSession(reward.activityId, null, null, seconds).copyWith(
+          id: Value(newId()),
+          rewardId: Value(reward.id),
+          overflow: const Value(false),
+          createdAt: Value(now),
+          runningSince: Value(now),
+        ),
+    ];
+  }
+
   /// Only one clock runs at a time, others pause and keep their time.
   Future<void> start(String id) async {
-    final db = store.db;
-    final sessions = await (db.select(
-      db.sessions,
-    )..where((s) => s.deleted.not())).get();
     await store.write([
-      for (final s in sessions)
+      for (final s in await _all())
         if (s.id == id && !s.running)
           SessionsCompanion(id: Value(id), runningSince: Value(now))
         else if (s.id != id && s.running)
@@ -883,6 +814,7 @@ class TrackingActions {
   Future<Change> finish(Session shown, {double? seconds}) async {
     if (shown.routineId != null) return ref.read(routineActions).finish(shown);
     final s = await stored(shown.id); // may be ahead of the screen
+    if (s.rewardId != null && s.activityId == null) return discard(s);
     final end = seconds == null ? now : s.createdAt + (seconds * 1000).round();
     seconds ??= s.counted(now);
     final timeMetric = (ref.read(measuresProvider)[s.activityId] ?? [])
@@ -944,6 +876,7 @@ class TrackingActions {
         startedAt: start,
         endedAt: start + (e == null ? 0 : e.endedAt - e.startedAt),
         note: note,
+        tags: tags ?? old?.tags,
         sets: [
           for (var i = 0; i < max(sets.length, old?.sets.length ?? 0); i++)
             {
@@ -962,7 +895,8 @@ class TrackingActions {
     EntriesCompanion(id: Value(e.id), deleted: const Value(true)),
   ]);
 
-  /// Everything to be written for an entry, with what it earns.
+  /// Everything to be written for an entry, with what it earns. [tags] are
+  /// those it is about to get.
   Future<List<Insertable>> entryRows({
     required String id,
     required String? activityId,
@@ -971,6 +905,7 @@ class TrackingActions {
     required int endedAt,
     required List<Values> sets,
     String? note,
+    Set<String>? tags,
   }) async => [
     EntriesCompanion(
       id: Value(id),
@@ -993,7 +928,12 @@ class TrackingActions {
         ),
     ...await ref
         .read(ledgerProvider)
-        .ofEntry(id, activityId, combine([for (final s in sets) counted(s)])),
+        .ofEntry(
+          id,
+          activityId,
+          combine([for (final s in sets) counted(s)]),
+          tags: tags,
+        ),
   ];
 
   /// The day an entry belongs to: usually the one it began on. Sleep counts for

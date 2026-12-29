@@ -14,6 +14,7 @@ String _present(Period p) => switch (p) {
   Period.day => 'Heute',
   Period.week => 'Diese Woche',
   Period.month => 'Dieser Monat',
+  Period.year => 'Dieses Jahr',
   Period.total => 'Insgesamt',
 };
 

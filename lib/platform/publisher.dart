@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/dates.dart';
 import '../core/units.dart';
 import '../data/db.dart';
+import '../data/ledger.dart';
 import '../data/places.dart';
 import '../data/prompts.dart';
 import '../data/providers.dart';
@@ -31,6 +32,8 @@ final loaded = Provider(
         ref.read(routinesProvider.future),
         ref.read(settingsProvider.future),
         ref.read(chosenProfileProvider.future),
+        ref.read(foldersProvider.future),
+        ref.read(shopRowsProvider.future),
         ref.read(placesProvider.future),
         ref.read(placeTriggersProvider.future),
         ref.read(prompter).ready(),
@@ -212,7 +215,11 @@ class Publisher {
       if (s.doneSets.isEmpty || tracking.hasOpenSet(s)) s.values,
     ], ref.read(measuresProvider)[s.activityId] ?? []);
     final payload = 'session:${s.id}';
-    final save = {'save:${s.id}': 'Speichern'};
+    final save = {
+      'save:${s.id}': s.rewardId != null && s.activityId == null
+          ? 'Beenden'
+          : 'Speichern',
+    };
     final counter = tracking.counterOf(s);
     final plus = {
       if (counter != null)

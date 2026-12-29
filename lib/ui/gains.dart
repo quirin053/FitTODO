@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/rewards.dart';
 import '../core/units.dart';
 import '../data/db.dart';
+import '../data/goals.dart';
 import '../data/ledger.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
@@ -36,8 +37,23 @@ class TaskGains extends ConsumerWidget {
           ),
         ),
       ),
+      if (_shared(ref.watch(treeProvider)) case final names
+          when names.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+          child: Text('Die Tags bringen die XP in ${names.join(' und ')}.'),
+        ),
     ],
   );
+
+  /// Skills that the tags bring in, which only counts without own ones.
+  Iterable<String> _shared(Tree tree) =>
+      task.fullXp == 0 ||
+          tree
+              .yieldsOf(task.id)
+              .any((y) => tree.accounts[y.account]!.kind == AccountKind.skill)
+      ? const []
+      : tree.skillsOf(tree.tagsOf(task)).map((id) => tree.accounts[id]!.name);
 }
 
 /// What each kept span of a goal brings, from the present one on.
@@ -224,7 +240,7 @@ class _GainsState extends ConsumerState<Gains> {
   }
 }
 
-/// What tracking an activity brings per unit.
+/// What tracking an activity brings per unit, or entries with a tag.
 class ActivityGains extends ConsumerWidget {
   const ActivityGains(this.id, this.measures, {super.key});
 

@@ -27,6 +27,7 @@ import '../platform/notifications.dart';
 import '../platform/publisher.dart';
 import '../platform/system.dart';
 import 'activity_page.dart';
+import 'breaks.dart';
 import 'common.dart';
 import 'connections.dart';
 import 'diagnosis_page.dart';
@@ -460,6 +461,12 @@ List<Command> settingsCommands(BuildContext context, WidgetRef ref) {
       'Profile',
       () => openProfiles(context),
       hint: 'Zum Beispiel privat und Arbeit',
+    ),
+    Command(
+      Icons.beach_access_outlined,
+      'Auszeiten',
+      () => push(const BreaksPage()),
+      hint: 'Urlaub oder Krankheit, ohne dass Serien reißen',
     ),
     Command(Icons.place_outlined, 'Orte', () => push(const PlacesPage())),
     Command(Icons.straighten, 'Metriken', () => push(const _MetricsPage())),

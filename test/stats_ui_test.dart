@@ -106,7 +106,9 @@ void main() {
     expect(chart.values.sublist(9), [0, 4, 6]);
     expect(chart.goals, [(10, 'Goal 10')]);
     expect(find.textContaining('Diese Woche · KW '), findsOneWidget);
-    await tester.tap(find.byTooltip(RegExp(r'^Letzte Woche · KW \d+: 4 km$')));
+    await tester.tap(
+      find.byTooltip(RegExp(r'^Letzte Woche · KW \d+: 4 km · Ø 1 km$')),
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('Letzte Woche · KW '), findsOneWidget);
     await tester.scrollUntilVisible(

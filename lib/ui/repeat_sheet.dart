@@ -89,6 +89,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
   late String? _pausedUntil = widget.task.pausedUntil;
   late Backlog _backlog = widget.task.backlog;
   late bool _afterDone = widget.task.afterDone;
+  late bool _restless = widget.task.restless;
 
   DateTime get _start => DateTime.parse(_from);
 
@@ -241,6 +242,13 @@ class _RepeatSheetState extends State<_RepeatSheet> {
           value: _afterDone,
           onChanged: (v) => setState(() => _afterDone = v),
         ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Auch während einer Auszeit'),
+          subtitle: const Text('Zum Beispiel für Medikamente'),
+          value: _restless,
+          onChanged: (v) => setState(() => _restless = v),
+        ),
         if (!_afterDone)
           RadioGroup<Backlog>(
             groupValue: _backlog,
@@ -285,6 +293,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                   pausedUntil: Value(_pausedUntil),
                   backlog: Value(_backlog),
                   afterDone: Value(_afterDone),
+                  restless: Value(_restless),
                 ),
               ),
               child: const Text('Übernehmen'),
