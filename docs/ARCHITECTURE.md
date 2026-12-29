@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: 28.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf [FEATURES.md](FEATURES.md).
+Stand: 29.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 **Leitlinien**
 - Alle Geräte (mehrere Android-Geräte, Windows und Browser) haben über Syncthing denselben Stand. Das gilt ab dem ersten Meilenstein.
@@ -193,7 +193,7 @@ erDiagram
 - **Goals** buchen je eingehaltenem Zeitraum unter `<Goal>@<erster Tag>`. Ohne Obergrenze sofort, wenn der Wert nur wachsen kann (Summe, Höchstwert), sonst nach Ende des Zeitraums. Ändert sich ein Eintrag, folgt die Buchung. Ändert sich das Goal oder seine Belohnung, gilt das ab dem laufenden Zeitraum, Früheres bleibt.
 - **Kredit** ist nur eine Grenze beim Kaufen. Der Stand bleibt die Summe der Buchungen und darf negativ sein. Zinsen gibt es nicht.
 - Die XP eines Tasks teilen sich seine Skills gleichmäßig. Ohne Skill zählen sie nur für das Gesamtlevel.
-- Shop und Inventar teilen sich die Reihenfolge (`rewards.sort`). Beim Umsortieren ändert sich nur das bewegte Element, solange zwischen den Nachbarn Platz ist (`resort`). So überschreiben sich zwei Geräte kaum.
+- Shop und Inventar teilen sich die Reihenfolge (`rewards.sort`). Beim Umsortieren ändert sich nur das bewegte Element, solange zwischen den Nachbarn Platz ist (`resort`). So überschreiben sich zwei Geräte kaum. Listen, Ansichten, Activities, Routinen und Ordner machen es mit ihrem `sort` genauso.
 
 **Profile**
 - Tasks, Listen und Ansichten gehören zu genau einem Profil. Activities, Skills, Währungen und Rewards gibt es in beliebig vielen, mindestens in einem.
