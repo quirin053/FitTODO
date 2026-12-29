@@ -8,8 +8,47 @@ import '../data/providers.dart';
 import '../data/quick_tasks.dart';
 import '../data/recurrence.dart';
 import '../data/task_actions.dart';
+import '../data/tree.dart';
 import 'common.dart';
 import 'task_tile.dart';
+
+/// Menu entry for what new tasks of [list] start with.
+SheetAction defaultsAction(BuildContext context, WidgetRef ref, TaskList list) {
+  final tree = ref.read(treeProvider);
+  final above = tree.ownDefaultsOf(list.id) == null
+      ? _aboveWithDefaults(tree, list)
+      : null;
+  return SheetAction(
+    Icons.playlist_add_check,
+    'Vorgaben für neue Tasks …',
+    () => openDefaults(context, ref, list),
+    hint: above == null
+        ? 'Priorität, Termine, Tags, Skills, XP und mehr'
+        : 'Bisher die von „${above.name}“, danach eigene',
+  );
+}
+
+/// The list whose defaults [list] uses without any of its own.
+TaskList? _aboveWithDefaults(Tree tree, TaskList list) =>
+    switch (tree.defaultsOf(list.parentId)) {
+      final t? => tree.listWithDefaults(t.id),
+      _ => null,
+    };
+
+/// Null if [list] has none of its own.
+SheetAction? removeDefaultsAction(
+  BuildContext context,
+  WidgetRef ref,
+  TaskList list,
+) {
+  final tree = ref.read(treeProvider);
+  if (tree.ownDefaultsOf(list.id) == null) return null;
+  final above = _aboveWithDefaults(tree, list);
+  return SheetAction(Icons.playlist_remove, 'Vorgaben entfernen', () async {
+    final change = await ref.read(taskActions).removeDefaults(list);
+    if (context.mounted) showUndo(context, 'Vorgaben entfernt', change);
+  }, hint: above == null ? null : 'Dann gelten die von „${above.name}“');
+}
 
 /// What new tasks of [list] start with.
 Future<void> openDefaults(

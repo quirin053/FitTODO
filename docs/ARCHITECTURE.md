@@ -175,7 +175,7 @@ erDiagram
 - Eingetipptes geht vor der Vorlage, sie geht vor der Ansicht. Listen der Ansicht und der Vorlage gelten zusammen, eine mit `#` genannte ersetzt beide.
 - Ein leerer Titel heißt „beim Anlegen eingeben“. Entsteht der Task ohne Eingabe, wird der Name der Vorlage sein Titel.
 
-**Vorgaben je Liste** sind eine Vorlage, auf die nur die Liste verweist. Sie erscheint in keiner Auswahl und gilt, wenn weder Vorlage noch Elternteil angegeben ist. Verschwindet die Liste, verschwindet sie mit.
+**Vorgaben je Liste** sind eine Vorlage, auf die nur die Liste verweist. Sie erscheint in keiner Auswahl und gilt, wenn weder Vorlage noch Elternteil angegeben ist. Verschwindet die Liste, verschwindet sie mit. Unterlisten ohne eigene nutzen die der nächsten Liste darüber (`Tree.defaultsOf`). Eigene ersetzen diese ganz und beginnen als Kopie davon.
 
 **Auslöser**
 - Ein Ort legt nichts an, solange eine Instanz offen ist (außer bei „stapeln“) oder der Ort in den letzten 15 Minuten schon ausgelöst hat. An der Grenze eines Umkreises springt die Position hin und her.

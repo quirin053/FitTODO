@@ -123,8 +123,12 @@ class TaskPage extends ConsumerWidget {
                   child: ListTile(
                     leading: const Icon(Icons.playlist_add_check),
                     title: Text('Gilt für neue Tasks in „${list.name}“'),
-                    subtitle: const Text(
-                      'Was du beim Anlegen selbst angibst, geht vor',
+                    subtitle: Text(
+                      [
+                        if (tree.inside(list.id).length > 1)
+                          'Auch in Unterlisten ohne eigene Vorgaben.',
+                        'Was du beim Anlegen selbst angibst, geht vor.',
+                      ].join(' '),
                     ),
                   ),
                 )
