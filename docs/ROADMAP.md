@@ -284,7 +284,7 @@ Von dir am 28.12.2026 vor alles andere gestellt. Gruppiert nach Thema und Aufwan
 - [x] Eine Woche Auszeit lässt die Serien von Vorlagen und Goals unverändert und legt danach nichts gesammelt an.
 - [x] „Lernen“ mit dem Tag „Mathe“ bringt XP im Skill „Mathe“.
 - [x] „1 h Zocken“ einlösen startet einen Timer über eine Stunde.
-- [ ] Update auf Schema 18, Zocken-Timer samt Meldung „Zeit ist um“ und das Goal-Widget für mehrere Activities auf einem Gerät.
+- [x] Update von Schema 17 auf 18, Auszeit über mehrere Tage, Zocken-Timer samt Meldung „Zeit ist um“ bei geschlossener App und das Goal-Widget für mehrere Activities am Emulator (Android 16).
 
 So umgesetzt, ohne dass es vorher festgelegt war:
 - Ein Zeitraum zählt schon mit einem Tag Auszeit als entschuldigt, falls das Goal darin verfehlt wurde. Eingehaltene zählen immer, Belohnungen gibt es weiterhin nur für sie.
@@ -333,7 +333,7 @@ Sammelt die offenen Punkte der fertigen Meilensteine.
 | M16 | Die Tasten am Gehäuse im Trainingsmodus (geprüft per `adb`), Countdown und Knöpfe auf dem Sperrbildschirm mit Android 17, leisere Musik bei Ansagen |
 | M22 | QR- und Barcodes mit der Kamera, Update auf Schema 17 mit echten Daten |
 | M23 | Listen, Activities und Routinen am Griff ziehen |
-| M17 | Update auf Schema 18 mit echten Daten, Reward mit Laufzeit samt Meldung am Ende, Goal-Widget für mehrere Activities |
+| M17 | Update auf Schema 18 mit echten Daten |
 | Ruht | M5: Windows-App im Abgleich mit Android. M13: Ordnerdialog in Chrome und Edge |
 
 ## Von außen
