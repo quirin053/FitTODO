@@ -426,6 +426,8 @@ Gemessen am 30.12.2026 mit `test/load.dart` auf einem Server, mit erfundenen Dat
 | Export in allen Formaten | – | 20 s |
 | Datenbank öffnen, dann „Heute“ zeigen (Debug) | nicht gemessen | 2,5 s |
 
+Am Emulator (Android 16, Debug) kamen am 30.12.2026 ähnliche Werte heraus: erster Abgleich 12 s, „Heute“ 3 s, Verlauf über 12 Monate 1 s und über 6 Jahre 4,5 s, neu laden nach einer Änderung 0,4 s.
+
 Mit einem Zehntel der Daten dauerte der erste Abgleich vorher 22 s und jetzt 1,9 s, das Verdichten 0,9 und 0,2 s.
 
 **Was gebremst hat**

@@ -300,7 +300,8 @@ So umgesetzt, ohne dass es vorher festgelegt war:
 - [x] Ein Task zeigt, wann welches Feld auf welchem Gerät geändert wurde.
 - [x] Eine einzelne Liste kommt aus einem Backup zurück, ohne dass sich sonst etwas ändert.
 - [x] Schweigt ein Gerät drei Tage oder hat es eine ältere Version, sagt die App das von sich aus.
-- [ ] Gemessen und festgehalten: Start, „Heute“, Verlauf und erster Abgleich mit 10.000 Tasks und 100.000 Einträgen auf einem echten Handy. Auf einem Server ist das erledigt, siehe [Architektur](ARCHITECTURE.md#10-leistung-nach-jahren).
+- [ ] Gemessen und festgehalten: Start, „Heute“, Verlauf und erster Abgleich mit 10.000 Tasks und 100.000 Einträgen auf einem echten Handy. Auf einem Server und am Emulator ist das erledigt, siehe [Architektur](ARCHITECTURE.md#10-leistung-nach-jahren).
+- [x] Update von Schema 18 auf 19, Papierkorb, Verlauf, Einzelnes aus dem Backup, Export und die Meldung über ein schweigendes Gerät bei geschlossener App am Emulator (Android 16).
 
 So umgesetzt, ohne dass es vorher festgelegt war:
 - Der Papierkorb leert sich nie von selbst. Er zeigt alles, was sich löschen lässt, nicht nur Tasks. Was zusammen mit etwas anderem gelöscht wurde, steht nicht einzeln darin und kommt mit ihm zurück. Subtasks, die schon vorher gelöscht waren, bleiben gelöscht.
@@ -341,7 +342,7 @@ Sammelt die offenen Punkte der fertigen Meilensteine.
 | M22 | QR- und Barcodes mit der Kamera, Update auf Schema 17 mit echten Daten |
 | M23 | Listen, Activities und Routinen am Griff ziehen |
 | M17 | Update auf Schema 18 mit echten Daten |
-| M20 | Update auf Schema 19 mit echten Daten, Messung mit `test/load.dart`, Meldung über ein schweigendes Gerät bei geschlossener App |
+| M20 | Update auf Schema 19 mit echten Daten, Messung mit `test/load.dart` |
 | Ruht | M5: Windows-App im Abgleich mit Android. M13: Ordnerdialog in Chrome und Edge |
 
 ## Von außen

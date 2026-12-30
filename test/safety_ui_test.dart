@@ -114,6 +114,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect((await store.db.select(store.db.tasks).getSingle()).priority, 0);
+    // Too fast for the state in between to be kept.
+    for (final gone in [true, false]) {
+      await store.write([
+        TasksCompanion(id: const Value('t'), deleted: Value(gone)),
+      ]);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Wiederhergestellt'), findsOneWidget);
   });
 
   appTest('„Heute“ says when a device is silent', (tester) async {

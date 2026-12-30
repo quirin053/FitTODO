@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:fittodo/core/dates.dart';
 import 'package:fittodo/core/units.dart';
 import 'package:fittodo/data/db.dart';
@@ -112,6 +115,27 @@ void main() {
     shown.log.clear();
     await fresh.read(publisher).run();
     expect(shown.log, isEmpty);
+  });
+
+  test('a silent device is reported in the same run', () async {
+    final dir = await Directory.systemTemp.createTemp('fittodo');
+    addTearDown(() => dir.delete(recursive: true));
+    await Directory('${dir.path}/abcdefgh').create();
+    final seen = DateTime.now().subtract(const Duration(days: 4));
+    await File('${dir.path}/abcdefgh/status.json').writeAsString(
+      jsonEncode({
+        'at': seen.millisecondsSinceEpoch,
+        'schema': h.store.db.schemaVersion,
+        'files': <String, String>{},
+      }),
+    );
+    await h.store.setLocal('syncDir', dir.path);
+    const note = 'show Seit 4 Tagen nichts von „Gerät abcd“';
+    await runAlone(c, 'sync');
+    expect(shown.log, contains(note));
+    shown.log.clear();
+    await runAlone(c, 'sync');
+    expect(shown.log, isNot(contains(note)));
   });
 
   test('snooze buttons are chosen', () async {

@@ -149,7 +149,7 @@ List<String> _describe(WidgetRef ref, Tree tree, Edit e) {
     return [
       if (e.created) 'Angelegt',
       if (gone) 'Gelöscht',
-      if (e.now['deleted'] == 0 && e.old['deleted'] == 1) 'Wiederhergestellt',
+      if (e.now['deleted'] == 0 && !e.created) 'Wiederhergestellt',
       if (e.now['status'] case final String s when !e.created || s != 'open')
         _status[s] ?? s,
       if (e.now.containsKey('parent_id') &&

@@ -172,6 +172,9 @@ Future<void> runAlone(ProviderContainer c, String command) async {
   } on NewerVersionException catch (e) {
     await store.log('$e');
   }
+  // Only now it is known how the other devices are.
+  c.invalidate(devicesProvider);
+  await c.read(publisher).run();
 }
 
 /// Waits until all providers know the latest data.
