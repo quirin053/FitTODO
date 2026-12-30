@@ -23,9 +23,10 @@ Die App ist für den privaten Gebrauch gedacht und erscheint in keinem Store. Vi
 - **Schnelle Eingabe:** Kurzsyntax für Tasks und Einträge, Befehlspalette mit Strg+K, Kachel, Widgets, Textfeld in der Benachrichtigung, Textdateien im Sync-Ordner
 - **Tracking:** Stoppuhr, Timer, Zähler, Sätze, Skalen und Auswahl, frei oder als Ziel eines Tasks, dazu Abfragen per Benachrichtigung
 - **Training:** Satzpausen, Routinen für Zirkel, Intervalle und Pomodoro, Ansagen, Trainingsmodus mit großen Tasten, Vorschläge zum Steigern
-- **Auswertung:** Verlauf, Diagramme, Goals mit Prognose, Serien, Tags, Pace und Volumen, Export als CSV und JSON
+- **Auswertung:** Verlauf, Diagramme, Goals mit Prognose, Serien, Tags, Pace und Volumen, Export als Markdown, CSV und JSON, auch automatisch
 - **Belohnungen:** XP, Skills, eigene Währungen, Shop mit steigenden Preisen, Kredit, Inventar, Rewards mit Timer, Belohnungen für Goals und Erträge je Tag
 - **Ordnung:** Listen, Unterlisten, Ordner, gespeicherte Ansichten, getrennte Profile
+- **Sicherheit:** Papierkorb ohne Ablauf, Verlauf der Änderungen je Task, Einzelnes aus einem Backup holen, Warnung bei schweigenden Geräten
 - **Austausch:** Abgleich über einen Ordner, Backups, Packs, Import aus Health Connect, Garmin, Strava und der Bildschirmzeit
 
 Jede Funktion mit Rang und Begründung steht in [docs/FEATURES.md](docs/FEATURES.md).
@@ -167,7 +168,7 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 
 | Wo | Wirkung |
 |---|---|
-| Task, Vorlage | Aktionsmenü: Priorität, Planen, Listen, Tags, Wiederholen, Duplizieren, übergeordnete Tasks, Subtasks aus vorhandenen Tasks, in Listen ausblenden und mehr |
+| Task, Vorlage | Aktionsmenü: Priorität, Planen, Listen, Tags, Wiederholen, Duplizieren, übergeordnete Tasks, Subtasks aus vorhandenen Tasks, [Verlauf](#papierkorb-und-verlauf), in Listen ausblenden und mehr |
 | Task während einer Mehrfachauswahl | Task aus- oder abwählen |
 | Liste | Umbenennen, Tasks hinzufügen, Unterliste, Vorlagen, Vorgaben für neue Tasks, Ordner, Verschieben, Löschen |
 | Eigene Ansicht | Filter ändern, Umbenennen, Löschen |
@@ -273,6 +274,7 @@ Add-Content eingang\notiz.txt 'Steuer abgeben !31.12. #Büro ~2h'
 - **Mehrere übergeordnete Tasks:** Über das Menü eines Tasks. Hakst du einen davon ab, bleibt der Subtask offen, bis der letzte erledigt ist. Der zuerst gewählte steht im Pfad und bestimmt das Profil.
 - **„In Listen zeigen“** auf der Seite eines Subtasks legt fest, ob er auch einzeln in Listen und Übersichten steht. Bei vorhandenen Tasks, die zum Subtask werden, ist es an, bei neu getippten aus. „Alle Subtasks einzeln zeigen“ in der Ansicht zeigt auch die übrigen.
 - **Beschreibung:** Markdown, speichert von selbst. Checklisten lassen sich direkt abhaken.
+- **Verlauf:** Im Menü eines Tasks, siehe [Papierkorb und Verlauf](#papierkorb-und-verlauf).
 - **Mehrere auswählen:** In einer Ansicht lange tippen und „Mehrere auswählen“ wählen. Danach genügt ein Tipp je Task.
 
 ### Vorlagen und Wiederholung
@@ -464,7 +466,27 @@ Jedes Gerät schreibt nur in seinen eigenen Unterordner, deshalb gibt es keine D
 - „Backup speichern …“ schreibt den Gesamtstand in eine `.jsonl`-Datei. „Automatisches Backup …“ erledigt das täglich, wöchentlich oder monatlich und behält die letzten 3 bis 30 Dateien.
 - „Backup einspielen …“ setzt **alle abgeglichenen Geräte** auf den Stand der Datei zurück. Ein Backup einer leeren App leert sie alle.
 - Zugangsschlüssel der Verbindungen stehen in keinem Backup und werden nicht abgeglichen.
-- „Exportieren …“ ist zum Auswerten gedacht (CSV, JSON) und lässt sich nicht wieder einspielen.
+- „Einzelnes aus Backup holen …“ bringt eine Liste, einen Task, eine Activity oder anderes zurück, mit allem, was darin ist. Alles andere bleibt, wie es ist. Zuerst kommt nur, was fehlt. „Auch Geändertes zurücksetzen“ stellt zusätzlich Vorhandenes auf den Stand des Backups.
+
+### Papierkorb und Verlauf
+
+- **Papierkorb** („Mehr“ → „Papierkorb“): alles Gelöschte, das jüngste zuerst. Er leert sich nie. Ein Tipp holt etwas zurück, einen Task mit Subtasks, Zielen und Einträgen, eine Liste mit den Tasks, die darin lagen.
+- **Verlauf** (langes Tippen auf einen Task oder das Menü auf seiner Seite): welches Feld wann auf welchem Gerät geändert wurde. Der Pfeil rechts nimmt genau diese Änderung zurück, auch wenn danach andere kamen. Mehrere Änderungen an einem Feld innerhalb einer Minute gelten als eine.
+
+### Export
+
+- „Exportieren …“ schreibt eine Datei zum Auswerten (CSV, JSON, Markdown). Sie lässt sich nicht wieder einspielen.
+- „Automatischer Export …“ hält Dateien in einem Ordner aktuell, stündlich, täglich oder wöchentlich und nur nach einer Änderung. Sie liegen im Unterordner `FitTODO`. Änderungen darin überschreibt der nächste Export.
+
+| Format | Dateien |
+|---|---|
+| Markdown | `Tasks.md` mit allen offenen Tasks nach Listen, lesbar für das [Tasks-Plugin von Obsidian](https://publish.obsidian.md/tasks/), und `Tagebuch/2026-12.md` je Monat mit Erledigtem und Einträgen |
+| CSV | `Tasks.csv` und `Einträge.csv`, für Excel |
+| JSON | `fittodo.json` mit Tasks und Einträgen |
+
+### Geräte
+
+Unter „Mehr“ → „Geräte“ steht, wann jedes Gerät zuletzt da war, welche Version seine Daten haben und welche Dateien noch nicht gelesen sind. Schweigt eines drei Tage oder passt die Version nicht, meldet FitTODO das in „Heute“ und mit einer Benachrichtigung. Die Zahl der Tage ist einstellbar. „Probleme melden“ schaltest du bei Geräten aus, die du nicht mehr nutzt.
 
 **Packs** geben ausgewählte Listen, Vorlagen, Activities, Routinen, Skills und Rewards als Datei weiter. Einträge, Guthaben und Orte sind nie dabei. Ein zweiter Import legt nichts doppelt an.
 
@@ -492,6 +514,7 @@ Mit echten Garmin- und Strava-Konten ist der Import noch nicht geprüft.
 ```powershell
 dart run tool/check.dart           # Format, Analyse und alle Tests
 dart run tool/emulator.dart        # Abläufe am laufenden Emulator, braucht Maestro
+flutter test test/load.dart        # Leistung mit 10.000 Tasks und 100.000 Einträgen
 dart run build_runner build        # nach Änderungen an lib/data/db.dart
 ```
 
@@ -525,6 +548,9 @@ tool/          check.dart, web.dart und die Abläufe für den Emulator
 | Unklar, was im Hintergrund passiert | „Mehr“ → „Diagnose“ zeigt geplante Benachrichtigungen, überwachte Orte und das Protokoll |
 | Ein Widget bleibt bei „Wird geladen …“ | Die App einmal öffnen, danach aktualisiert es sich selbst |
 | APK lässt sich nicht über die alte installieren | Anderer Signaturschlüssel. Backup speichern, App deinstallieren, neu installieren, Backup einspielen |
+| „Seit 3 Tagen nichts von …“ | Auf beiden Geräten prüfen, ob Syncthing läuft und den Ordner abgleicht. Dann FitTODO dort einmal öffnen |
+| „… hat eine ältere Version“ | Die App auf diesem Gerät aktualisieren. Bis dahin liest es neuere Daten nicht ein |
+| Etwas ist verschwunden | „Mehr“ → „Papierkorb“, sonst „Einzelnes aus Backup holen …“ |
 | Browser zeigt nach einem Neustart keinen Abgleich | Einmal in die App klicken und den Ordnerzugriff erneut erlauben |
 | Browserdaten gelöscht | Den Ordner erneut wählen, der Abgleich holt alles zurück. Ohne Ordner hilft nur ein Backup |
 | Pub oder Analyse scheitert nach einem Flutter-Update | Auf die geprüfte Revision aus [AGENTS.md](AGENTS.md#befehle) zurückgehen |

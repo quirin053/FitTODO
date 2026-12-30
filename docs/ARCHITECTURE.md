@@ -130,6 +130,7 @@ erDiagram
 | `places`, `place_triggers` | Orte und was an ihnen passiert. `template_id` ist ein Template, das ausgelöst wird, oder ein Task, der erinnert. Mit `pass_on` löst das Template nicht aus, sondern gibt den Ort an seine Tasks weiter |
 | `tags`, `taggings` | Name und Farbe, dazu wer welches Tag trägt. Die ID `<Träger>:<Tag>` verhindert doppelte |
 | `folders` | Ordner für genau eine Art: Listen, Activities, Rewards oder Skills. Die Elemente verweisen mit `folder_id` darauf |
+| Nur lokal: `versions` | Ersetzte Werte von Tasks und dem, was an ihnen hängt, mit ihrem Zeitstempel (Verlauf) |
 | Nur lokal: `locals`, `outbox`, `imported`, `logs` | Geräte-ID und Ordner, noch nicht geschriebene Änderungen, gelesene Dateien, Diagnose, Zugangsschlüssel der Verbindungen |
 
 **Schema erweitern.** Tabellen wachsen nur. Beim Update legt die App alles an, was in der Datei noch fehlt. Es genügt, die Tabelle zu ändern und `schemaVersion` zu erhöhen. Mitgelieferte Metriken und das Standardprofil sind auf allen Geräten gleich und werden erst mitgeschrieben, wenn sie geändert sind. Ein Backup setzt sie deshalb auf ihren Ausgangswert zurück, statt sie zu löschen.
@@ -149,6 +150,10 @@ erDiagram
 - Wird ein Subtask wieder geöffnet und ein Elternteil ist noch offen, öffnen sich von den anderen nur die mit „Automatisch abschließen“.
 - `listed` sagt, ob ein Subtask auch einzeln in Listen steht. Der Schalter der Ansicht zeigt zusätzlich alle anderen.
 - Teile von Vorlagen behalten einen Elternteil, denn Auslösen kopiert einen Baum.
+
+**Löschen** setzt nur eine Markierung. Wann und auf welchem Gerät, sagt der Zeitstempel der Spalte `deleted`, daraus entsteht der Papierkorb. Zurück kommt mit einem Task, was gleichzeitig oder später mit ihm gelöscht wurde. Früher Gelöschtes bleibt gelöscht.
+
+**Verlauf.** Überschreibt ein neuer Wert einen alten, legt `Store` den alten in `versions` ab, auch wenn die Änderung von einem anderen Gerät kommt. Zusammen mit den Zeitstempeln in der Zeile ergibt das, wer wann was geändert hat. Die Tabelle bleibt auf dem Gerät und steht in keinem Backup.
 
 **Schlaf.** Metriken mit `end_day` zählen für den Tag, an dem sie enden: Beginn plus erfasste Zeit. Läge das in der Zukunft, wurde morgens nachgetragen, und die Uhrzeit des Eintrags ist das Ende. Importierte Tageswerte behalten den Tag, den der Dienst nennt.
 
@@ -285,19 +290,22 @@ Syncthing überträgt nur Dateien. Die App sorgt dafür, dass nie zwei Geräte d
 ```text
 <Sync-Ordner>/
 ├─ <geräte-id>/
-│  ├─ <zeitstempel>.jsonl
-│  └─ <zeitstempel>.jsonl
+│  ├─ <zeitstempel>.jsonl  Gesamtstand
+│  ├─ <zeitstempel>.jsonl  Änderungen seitdem
+│  └─ status.json          wann zuletzt da, Schema, was es gelesen hat
 └─ eingang/
    └─ notiz.txt          von Hand oder einem Skript, wird gelesen und gelöscht
 ```
 
-**Schreiben.** Kurz nach einer Änderung schreibt das Gerät die neuen Änderungen in eine neue Datei: erst unter temporärem Namen, dann umbenannt. Vorhandene Dateien ändern sich nie. Die letzte Zeile nennt die Anzahl der Zeilen. Fehlt sie, wird die Datei später erneut gelesen.
+**Schreiben.** Kurz nach einer Änderung schreibt das Gerät die neuen Änderungen in eine neue Datei: erst unter temporärem Namen, dann umbenannt. Vorhandene Dateien mit Änderungen ändern sich nie. Die letzte Zeile nennt die Anzahl der Zeilen. Fehlt sie, wird die Datei später erneut gelesen.
 
 **Lesen.** Beim Start, beim Zurückkehren in die App und alle 15 Sekunden bei offener App liest das Gerät alle noch unbekannten Dateien der anderen.
 
 **Zusammenführen.** Jedes Feld hat einen Zeitstempel (Hybrid Logical Clock: Uhrzeit, Zähler, Gerät). Der jüngere gewinnt, unabhängig von der Reihenfolge des Einlesens. Unbekannte Tabellen und Felder einer neueren Version halten den Import an, bis das Gerät aktualisiert ist.
 
-**Verdichten.** Hat ein Gerät zu viele Dateien, schreibt es seinen Gesamtstand als neue Datei und löscht danach die eigenen alten. Eine Abstimmung zwischen den Geräten ist nicht nötig, weil der Gesamtstand alle Feld-Zeitstempel enthält. Neue Geräte lesen denselben Weg ein.
+**Verdichten.** Hat ein Gerät zu viele Dateien, fasst es alles seit seinem letzten Gesamtstand in einer neuen Datei zusammen und löscht danach die übrigen. Den Gesamtstand selbst schreibt es nur neu, wenn die Änderungen halb so groß sind wie er oder er älter als 90 Tage ist. So überträgt Syncthing ihn selten. Eine Abstimmung zwischen den Geräten ist nicht nötig, weil der Gesamtstand alle Feld-Zeitstempel enthält. Neue Geräte lesen denselben Weg ein.
+
+**Status der Geräte.** Nach jedem Abgleich schreibt das Gerät `status.json`, wenn sich darin etwas ändert, sonst einmal je Stunde. Geräte mit Schema 18 oder älter haben keine, von ihnen zählt der Name der jüngsten Datei. Daraus entstehen die Seite „Geräte“ und die Hinweise.
 
 **Eingang.** Nach einem Abgleich ohne neue Dateien, also mit aktuellen Listen und Namen, liest das Gerät die Textdateien im Unterordner `eingang`. Alle Geräte tun das, ohne sich abzustimmen:
 
@@ -315,7 +323,9 @@ Syncthing überträgt nur Dateien. Die App sorgt dafür, dass nie zwei Geräte d
 
 **Android.** Die App greift direkt auf den Ordner zu (Berechtigung „Zugriff auf alle Dateien“). Bei geschlossener App liest sie ihn etwa alle 15 Minuten. Im Energiesparen fasst Android solche Läufe zusammen, dann dauert es länger. Ein Task vom PC sollte deshalb nicht erst Minuten vor seiner Erinnerung entstehen.
 
-**Backup.** Eine Datei mit dem Gesamtstand im selben Format, von Hand oder regelmäßig in einen Ordner des Geräts. Automatisch gelöscht werden nur eigene, ältere Backups. Beim Wiederherstellen werden ihre Werte als neue Änderungen geschrieben, damit alle Geräte dem folgen.
+**Backup.** Eine Datei mit dem Gesamtstand im selben Format, von Hand oder regelmäßig in einen Ordner des Geräts. Automatisch gelöscht werden nur eigene, ältere Backups. Beim Wiederherstellen werden ihre Werte als neue Änderungen geschrieben, damit alle Geräte dem folgen. Für Einzelnes sucht `Backup.plan` das Gewählte, alles darin und das, ohne das es nicht auskommt, etwa die Activity eines Ziels.
+
+**Export.** Läuft nach dem Backup, im Vordergrund und im Hintergrund. Einträge werden Monat für Monat gelesen, Monate ohne Änderung nicht neu geschrieben.
 
 ## 6. Android
 
@@ -400,23 +410,30 @@ flowchart LR
 
 ## 10. Leistung nach Jahren
 
-Gemessen am 28.12.2026 auf einem Server mit erfundenen Daten: 8 erledigte Tasks und 12 Einträge am Tag, zusammen bis zu 87.600 Werte. Ein Handy braucht grob das Zwei- bis Vierfache, das ist eine Schätzung.
+Gemessen am 30.12.2026 mit `test/load.dart` auf einem Server, mit erfundenen Daten aus zehn Jahren: 10.000 Tasks, 100.000 Einträge mit je zwei Werten und einer Buchung. Die Datenbank ist 101 MB groß. Ein Handy braucht grob das Zwei- bis Vierfache, das ist eine Schätzung. Die Messung auf einem echten Handy steht aus.
 
-| | 5 Jahre | 10 Jahre |
+| | Vor M20 | Jetzt |
 |---|---|---|
-| Erledigte Tasks, Einträge | 14.600 und 21.900 | 29.200 und 43.800 |
-| Datenbank | 15 MB | 30 MB |
-| Neu laden nach jeder Änderung, vorher | 68 ms | 115 ms |
-| Neu laden nach jeder Änderung, jetzt | 36 ms | 46 ms |
-| Goal über alle Einträge | 29 ms | 62 ms |
-| Suche in allem Erledigten | 0,35 s | 0,65 s |
-| Gesamtstand schreiben (nach 200 Dateien, Backup) | 1,1 s, 27 MB | 2,3 s, 55 MB |
-| Erster Abgleich eines neuen Geräts | 10 s | 20 s |
+| Erster Abgleich eines neuen Geräts | nach 4 min abgebrochen | 13 s |
+| Gesamtstand schreiben (Backup, 64 MB) | nicht gemessen | 8 s |
+| Verdichten nach 200 Dateien | nicht gemessen | 0,3 s |
+| Neu laden nach jeder Änderung | nicht gemessen | 50 ms |
+| Goal über alle Einträge | nicht gemessen | 30 bis 400 ms, beim ersten Mal länger |
+| Verlauf 14 Tage, 12 Wochen | 0,13 und 0,26 s | 0,1 und 0,1 s |
+| Verlauf 12 Monate, 6 Jahre | 1,0 und 4,6 s | 0,5 und 2,6 s |
+| Suche in allem Erledigten | nicht gemessen | 0,6 s |
+| Papierkorb | – | 60 ms |
+| Export in allen Formaten | – | 20 s |
+| Datenbank öffnen, dann „Heute“ zeigen (Debug) | nicht gemessen | 2,5 s |
 
-**Was gebremst hat:** Nach jeder Änderung las die App alle Listenzuordnungen, Ziele, Erinnerungen und Tags, auch die längst erledigter Tasks. Jetzt liest sie nur, was zu geladenen Tasks gehört. Geladen ist alles Offene und was in den letzten 14 Tagen erledigt wurde.
+Mit einem Zehntel der Daten dauerte der erste Abgleich vorher 22 s und jetzt 1,9 s, das Verdichten 0,9 und 0,2 s.
+
+**Was gebremst hat**
+- Beim Einlesen ging jede Zeile einzeln zur Datenbank und zurück. Jetzt sind es 1000 auf einmal.
+- Beim Verdichten wurde jedes Mal der ganze Gesamtstand geschrieben und übertragen. Jetzt bleibt er liegen (Abschnitt 5).
+- Der Verlauf las jeden Eintrag so oft, wie er Werte hat, und fand Tage ohne Index. Jetzt gibt es eine Abfrage je Tabelle und den Index `entries_day`.
+- Nach einer Änderung liest die App nur, was zu geladenen Tasks gehört. Geladen ist alles Offene und was in den letzten 14 Tagen erledigt wurde.
 
 **Kein Verdichten der Einträge.** Einzelne Einträge zu Tageswerten zusammenzufassen spart wenig, nimmt aber viel: Korrekturen, Sätze, Tags, Bestwerte und zurückgenommene Buchungen brauchen das Original. Dazu müssten sich alle Geräte einig sein, was wann verdichtet wird.
 
-**Falls es doch zäh wird,** in dieser Reihenfolge:
-1. Den Gesamtstand beim Abgleich in Jahresdateien teilen. Alte Jahre ändern sich kaum und würden nicht jedes Mal neu geschrieben. Das ist der erste Wert, der wirklich mitwächst.
-2. Tagessummen je Activity und Metrik in einer lokalen Tabelle halten (Rollup). Sie wird nicht abgeglichen und lässt sich jederzeit aus den Einträgen neu berechnen.
+**Falls es doch zäh wird,** Tagessummen je Activity und Metrik in einer lokalen Tabelle halten (Rollup). Sie wird nicht abgeglichen und lässt sich jederzeit aus den Einträgen neu berechnen. Davon hätten die langen Zeiträume im Verlauf am meisten.
