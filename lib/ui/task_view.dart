@@ -10,6 +10,7 @@ import '../data/tree.dart';
 import 'codes.dart';
 import 'breaks.dart';
 import 'common.dart';
+import 'devices_page.dart';
 import 'icons.dart';
 import 'profiles.dart';
 import 'quick_add.dart';
@@ -258,7 +259,7 @@ class TaskViewPage extends ConsumerWidget {
                     constraints: const BoxConstraints(maxWidth: 760),
                     child: const Padding(
                       padding: EdgeInsets.fromLTRB(12, 0, 12, 4),
-                      child: BreakBanner(),
+                      child: Column(children: [DeviceBanner(), BreakBanner()]),
                     ),
                   ),
                 ),

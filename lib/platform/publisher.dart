@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/dates.dart';
 import '../core/units.dart';
 import '../data/db.dart';
+import '../data/devices.dart';
 import '../data/ledger.dart';
 import '../data/places.dart';
 import '../data/prompts.dart';
@@ -36,6 +37,7 @@ final loaded = Provider(
         ref.read(shopRowsProvider.future),
         ref.read(placesProvider.future),
         ref.read(placeTriggersProvider.future),
+        ref.read(devicesProvider.future),
         ref.read(prompter).ready(),
       ]),
 );
@@ -131,6 +133,15 @@ class Publisher {
         ),
       for (final s in ref.read(prompter).open().take(50)) ?questionNote(ref, s),
       ?await _quickInput(now),
+      for (final t in ref.read(troublesProvider))
+        Note(
+          'device:${t.device.id}',
+          Channel.reminder,
+          t.title,
+          body: t.hint,
+          at: t.at,
+          payload: 'devices',
+        ),
     ];
   }
 

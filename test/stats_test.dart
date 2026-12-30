@@ -393,7 +393,8 @@ void main() {
           await h.tasks.tagNamed('Kraft', colors: [1]),
         },
       );
-      final lines = (await exportCsv(h.store.db)).split('\r\n');
+      final export = await Export.load(h.store.db);
+      final lines = (await export.entriesCsv().join()).split('\r\n');
       expect(
         lines.first,
         '\uFEFFTag;Beginn;Ende;Activity;Task;Satz;Zeit in min;Distanz in km;'
@@ -404,7 +405,7 @@ void main() {
         lines[3],
         '2026-12-23;07:05;07:05;Bankdrücken;;2;;;10;22,5;Kraft;"Gut; ""locker"""',
       );
-      final json = jsonDecode(await exportJson(h.store.db)) as Map;
+      final json = jsonDecode(await export.json().join()) as Map;
       expect((json['entries'] as List).last['sets'], [
         {'Wiederholungen': 12, 'Gewicht': 20000},
         {'Wiederholungen': 10, 'Gewicht': 22500},

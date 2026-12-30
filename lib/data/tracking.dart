@@ -262,11 +262,11 @@ class Tracked {
   /// The single values of a metric, one per set.
   Iterable<double> all(String metric) => sets.map((s) => s[metric]).nonNulls;
 
-  void _add(EntryValue v) {
-    while (sets.length <= v.setIndex) {
+  void _add(String metric, int set, double value) {
+    while (sets.length <= set) {
       sets.add({});
     }
-    sets[v.setIndex][v.metricId] = v.value;
+    sets[set][metric] = value;
   }
 
   String describe(List<Measure> measures) => [
@@ -413,42 +413,68 @@ final spanProvider = StreamProvider.autoDispose.family<List<Tracked>, Span>((
 });
 
 /// Entries with their values, latest first.
-Stream<List<Tracked>> watchTracked(Db db, Expression<bool> where) {
-  final e = db.entries, v = db.entryValues, m = db.metrics, t = db.tasks;
-  final x = db.taggings;
-  // Joining them would repeat every value.
+Stream<List<Tracked>> watchTracked(Db db, Expression<bool> where) => db
+    .customSelect(
+      "SELECT 'entries'",
+      readsFrom: {
+        db.entries,
+        db.entryValues,
+        db.metrics,
+        db.tasks,
+        db.taggings,
+      },
+    )
+    .watch()
+    .asyncMap((_) => db.transaction(() => _tracked(db, where)));
+
+/// One query for each table. Joining them would repeat every entry for each of
+/// its values, which takes twice as long with those of many years.
+Future<List<Tracked>> _tracked(Db db, Expression<bool> where) async {
+  final e = db.entries, v = db.entryValues, x = db.taggings;
+  where = e.deleted.not() & where;
   final tags = subqueryExpression<String>(
     db.selectOnly(x)
       ..addColumns([x.tagId.groupConcat(separator: ' ')])
       ..where(x.owner.equalsExp(e.id) & x.deleted.not()),
   );
-  final query =
-      db.select(e).join([
-          leftOuterJoin(v, v.entryId.equalsExp(e.id) & v.deleted.not()),
-          leftOuterJoin(m, m.id.equalsExp(v.metricId)),
-          leftOuterJoin(t, t.id.equalsExp(e.taskId)),
-        ])
-        ..addColumns([tags])
-        ..where(e.deleted.not() & where)
-        ..orderBy([
-          OrderingTerm.desc(e.startedAt),
-          OrderingTerm.asc(v.setIndex),
-        ]);
-  return query.watch().map((rows) {
-    final result = <String, Tracked>{}, how = <String, Aggregation>{};
-    for (final row in rows) {
-      final entry = row.readTable(e), value = row.readTableOrNull(v);
-      final tracked = result[entry.id] ??= Tracked(
-        entry,
-        task: row.readTableOrNull(t),
+  final how = {
+    for (final m in await db.select(db.metrics).get()) m.id: m.aggregation,
+  };
+  final from = db.selectOnly(e, distinct: true)
+    ..addColumns([e.taskId])
+    ..where(where & e.taskId.isNotNull());
+  final tasks = {
+    for (final t in await (db.select(
+      db.tasks,
+    )..where((t) => t.id.isInQuery(from))).get())
+      t.id: t,
+  };
+  final result = {
+    for (final row
+        in await (db.select(e).join([])
+              ..addColumns([tags])
+              ..where(where)
+              ..orderBy([OrderingTerm.desc(e.startedAt)]))
+            .get())
+      row.readTable(e).id: Tracked(
+        row.readTable(e),
+        task: tasks[row.readTable(e).taskId],
         tags: {...?row.read(tags)?.split(' ')},
         how: how,
-      );
-      if (row.readTableOrNull(m) case final m?) how[m.id] = m.aggregation;
-      if (value != null) tracked._add(value);
-    }
-    return result.values.toList();
-  });
+      ),
+  };
+  // CROSS keeps SQLite from going through all values there are.
+  final values = db.selectOnly(e).join([crossJoin(v)])
+    ..addColumns([v.entryId, v.metricId, v.setIndex, v.value])
+    ..where(where & v.entryId.equalsExp(e.id) & v.deleted.not());
+  for (final row in await values.get()) {
+    result[row.read(v.entryId)]?._add(
+      row.read(v.metricId)!,
+      row.read(v.setIndex)!,
+      row.read(v.value)!,
+    );
+  }
+  return result.values.toList();
 }
 
 extension SessionTime on Session {

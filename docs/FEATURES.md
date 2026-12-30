@@ -1,6 +1,6 @@
 # Feature-Liste
 
-Stand: 29.12.2026. Begriffe sind in [ARCHITECTURE.md](ARCHITECTURE.md#1-begriffe) definiert, die Reihenfolge steht in [ROADMAP.md](ROADMAP.md).
+Stand: 30.12.2026. Begriffe sind in [ARCHITECTURE.md](ARCHITECTURE.md#1-begriffe) definiert, die Reihenfolge steht in [ROADMAP.md](ROADMAP.md).
 
 1. [Fertig](#fertig): umgesetzt
 2. [Aktiv dagegen entschieden](#aktiv-dagegen-entschieden): kommt bewusst nicht
@@ -46,6 +46,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | TSK-10 | Weitere Endzustände | „Wird nicht erledigt“ und „Verpasst“ neben „Erledigt“ | S | Base | S | TSK-01 | Nötig für TPL-04 und ehrliche Statistik |
 | TSK-11 | Mehrfachauswahl | Mehrere Tasks verschieben, planen, abhaken | S | Fertig | M | UIX-02 | Häufige Aktion von Power-Usern |
 | TSK-14 | Zeitschätzung | Erwartete Dauer, Vergleich mit getrackter Zeit („12 / 30 min“). Tasks mit Dauer oder getrackter Zeit haben die Tracken-Taste | S, L | Fertig | S | TRK-08 | Kleine Ergänzung mit Planungsnutzen, kein Zielwert |
+| TSK-16 | Papierkorb | Gelöschtes aller Art ansehen, durchsuchen und auch Monate später zurückholen, mit allem, was dazugehört | E | Fertig | S | TSK-07, SYN-02 | Die Daten bleiben ohnehin markiert erhalten, erreichbar war bisher nur das kurze „Rückgängig“ |
 | TSK-18 | Mehrere Elternteile | Ein Task gehört zu mehreren Projekten. Abgeschlossen wird er mit dem letzten offenen von ihnen | N | Fertig | L | TSK-02, TSK-08 | Ausdrücklich gefordert |
 | TSK-19 | Subtasks aus vorhandenen Tasks | Auswahl nach Listen, auch ganze Listen auf einmal | N | Fertig | M | TSK-03 | Ausdrücklich gefordert |
 | TSK-20 | Subtask in Listen zeigen | Schalter je Subtask. An, wenn ein vorhandener Task zum Subtask wird, sonst aus | N | Fertig | S | TSK-05 | Ausdrücklich gefordert. Ergänzt den Schalter der Ansicht |
@@ -252,8 +253,12 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | SYN-06 | Konflikte | Zusammenführen pro Feld, die jüngere Änderung gewinnt | P, S | Base | S | SYN-02 | Folgt aus Ordner-Sync |
 | SYN-07 | Verdichten | Viele eigene Dateien durch einen Gesamtstand ersetzen | P, S | Base | S | SYN-05 | Sonst wächst der Ordner endlos |
 | SYN-12 | Export | CSV und JSON zur Auswertung | S | Fertig | S | ACT-06 | Deine Daten bleiben nutzbar |
+| SYN-13 | Änderungsverlauf | Je Task: welches Feld wann auf welchem Gerät geändert wurde, jede Änderung lässt sich einzeln zurücknehmen | E | Fertig | S | SYN-02 | Fällt fast nebenbei ab |
 | SYN-15 | Abgleich im Hintergrund | Android liest den Ordner auch bei geschlossener App ein | E | Fertig | M | SYN-05 | Base gleicht beim Öffnen und im Vordergrund ab. Für Erinnerungen auf mehreren Geräten reicht das nicht |
 | SYN-16 | Packs | Ausgewählte Listen, Tasks, Vorlagen, Activities, Skills, Rewards, Ansichten und Tags eines Profils als Datei weitergeben und importieren. Sechs sind dabei, vier zum Einstieg und zwei zum Testen | N | Fertig | L | SYN-02, PRF-01 | Ausdrücklich gefordert, macht fertige Konfigurationen austauschbar |
+| SYN-17 | Automatischer Export | Tasks und Einträge stündlich, täglich oder wöchentlich als Markdown, CSV oder JSON in einen Ordner schreiben | E | Fertig | S | SYN-04, SYN-12 | Für Obsidian, Excel oder eigene Skripte. Gegenstück zur Eingangsdatei |
+| SYN-18 | Einzelnes aus dem Backup holen | Eine Liste, einen Task, eine Activity oder anderes zurückholen, statt alles zurückzusetzen | E | Fertig | M | SYN-03, SYN-16 | Ein Backup setzt sonst immer alle Geräte zurück |
+| SYN-19 | Status der Geräte | Je Gerät: zuletzt da, Version der Daten, offene Dateien. Hinweis in „Heute“ und als Benachrichtigung, wenn eines tagelang schweigt oder eine andere Version hat | E | Fertig | S | SYN-05, PLT-09 | Eine ältere App hält das Einlesen an. Bisher merkte man das nur an fehlenden Daten |
 
 ### 14. Statistik und Rückblick
 
@@ -275,6 +280,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | PLT-05 | Windows-Version | Desktop als zweites Gerät | N, P | Base | M | SYN-05, UIX-12 | Von dir festgelegt: mehrere Android-Geräte und Windows |
 | PLT-09 | Diagnoseseite | Anstehende Alarme, Geofences, letzte Importe, Fehler | E | Fertig | S | PLT-03 | Macht Hintergrundverhalten sichtbar und testbar |
 | PLT-10 | Browser-Version | Dieselbe App im Browser. Chrome und Edge gleichen über denselben Ordner ab, andere Browser über Backups | N | Fertig | L | SYN-05, PLT-05 | Ausdrücklich gefordert. Läuft am PC auch ohne Visual Studio |
+| PLT-11 | Große Datenmengen | Start, Listen, Verlauf und Abgleich mit 10.000 Tasks und 100.000 Einträgen messen und Engpässe beheben | E | Fertig | M | SYN-05, STA-01 | Die Werte vom Handy stehen in der [Architektur](ARCHITECTURE.md#10-leistung-nach-jahren) |
 
 ## Aktiv dagegen entschieden
 
@@ -336,7 +342,6 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 |---|---|---|---|---|---|---|---|
 | TSK-12 | Anhänge | Bilder, Dateien und Links am Task | M, S | Optional | M | TSK-01 | Dateien machen den Ordner-Sync deutlich schwerer |
 | TSK-13 | Abhängigkeiten | Task ist blockiert, bis ein anderer fertig ist | S | Optional | M | TSK-01 | Reihenfolge und Subtasks decken viel ab |
-| TSK-16 | Papierkorb | Gelöschtes ansehen und auch später zurückholen | E | Geplant (M20) | S | TSK-07, SYN-02 | Die Daten bleiben ohnehin markiert erhalten, erreichbar ist bisher nur das kurze „Rückgängig“ |
 | TSK-17 | Verweise | `[[Titel]]` in der Beschreibung verlinkt Tasks, Listen und Activities. Das Ziel zeigt, wo es erwähnt wird | E | Optional | M | INP-08 | Zusammenhänge, die kein Elternteil und keine Liste ausdrückt |
 
 ### 2. Templates, Auslöser und Wiederholung
@@ -446,10 +451,6 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 |---|---|---|---|---|---|---|---|
 | SYN-08 | Verschlüsselte Sync-Dateien | Schutz bei fremdem Speicher | P | Optional | M | SYN-05 | Syncthing verschlüsselt den Transport bereits |
 | SYN-09 | WebDAV, Cloud-APIs, IPFS | Weitere Transportwege | P, S | Nicht geplant | L | SYN-05 | Syncthing ist gesetzt. Das Dateiformat lässt es offen |
-| SYN-13 | Änderungsverlauf | Frühere Stände eines Tasks ansehen | E | Geplant (M20) | S | SYN-02 | Fällt fast nebenbei ab |
-| SYN-17 | Automatischer Export | Tasks und Einträge regelmäßig als Markdown oder CSV in einen Ordner schreiben | E | Geplant (M20) | S | SYN-04, SYN-12 | Für Obsidian, Excel oder eigene Skripte. Gegenstück zur Eingangsdatei |
-| SYN-18 | Einzelnes aus dem Backup holen | Eine Liste oder Activity zurückholen, statt alles zurückzusetzen | E | Geplant (M20) | M | SYN-03, SYN-16 | Ein Backup setzt bisher immer alle Geräte zurück |
-| SYN-19 | Status der Geräte | Je Gerät: zuletzt gesehen, Version der App, offene Dateien. Hinweis, wenn eines tagelang schweigt | E | Geplant (M20) | S | SYN-05, PLT-09 | Eine ältere App hält das Einlesen an. Bisher merkt man das nur an fehlenden Daten |
 
 ### 14. Statistik und Rückblick
 
@@ -468,6 +469,5 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 |---|---|---|---|---|---|---|---|
 | PLT-06 | iOS, macOS, Linux | Weitere Plattformen | P, S | Nicht geplant | L | – | Android, Windows und Browser reichen |
 | PLT-07 | Uhren-App | Eigene App für Wear OS oder Garmin | E | Nicht geplant | L | – | Health Connect liefert die Uhrdaten |
-| PLT-11 | Große Datenmengen | Start, Listen, Verlauf und Abgleich mit 10.000 Tasks und 100.000 Einträgen messen und Engpässe beheben | E | Geplant (M20) | M | SYN-05, STA-01 | Auf dem Server gemessen und beschleunigt, siehe [Architektur](ARCHITECTURE.md#10-leistung-nach-jahren). Offen sind die Messung auf einem echten Handy und der Gesamtstand beim Abgleich |
 | PLT-12 | App-Sperre | Öffnen mit Fingerabdruck, wahlweise nur für einzelne Profile | E | Optional | S | PRF-01 | Schützt, wenn das Handy herumgereicht wird |
 | PLT-13 | Update über den Sync-Ordner | Liegt eine neuere APK im Ordner, bietet die App die Installation an | E | Optional | M | SYN-05, SYN-19 | Alle Geräte kommen gemeinsam auf denselben Stand. Hängt an der Entwicklerprüfung von Android, siehe Roadmap |

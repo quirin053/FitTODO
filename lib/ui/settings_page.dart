@@ -14,6 +14,7 @@ import '../core/routine.dart';
 import '../core/units.dart';
 import '../data/backup.dart';
 import '../data/db.dart';
+import '../data/devices.dart';
 import '../data/export.dart';
 import '../data/folder.dart';
 import '../data/ledger.dart';
@@ -30,13 +31,17 @@ import 'activity_page.dart';
 import 'breaks.dart';
 import 'common.dart';
 import 'connections.dart';
+import 'devices_page.dart';
 import 'diagnosis_page.dart';
+import 'edits_page.dart';
+import 'from_backup_page.dart';
 import 'packs_page.dart';
 import 'places.dart';
 import 'profiles.dart';
 import 'rewards_page.dart';
 import 'task_menu.dart';
 import 'training_page.dart';
+import 'trash_page.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -70,6 +75,7 @@ class SettingsPage extends ConsumerWidget {
                   children: [
                     backup.tile,
                     const _AutoBackup(),
+                    const _AutoExport(),
                     for (final c in more) c.tile,
                     ListTile(
                       leading: const Icon(Icons.bedtime_outlined),
@@ -430,14 +436,31 @@ List<Command> settingsCommands(BuildContext context, WidgetRef ref) {
           children: [
             SheetAction(
               Icons.table_chart_outlined,
-              'CSV',
-              () => _exportData(context, ref, 'csv', exportCsv),
-              hint: 'Einträge, eine Zeile je Satz, für Excel',
+              'Einträge als CSV',
+              () => _exportData(context, ref, 'csv', (e) => e.entriesCsv()),
+              hint: 'Eine Zeile je Satz, für Excel',
+            ),
+            SheetAction(
+              Icons.table_chart_outlined,
+              'Tasks als CSV',
+              () => _exportData(context, ref, 'csv', (e) => e.tasksCsv()),
+              hint: 'Offene und erledigte, für Excel',
+            ),
+            SheetAction(
+              Icons.notes,
+              'Offene Tasks als Markdown',
+              () => _exportData(
+                context,
+                ref,
+                'md',
+                (e) => Stream.value(e.tasksMarkdown()),
+              ),
+              hint: 'Nach Listen, für Obsidian',
             ),
             SheetAction(
               Icons.data_object,
               'JSON',
-              () => _exportData(context, ref, 'json', exportJson),
+              () => _exportData(context, ref, 'json', (e) => e.json()),
               hint: 'Einträge und Tasks',
             ),
           ],
@@ -449,6 +472,18 @@ List<Command> settingsCommands(BuildContext context, WidgetRef ref) {
       Icons.settings_backup_restore,
       'Backup einspielen …',
       () => _import(context, ref),
+    ),
+    Command(
+      Icons.restore_page_outlined,
+      'Einzelnes aus Backup holen …',
+      () => takeFromBackup(context, ref),
+      hint: 'Zum Beispiel eine Liste, alles andere bleibt',
+    ),
+    Command(
+      Icons.delete_outline,
+      'Papierkorb',
+      () => push(const TrashPage()),
+      hint: 'Gelöschtes finden und wiederherstellen',
     ),
     Command(
       Icons.inventory_2_outlined,
@@ -481,14 +516,15 @@ List<Command> settingsCommands(BuildContext context, WidgetRef ref) {
 }
 
 Future<void> _export(BuildContext context, WidgetRef ref) async {
-  final lines = await ref.read(storeProvider).snapshot();
+  final pack = FolderSync.pack(ref.read(storeProvider).pages());
+  final text = await pack.join();
   final saved = await saveFile(
     'Backup speichern',
     'fittodo-${dayOf(DateTime.now())}.jsonl',
-    FolderSync.encode(lines.map(jsonEncode)),
+    text,
   );
   if (saved && context.mounted) {
-    showMessage(context, 'Backup mit ${lines.length} Datensätzen gespeichert');
+    showMessage(context, 'Backup gespeichert');
   }
 }
 
@@ -496,9 +532,10 @@ Future<void> _exportData(
   BuildContext context,
   WidgetRef ref,
   String type,
-  Future<String> Function(Db) write,
+  Stream<String> Function(Export) write,
 ) async {
-  final text = await write(ref.read(storeProvider).db);
+  final export = await Export.load(ref.read(storeProvider).db);
+  final text = await write(export).join();
   final name = 'fittodo-${dayOf(DateTime.now())}.$type';
   if (await saveFile('Exportieren', name, text) && context.mounted) {
     showMessage(context, 'Export gespeichert');
@@ -553,7 +590,7 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
 }
 
 /// Asks for a folder that the app can also reach in the background.
-Future<String?> _chooseFolder(BuildContext context, String title) async {
+Future<String?> chooseFolder(BuildContext context, String title) async {
   if (isAndroid &&
       !await Permission.manageExternalStorage.request().isGranted) {
     if (context.mounted) {
@@ -570,26 +607,131 @@ class _AutoBackup extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(backupProvider).value, store = ref.watch(storeProvider);
+    final s = ref.watch(backupProvider).value;
+    return _Regular(
+      'backup',
+      icon: Icons.update,
+      title: 'Automatisches Backup',
+      hint: 'Regelmäßig in einen Ordner dieses Geräts',
+      ask: 'Ordner für Backups',
+      folder: s?.folder,
+      error: s?.error,
+      last: s?.last == null
+          ? 'noch keines'
+          : whenLabel(s!.last!, dayOf(DateTime.now())),
+      choices: [
+        (
+          'backupDays',
+          s?.days ?? 1,
+          const {1: 'Täglich', 7: 'Wöchentlich', 30: 'Monatlich'},
+        ),
+        (
+          'backupKeep',
+          s?.keep ?? 7,
+          {
+            for (final n in const [3, 7, 14, 30]) n: '$n behalten',
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// Files for other programs.
+class _AutoExport extends ConsumerWidget {
+  const _AutoExport();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(exportProvider).value;
+    final formats = s?.formats ?? const {};
+    return _Regular(
+      'export',
+      icon: Icons.drive_file_move_outlined,
+      title: 'Automatischer Export',
+      hint: 'Regelmäßig als Markdown, CSV oder JSON, zum Beispiel für Obsidian',
+      ask: 'Ordner für den Export',
+      folder: s?.folder == null ? null : '${s!.folder}/$exportFolder',
+      error: s?.error,
+      last: s?.last == null ? 'noch keiner' : momentLabel(s!.last!),
+      choices: [
+        (
+          'exportDays',
+          s?.days ?? 1,
+          const {0: 'Stündlich', 1: 'Täglich', 7: 'Wöchentlich'},
+        ),
+      ],
+      more: (set) => [
+        for (final f in ExportFormat.values)
+          Tooltip(
+            message: f.hint,
+            child: FilterChip(
+              label: Text(f.label),
+              selected: formats.contains(f),
+              onSelected: (on) => set({
+                'exportFormats': [
+                  for (final x in ExportFormat.values)
+                    if (x == f ? on : formats.contains(x)) x.name,
+                ].join(' '),
+              }),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+typedef _Save = Future<void> Function(Map<String, String?> values);
+
+/// Something this device writes into a folder from time to time. Its settings
+/// begin with [name].
+class _Regular extends ConsumerWidget {
+  const _Regular(
+    this.name, {
+    required this.icon,
+    required this.title,
+    required this.hint,
+    required this.ask,
+    required this.folder,
+    required this.error,
+    required this.last,
+    required this.choices,
+    this.more,
+  });
+
+  final String name, title, hint, ask, last;
+  final IconData icon;
+  final String? folder, error;
+  final List<(String key, int value, Map<int, String>)> choices;
+  final List<Widget> Function(_Save set)? more;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final store = ref.watch(storeProvider);
     final scheme = Theme.of(context).colorScheme;
+    // Everything new shows its effect at once.
     Future<void> set(Map<String, String?> values) async {
-      for (final MapEntry(:key, :value) in values.entries) {
+      for (final MapEntry(:key, :value) in {
+        ...values,
+        '${name}Last': null,
+        '${name}State': null,
+      }.entries) {
         await store.setLocal(key, value);
       }
       await ref.read(syncProvider.notifier).restart();
     }
 
     Future<void> choose() async {
-      final path = await _chooseFolder(context, 'Ordner für Backups');
-      if (path != null) await set({'backupDir': path, 'backupLast': null});
+      final path = await chooseFolder(context, ask);
+      if (path != null) await set({'${name}Dir': path});
     }
 
     if (!Folder.supported) return const SizedBox();
-    if (s?.folder == null) {
+    if (folder == null) {
       return ListTile(
-        leading: const Icon(Icons.update),
-        title: const Text('Automatisches Backup …'),
-        subtitle: const Text('Regelmäßig in einen Ordner dieses Geräts'),
+        leading: Icon(icon),
+        title: Text('$title …'),
+        subtitle: Text(hint),
         onTap: choose,
       );
     }
@@ -597,49 +739,35 @@ class _AutoBackup extends ConsumerWidget {
       children: [
         ListTile(
           leading: Icon(
-            s!.error == null ? Icons.update : Icons.warning_amber,
-            color: s.error == null ? null : scheme.error,
+            error == null ? icon : Icons.warning_amber,
+            color: error == null ? null : scheme.error,
           ),
-          title: const Text('Automatisches Backup'),
-          subtitle: Text(
-            '${s.folder}\n'
-            '${s.error ?? 'Zuletzt: ${s.last == null ? 'noch keines' : whenLabel(s.last!, dayOf(DateTime.now()))}'}',
-          ),
+          title: Text(title),
+          subtitle: Text('$folder\n${error ?? 'Zuletzt: $last'}'),
           onTap: choose,
           trailing: IconButton(
-            tooltip: 'Automatisches Backup beenden',
+            tooltip: '$title beenden',
             icon: const Icon(Icons.close),
-            onPressed: () => set({'backupDir': null, 'backupError': null}),
+            onPressed: () => set({'${name}Dir': null, '${name}Error': null}),
           ),
         ),
         Padding(
           padding: const EdgeInsets.only(left: 56, right: 16, bottom: 8),
           child: Wrap(
             spacing: 16,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              for (final (key, value, choices) in [
-                (
-                  'backupDays',
-                  s.days,
-                  {1: 'Täglich', 7: 'Wöchentlich', 30: 'Monatlich'},
-                ),
-                (
-                  'backupKeep',
-                  s.keep,
-                  {
-                    for (final n in const [3, 7, 14, 30]) n: '$n behalten',
-                  },
-                ),
-              ])
+              for (final (key, value, labels) in choices)
                 DropdownButton<int>(
                   value: value,
                   underline: const SizedBox(),
                   items: [
-                    for (final MapEntry(:key, :value) in choices.entries)
+                    for (final MapEntry(:key, :value) in labels.entries)
                       DropdownMenuItem(value: key, child: Text(value)),
                   ],
                   onChanged: (v) => set({key: '$v'}),
                 ),
+              ...?more?.call(set),
             ],
           ),
         ),
@@ -652,10 +780,7 @@ class _SyncCard extends ConsumerWidget {
   const _SyncCard();
 
   Future<void> _choose(BuildContext context, WidgetRef ref) async {
-    final path = await _chooseFolder(
-      context,
-      'Ordner, den Syncthing abgleicht',
-    );
+    final path = await chooseFolder(context, 'Ordner, den Syncthing abgleicht');
     if (path != null) await ref.read(syncProvider.notifier).setFolder(path);
   }
 
@@ -715,6 +840,15 @@ class _SyncCard extends ConsumerWidget {
               'Textdateien im Unterordner „eingang“ werden zu Tasks, einer je '
               'Zeile mit Kurzsyntax. Danach wird die Datei gelöscht.',
             ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.devices),
+            title: const Text('Geräte'),
+            subtitle: Text(switch (ref.watch(troublesProvider)) {
+              [] => 'Wer zuletzt da war und was noch fehlt',
+              final all => all.map((t) => t.title).join('\n'),
+            }),
+            onTap: () => openDevices(context),
           ),
           ListTile(
             leading: const Icon(Icons.link_off),

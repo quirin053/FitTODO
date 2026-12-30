@@ -135,6 +135,7 @@ class Notifications {
       _ready ??= _init(onOpen);
 
   Future<void> _init(void Function(String payload)? onOpen) async {
+    String? opened;
     _works =
         await _plugin.initialize(
           settings: const InitializationSettings(
@@ -146,7 +147,7 @@ class Notifications {
             ),
           ),
           onDidReceiveNotificationResponse: (r) => r.actionId == null
-              ? onOpen?.call(r.payload ?? '')
+              ? onOpen?.call(opened = r.payload ?? '')
               : onNotificationAction(r),
           onDidReceiveBackgroundNotificationResponse: onNotificationAction,
         ) ??
@@ -154,7 +155,9 @@ class Notifications {
     if (onOpen == null) return;
     final launch = await _plugin.getNotificationAppLaunchDetails();
     if (launch?.didNotificationLaunchApp ?? false) {
-      onOpen(launch!.notificationResponse?.payload ?? '');
+      final payload = launch!.notificationResponse?.payload ?? '';
+      // Android brings back an app it has ended and reports the tap as well.
+      if (payload != opened) onOpen(payload);
     }
   }
 

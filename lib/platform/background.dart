@@ -17,6 +17,8 @@ import 'package:workmanager/workmanager.dart';
 
 import '../data/backup.dart';
 import '../data/db.dart';
+import '../data/devices.dart';
+import '../data/export.dart';
 import '../data/importer.dart';
 import '../data/ledger.dart';
 import '../data/places.dart';
@@ -154,6 +156,7 @@ Future<void> runAlone(ProviderContainer c, String command) async {
   await c.read(commands)(command);
   await follow();
   await autoBackup(store);
+  await autoExport(store);
 
   final folder = await store.local('syncDir');
   if (folder == null) return;
@@ -169,6 +172,9 @@ Future<void> runAlone(ProviderContainer c, String command) async {
   } on NewerVersionException catch (e) {
     await store.log('$e');
   }
+  // Only now it is known how the other devices are.
+  c.invalidate(devicesProvider);
+  await c.read(publisher).run();
 }
 
 /// Waits until all providers know the latest data.
@@ -186,6 +192,8 @@ Future<void> reload(ProviderContainer c) async {
     ..listen(guidedProvider, (_, _) {})
     ..listen(voiceProvider, (_, _) {})
     ..listen(answeredProvider, (_, _) {})
+    ..listen(devicesProvider, (_, _) {})
+    ..listen(troublesProvider, (_, _) {})
     ..invalidate(rowsProvider)
     ..invalidate(sessionsProvider)
     ..invalidate(answeredProvider);
