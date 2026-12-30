@@ -40,6 +40,12 @@ FitTODO ist eine private Offline-First-App für Android, Windows und den Browser
 - Widget-Tests für die Hauptwege.
 - `schema_test.dart` prüft das Update von jeder Version in `test/schemas/`, beginnend mit 11. Nach dem Erhöhen von `schemaVersion` legt der erste Testlauf die neue Datei an, sie gehört in den Commit. Bestehende Dateien nie ändern. Wurde eine Version vor über einem Jahr abgelöst, darf ihre Datei weg.
 - Alarme und Hintergrundverhalten auf einem Gerät prüfen und nennen, was nicht geprüft wurde.
+- Wiederkehrende Prüfungen am Emulator als Ablauf für [Maestro](https://docs.maestro.dev) in `tool/emulator/` schreiben, statt sie von Hand durchzutippen. `dart run tool/emulator.dart` startet sie und nennt je Ablauf nur das Ergebnis, Bilder und Protokolle liegen danach in `build/maestro`.
+  - Nach dem Erhöhen von `schemaVersion` gehört `--update <alte.apk>` dazu: Daten in der alten Version anlegen, die neue darüber installieren, Daten wiederfinden. Die alte APK vorher aus `main` bauen und beiseitelegen.
+  - Jeder Ablauf beginnt mit leeren Daten in „FitTODO Dev“, das Skript nimmt deshalb nur einen Emulator.
+  - Maestro findet Elemente über den Text oder den Tooltip, der ganze Text muss passen (regulärer Ausdruck). Ein Task heißt dort `Titel\nHeute`, sein Kästchen nur `Titel`.
+  - Eingaben ohne Umlaute und mit Wörtern, die die Tastatur nicht verbessert: Aus „kaufen“ wurde „Laufen“.
+  - Maestro und mobile-mcp können nicht gleichzeitig laufen. Das Skript beendet den Helfer von mobile-mcp auf dem Emulator.
 - Auslöser am Emulator:
   - Ort: Google Maps im Vordergrund offen halten, sonst fragt der Emulator keine Position ab. Dann `adb emu geo fix <länge> <breite>` erst außerhalb, dann innerhalb.
   - NFC: `adb shell am start -a android.nfc.action.NDEF_DISCOVERED -d fittodo-dev://start/<id>`, bei der Release-Version `fittodo://`
@@ -51,6 +57,7 @@ FitTODO ist eine private Offline-First-App für Android, Windows und den Browser
 
 ```powershell
 dart run tool/check.dart           # Format, Analyse, Tests
+dart run tool/emulator.dart        # Abläufe am Emulator, einzeln mit Namen: timer, auszeit, tasks
 dart run build_runner build        # nach Änderungen an lib/data/db.dart
 flutter run                        # auf angeschlossenem Gerät
 flutter build apk --release

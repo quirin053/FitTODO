@@ -1,0 +1,19 @@
+# A break shows in "Heute" and ends early.
+appId: app.fittodo.dev
+---
+- runFlow: teile/start.yaml
+- tapOn: "Mehr.*"
+- scrollUntilVisible:
+    element: "Auszeiten.*"
+- tapOn: "Auszeiten.*"
+- tapOn: "Neue Auszeit"
+- inputText: "Delta"
+- hideKeyboard
+- tapOn: "Speichern"
+- assertVisible: "Delta.*"
+- back
+- tapOn: "Heute.*"
+- assertVisible: "Delta bis .*"
+- tapOn: "Beenden"
+- assertVisible: "Auszeit beendet"
+- assertNotVisible: "Delta bis .*"

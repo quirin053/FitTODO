@@ -1,0 +1,27 @@
+# A timer runs on in the notification, pauses there and goes on in the app.
+appId: app.fittodo.dev
+---
+- runFlow: teile/start.yaml
+- tapOn: "Activities.*"
+- tapOn: "Neue Activity"
+- inputText: "Gamma"
+- hideKeyboard
+- tapOn: "Zeit"
+- tapOn: "Anlegen"
+- tapOn: "Timer"
+- tapOn: "Start"
+- assertVisible: "Pause"
+- pressKey: Home
+- swipe:
+    start: 50%, 0%
+    end: 50%, 70%
+- assertVisible: ".*Gamma.*"
+- tapOn: "Pause"
+- assertVisible: "Weiter"
+- pressKey: Home
+- launchApp:
+    stopApp: false
+    permissions:
+      notifications: allow
+- assertVisible: "Start"
+- tapOn: "Speichern"
