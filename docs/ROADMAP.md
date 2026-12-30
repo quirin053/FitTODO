@@ -272,6 +272,7 @@ Von dir am 28.12.2026 vor alles andere gestellt. Gruppiert nach Thema und Aufwan
 - [x] Eine verschobene Liste nimmt ihre Unterlisten mit, eine Unterliste bleibt in ihrer Liste.
 - [x] „Code scannen“ steht auch in „Heute“.
 - [x] Vorgaben einer Liste nennen beim Tippen auch Skills und Währungen und sind in der geöffneten Liste erreichbar. „Wiederholen“ gibt es dort nicht mehr, es hätte von selbst Tasks ohne Titel angelegt.
+- [x] Unterlisten übernehmen die Vorgaben der nächsten Liste darüber, solange sie keine eigenen haben.
 - [ ] Ziehen auf einem echten Handy.
 
 ### M17: Goals und Motivation

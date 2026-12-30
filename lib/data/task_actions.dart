@@ -232,7 +232,10 @@ class TaskActions {
       store.write([changes.copyWith(id: Value(t.id))]);
 
   /// A second task next to [t] with everything below and attached to it.
-  Future<(String, Change)> duplicate(Task t) async {
+  Future<(String, Change)> duplicate(
+    Task t, {
+    List<Insertable> Function(String id)? attached,
+  }) async {
     final ids = {for (final x in tree.subtreeOf(t)) x.id: newId()};
     final rows = copy(
       tree,
@@ -268,6 +271,7 @@ class TaskActions {
                 listed: Value(t.listed),
               )
             : parent(ids[t.id]!, p.id),
+      ...?attached?.call(ids[t.id]!),
     ]);
     return (ids[t.id]!, change);
   }
@@ -556,12 +560,24 @@ class TaskActions {
           ),
   ]);
 
-  /// The template with the defaults of [list], created if there is none.
+  /// The template with the own defaults of [list], created if there is none.
+  /// It starts with what the list took over from those above it.
   Future<String> defaultsOf(TaskList list) async {
-    if (tree.defaultsOf(list.id) case final t?) return t.id;
+    if (tree.ownDefaultsOf(list.id) case final t?) return t.id;
+    final label = Value('Vorgaben: ${list.name}');
+    if (tree.defaultsOf(list.id) case final inherited?) {
+      final (id, _) = await duplicate(
+        inherited,
+        attached: (id) => [
+          TasksCompanion(id: Value(id), label: label),
+          TaskListsCompanion(id: Value(list.id), defaultsId: Value(id)),
+        ],
+      );
+      return id;
+    }
     final (id, _) = await add(
       TasksCompanion(
-        label: Value('Vorgaben: ${list.name}'),
+        label: label,
         isTemplate: const Value(true),
         profile: Value(list.profile),
       ),
@@ -576,7 +592,7 @@ class TaskActions {
       store.write(_withoutDefaults(list));
 
   List<Insertable> _withoutDefaults(TaskList list) => [
-    if (tree.defaultsOf(list.id) case final template?) ...[
+    if (tree.ownDefaultsOf(list.id) case final template?) ...[
       TaskListsCompanion(id: Value(list.id), defaultsId: const Value(null)),
       for (final t in tree.subtreeOf(template))
         TasksCompanion(id: Value(t.id), deleted: const Value(true)),
@@ -607,7 +623,7 @@ class TaskActions {
         ),
       ..._inProfile({
         ...tasks,
-        for (final id in inside) ?tree.defaultsOf(id),
+        for (final id in inside) ?tree.ownDefaultsOf(id),
       }, profile),
     ]);
   }

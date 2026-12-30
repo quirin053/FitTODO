@@ -390,12 +390,7 @@ class _OptionsForm extends ConsumerWidget {
             () => openTemplates(context, listId: view.listId),
           ),
           if (list != null && view.id.startsWith('list:'))
-            SheetAction(
-              Icons.playlist_add_check,
-              'Vorgaben für neue Tasks …',
-              () => openDefaults(context, ref, list),
-              hint: 'Priorität, Termine, Tags, Skills, XP und mehr',
-            ),
+            defaultsAction(context, ref, list),
         ],
         const SectionTitle('Angaben'),
         Wrap(

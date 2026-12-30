@@ -246,13 +246,29 @@ class Tree {
     ];
   }();
 
-  /// The template that fills in new tasks of a list, if it has one. It is
-  /// offered nowhere else.
-  Task? defaultsOf(String? listId) {
-    final list = _lists.where((l) => l.id == listId).firstOrNull;
-    final template = byId[list?.defaultsId];
+  /// The template that a list has for its new tasks, if any. It is offered
+  /// nowhere else.
+  Task? ownDefaultsOf(String? listId) {
+    final template = byId[_list(listId)?.defaultsId];
     return template?.isTemplate ?? false ? template : null;
   }
+
+  /// The template that fills in new tasks of a list: its own, or else that of
+  /// the nearest list above it.
+  Task? defaultsOf(String? listId) {
+    final seen = <String>{};
+    for (
+      var l = _list(listId);
+      // Two devices can make two lists each other's parent.
+      l != null && seen.add(l.id);
+      l = _list(l.parentId)
+    ) {
+      if (ownDefaultsOf(l.id) case final own?) return own;
+    }
+    return null;
+  }
+
+  TaskList? _list(String? id) => _lists.where((l) => l.id == id).firstOrNull;
 
   /// The list that this template fills in new tasks for.
   TaskList? listWithDefaults(String templateId) =>

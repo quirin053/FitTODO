@@ -315,7 +315,7 @@ Vorlagen füllen neue Tasks aus. Beispiel Einkaufsliste mit einer Vorlage je Lad
 
 #### Vorgaben je Liste
 
-Sollen alle neuen Tasks einer Liste gleich beginnen, halte sie gedrückt und wähle „Vorgaben für neue Tasks …“. Was du auf der Seite einstellst, gilt ohne weiteren Knopf für jeden neuen Task dieser Liste: Priorität, Termine, Tags, Subtasks, Ziele, XP, Skills und Währungen. Was davon gilt, steht beim Tippen über dem Eingabefeld. Eingetipptes und eine gewählte Vorlage gehen vor. „Vorgaben entfernen“ steht danach im selben Menü. In der geöffneten Liste erreichst du die Vorgaben auch über „Ansicht anpassen“ (Regler oben rechts). Unterlisten haben eigene Vorgaben.
+Sollen alle neuen Tasks einer Liste gleich beginnen, halte sie gedrückt und wähle „Vorgaben für neue Tasks …“. Was du auf der Seite einstellst, gilt ohne weiteren Knopf für jeden neuen Task dieser Liste: Priorität, Termine, Tags, Subtasks, Ziele, XP, Skills und Währungen. Was davon gilt, steht beim Tippen über dem Eingabefeld. Eingetipptes und eine gewählte Vorlage gehen vor. „Vorgaben entfernen“ steht danach im selben Menü. In der geöffneten Liste erreichst du die Vorgaben auch über „Ansicht anpassen“ (Regler oben rechts). Unterlisten übernehmen die Vorgaben der nächsten Liste darüber. Öffnest du die Vorgaben einer Unterliste, bekommt sie eine eigene Kopie davon, die du ändern kannst. Spätere Änderungen an der Elternliste gelten dort nicht mehr, bis du „Vorgaben entfernen“ wählst.
 
 #### Auslöser
 

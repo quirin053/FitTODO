@@ -319,19 +319,8 @@ class _ListsPageState extends ConsumerState<ListsPage> {
             () => openTemplates(context, listId: list.id),
             hint: 'Knöpfe über dem Eingabefeld dieser Liste',
           ),
-          SheetAction(
-            Icons.playlist_add_check,
-            'Vorgaben für neue Tasks …',
-            () => openDefaults(context, ref, list),
-            hint: 'Priorität, Termine, Tags, Skills, XP und mehr',
-          ),
-          if (ref.read(treeProvider).defaultsOf(list.id) != null)
-            SheetAction(Icons.playlist_remove, 'Vorgaben entfernen', () async {
-              final change = await actions.removeDefaults(list);
-              if (context.mounted) {
-                showUndo(context, 'Vorgaben entfernt', change);
-              }
-            }),
+          defaultsAction(context, ref, list),
+          ?removeDefaultsAction(context, ref, list),
           ?folder,
           SheetAction(Icons.drive_file_move_outline, 'Verschieben …', () {
             showSheet<void>(

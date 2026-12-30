@@ -98,4 +98,43 @@ void main() {
     await quickAdd(tester, 'Wischen #Haushalt');
     expect(await skillsOf('Wischen'), {'s'});
   });
+
+  appTest('a sublist names whose defaults it uses', (tester) async {
+    await store.write([
+      const TaskListsCompanion(
+        id: Value('l'),
+        name: Value('Haushalt'),
+        defaultsId: Value('d'),
+      ),
+      const TaskListsCompanion(
+        id: Value('k'),
+        name: Value('Küche'),
+        parentId: Value('l'),
+      ),
+      const TasksCompanion(
+        id: Value('d'),
+        isTemplate: Value(true),
+        xp: Value(5),
+      ),
+    ]);
+    await tester.tap(find.text('Listen'));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('Küche'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vorgaben entfernen'), findsNothing);
+    await tester.tap(find.text('Bisher die von „Haushalt“, danach eigene'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gilt für neue Tasks in „Küche“'), findsOneWidget);
+    Navigator.pop(navigatorKey.currentContext!);
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('Küche'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dann gelten die von „Haushalt“'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Küche'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Spülen');
+    await tester.pumpAndSettle();
+    expect(find.text('5 XP'), findsOneWidget);
+  });
 }
