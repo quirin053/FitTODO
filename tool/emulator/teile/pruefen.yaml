@@ -1,0 +1,11 @@
+# What daten.yaml has entered is there.
+appId: app.fittodo.dev
+---
+- tapOn: "Heute\nTab.*"
+- assertVisible: "Alpha\n.*"
+- assertNotVisible: "Beta\n.*"
+- assertNotVisible: ".*\n0 / 100 XP"
+- tapOn: "Activities.*"
+- assertVisible: "Gamma.*"
+- tapOn: "Verlauf"
+- assertVisible: ".*Gamma.*"

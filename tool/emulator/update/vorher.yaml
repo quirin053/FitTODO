@@ -1,0 +1,5 @@
+# Runs on the old version, see tool/emulator.dart.
+appId: app.fittodo.dev
+---
+- runFlow: ../teile/start.yaml
+- runFlow: ../teile/daten.yaml

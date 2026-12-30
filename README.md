@@ -491,6 +491,7 @@ Mit echten Garmin- und Strava-Konten ist der Import noch nicht geprüft.
 
 ```powershell
 dart run tool/check.dart           # Format, Analyse und alle Tests
+dart run tool/emulator.dart        # Abläufe am laufenden Emulator, braucht Maestro
 dart run build_runner build        # nach Änderungen an lib/data/db.dart
 ```
 
@@ -503,7 +504,7 @@ lib/
 assets/packs/  Mitgelieferte Packs
 assets/icon/   Vorlagen der App-Icons
 test/          Unit- und Widget-Tests
-tool/          check.dart und web.dart
+tool/          check.dart, web.dart und die Abläufe für den Emulator
 ```
 
 | Dokument | Inhalt |

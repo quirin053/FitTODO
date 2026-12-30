@@ -1,0 +1,11 @@
+# Opens the app without any data. Home closes what an earlier flow left open.
+appId: app.fittodo.dev
+---
+- pressKey: Home
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+- extendedWaitUntil:
+    visible: "Task hinzufügen"
+    timeout: 60000

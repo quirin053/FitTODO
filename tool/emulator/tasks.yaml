@@ -1,0 +1,11 @@
+# Quick entry, ticking off with XP and tracking survive a restart of the app.
+appId: app.fittodo.dev
+---
+- runFlow: teile/start.yaml
+- runFlow: teile/daten.yaml
+- stopApp
+- launchApp:
+    stopApp: false
+    permissions:
+      notifications: allow
+- runFlow: teile/pruefen.yaml

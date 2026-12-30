@@ -1,0 +1,25 @@
+# One open task, one done, one tracked session. The keyboard corrects German
+# words, so the names are ones it leaves alone.
+appId: app.fittodo.dev
+---
+- tapOn: "Task hinzufügen"
+- inputText: "Alpha"
+- pressKey: Enter
+- inputText: "Beta"
+- pressKey: Enter
+- hideKeyboard
+- assertVisible: "Alpha\n.*"
+- assertVisible: "Beta\n.*"
+- assertVisible: ".*\n0 / 100 XP"
+- tapOn: "Beta"
+- assertNotVisible: "Beta\n.*"
+- assertNotVisible: ".*\n0 / 100 XP"
+- tapOn: "Activities.*"
+- tapOn: "Neue Activity"
+- inputText: "Gamma"
+- hideKeyboard
+- tapOn: "Zeit"
+- tapOn: "Anlegen"
+- tapOn: "Start"
+- assertVisible: "Pause"
+- tapOn: "Speichern"

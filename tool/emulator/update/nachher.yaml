@@ -1,0 +1,10 @@
+# Runs on the new version, installed over the old one.
+appId: app.fittodo.dev
+---
+- launchApp:
+    permissions:
+      notifications: allow
+- extendedWaitUntil:
+    visible: "Task hinzufügen"
+    timeout: 60000
+- runFlow: ../teile/pruefen.yaml
