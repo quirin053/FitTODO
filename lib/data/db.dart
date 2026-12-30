@@ -556,6 +556,7 @@ class Purchases extends Table with Synced {
 @TableIndex(name: 'entries_activity', columns: {#activityId, #startedAt})
 @TableIndex(name: 'entries_task', columns: {#taskId})
 @TableIndex(name: 'entries_source', columns: {#source})
+@TableIndex(name: 'entries_day', columns: {#day})
 @TableIndex(name: 'entries_merged', columns: {#mergedInto})
 class Entries extends Table with Synced {
   TextColumn get activityId => text().nullable()();
@@ -661,6 +662,26 @@ class Imported extends Table {
   Set<Column> get primaryKey => {device, file};
 }
 
+/// Values that columns of tasks and their parts had before, as far as this
+/// device has seen them. The present ones are in the tables themselves.
+class Versions extends Table {
+  TextColumn get kind => text()();
+  TextColumn get item => text()();
+  TextColumn get field => text()();
+
+  /// Clock stamp of the value.
+  TextColumn get stamp => text()();
+
+  /// As JSON.
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {item, kind, field, stamp};
+
+  @override
+  bool get withoutRowId => true;
+}
+
 /// What happened in the background on this device.
 class Logs extends Table {
   IntColumn get seq => integer().autoIncrement()();
@@ -690,6 +711,7 @@ class Logs extends Table {
     Locals,
     Outbox,
     Imported,
+    Versions,
     Logs,
   ],
 )
@@ -714,7 +736,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

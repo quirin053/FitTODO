@@ -10,6 +10,7 @@ import '../data/task_actions.dart';
 import '../data/tree.dart';
 import '../data/recurrence.dart';
 import 'common.dart';
+import 'edits_page.dart';
 import 'profiles.dart';
 import 'repeat_sheet.dart';
 import 'routine_page.dart';
@@ -310,6 +311,15 @@ Future<void> showTaskMenu(
             'Vorhandene Tasks als Subtasks …',
             () => addExistingParts(context, ref, task),
           ),
+        SheetAction(
+          Icons.history,
+          'Verlauf',
+          () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => EditsPage(task)),
+          ),
+          hint: 'Was wann auf welchem Gerät geändert wurde',
+        ),
         SheetAction(
           Icons.account_tree_outlined,
           task.isTemplate ? 'Übergeordneter Task …' : 'Übergeordnete Tasks …',

@@ -2,11 +2,20 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../core/clock.dart';
 import 'db.dart';
 
 typedef Json = Map<String, Object?>;
+
+/// Values for one row, and how to stamp each column given its present stamp.
+typedef _Row = ({
+  String table,
+  String id,
+  Json values,
+  String Function(String field, String current) stampFor,
+});
 
 /// The only way to change shared data. Every column carries a clock stamp and
 /// the newest stamp wins, so devices agree no matter in which order they read
@@ -80,124 +89,239 @@ class Store {
     List<(String, Json)> rows, {
     String Function(String old)? stamp,
   }) => db.transaction(() async {
-    final before = <(String, Json)>[];
-    for (final (table, row) in rows) {
-      final id = row['id'] as String;
-      final next = stamp == null ? clock.next() : '';
-      final old = await _merge(
-        table,
-        id,
-        {...row}..remove('id'),
-        (_, current) => stamp?.call(current) ?? next,
-        local: true,
-      );
-      if (old != null) before.add((table, {'id': id, ...old}));
-    }
+    final before = await _merge([
+      for (final (table, row) in rows)
+        () {
+          final next = stamp == null ? clock.next() : '';
+          return (
+            table: table,
+            id: row['id']! as String,
+            values: {...row}..remove('id'),
+            stampFor: (_, current) => stamp?.call(current) ?? next,
+          );
+        }(),
+    ], local: true);
     await setLocal('clock', clock.last);
     return Change._(this, before.reversed.toList());
   });
 
   /// Merges lines written by another device.
   Future<void> apply(Iterable<Json> lines) => db.transaction(() async {
-    for (final line in lines) {
-      final stamps = (line['m'] as Map).cast<String, String>();
-      stamps.values.forEach(clock.observe);
-      await _merge(
-        line['t'] as String,
-        line['id'] as String,
-        (line['f'] as Map).cast(),
-        (field, _) => _stampOf(stamps, field),
-      );
-    }
+    await _merge([
+      for (final line in lines)
+        () {
+          final stamps = (line['m'] as Map).cast<String, String>();
+          stamps.values.forEach(clock.observe);
+          return (
+            table: line['t'] as String,
+            id: line['id'] as String,
+            values: (line['f'] as Map).cast<String, Object?>(),
+            stampFor: (field, _) => _stampOf(stamps, field),
+          );
+        }(),
+    ]);
     await setLocal('clock', clock.last);
   });
 
   /// Stores every column whose stamp is newer than the present one. Returns
-  /// the previous values of the changed columns, null if nothing changed.
-  Future<Json?> _merge(
-    String table,
-    String id,
-    Json values,
-    String Function(String field, String current) stampFor, {
+  /// the previous values of the changed columns of [local] rows.
+  ///
+  /// Reads and writes many rows at once, a way to the database and back for
+  /// each of them would take minutes on a new device.
+  Future<List<(String, Json)>> _merge(
+    List<_Row> rows, {
     bool local = false,
   }) async {
-    final info = db.synced[table];
-    if (info == null || !values.keys.every(info.columnsByName.containsKey)) {
-      throw NewerVersionException();
+    final before = <(String, Json)>[];
+    for (var from = 0; from < rows.length;) {
+      final seen = <(String, String)>{};
+      final part = [
+        for (final r in rows.skip(from).take(1000).takeWhile((r) {
+          // Whoever changes a row that is still to be created needs to know
+          // its defaults.
+          final fresh = seen.add((r.table, r.id));
+          return fresh || !local;
+        }))
+          r,
+      ];
+      from += part.length;
+      await _mergePart(part, before, local: local);
     }
-    final old =
-        (await db
-                .customSelect(
-                  'SELECT * FROM $table WHERE id = ?',
-                  variables: [Variable(id)],
-                )
-                .getSingleOrNull())
-            ?.data;
-    final meta = old == null
-        ? <String, String>{}
-        : (jsonDecode(old['meta'] as String) as Map).cast<String, String>();
-
-    final changed = <String, Object?>{}, stamps = <String, String>{};
-    for (final MapEntry(key: field, :value) in values.entries) {
-      if (local && old != null && old[field] == value) continue;
-      final current = _stampOf(meta, field);
-      final stamp = stampFor(field, current);
-      if (stamp.compareTo(current) <= 0) continue;
-      changed[field] = value;
-      stamps[field] = stamp;
-    }
-    if (changed.isEmpty && !(local && old == null)) return null;
-
-    final columns = info.columnsByName.keys.where(
-      (c) => c != 'id' && c != 'meta',
-    );
-    final newMeta = _pack({
-      for (final c in columns)
-        if ((stamps[c] ?? _stampOf(meta, c)) case final s when s.isNotEmpty)
-          c: s,
-    }, columns.length);
-    final set = {...changed, 'meta': jsonEncode(newMeta)};
-    await db.customStatement(
-      old == null
-          ? 'INSERT INTO $table (id, ${set.keys.join(', ')}) '
-                'VALUES (?${', ?' * set.length})'
-          : 'UPDATE $table SET ${set.keys.map((c) => '$c = ?').join(', ')} '
-                'WHERE id = ?',
-      old == null ? [id, ...set.values] : [...set.values, id],
-    );
-    db.notifyUpdates({TableUpdate(table)});
-    if (local) {
-      await db
-          .into(db.outbox)
-          .insert(
-            OutboxCompanion.insert(
-              line: jsonEncode({
-                't': table,
-                'id': id,
-                'f': changed,
-                'm': _pack(stamps, stamps.length),
-              }),
-            ),
-          );
-    }
-    return old == null
-        ? {'deleted': 1}
-        : {for (final c in changed.keys) c: old[c]};
+    return before;
   }
 
-  /// The complete state in the same format as single changes.
+  Future<void> _mergePart(
+    List<_Row> rows,
+    List<(String, Json)> before, {
+    required bool local,
+  }) async {
+    final ids = <String, Set<String>>{};
+    for (final r in rows) {
+      final info = db.synced[r.table];
+      if (info == null ||
+          !r.values.keys.every(info.columnsByName.containsKey)) {
+        throw NewerVersionException();
+      }
+      (ids[r.table] ??= {}).add(r.id);
+    }
+    final present = {
+      for (final MapEntry(key: table, value: ids) in ids.entries)
+        for (final r
+            in await db
+                .customSelect(
+                  'SELECT * FROM $table '
+                  'WHERE id IN (SELECT value FROM json_each(?))',
+                  variables: [
+                    Variable(jsonEncode([...ids])),
+                  ],
+                )
+                .get())
+          (table, r.data['id']! as String): {...r.data},
+    };
+    final statements = <(String, List<Object?>)>[], touched = <String>{};
+    for (final r in rows) {
+      final old = present[(r.table, r.id)];
+      final meta = old == null
+          ? <String, String>{}
+          : (jsonDecode(old['meta']! as String) as Map).cast<String, String>();
+
+      final changed = <String, Object?>{}, stamps = <String, String>{};
+      for (final MapEntry(key: field, :value) in r.values.entries) {
+        if (local && old != null && old[field] == value) continue;
+        final current = _stampOf(meta, field);
+        final stamp = r.stampFor(field, current);
+        final wins = stamp.compareTo(current) > 0;
+        if (old != null &&
+            old[field] != value &&
+            _replaced(
+              r.table,
+              field,
+              wins ? (current, stamp) : (stamp, current),
+            )) {
+          statements.add((
+            'INSERT OR IGNORE INTO versions (kind, item, field, stamp, value) '
+                'VALUES (?, ?, ?, ?, ?)',
+            [
+              r.table,
+              r.id,
+              field,
+              wins ? current : stamp,
+              jsonEncode(wins ? old[field] : value),
+            ],
+          ));
+        }
+        if (!wins) continue;
+        changed[field] = value;
+        stamps[field] = stamp;
+      }
+      if (changed.isEmpty && !(local && old == null)) continue;
+
+      final columns = db.synced[r.table]!.columnsByName.keys.where(
+        (c) => c != 'id' && c != 'meta',
+      );
+      final newMeta = _pack({
+        for (final c in columns)
+          if ((stamps[c] ?? _stampOf(meta, c)) case final s when s.isNotEmpty)
+            c: s,
+      }, columns.length);
+      final set = {...changed, 'meta': jsonEncode(newMeta)};
+      statements.add(
+        old == null
+            ? (
+                'INSERT INTO ${r.table} (id, ${set.keys.join(', ')}) '
+                    'VALUES (?${', ?' * set.length})',
+                [r.id, ...set.values],
+              )
+            : (
+                'UPDATE ${r.table} SET '
+                    '${set.keys.map((c) => '$c = ?').join(', ')} WHERE id = ?',
+                [...set.values, r.id],
+              ),
+      );
+      touched.add(r.table);
+      present[(r.table, r.id)] = {...?old, ...set};
+      if (!local) continue;
+      statements.add((
+        'INSERT INTO outbox (line) VALUES (?)',
+        [
+          jsonEncode({
+            't': r.table,
+            'id': r.id,
+            'f': changed,
+            'm': _pack(stamps, stamps.length),
+          }),
+        ],
+      ));
+      before.add((
+        r.table,
+        {
+          'id': r.id,
+          if (old == null)
+            'deleted': 1
+          else
+            for (final c in changed.keys) c: old[c],
+        },
+      ));
+    }
+    await db.batch((b) {
+      for (final (sql, values) in statements) {
+        b.customStatement(sql, values);
+      }
+    });
+    db.notifyUpdates({
+      for (final t in touched) TableUpdate(t),
+      if (local && touched.isNotEmpty) const TableUpdate('outbox'),
+    });
+  }
+
+  /// Tables whose old values stay in [Versions].
+  static const versioned = {
+    'tasks', 'task_parents', 'list_entries', 'targets', 'reminders', //
+    'taggings',
+  };
+
+  /// Whether the value with the first of two stamps should be kept. Not if it
+  /// was a step on the way to the next one, such as half of a word.
+  static bool _replaced(String table, String field, (String, String) stamps) {
+    final (old, next) = stamps;
+    return old.isNotEmpty &&
+        old != next &&
+        versioned.contains(table) &&
+        field != 'sort' &&
+        (old.substring(12) != next.substring(12) ||
+            Clock.timeOf(next) - Clock.timeOf(old) > 60000);
+  }
+
+  /// The complete state in the same format as single changes, as text and a
+  /// page at a time. All at once would not fit into the memory of a phone.
+  Stream<List<String>> pages() async* {
+    for (final table in db.synced.keys) {
+      for (var last = 0, more = true; more;) {
+        final rows = await db
+            .customSelect(
+              'SELECT rowid AS nr, * FROM $table '
+              "WHERE rowid > ? AND meta != '{}' ORDER BY rowid LIMIT 1000",
+              variables: [Variable(last)],
+            )
+            .get();
+        more = rows.length == 1000;
+        if (rows.isEmpty) continue;
+        last = rows.last.read('nr');
+        yield [
+          for (final r in rows)
+            '{"t":"$table","id":${jsonEncode(r.data['id'])},'
+                '"f":${jsonEncode({...r.data}..removeWhere((c, _) => const {'nr', 'id', 'meta'}.contains(c)))},'
+                '"m":${r.data['meta']}}',
+        ];
+      }
+    }
+  }
+
+  /// [pages] as a whole, for comparing.
+  @visibleForTesting
   Future<List<Json>> snapshot() async => [
-    for (final table in db.synced.keys)
-      for (final row in await db.customSelect('SELECT * FROM $table').get())
-        if (row.data['meta'] != '{}')
-          {
-            't': table,
-            'id': row.data['id'],
-            'f': {...row.data}
-              ..remove('id')
-              ..remove('meta'),
-            'm': jsonDecode(row.data['meta'] as String),
-          },
+    await for (final page in pages())
+      for (final line in page) jsonDecode(line) as Json,
   ];
 
   /// Makes the state equal to [lines] by writing new changes, so that all
@@ -216,13 +340,42 @@ class Store {
     return _write([
       for (final l in lines)
         (l['t'] as String, {'id': l['id'], ...(l['f'] as Map).cast()}),
-      for (final l in await snapshot())
-        if (!kept.contains((l['t'], l['id'])))
-          (
-            l['t'] as String,
-            seeds[(l['t'], l['id'])] ?? {'id': l['id'], 'deleted': 1},
-          ),
+      for (final table in db.synced.keys)
+        for (final r
+            in await db
+                .customSelect("SELECT id FROM $table WHERE meta != '{}'")
+                .get())
+          if (r.read<String>('id') case final id
+              when !kept.contains((table, id)))
+            (table, seeds[(table, id)] ?? {'id': id, 'deleted': 1}),
     ]);
+  }
+
+  /// Several changes as one per row, with the newest value of every column.
+  static List<String> combine(Iterable<Json> lines) {
+    final rows = <(Object?, Object?), (Json, Map<String, String>)>{};
+    for (final l in lines) {
+      final (values, stamps) = rows[(l['t'], l['id'])] ??= ({}, {});
+      final own = (l['m'] as Map).cast<String, String>();
+      for (final MapEntry(:key, :value) in (l['f'] as Map).entries) {
+        final stamp = _stampOf(own, key as String);
+        if (values.containsKey(key) && stamp.compareTo(stamps[key]!) <= 0) {
+          continue;
+        }
+        values[key] = value;
+        stamps[key] = stamp;
+      }
+    }
+    return [
+      for (final MapEntry(key: (table, id), value: (values, stamps))
+          in rows.entries)
+        jsonEncode({
+          't': table,
+          'id': id,
+          'f': values,
+          'm': _pack(stamps, stamps.length),
+        }),
+    ];
   }
 
   (String, Json) _raw(Insertable row) => (

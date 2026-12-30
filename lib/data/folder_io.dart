@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -38,6 +39,13 @@ class Folder {
 
   Future<String> read(String name) => File(p.join(path, name)).readAsString();
 
+  /// One line after another, for files that are too large to hold.
+  Stream<String> lines(String name) =>
+      File(p.join(path, name))
+          .openRead()
+          .transform(utf8.decoder)
+          .transform(const LineSplitter());
+
   Future<List<int>> bytes(String name) =>
       File(p.join(path, name)).readAsBytes();
 
@@ -45,13 +53,25 @@ class Folder {
       File(p.join(path, name)).lastModified();
 
   /// Others see the file only once it is complete.
-  Future<void> write(String name, String text) async {
+  Future<void> write(String name, String text) =>
+      writeAll(name, Stream.value(text));
+
+  /// The same for a text that is still being made.
+  Future<void> writeAll(String name, Stream<String> parts) async {
     final target = File(p.join(path, name));
     await target.parent.create(recursive: true);
     final temp = File(
       p.join(target.parent.path, '.${p.basename(target.path)}'),
     );
-    await temp.writeAsString(text, flush: true);
+    final file = await temp.open(mode: FileMode.write);
+    try {
+      await for (final part in parts) {
+        await file.writeFrom(utf8.encode(part));
+      }
+      await file.flush();
+    } finally {
+      await file.close();
+    }
     await temp.rename(target.path);
   }
 

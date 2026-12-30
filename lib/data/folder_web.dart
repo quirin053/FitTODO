@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io' show FileSystemException;
 import 'dart:js_interop';
 
@@ -50,6 +51,10 @@ class Folder {
   Future<String> read(String name) async =>
       (await _try(() => _folders.read(path, name))).toDart;
 
+  Stream<String> lines(String name) async* {
+    yield* Stream.fromIterable(const LineSplitter().convert(await read(name)));
+  }
+
   Future<List<int>> bytes(String name) async =>
       (await _try(() => _folders.bytes(path, name))).toDart.asUint8List();
 
@@ -60,6 +65,9 @@ class Folder {
 
   Future<void> write(String name, String text) =>
       _try(() => _folders.write(path, name, text));
+
+  Future<void> writeAll(String name, Stream<String> parts) async =>
+      write(name, await parts.join());
 
   Future<void> delete(String name) => _try(() => _folders.remove(path, name));
 

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:quick_actions/quick_actions.dart';
 
 import 'data/db.dart';
+import 'data/devices.dart';
 import 'data/importer.dart';
 import 'data/goals.dart';
 import 'data/ledger.dart';
@@ -29,6 +30,7 @@ import 'platform/system.dart';
 import 'ui/activity_page.dart';
 import 'ui/codes.dart';
 import 'ui/connections.dart';
+import 'ui/devices_page.dart';
 import 'ui/palette.dart';
 import 'ui/shell.dart';
 import 'ui/task_tile.dart';
@@ -102,7 +104,11 @@ class _AppState extends ConsumerState<App> {
   void initState() {
     super.initState();
     _lifecycle;
-    void publish() => ref.read(publisher).run();
+    void publish() {
+      // What is being waited for may take longer than the app lives.
+      if (mounted) ref.read(publisher).run();
+    }
+
     // Reactions to data, whether it was changed here or on another device.
     ref
       ..listenManual(treeProvider, (_, _) async {
@@ -132,6 +138,8 @@ class _AppState extends ConsumerState<App> {
       ..listenManual(promptsProvider, (_, _) => publish())
       ..listenManual(answeredProvider, (_, _) => publish())
       ..listenManual(watchedPlacesProvider, (_, _) => publish())
+      ..listenManual(devicesProvider, (_, _) {})
+      ..listenManual(troublesProvider, (_, _) => publish())
       ..listenManual(syncProvider, (_, _) {})
       ..listenManual(linksProvider, (_, _) => ref.read(importer).run())
       ..listenManual(activitiesProvider, (_, _) => publish());
@@ -176,7 +184,7 @@ class _AppState extends ConsumerState<App> {
 
   /// Opens "task:id", "session:id", "track:activity", "activity:id",
   /// "routine:id" to start it, "view:id", "into:view" to add to it, "ask:slot",
-  /// "scan" or "add".
+  /// "scan", "devices" or "add".
   Future<void> _open(String target) async {
     final [kind, ...rest] = target.split(':');
     final id = rest.firstOrNull;
@@ -193,6 +201,8 @@ class _AppState extends ConsumerState<App> {
         startTask(context, ref);
       case 'scan':
         openScanner(context);
+      case 'devices':
+        openDevices(context);
       case 'task' when id != null:
         final tree = ref.read(treeProvider);
         if (tree.byId[id] case final task?) {

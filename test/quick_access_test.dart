@@ -1,6 +1,7 @@
 import 'package:fittodo/core/dates.dart';
 import 'package:fittodo/core/units.dart';
 import 'package:fittodo/data/db.dart';
+import 'package:fittodo/data/devices.dart';
 import 'package:fittodo/data/ledger.dart';
 import 'package:fittodo/data/places.dart';
 import 'package:fittodo/data/prompts.dart';
@@ -101,6 +102,7 @@ void main() {
       watchedPlacesProvider,
       foldersProvider,
       shopRowsProvider,
+      devicesProvider,
     ]) {
       fresh.listen(p, (_, _) {});
     }

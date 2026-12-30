@@ -160,6 +160,7 @@ void main() {
     final file = Directory(p.join(dir.path, a.clock.device))
         .listSync()
         .whereType<File>()
+        .where((f) => f.path.endsWith('.jsonl'))
         .single;
     final text = await file.readAsString();
     await File(

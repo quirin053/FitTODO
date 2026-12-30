@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io' show FileSystemException;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,10 +47,7 @@ Future<void> autoBackup(Store store, {DateTime? now}) async {
   try {
     final folder = Folder(path), name = 'fittodo-${store.clock.device}-';
     if (!await folder.exists()) throw const FileSystemException();
-    await folder.write(
-      '$name$today.jsonl',
-      FolderSync.encode((await store.snapshot()).map(jsonEncode)),
-    );
+    await folder.writeAll('$name$today.jsonl', FolderSync.pack(store.pages()));
     final own = [
       for (final f in await folder.files())
         if (_own(f, name)) f,

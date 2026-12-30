@@ -52,6 +52,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).hitTestable().first,
     );
+    await tester.ensureVisible(find.text('Profile'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Neues Profil'));

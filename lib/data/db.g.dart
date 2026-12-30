@@ -20088,6 +20088,352 @@ class ImportedCompanion extends UpdateCompanion<ImportedData> {
   }
 }
 
+class $VersionsTable extends Versions with TableInfo<$VersionsTable, Version> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VersionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _itemMeta = const VerificationMeta('item');
+  @override
+  late final GeneratedColumn<String> item = GeneratedColumn<String>(
+    'item',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fieldMeta = const VerificationMeta('field');
+  @override
+  late final GeneratedColumn<String> field = GeneratedColumn<String>(
+    'field',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stampMeta = const VerificationMeta('stamp');
+  @override
+  late final GeneratedColumn<String> stamp = GeneratedColumn<String>(
+    'stamp',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [kind, item, field, stamp, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'versions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Version> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('item')) {
+      context.handle(
+        _itemMeta,
+        item.isAcceptableOrUnknown(data['item']!, _itemMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itemMeta);
+    }
+    if (data.containsKey('field')) {
+      context.handle(
+        _fieldMeta,
+        field.isAcceptableOrUnknown(data['field']!, _fieldMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fieldMeta);
+    }
+    if (data.containsKey('stamp')) {
+      context.handle(
+        _stampMeta,
+        stamp.isAcceptableOrUnknown(data['stamp']!, _stampMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stampMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {item, kind, field, stamp};
+  @override
+  Version map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Version(
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      item: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}item'],
+      )!,
+      field: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}field'],
+      )!,
+      stamp: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stamp'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $VersionsTable createAlias(String alias) {
+    return $VersionsTable(attachedDatabase, alias);
+  }
+
+  @override
+  bool get withoutRowId => true;
+}
+
+class Version extends DataClass implements Insertable<Version> {
+  final String kind;
+  final String item;
+  final String field;
+
+  /// Clock stamp of the value.
+  final String stamp;
+
+  /// As JSON.
+  final String value;
+  const Version({
+    required this.kind,
+    required this.item,
+    required this.field,
+    required this.stamp,
+    required this.value,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['kind'] = Variable<String>(kind);
+    map['item'] = Variable<String>(item);
+    map['field'] = Variable<String>(field);
+    map['stamp'] = Variable<String>(stamp);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  VersionsCompanion toCompanion(bool nullToAbsent) {
+    return VersionsCompanion(
+      kind: Value(kind),
+      item: Value(item),
+      field: Value(field),
+      stamp: Value(stamp),
+      value: Value(value),
+    );
+  }
+
+  factory Version.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Version(
+      kind: serializer.fromJson<String>(json['kind']),
+      item: serializer.fromJson<String>(json['item']),
+      field: serializer.fromJson<String>(json['field']),
+      stamp: serializer.fromJson<String>(json['stamp']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'kind': serializer.toJson<String>(kind),
+      'item': serializer.toJson<String>(item),
+      'field': serializer.toJson<String>(field),
+      'stamp': serializer.toJson<String>(stamp),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  Version copyWith({
+    String? kind,
+    String? item,
+    String? field,
+    String? stamp,
+    String? value,
+  }) => Version(
+    kind: kind ?? this.kind,
+    item: item ?? this.item,
+    field: field ?? this.field,
+    stamp: stamp ?? this.stamp,
+    value: value ?? this.value,
+  );
+  Version copyWithCompanion(VersionsCompanion data) {
+    return Version(
+      kind: data.kind.present ? data.kind.value : this.kind,
+      item: data.item.present ? data.item.value : this.item,
+      field: data.field.present ? data.field.value : this.field,
+      stamp: data.stamp.present ? data.stamp.value : this.stamp,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Version(')
+          ..write('kind: $kind, ')
+          ..write('item: $item, ')
+          ..write('field: $field, ')
+          ..write('stamp: $stamp, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(kind, item, field, stamp, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Version &&
+          other.kind == this.kind &&
+          other.item == this.item &&
+          other.field == this.field &&
+          other.stamp == this.stamp &&
+          other.value == this.value);
+}
+
+class VersionsCompanion extends UpdateCompanion<Version> {
+  final Value<String> kind;
+  final Value<String> item;
+  final Value<String> field;
+  final Value<String> stamp;
+  final Value<String> value;
+  const VersionsCompanion({
+    this.kind = const Value.absent(),
+    this.item = const Value.absent(),
+    this.field = const Value.absent(),
+    this.stamp = const Value.absent(),
+    this.value = const Value.absent(),
+  });
+  VersionsCompanion.insert({
+    required String kind,
+    required String item,
+    required String field,
+    required String stamp,
+    required String value,
+  }) : kind = Value(kind),
+       item = Value(item),
+       field = Value(field),
+       stamp = Value(stamp),
+       value = Value(value);
+  static Insertable<Version> custom({
+    Expression<String>? kind,
+    Expression<String>? item,
+    Expression<String>? field,
+    Expression<String>? stamp,
+    Expression<String>? value,
+  }) {
+    return RawValuesInsertable({
+      if (kind != null) 'kind': kind,
+      if (item != null) 'item': item,
+      if (field != null) 'field': field,
+      if (stamp != null) 'stamp': stamp,
+      if (value != null) 'value': value,
+    });
+  }
+
+  VersionsCompanion copyWith({
+    Value<String>? kind,
+    Value<String>? item,
+    Value<String>? field,
+    Value<String>? stamp,
+    Value<String>? value,
+  }) {
+    return VersionsCompanion(
+      kind: kind ?? this.kind,
+      item: item ?? this.item,
+      field: field ?? this.field,
+      stamp: stamp ?? this.stamp,
+      value: value ?? this.value,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (item.present) {
+      map['item'] = Variable<String>(item.value);
+    }
+    if (field.present) {
+      map['field'] = Variable<String>(field.value);
+    }
+    if (stamp.present) {
+      map['stamp'] = Variable<String>(stamp.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VersionsCompanion(')
+          ..write('kind: $kind, ')
+          ..write('item: $item, ')
+          ..write('field: $field, ')
+          ..write('stamp: $stamp, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $LogsTable extends Logs with TableInfo<$LogsTable, Log> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -20373,6 +20719,7 @@ abstract class _$Db extends GeneratedDatabase {
   late final $LocalsTable locals = $LocalsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $ImportedTable imported = $ImportedTable(this);
+  late final $VersionsTable versions = $VersionsTable(this);
   late final $LogsTable logs = $LogsTable(this);
   late final Index tasksParent = Index(
     'tasks_parent',
@@ -20401,6 +20748,10 @@ abstract class _$Db extends GeneratedDatabase {
   late final Index entriesSource = Index(
     'entries_source',
     'CREATE INDEX entries_source ON entries (source)',
+  );
+  late final Index entriesDay = Index(
+    'entries_day',
+    'CREATE INDEX entries_day ON entries (day)',
   );
   late final Index entriesMerged = Index(
     'entries_merged',
@@ -20492,6 +20843,7 @@ abstract class _$Db extends GeneratedDatabase {
     locals,
     outbox,
     imported,
+    versions,
     logs,
     tasksParent,
     tasksTemplate,
@@ -20500,6 +20852,7 @@ abstract class _$Db extends GeneratedDatabase {
     entriesActivity,
     entriesTask,
     entriesSource,
+    entriesDay,
     entriesMerged,
     entryValuesEntry,
     remindersTask,
@@ -30604,6 +30957,194 @@ typedef $$ImportedTableProcessedTableManager =
       ImportedData,
       PrefetchHooks Function()
     >;
+typedef $$VersionsTableCreateCompanionBuilder = VersionsCompanion Function({
+  required String kind,
+  required String item,
+  required String field,
+  required String stamp,
+  required String value,
+});
+typedef $$VersionsTableUpdateCompanionBuilder = VersionsCompanion Function({
+  Value<String> kind,
+  Value<String> item,
+  Value<String> field,
+  Value<String> stamp,
+  Value<String> value,
+});
+
+class $$VersionsTableFilterComposer extends Composer<_$Db, $VersionsTable> {
+  $$VersionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get item => $composableBuilder(
+    column: $table.item,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get field => $composableBuilder(
+    column: $table.field,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stamp => $composableBuilder(
+    column: $table.stamp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$VersionsTableOrderingComposer extends Composer<_$Db, $VersionsTable> {
+  $$VersionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get item => $composableBuilder(
+    column: $table.item,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get field => $composableBuilder(
+    column: $table.field,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stamp => $composableBuilder(
+    column: $table.stamp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$VersionsTableAnnotationComposer extends Composer<_$Db, $VersionsTable> {
+  $$VersionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get item =>
+      $composableBuilder(column: $table.item, builder: (column) => column);
+
+  GeneratedColumn<String> get field =>
+      $composableBuilder(column: $table.field, builder: (column) => column);
+
+  GeneratedColumn<String> get stamp =>
+      $composableBuilder(column: $table.stamp, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$VersionsTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $VersionsTable,
+          Version,
+          $$VersionsTableFilterComposer,
+          $$VersionsTableOrderingComposer,
+          $$VersionsTableAnnotationComposer,
+          $$VersionsTableCreateCompanionBuilder,
+          $$VersionsTableUpdateCompanionBuilder,
+          (Version, BaseReferences<_$Db, $VersionsTable, Version>),
+          Version,
+          PrefetchHooks Function()
+        > {
+  $$VersionsTableTableManager(_$Db db, $VersionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VersionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VersionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$VersionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> kind = const Value.absent(),
+                Value<String> item = const Value.absent(),
+                Value<String> field = const Value.absent(),
+                Value<String> stamp = const Value.absent(),
+                Value<String> value = const Value.absent(),
+              }) => VersionsCompanion(
+                kind: kind,
+                item: item,
+                field: field,
+                stamp: stamp,
+                value: value,
+              ),
+          createCompanionCallback:
+              ({
+                required String kind,
+                required String item,
+                required String field,
+                required String stamp,
+                required String value,
+              }) => VersionsCompanion.insert(
+                kind: kind,
+                item: item,
+                field: field,
+                stamp: stamp,
+                value: value,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$VersionsTable, Version>(table),
+                  BaseReferences<_$Db, $VersionsTable, Version>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$VersionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $VersionsTable,
+      Version,
+      $$VersionsTableFilterComposer,
+      $$VersionsTableOrderingComposer,
+      $$VersionsTableAnnotationComposer,
+      $$VersionsTableCreateCompanionBuilder,
+      $$VersionsTableUpdateCompanionBuilder,
+      (Version, BaseReferences<_$Db, $VersionsTable, Version>),
+      Version,
+      PrefetchHooks Function()
+    >;
 typedef $$LogsTableCreateCompanionBuilder = LogsCompanion Function({
   Value<int> seq,
   required int at,
@@ -30821,5 +31362,7 @@ class $DbManager {
       $$OutboxTableTableManager(_db, _db.outbox);
   $$ImportedTableTableManager get imported =>
       $$ImportedTableTableManager(_db, _db.imported);
+  $$VersionsTableTableManager get versions =>
+      $$VersionsTableTableManager(_db, _db.versions);
   $$LogsTableTableManager get logs => $$LogsTableTableManager(_db, _db.logs);
 }

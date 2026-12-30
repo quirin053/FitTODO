@@ -139,8 +139,10 @@ final rowsProvider = StreamProvider(
 
 /// Every task, for searching what is no longer loaded.
 final wholeTreeProvider = StreamProvider.autoDispose(
-  (ref) => _watchTree(ref.watch(storeProvider).db, null),
+  (ref) => watchWholeTree(ref.watch(storeProvider).db),
 );
+
+Stream<Tree> watchWholeTree(Db db) => _watchTree(db, null);
 
 /// Reads everything a [Tree] needs at once. Rows from different moments would
 /// make a template look as if it had lost its targets.

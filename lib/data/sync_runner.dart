@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'backup.dart';
+import 'export.dart';
 import 'folder.dart';
 import 'providers.dart';
 import 'quick_tasks.dart';
@@ -69,9 +70,15 @@ class SyncRunner extends Notifier<SyncState> {
     await run();
   }
 
-  Future<void> run() => _run ??= _sync()
-      .then((_) => autoBackup(_store))
-      .whenComplete(() => _run = null);
+  Future<void> run() => _run ??= _all().whenComplete(() => _run = null);
+
+  Future<void> _all() async {
+    // The app may be gone before all of this is done.
+    final store = _store;
+    await _sync();
+    await autoBackup(store);
+    await autoExport(store);
+  }
 
   Future<void> _sync() async {
     final folder = state.folder;

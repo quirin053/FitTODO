@@ -10,8 +10,11 @@ class Clock {
   /// Highest stamp written or seen so far.
   String last;
 
+  /// UTC milliseconds.
+  int get now => _now().millisecondsSinceEpoch;
+
   String next() {
-    final now = _now().millisecondsSinceEpoch;
+    final now = this.now;
     return last = last.isEmpty || _millis(last) < now
         ? stamp(now)
         : after(last);
