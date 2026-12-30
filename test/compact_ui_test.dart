@@ -86,4 +86,24 @@ void main() {
     await go('Activities');
     expect(find.byTooltip('Lockere Ansicht'), findsOneWidget);
   });
+
+  appTest('the title fits beside all buttons on a narrow phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    await store.write([
+      const ProfilesCompanion(id: Value('work'), name: Value('Arbeit')),
+      const ActivitiesCompanion(id: Value('run'), name: Value('Laufen')),
+    ]);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Activities').last);
+    await tester.pumpAndSettle();
+    final title = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.text('Activities'),
+    );
+    // Takes 92 in the real font, the one of the tests is far wider.
+    expect(tester.getRect(title).width, greaterThan(70));
+    expect(tester.takeException(), isNull);
+  });
 }

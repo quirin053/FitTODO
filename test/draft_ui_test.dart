@@ -38,6 +38,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(await tasks(), isEmpty);
     expect(await trashOf(store.db), isEmpty, reason: 'nothing was lost');
+    expect(find.text('Rückgängig'), findsNothing);
+
+    // Without a title, but with something else to bring back.
+    await open(tester);
+    await tester.tap(find.text('Hoch'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(await tasks(), isEmpty);
+    await tester.tap(find.text('Rückgängig'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ohne Titel'), findsOneWidget);
+    await store.write([
+      TasksCompanion(
+        id: Value((await tasks()).single.id),
+        deleted: const Value(true),
+      ),
+    ]);
+    await tester.pumpAndSettle();
 
     // A title typed there keeps it, even if it is not saved yet.
     await open(tester);

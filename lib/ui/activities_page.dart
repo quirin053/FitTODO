@@ -190,21 +190,40 @@ class _ActivitiesPageState extends ConsumerState<ActivitiesPage> {
     return Scaffold(
       appBar: AppBar(
         leading: profileButton(context, ref),
-        title: const Text('Activities'),
+        // Five buttons and the one of the profile leave little room.
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('Activities'),
+        ),
         actions: [
-          foldered.newButton(context, ref),
-          const CompactButton(AppArea.activities),
-          const AmountButton(),
-          IconButton(
-            tooltip: 'Verlauf',
-            icon: const Icon(Icons.bar_chart),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const HistoryPage()),
+          IconButtonTheme(
+            data: IconButtonThemeData(
+              style: IconButton.styleFrom(
+                visualDensity: MediaQuery.sizeOf(context).width < 400
+                    ? VisualDensity.compact
+                    : null,
+              ),
+            ),
+            child: Row(
+              children: [
+                foldered.newButton(context, ref),
+                const CompactButton(AppArea.activities),
+                const AmountButton(),
+                IconButton(
+                  tooltip: 'Verlauf',
+                  icon: const Icon(Icons.bar_chart),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => const HistoryPage(),
+                    ),
+                  ),
+                ),
+                if (_sorting || all.isNotEmpty)
+                  SortButton(_sorting, (on) => setState(() => _sorting = on)),
+              ],
             ),
           ),
-          if (_sorting || all.isNotEmpty)
-            SortButton(_sorting, (on) => setState(() => _sorting = on)),
         ],
       ),
       // Would cover handles.

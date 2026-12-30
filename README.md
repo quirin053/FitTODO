@@ -216,7 +216,7 @@ Die **Befehlspalette** findet Aktionen, Listen, Ansichten, Activities, Routinen,
 
 Das Eingabefeld unten in jeder Ansicht bleibt offen, so legst du mehrere Tasks hintereinander an. Erkannte Teile werden farbig und erscheinen als Chip. Mit dem × am Chip bleibt der Teil normaler Text. Mehrere eingefügte Zeilen werden zu einzelnen Tasks.
 
-Brauchst du mehr als einen Titel, tippe im Eingabefeld auf die Pfeile nach außen. Die ganze Task-Seite öffnet sich, auch bei leerem Feld. Was du getippt hast, die gewählte Vorlage und die Vorgaben der Liste sind schon übernommen. „Fertig“ oder Zurück behält den Task. „Verwerfen“ löscht ihn, ebenso das Verlassen ohne Titel. „Rückgängig“ holt ihn zurück.
+Brauchst du mehr als einen Titel, tippe im Eingabefeld auf die Pfeile nach außen. Die ganze Task-Seite öffnet sich, auch bei leerem Feld. Was du getippt hast, die gewählte Vorlage und die Vorgaben der Liste sind schon übernommen. „Fertig“ oder Zurück behält den Task. „Verwerfen“ löscht ihn, ebenso das Verlassen ohne Titel. „Rückgängig“ holt ihn zurück, sofern schon etwas eingetragen war.
 
 | Eingabe | Bedeutung |
 |---|---|

@@ -7,7 +7,7 @@ appId: app.fittodo.dev
 - inputText: "Alpha p1"
 - tapOn: "Mit allen Optionen anlegen"
 - assertVisible: "Neuer Task"
-- tapOn: "Subtask hinzufügen"
+- tapOn: "Subtasks\nSubtask hinzufügen"
 - inputText: "Beta"
 - pressKey: Enter
 - hideKeyboard
@@ -18,7 +18,8 @@ appId: app.fittodo.dev
 - assertVisible: "Neuer Task"
 - hideKeyboard
 - back
-- assertVisible: "Task verworfen"
+- assertVisible: "Mit allen Optionen anlegen"
+- assertNotVisible: "Ohne Titel.*"
 - tapOn: "Listen.*"
 - tapOn: "Lockere Ansicht"
 - assertVisible: "Kompakte Ansicht"

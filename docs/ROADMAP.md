@@ -318,11 +318,11 @@ So umgesetzt, ohne dass es vorher festgelegt war:
 - [x] Auf der Task-Seite stehen Subtasks über den Zielen, darunter „Automatisch abschließen“ und „Außerhalb Erfasstes zählt mit“ als kleine Schalter in einer Zeile.
 - [x] „Listen“, „Activities“ und „Belohnung“ lassen sich je einzeln zwischen locker und kompakt umschalten.
 - [x] Ein Knopf im Eingabefeld öffnet den neuen Task mit allen Optionen. Ohne Titel oder nach „Verwerfen“ verschwindet er wieder.
-- [ ] Am Emulator: Ablauf `optionen`.
+- [x] Am Emulator mit Android 15 geprüft, auch nach einem Neustart der App.
 
 So umgesetzt, ohne dass es vorher festgelegt war:
 - Bis zur ersten Wahl sieht alles aus wie vorher: „Listen“ kompakt, „Activities“ und „Belohnung“ locker. Die Wahl gilt auf allen Geräten.
-- Der Task wird schon beim Öffnen angelegt, damit Subtasks, Ziele und Erinnerungen wie gewohnt funktionieren. Ein verworfener kommt über „Rückgängig“ zurück. Ein leerer steht nicht im Papierkorb.
+- Der Task wird schon beim Öffnen angelegt, damit Subtasks, Ziele und Erinnerungen wie gewohnt funktionieren. Ein verworfener kommt über „Rückgängig“ zurück. Ein leerer verschwindet ohne Meldung und steht nicht im Papierkorb.
 - Was sonst ein Eintrag würde, etwa `= Laufen 5km`, wird über diesen Knopf ein Task mit Ziel.
 
 ## Geplant

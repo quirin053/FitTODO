@@ -130,15 +130,17 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     _drafting = true;
     try {
       _focus.unfocus();
-      final template = _template;
+      final template = _template, text = _controller.text;
       final added = await _create(
-        _controller.text,
+        text,
         {..._ignored},
         template,
         sort: _first,
         draft: true,
       );
       if (added == null || !mounted) return;
+      // Moves on with every change.
+      final clock = ref.read(storeProvider).clock, created = clock.last;
       _controller.clear();
       _ignored.clear();
       if (template != null && template.title.isNotEmpty) {
@@ -148,20 +150,22 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
         context,
         added.id!,
         title: added.title,
-        onDrop: () => _drop(added),
+        onDrop: () =>
+            _drop(added, silent: text.trim().isEmpty && clock.last == created),
       );
     } finally {
       _drafting = false;
     }
   }
 
-  Future<void> _drop(Added added) async {
+  /// [silent] if nothing was entered that could come back.
+  Future<void> _drop(Added added, {required bool silent}) async {
     // Left so quickly that it has not been read yet, or deleted there.
     final change = switch (ref.read(treeProvider).byId[added.id]) {
       final task? => await ref.read(taskActions).delete(task),
       null => await added.change.undo(),
     };
-    if (mounted) showUndo(context, 'Task verworfen', change);
+    if (mounted && !silent) showUndo(context, 'Task verworfen', change);
   }
 
   Future<void> _paste(String text) async {
