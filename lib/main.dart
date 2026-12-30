@@ -224,13 +224,14 @@ class _AppState extends ConsumerState<App> {
             ),
           );
         }
-      case 'activity' when id == '':
-        showArea(context, ref, 2);
       case 'activity' when id != null:
         await Navigator.push(
           context,
           MaterialPageRoute<void>(builder: (_) => ActivityPage(id)),
         );
+      // A goal over several activities belongs to none of them.
+      case 'activity':
+        showArea(context, ref, 2);
       case 'ask' when id != null:
         await ref.read(prompter).ready();
         await ref.read(activitiesProvider.future);
