@@ -16,6 +16,14 @@ appId: app.fittodo.dev
     start: 50%, 0%
     end: 50%, 70%
 - assertVisible: ".*Gamma.*"
+# Collapsed if there are other notifications above it.
+- runFlow:
+    when:
+      notVisible: "Pause"
+    commands:
+      - swipe:
+          from: ".*Gamma.*"
+          direction: DOWN
 - tapOn: "Pause"
 - assertVisible: "Weiter"
 - pressKey: Home
