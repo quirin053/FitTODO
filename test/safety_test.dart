@@ -446,7 +446,8 @@ void main() {
 
   test('the export writes readable files when something changed', () async {
     final h = await Harness.create();
-    final store = h.store, now = DateTime.now();
+    // At noon, an hour later is still the same day.
+    final store = h.store, now = DateTime.now().copyWith(hour: 12);
     await store.write([
       const TaskListsCompanion(id: Value('l'), name: Value('Haus')),
       const ActivitiesCompanion(id: Value('run'), name: Value('Laufen')),
