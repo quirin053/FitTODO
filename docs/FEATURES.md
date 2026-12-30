@@ -280,7 +280,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | PLT-05 | Windows-Version | Desktop als zweites Gerät | N, P | Base | M | SYN-05, UIX-12 | Von dir festgelegt: mehrere Android-Geräte und Windows |
 | PLT-09 | Diagnoseseite | Anstehende Alarme, Geofences, letzte Importe, Fehler | E | Fertig | S | PLT-03 | Macht Hintergrundverhalten sichtbar und testbar |
 | PLT-10 | Browser-Version | Dieselbe App im Browser. Chrome und Edge gleichen über denselben Ordner ab, andere Browser über Backups | N | Fertig | L | SYN-05, PLT-05 | Ausdrücklich gefordert. Läuft am PC auch ohne Visual Studio |
-| PLT-11 | Große Datenmengen | Start, Listen, Verlauf und Abgleich mit 10.000 Tasks und 100.000 Einträgen messen und Engpässe beheben | E | Fertig | M | SYN-05, STA-01 | Gemessen auf einem Server, siehe [Architektur](ARCHITECTURE.md#10-leistung-nach-jahren). Offen ist die Messung auf einem echten Handy |
+| PLT-11 | Große Datenmengen | Start, Listen, Verlauf und Abgleich mit 10.000 Tasks und 100.000 Einträgen messen und Engpässe beheben | E | Fertig | M | SYN-05, STA-01 | Die Werte vom Handy stehen in der [Architektur](ARCHITECTURE.md#10-leistung-nach-jahren) |
 
 ## Aktiv dagegen entschieden
 

@@ -410,25 +410,23 @@ flowchart LR
 
 ## 10. Leistung nach Jahren
 
-Gemessen am 30.12.2026 mit `test/load.dart` auf einem Server, mit erfundenen Daten aus zehn Jahren: 10.000 Tasks, 100.000 Einträge mit je zwei Werten und einer Buchung. Die Datenbank ist 101 MB groß. Ein Handy braucht grob das Zwei- bis Vierfache, das ist eine Schätzung. Die Messung auf einem echten Handy steht aus.
+Gemessen am 30.12.2026 mit `test/load.dart` und erfundenen Daten aus zehn Jahren: 10.000 Tasks, 100.000 Einträge mit je zwei Werten und einer Buchung. Die Datenbank ist 101 MB groß. Das Handy (A059, Android 17) lief im Profile-Modus, der Server rechnet im langsameren Debug-Modus.
 
-| | Vor M20 | Jetzt |
-|---|---|---|
-| Erster Abgleich eines neuen Geräts | nach 4 min abgebrochen | 13 s |
-| Gesamtstand schreiben (Backup, 64 MB) | nicht gemessen | 8 s |
-| Verdichten nach 200 Dateien | nicht gemessen | 0,3 s |
-| Neu laden nach jeder Änderung | nicht gemessen | 50 ms |
-| Goal über alle Einträge | nicht gemessen | 30 bis 400 ms, beim ersten Mal länger |
-| Verlauf 14 Tage, 12 Wochen | 0,13 und 0,26 s | 0,1 und 0,1 s |
-| Verlauf 12 Monate, 6 Jahre | 1,0 und 4,6 s | 0,5 und 2,6 s |
-| Suche in allem Erledigten | nicht gemessen | 0,6 s |
-| Papierkorb | – | 60 ms |
-| Export in allen Formaten | – | 20 s |
-| Datenbank öffnen, dann „Heute“ zeigen (Debug) | nicht gemessen | 2,5 s |
+| | Handy | Server | Server vor M20 |
+|---|---|---|---|
+| Erster Abgleich eines neuen Geräts | 17 s | 13 s | nach 4 min abgebrochen |
+| Datenbank öffnen, dann „Heute“ zeigen | 0,3 s | 2,5 s | – |
+| Neu laden nach jeder Änderung | 31 ms | 50 ms | – |
+| Goal über alle Einträge | 67 ms | 30 bis 400 ms | – |
+| Verlauf 14 Tage, 12 Wochen | 13 und 59 ms | 0,1 und 0,1 s | 0,13 und 0,26 s |
+| Verlauf 12 Monate, 6 Jahre | 0,3 und 1,4 s | 0,5 und 2,6 s | 1,0 und 4,6 s |
+| Suche in allem Erledigten | 0,3 s | 0,6 s | – |
+| Papierkorb | 25 ms | 60 ms | – |
+| Verdichten nach 200 Dateien | 0,2 s | 0,3 s | – |
+| Gesamtstand schreiben (Backup, 64 MB) | 7 s | 8 s | – |
+| Export in allen Formaten | 19 s | 20 s | – |
 
-Am Emulator (Android 16, Debug) kamen am 30.12.2026 ähnliche Werte heraus: erster Abgleich 12 s, „Heute“ 3 s, Verlauf über 12 Monate 1 s und über 6 Jahre 4,5 s, neu laden nach einer Änderung 0,4 s.
-
-Mit einem Zehntel der Daten dauerte der erste Abgleich vorher 22 s und jetzt 1,9 s, das Verdichten 0,9 und 0,2 s.
+Mit einem Zehntel der Daten dauerte der erste Abgleich auf dem Server vorher 22 s und jetzt 1,9 s, das Verdichten 0,9 und 0,2 s.
 
 **Was gebremst hat**
 - Beim Einlesen ging jede Zeile einzeln zur Datenbank und zurück. Jetzt sind es 1000 auf einmal.

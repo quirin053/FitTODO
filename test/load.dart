@@ -28,8 +28,8 @@ const _entries = int.fromEnvironment('ENTRIES', defaultValue: 100000);
 ///     flutter test test/load.dart
 ///     flutter run --profile -t test/load.dart     on a phone
 ///
-/// There it ends as failed because of exceptions inside of Flutter, the lines
-/// with LOAD count nevertheless.
+/// In debug mode it ends as failed on Android because of exceptions inside of
+/// Flutter, the lines with LOAD count nevertheless.
 ///
 /// Everything happens in files of its own, no data of the app is touched.
 void main() {
