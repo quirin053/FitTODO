@@ -68,7 +68,7 @@ final trackLayoutProvider = Provider<TrackLayout>((ref) {
   );
 });
 
-final _open = <Origin>{};
+final _open = <(String?, String?, String?)>{};
 
 /// The sessions in the bar when the window opened. A new one joins once it is
 /// closed, otherwise the buttons would move away under the finger.
@@ -79,8 +79,9 @@ Future<void> showTracking(
   BuildContext context, {
   String? activityId,
   String? taskId,
+  String? rewardId,
 }) async {
-  final origin = (activityId: activityId, taskId: taskId);
+  final origin = (activityId, taskId, rewardId);
   if (!_open.add(origin)) return;
   final sessions = ProviderScope.containerOf(
     context,
@@ -90,7 +91,7 @@ Future<void> showTracking(
   await showSheet<void>(
     context,
     title: 'Tracken',
-    builder: (_) => TrackingSheet(activityId, taskId),
+    builder: (_) => TrackingSheet(activityId, taskId, rewardId: rewardId),
   );
   _open.remove(origin);
   if (_open.isEmpty) _barred.value = null;
@@ -104,9 +105,12 @@ final proximityProvider = FutureProvider<Stream<bool>?>(
 );
 
 class TrackingSheet extends ConsumerStatefulWidget {
-  const TrackingSheet(this.activityId, this.taskId, {super.key});
+  const TrackingSheet(this.activityId, this.taskId, {super.key, this.rewardId});
 
   final String? activityId, taskId;
+
+  /// For the time of a reward, which has a session of its own.
+  final String? rewardId;
 
   @override
   ConsumerState<TrackingSheet> createState() => _TrackingSheetState();
@@ -124,6 +128,9 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
 
   List<Measure> get _measures =>
       ref.read(measuresProvider)[widget.activityId] ?? const [];
+
+  /// Time of a reward that counts for nothing leaves no entry.
+  bool get _bare => widget.rewardId != null && widget.activityId == null;
   Measure? get _time => _measures.where((m) => m.isTime).firstOrNull;
   TrackingActions get _actions => ref.read(trackingActions);
 
@@ -235,7 +242,11 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
     final change = await finishSession(context, ref, s);
     if (change == null || !mounted) return;
     Navigator.pop(context);
-    showUndo(navigatorKey.currentContext!, 'Gespeichert', change);
+    showUndo(
+      navigatorKey.currentContext!,
+      _bare ? 'Beendet' : 'Gespeichert',
+      change,
+    );
   }
 
   /// The alarm at the end of the break needs a permission.
@@ -273,7 +284,8 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
           (s) =>
               s.routineId == null &&
               s.activityId == widget.activityId &&
-              s.taskId == widget.taskId,
+              s.taskId == widget.taskId &&
+              s.rewardId == widget.rewardId,
         )
         .firstOrNull;
     if (_session != null) _opening = null;
@@ -376,11 +388,15 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    activity?.name ?? task?.title ?? '',
+                    widget.rewardId != null && _session != null
+                        ? _actions.titleOf(_session!)
+                        : activity?.name ?? task?.title ?? '',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   if (activity != null && task != null)
                     Text('für ${task.title}'),
+                  if (activity != null && widget.rewardId != null)
+                    Text(activity.name),
                 ],
               ),
             ),
@@ -422,7 +438,7 @@ class _TrackingSheetState extends ConsumerState<TrackingSheet> {
               flex: 2,
               child: FilledButton(
                 onPressed: _session == null ? null : _finish,
-                child: const Text('Speichern'),
+                child: Text(_bare ? 'Beenden' : 'Speichern'),
               ),
             ),
           ],
@@ -744,7 +760,12 @@ String clockText(WidgetRef ref, Session s) {
 
 /// Opens a session where it belongs.
 Future<void> openSession(BuildContext context, Session s) => s.routineId == null
-    ? showTracking(context, activityId: s.activityId, taskId: s.taskId)
+    ? showTracking(
+        context,
+        activityId: s.activityId,
+        taskId: s.taskId,
+        rewardId: s.rewardId,
+      )
     : openTraining(context, s.id);
 
 /// Rebuilds while the session or a break runs.

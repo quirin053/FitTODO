@@ -1,4 +1,5 @@
 import '../core/dates.dart';
+import '../core/period.dart';
 import 'db.dart';
 
 /// What a task shows besides its title.
@@ -81,6 +82,7 @@ class Tree {
     List<Tag> tags = const [],
     List<Tagging> taggings = const [],
     this.profiles = const [],
+    this.breaks = const [],
     this.tracked = const {},
     this.spent = const {},
   }) : profile = null,
@@ -143,6 +145,7 @@ class Tree {
       tags = other.tags,
       accounts = other.accounts,
       profiles = other.profiles,
+      breaks = other.breaks,
       _lists = other._lists;
 
   /// The same tasks seen on another day.
@@ -178,6 +181,20 @@ class Tree {
     for (final a in accounts.values)
       if (shows(a.profiles)) a,
   ];
+
+  /// Those of all profiles, latest first.
+  final List<Break> breaks;
+
+  /// Days off for what is in one of these [profiles].
+  List<Rest> restsOf(String profiles) => [
+    for (final b in breaks)
+      if (sharing(b.profiles).intersection(sharing(profiles)).isNotEmpty)
+        (first: b.firstDay, last: b.lastDay),
+  ];
+
+  /// Days on which a template rests.
+  List<Rest> restsFor(Task template) =>
+      template.restless ? const [] : restsOf(profileOf(template));
 
   final List<TaskList> _lists;
   late final lists = [
@@ -271,8 +288,15 @@ class Tree {
   List<Target> targetsOf(Task t) => _targets[t.id] ?? const [];
   List<Reminder> remindersOf(Task t) => _reminders[t.id] ?? const [];
 
-  /// What the task or activity with this id brings.
+  /// What the task, activity, goal or tag with this id brings.
   List<Yield> yieldsOf(String owner) => _yields[owner] ?? const [];
+
+  /// Skills that one of these [tags] brings something for.
+  Set<String> skillsOf(Iterable<String> tags) => {
+    for (final id in tags)
+      for (final y in yieldsOf(id))
+        if (accounts[y.account]!.kind == AccountKind.skill) y.account,
+  };
 
   /// Tags of the task, activity or session with this id. Entries bring their
   /// own, see `Tracked`.

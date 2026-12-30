@@ -137,6 +137,8 @@ class Pack {
               (here.pathOf(t).lastOrNull ?? t).templateId == null,
         null => false,
       },
+      // Those of several activities belong to no element.
+      'goals' => r['activity_id'] != '',
       'reminders' => here.byId[r['task_id']]?.isTemplate ?? false,
       _ => true,
     };
@@ -210,7 +212,7 @@ class Pack {
 
   static Iterable<Object?> _refs(Json row, String owner) => [
     for (final MapEntry(:key, :value) in row.entries)
-      if (_isRef(key) && key != owner && value != null) value,
+      if (_isRef(key) && key != owner && value != null && value != '') value,
   ];
 
   /// What each element cannot do without.
@@ -226,7 +228,12 @@ class Pack {
     }
     for (final table in _elements) {
       for (final row in rows[table] ?? const <Json>[]) {
-        add(row['id'], [?row['folder_id'], ?row['defaults_id']]);
+        add(row['id'], [
+          ?row['folder_id'],
+          ?row['defaults_id'],
+          // Its time counts for that one.
+          ?row['activity_id'],
+        ]);
       }
     }
     for (final v in rows['views'] ?? const <Json>[]) {
@@ -331,7 +338,8 @@ class Pack {
                     column: switch (column) {
                       'id' => joined(value),
                       'filter' => _mapped(_filterOf(row), idOf),
-                      _ when _isRef(column) && value != null => idOf(value),
+                      _ when _isRef(column) && value != null && value != '' =>
+                        idOf(value),
                       _ => value,
                     },
                 for (final c in ['deleted', 'archived'])

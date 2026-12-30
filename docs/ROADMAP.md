@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 28.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
+Stand: 29.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 - Jeder Meilenstein endet mit einer lauffähigen App und wird auf einem eigenen Branch entwickelt.
 - **Base** umfasst M0 bis M5. Die Reihenfolge danach lässt sich tauschen.
@@ -28,7 +28,7 @@ Stand: 28.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 | M16 | Training: Satzpausen, Routinen, Ansagen, Trainingsmodus |
 | M22 | Änderungswünsche vom 28.12.2026 |
 | M23 | Änderungswünsche vom 29.12.2026 |
-| *M17* | Goals und Motivation |
+| M17 | Goals und Motivation |
 | *M20* | Daten und Sicherheit |
 | *M21* | Auswertung |
 
@@ -275,24 +275,31 @@ Von dir am 28.12.2026 vor alles andere gestellt. Gruppiert nach Thema und Aufwan
 - [x] Unterlisten übernehmen die Vorgaben der nächsten Liste darüber, solange sie keine eigenen haben.
 - [ ] Ziehen auf einem echten Handy.
 
-## Geplant
-
-Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.
-
-- **Reihenfolge:** M18, M16, M22 und M23 (umgesetzt), M17, M20, M21, von dir am 25., 28. und 29.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
-- **Datenbank:** Jede neue Schema-Version verlangt ein Update auf allen Geräten. Deshalb höchstens eine je Meilenstein.
-- **Gesten:** Neue Gesten stehen im README, einen sichtbaren zweiten Weg brauchen sie nicht.
-- Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“ oder „Nicht geplant“.
-
 ### M17: Goals und Motivation
 
 **Features:** ACT-18, ACT-19, ACT-20, DAT-17, STA-07, RPG-13, RPG-21
 
-- [ ] „3-mal pro Woche Sport“ zählt Tage mit Einträgen aus Laufen, Rad und Kraft zusammen.
-- [ ] „1000 km im Jahr“ nennt das voraussichtliche Datum. Eine Korrektur am Eintrag ändert es sofort.
-- [ ] Eine Woche Auszeit lässt die Serien von Vorlagen und Goals unverändert und legt danach nichts gesammelt an.
-- [ ] „Lernen“ mit dem Tag „Mathe“ bringt XP im Skill „Mathe“.
-- [ ] „1 h Zocken“ einlösen startet einen Timer über eine Stunde.
+- [x] „3-mal pro Woche Sport“ zählt Tage mit Einträgen aus Laufen, Rad und Kraft zusammen.
+- [x] „1000 km im Jahr“ nennt das voraussichtliche Datum. Eine Korrektur am Eintrag ändert es sofort.
+- [x] Eine Woche Auszeit lässt die Serien von Vorlagen und Goals unverändert und legt danach nichts gesammelt an.
+- [x] „Lernen“ mit dem Tag „Mathe“ bringt XP im Skill „Mathe“.
+- [x] „1 h Zocken“ einlösen startet einen Timer über eine Stunde.
+- [x] Update von Schema 17 auf 18, Auszeit über mehrere Tage, Zocken-Timer samt Meldung „Zeit ist um“ bei geschlossener App und das Goal-Widget für mehrere Activities am Emulator (Android 16).
+
+So umgesetzt, ohne dass es vorher festgelegt war:
+- Ein Zeitraum zählt schon mit einem Tag Auszeit als entschuldigt, falls das Goal darin verfehlt wurde. Eingehaltene zählen immer, Belohnungen gibt es weiterhin nur für sie.
+- Eine Auszeit wirkt auch nachträglich auf Serien. Vorlagen lassen sich mit „Auch während einer Auszeit“ ausnehmen. „Ab Erledigung“ verschiebt sich auf den ersten Tag danach, statt auszufallen.
+- Erträge eines Tags kommen zu denen der Activity dazu. Was schon gebucht ist, ändert sich erst, wenn der Eintrag gespeichert wird.
+- Noch einmal einlösen, während die Zeit läuft, verlängert sie. Der Timer beendet sich nicht von selbst, er meldet sich und bleibt stehen.
+
+## Geplant
+
+Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.
+
+- **Reihenfolge:** M18, M16, M22, M23 und M17 (umgesetzt), M20, M21, von dir am 25., 28. und 29.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
+- **Datenbank:** Jede neue Schema-Version verlangt ein Update auf allen Geräten. Deshalb höchstens eine je Meilenstein.
+- **Gesten:** Neue Gesten stehen im README, einen sichtbaren zweiten Weg brauchen sie nicht.
+- Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“ oder „Nicht geplant“.
 
 ### M20: Daten und Sicherheit
 
@@ -326,6 +333,7 @@ Sammelt die offenen Punkte der fertigen Meilensteine.
 | M16 | Die Tasten am Gehäuse im Trainingsmodus (geprüft per `adb`), Countdown und Knöpfe auf dem Sperrbildschirm mit Android 17, leisere Musik bei Ansagen |
 | M22 | QR- und Barcodes mit der Kamera, Update auf Schema 17 mit echten Daten |
 | M23 | Listen, Activities und Routinen am Griff ziehen |
+| M17 | Update auf Schema 18 mit echten Daten |
 | Ruht | M5: Windows-App im Abgleich mit Android. M13: Ordnerdialog in Chrome und Edge |
 
 ## Von außen

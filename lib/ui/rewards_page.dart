@@ -11,6 +11,9 @@ import '../data/db.dart';
 import '../data/ledger.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
+import '../data/tracking.dart';
+import '../platform/notifications.dart';
+import '../platform/publisher.dart';
 import 'common.dart';
 import 'fields.dart';
 import 'folders.dart';
@@ -95,7 +98,17 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
     Future<void> use(Reward r, Purchase p) async {
       final change = await ledger.use(p);
       if (context.mounted) {
-        showUndo(context, '„${r.name}“ eingelöst', change);
+        showUndo(
+          context,
+          r.seconds == null
+              ? '„${r.name}“ eingelöst'
+              : '„${r.name}“ läuft ${durationLabel(r.seconds!)}',
+          change,
+        );
+      }
+      if (r.seconds != null &&
+          (await ref.read(notificationsProvider)?.askPermission() ?? false)) {
+        await ref.read(publisher).run();
       }
     }
 
@@ -154,7 +167,13 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
             ]),
           ),
           title: Text(o.reward.name),
-          subtitle: o.left == null ? null : Text('Noch ${o.left}'),
+          subtitle: switch ([
+            if (o.reward.seconds case final s?) durationLabel(s),
+            if (o.left case final left?) 'Noch $left',
+          ].join(' · ')) {
+            '' => null,
+            final text => Text(text),
+          },
           trailing: FilledButton.tonal(
             onPressed: () => buy(o),
             child: PriceLabel(o.cost()),
@@ -842,6 +861,13 @@ class _RewardFormState extends ConsumerState<_RewardForm> {
   late final _name = _field(_old?.name ?? '');
   late final _stock = _field(_text(_old?.stock));
 
+  /// Minutes.
+  late final _time = _field(switch (_old?.seconds) {
+    final seconds? => _text(seconds / 60),
+    null => '',
+  });
+  late String? _activity = _old?.activityId;
+
   /// One per currency, with at least one to fill in.
   late final _lines = [
     for (final c in _currencies)
@@ -870,6 +896,8 @@ class _RewardFormState extends ConsumerState<_RewardForm> {
           _old?.sort ?? DateTime.now().millisecondsSinceEpoch.toDouble(),
         ),
         stock: Value(parseNumber(_stock.text)?.round()),
+        seconds: Value(_seconds),
+        activityId: Value(_seconds == null ? null : _activity),
         profiles: Value(_old?.profiles ?? _here.profile!),
       ),
       for (final c in _currencies)
@@ -887,6 +915,14 @@ class _RewardFormState extends ConsumerState<_RewardForm> {
           PricesCompanion(id: Value('$id:${c.id}'), amount: const Value(0)),
     ]);
   }
+
+  bool _isTimed(Activity a) =>
+      ref.read(measuresProvider)[a.id]?.any((m) => m.isTime) ?? false;
+
+  int? get _seconds => switch (parseNumber(_time.text)) {
+    final minutes? when minutes > 0 => (minutes * 60).round(),
+    _ => null,
+  };
 
   /// The next prices, as the shop would show them.
   String _preview(Pricing p) {
@@ -1015,6 +1051,30 @@ class _RewardFormState extends ConsumerState<_RewardForm> {
             ),
           ),
         _number(_stock, 'Stückzahl', helper: 'Leer: unbegrenzt'),
+        _number(
+          _time,
+          'Laufzeit',
+          helper: 'Startet beim Einlösen einen Timer. Leer: ohne',
+          suffix: 'min',
+        ),
+        if (_seconds != null)
+          DropdownButtonFormField<String?>(
+            initialValue: _activity,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Zeit zählt für',
+              helperText: 'Die Activity bekommt am Ende einen Eintrag',
+            ),
+            items: [
+              const DropdownMenuItem(child: Text('Keine Activity')),
+              for (final a
+                  in ref.read(activitiesProvider).value ?? <Activity>[])
+                if (a.id == _activity ||
+                    !a.archived && _here.shows(a.profiles) && _isTimed(a))
+                  DropdownMenuItem(value: a.id, child: Text(a.name)),
+            ],
+            onChanged: (id) => setState(() => _activity = id),
+          ),
         FilledButton(onPressed: _save, child: const Text('Speichern')),
       ],
     );

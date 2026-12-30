@@ -2,13 +2,17 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/units.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
+import '../data/tracking.dart';
 import 'common.dart';
+import 'gains.dart';
 import 'icons.dart';
 
-/// A long press renames, recolours or deletes the tag everywhere.
+/// A long press renames, recolours or deletes the tag everywhere, and sets what
+/// it brings.
 class TagChip extends ConsumerWidget {
   const TagChip(
     this.tag, {
@@ -61,6 +65,16 @@ Future<void> _editTag(BuildContext context, WidgetRef ref, Tag tag) {
             setState(() => color = c);
             save(TagsCompanion(color: Value(c)));
           }),
+        ),
+        Consumer(
+          builder: (_, ref, _) => ActivityGains(tag.id, [
+            for (final m in ref.watch(metricsProvider).value ?? <Metric>[])
+              if (m.kind == MetricKind.amount) Measure(m),
+          ]),
+        ),
+        const Text(
+          'Kommt zum Ertrag der Activity dazu, wenn ein Eintrag dieses Tag '
+          'hat. Tasks ohne eigenen Skill geben ihre XP den Skills ihrer Tags.',
         ),
         TextButton.icon(
           icon: const Icon(Icons.delete_outline),

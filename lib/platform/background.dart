@@ -181,6 +181,8 @@ Future<void> reload(ProviderContainer c) async {
     ..listen(dayStartProvider, (_, _) {})
     ..listen(watchedPlacesProvider, (_, _) {})
     ..listen(routinesProvider, (_, _) {})
+    ..listen(shopRowsProvider, (_, _) {})
+    ..listen(foldersProvider, (_, _) {})
     ..listen(guidedProvider, (_, _) {})
     ..listen(voiceProvider, (_, _) {})
     ..listen(answeredProvider, (_, _) {})

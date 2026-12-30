@@ -5,6 +5,7 @@ import 'package:fittodo/core/period.dart';
 import 'package:fittodo/core/units.dart';
 import 'package:fittodo/data/backup.dart';
 import 'package:fittodo/data/db.dart';
+import 'package:fittodo/data/goals.dart';
 import 'package:fittodo/data/export.dart';
 import 'package:fittodo/data/recurrence.dart';
 import 'package:fittodo/data/sync.dart';

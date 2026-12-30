@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:intl/intl.dart';
 
 import 'dates.dart';
@@ -8,6 +10,7 @@ enum Period {
   day('Tag', 'pro Tag', 'Tage'),
   week('Woche', 'pro Woche', 'Wochen'),
   month('Monat', 'pro Monat', 'Monate'),
+  year('Jahr', 'pro Jahr', 'Jahre'),
   total('Insgesamt', 'insgesamt', '');
 
   const Period(this.label, this.per, this.many);
@@ -18,6 +21,7 @@ enum Period {
     Period.day => day,
     week => addDays(day, 1 - DateTime.parse(day).weekday),
     month => '${day.substring(0, 7)}-01',
+    year => '${day.substring(0, 4)}-01-01',
     total => '',
   };
 
@@ -26,6 +30,7 @@ enum Period {
     Period.day => addDays(start, n),
     week => addDays(start, 7 * n),
     month => _month(DateTime.parse(start), n),
+    year => _month(DateTime.parse(start), 12 * n),
     total => start,
   };
 
@@ -46,6 +51,7 @@ enum Period {
                 : _range(d!, DateTime(d.year, d.month, d.day + 6), format)} '
             '· KW ${weekOf(start)}',
       month => format('MMMM y').format(d!),
+      year => start.substring(0, 4),
       total => label,
     };
   }
@@ -78,16 +84,42 @@ extension BoundsCheck on Bounds {
 
 typedef Streak = ({int now, int best});
 
+/// Days off from [first] to [last], both included.
+typedef Rest = ({String first, String last});
+
+extension Rests on Iterable<Rest> {
+  bool cover(String day) =>
+      any((r) => r.first.compareTo(day) <= 0 && day.compareTo(r.last) <= 0);
+
+  /// Whether a day from [from] until before [to] is off.
+  bool touch(String from, String to) =>
+      any((r) => r.first.compareTo(to) < 0 && from.compareTo(r.last) <= 0);
+}
+
 /// Spans in a row that kept to [goal]. The present one does not break the row
 /// until it is over, unless a limit is exceeded for good. It counts once
-/// [goal] is reached, with a limit only when it is over.
+/// [goal] is reached, with a limit only when it is over. With a day in [rests]
+/// a span that did not keep to [goal] is passed over.
 Streak streakOf(
   Period period,
   Map<String, double> totals,
   Bounds goal,
   Aggregation aggregation,
-  String today,
-) {
+  String today, [
+  List<Rest> rests = const [],
+]) {
+  bool rested(String start) =>
+      period != Period.total && rests.touch(start, period.shift(start, 1));
+
+  /// Whether nothing but passed over spans lies between two of them.
+  bool joined(String a, String b) {
+    for (var s = period.shift(a, 1); s.compareTo(b) < 0;) {
+      if (!rested(s)) return false;
+      s = period.shift(s, 1);
+    }
+    return true;
+  }
+
   final current = period.startOf(today), limited = goal.most != null;
   final kept = [
     for (final MapEntry(:key, :value) in totals.entries)
@@ -108,14 +140,61 @@ Streak streakOf(
   var run = 0, best = 0;
   String? last;
   for (final start in kept) {
-    run = last != null && period.shift(last, 1) == start ? run + 1 : 1;
+    run = last != null && joined(last, start) ? run + 1 : 1;
     if (run > best) best = run;
     last = start;
   }
   final broken =
       (aggregation == Aggregation.sum || aggregation == Aggregation.max) &&
-      goal.exceeded(totals[current] ?? 0);
-  final alive =
-      !broken && (last == current || last == period.shift(current, -1));
+      goal.exceeded(totals[current] ?? 0) &&
+      !rested(current);
+  final alive = !broken && last != null && joined(last, current);
   return (now: alive ? run : 0, best: best);
 }
+
+/// How a span goes on if every day brings as much as those since [since] did
+/// on average: when [aim] is reached, null if that takes more than ten years,
+/// and how much there will be at the [end] of the span. Days off bring nothing.
+({String? day, double? end}) forecast(
+  Period period,
+  double reached,
+  double aim,
+  String since,
+  String today, [
+  List<Rest> rests = const [],
+]) {
+  final off = [
+    for (final r in rests)
+      (daysBetween(today, r.first), daysBetween(today, r.last)),
+  ];
+  bool isOff(int day) => off.any((r) => r.$1 <= day && day <= r.$2);
+  final begun = -daysBetween(since, today);
+  var worked = 0;
+  for (var i = begun; i <= 0; i++) {
+    if (!isOff(i)) worked++;
+  }
+  final pace = reached / max(1, worked);
+  final needed = pace <= 0 ? double.infinity : (aim - reached) / pace - 1e-9;
+  final over = period == Period.total
+      ? null
+      : daysBetween(today, period.shift(period.startOf(today), 1));
+  String? day;
+  double? end;
+  for (var i = 1, n = 0; i <= 3653; i++) {
+    if (i == over) end = reached + pace * n;
+    if (!isOff(i)) n++;
+    if (day == null && n >= needed) day = addDays(today, i);
+    if (day != null && (over == null || end != null)) break;
+  }
+  return (day: day, end: end);
+}
+
+/// The mean of each value and those before it, [size] together. Gaps are left
+/// out, and there is nothing before the first full window.
+List<double?> trendOf(List<double?> values, int size) => [
+  for (var i = 0; i < values.length; i++)
+    if (i < size - 1 || values[i] == null)
+      null
+    else
+      Aggregation.avg.of(values.sublist(i - size + 1, i + 1).nonNulls),
+];

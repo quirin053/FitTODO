@@ -142,6 +142,9 @@ class Tasks extends Table with Synced, InProfile {
       textEnum<Backlog>().withDefault(const Constant('replace'))();
   TextColumn get pausedUntil => text().nullable()();
 
+  /// Goes on during [Breaks], such as medicine.
+  BoolColumn get restless => boolean().withDefault(const Constant(false))();
+
   /// Name of the template if its tasks are called differently, see
   /// [TemplateName.name].
   TextColumn get label => text().withDefault(const Constant(''))();
@@ -301,12 +304,36 @@ class Targets extends Table with Synced {
   RealColumn get value => real().withDefault(const Constant(0))();
 }
 
-/// What an activity should reach in every [period], without any task: at least
+/// What a goal counts.
+enum GoalCount {
+  value('Menge'),
+  entries('Einträge'),
+  days('Tage');
+
+  const GoalCount(this.label);
+  final String label;
+}
+
+/// What should be reached in every [period], without any task: at least
 /// [value], 0 for any, and at most [most]. What it brings each time are its
 /// [Yields] and [xp], shared like that of a task.
+///
+/// Belongs to one activity, or without [activityId] to all [activities] and
+/// those in the folder. Then it has a [profile] of its own. With a tag only
+/// entries that carry it count, of any activity if there is none.
 @TableIndex(name: 'goals_activity', columns: {#activityId})
-class Goals extends Table with Synced {
+class Goals extends Table with Synced, InProfile {
+  TextColumn get name => text().withDefault(const Constant(''))();
   TextColumn get activityId => text().withDefault(const Constant(''))();
+
+  /// Ids, separated by spaces.
+  TextColumn get activities => text().withDefault(const Constant(''))();
+  TextColumn get folderId => text().nullable()();
+  TextColumn get tagId => text().nullable()();
+  TextColumn get counts =>
+      textEnum<GoalCount>().withDefault(const Constant('value'))();
+
+  /// Empty unless [counts] is an amount.
   TextColumn get metricId => text().withDefault(const Constant(''))();
   RealColumn get value => real().withDefault(const Constant(0))();
   RealColumn get most => real().nullable()();
@@ -316,6 +343,14 @@ class Goals extends Table with Synced {
 
   /// Periods before the one with this day were settled under other terms.
   TextColumn get rewardFrom => text().nullable()();
+}
+
+/// Days off such as a holiday, from [firstDay] to [lastDay], both included.
+/// Repetitions rest, and nobody loses a streak.
+class Breaks extends Table with Synced, InProfiles {
+  TextColumn get name => text().withDefault(const Constant(''))();
+  TextColumn get firstDay => text().withDefault(const Constant(''))();
+  TextColumn get lastDay => text().withDefault(const Constant(''))();
 }
 
 /// Either a date of its own in [at], or [minutes] before a date of the task.
@@ -445,15 +480,16 @@ class Codes extends Table with Synced {
   TextColumn get target => text().withDefault(const Constant(''))();
 }
 
-/// What a task or an activity brings, id is "owner:account:metric".
-/// Skills of a task have no amount, they share its [Tasks.xp].
+/// What a task, an activity or a tag brings, id is "owner:account:metric".
+/// Skills of a task have no amount, they share its [Tasks.xp]. What a tag
+/// brings comes on top of the activity.
 @TableIndex(name: 'yields_owner', columns: {#owner})
 class Yields extends Table with Synced {
   TextColumn get owner => text().withDefault(const Constant(''))();
   TextColumn get account => text().withDefault(const Constant(''))();
   RealColumn get amount => real().withDefault(const Constant(0))();
 
-  // Activities only: the amount is per unit of the metric.
+  // Activities and tags only: the amount is per unit of the metric.
   TextColumn get metricId => text().nullable()();
   TextColumn get unit => text().withDefault(const Constant(''))();
   RealColumn get exponent => real().withDefault(const Constant(1))();
@@ -487,6 +523,11 @@ class Rewards extends Table with Synced, InProfiles, InFolder {
 
   /// How often it can be bought at all, null for no limit.
   IntColumn get stock => integer().nullable()();
+
+  /// Using it starts a timer of this length. The time counts for the activity,
+  /// if there is one.
+  IntColumn get seconds => integer().nullable()();
+  TextColumn get activityId => text().nullable()();
 }
 
 /// Id is "reward:account".
@@ -586,6 +627,9 @@ class Sessions extends Table with Synced {
 
   /// JSON object: position in [plan] to what was done there, see `Done`.
   TextColumn get log => text().withDefault(const Constant('{}'))();
+
+  /// The reward whose time runs here.
+  TextColumn get rewardId => text().nullable()();
 }
 
 /// Shared settings, id is the key.
@@ -630,6 +674,7 @@ class Logs extends Table {
     Targets, Entries, EntryValues, Sessions, Settings, Reminders, //
     Views, Triggers, Accounts, Yields, Bookings, Rewards, Prices, Purchases, //
     Goals,
+    Breaks,
     TaskParents,
     Codes,
     Prompts,
@@ -669,7 +714,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

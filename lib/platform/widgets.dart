@@ -10,6 +10,7 @@ import 'package:quick_actions/quick_actions.dart';
 import '../core/period.dart';
 import '../core/units.dart';
 import '../data/db.dart';
+import '../data/goals.dart';
 import '../data/providers.dart';
 import '../data/tracking.dart';
 import '../data/tree.dart';
@@ -85,6 +86,12 @@ class HomeWidgets {
       if (!a.archived) a,
   ];
 
+  /// Null if its activity is gone or archived.
+  String? _nameOf(Goal g) =>
+      g.isWide || _activities.any((a) => a.id == g.activityId)
+      ? ref.read(goalNamesProvider).of(g)
+      : null;
+
   /// Per kind the ids with their names.
   Future<Map<String, List<List<String>>>> choices() async {
     final tree = ref.read(treeProvider);
@@ -103,11 +110,16 @@ class HomeWidgets {
       ],
       'goal': [
         for (final g in await _goals())
-          if ((activities[g.activityId], _measure(g)) case (
+          if ((_nameOf(g), ref.read(goalMeasureProvider(g))) case (
             final name?,
             final m?,
           ))
-            [g.id, '$name: ${m.name} ${g.wanted(m)}'],
+            [
+              g.id,
+              '${named(name, g.profile)}: '
+                  '${g.counts == GoalCount.value ? '${m.name} ' : ''}'
+                  '${g.wanted(m)}',
+            ],
       ],
       'activity': [
         for (final MapEntry(:key, :value) in activities.entries) [key, value],
@@ -117,11 +129,6 @@ class HomeWidgets {
 
   Future<List<SavedView>> _saved() =>
       (_db.select(_db.views)..where((v) => v.deleted.not())).get();
-
-  Measure? _measure(Goal g) =>
-      (ref.read(measuresProvider)[g.activityId] ?? <Measure>[])
-          .where((m) => m.id == g.metricId)
-          .firstOrNull;
 
   /// What the widget needs to draw [choice], null if it is gone.
   Future<Map<String, Object?>?> content(String kind, String choice) =>
@@ -169,17 +176,18 @@ class HomeWidgets {
   Future<Map<String, Object?>?> _goal(String id) async {
     final g = (await _goals()).where((g) => g.id == id).firstOrNull;
     if (g == null) return null;
-    final m = _measure(g);
-    final activity = _activities.where((a) => a.id == g.activityId).firstOrNull;
-    if (m == null || activity == null) return null;
+    final m = ref.read(goalMeasureProvider(g)), name = _nameOf(g);
+    if (m == null || name == null) return null;
     final p = g.progress(
       m.metric.aggregation,
-      await daysOf(_db, g.activityId, g.metricId).get(),
+      await daysOf(_db, g.counted).get(),
       ref.read(todayProvider),
+      ref.read(treeProvider).restsOf(ref.read(goalNamesProvider).profilesOf(g)),
     );
     return {
-      'activity': activity.id,
-      'title': activity.name,
+      // Empty for several, a tap then opens the area.
+      'activity': g.activityId,
+      'title': name,
       'text': g.describe(m, p.value),
       'percent': (g.shareOf(p.value) * 100).round(),
       'state': g.bounds.exceeded(p.value)
@@ -232,7 +240,7 @@ class HomeWidgets {
     final today = ref.read(todayProvider);
     final values = <String>[];
     for (final m in measures) {
-      final days = await daysOf(_db, id, m.id).get();
+      final days = await daysOf(_db, valuesOf(id, m.id)).get();
       final own = [
         for (final (day, v) in days)
           if (day == today) v,

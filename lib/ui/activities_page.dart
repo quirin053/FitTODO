@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/db.dart';
+import '../data/goals.dart';
 import '../data/providers.dart';
 import '../data/tracking.dart';
 import 'activity_page.dart';
@@ -150,11 +151,12 @@ class _ActivitiesPageState extends ConsumerState<ActivitiesPage> {
                 children: [
                   AmountLine(a, measures[a.id] ?? const []),
                   for (final g in goals[a.id] ?? const <Goal>[])
-                    if ((measures[a.id] ?? [])
-                            .where((m) => m.id == g.metricId)
-                            .firstOrNull
-                        case final m?)
-                      GoalBar(g, m),
+                    GoalBar(
+                      g,
+                      title: g.name.isNotEmpty || g.tagId != null
+                          ? ref.watch(goalNamesProvider).of(g)
+                          : null,
+                    ),
                 ],
               ),
               trailing: a.archived
@@ -229,6 +231,8 @@ class _ActivitiesPageState extends ConsumerState<ActivitiesPage> {
                             SliverList.list(
                               children: foldered.build(context, ref, tile),
                             ),
+                          if (!_sorting)
+                            const SliverToBoxAdapter(child: WideGoals()),
                           RoutineSection(sorting: _sorting),
                           if (archived.isNotEmpty && !_sorting)
                             SliverToBoxAdapter(

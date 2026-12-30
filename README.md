@@ -19,12 +19,12 @@ Die App ist für den privaten Gebrauch gedacht und erscheint in keinem Store. Vi
 ## Funktionen
 
 - **Tasks:** Subtasks in beliebiger Tiefe, auch unter mehreren Tasks zugleich, Beginn, Planung und Fälligkeit getrennt, Dringlichkeit, Erinnerungen, Beschreibung in Markdown
-- **Vorlagen:** Knöpfe je Liste für vorausgefüllte Tasks, Wiederholung nach Kalender oder ab Erledigung, Auslöser per Ort, NFC-Tag, QR- und Barcode
+- **Vorlagen:** Knöpfe je Liste für vorausgefüllte Tasks, Wiederholung nach Kalender oder ab Erledigung, Auszeiten, Auslöser per Ort, NFC-Tag, QR- und Barcode
 - **Schnelle Eingabe:** Kurzsyntax für Tasks und Einträge, Befehlspalette mit Strg+K, Kachel, Widgets, Textfeld in der Benachrichtigung, Textdateien im Sync-Ordner
 - **Tracking:** Stoppuhr, Timer, Zähler, Sätze, Skalen und Auswahl, frei oder als Ziel eines Tasks, dazu Abfragen per Benachrichtigung
 - **Training:** Satzpausen, Routinen für Zirkel, Intervalle und Pomodoro, Ansagen, Trainingsmodus mit großen Tasten, Vorschläge zum Steigern
-- **Auswertung:** Verlauf, Diagramme, Goals, Serien, Tags, Pace und Volumen, Export als CSV und JSON
-- **Belohnungen:** XP, Skills, eigene Währungen, Shop mit steigenden Preisen, Kredit, Inventar, Belohnungen für Goals
+- **Auswertung:** Verlauf, Diagramme, Goals mit Prognose, Serien, Tags, Pace und Volumen, Export als CSV und JSON
+- **Belohnungen:** XP, Skills, eigene Währungen, Shop mit steigenden Preisen, Kredit, Inventar, Rewards mit Timer, Belohnungen für Goals und Erträge je Tag
 - **Ordnung:** Listen, Unterlisten, Ordner, gespeicherte Ansichten, getrennte Profile
 - **Austausch:** Abgleich über einen Ordner, Backups, Packs, Import aus Health Connect, Garmin, Strava und der Bildschirmzeit
 
@@ -136,7 +136,7 @@ Unten, in breiten Fenstern links, liegen fünf Bereiche:
 |---|---|
 | **Heute** | Geplantes, Fälliges, Überfälliges und von Hand Hinzugefügtes. Oben stehen Level und Guthaben |
 | **Listen** | Demnächst, Alle offenen, Ohne Liste, Erledigt, Vorlagen, eigene Ansichten und Listen |
-| **Activities** | Alles Trackbare mit den Werten von heute und Goals, darunter die Routinen, oben rechts der Zeitraum der Werte und der Verlauf |
+| **Activities** | Alles Trackbare mit den Werten von heute und Goals, darunter Goals über mehrere Activities und die Routinen, oben rechts der Zeitraum der Werte und der Verlauf |
 | **Belohnung** | Inventar, Shop, Skills und Währungen |
 | **Mehr** | Abgleich, Daten, Einstellungen, Verbindungen, Berechtigungen, Diagnose |
 
@@ -156,9 +156,9 @@ Swipe und langes Tippen haben oft keinen sichtbaren zweiten Weg. Ein Rechtsklick
 | Activity | Tracken | Entfernen. Mit Einträgen wird sie nur archiviert |
 | Routine | Starten | Löschen, Einträge bleiben |
 | Reward im Shop | Kaufen | Löschen |
-| Reward im Inventar | Einlösen | – |
+| Reward im Inventar | Einlösen, startet auch seine Laufzeit | – |
 | Skill, Währung | – | Löschen |
-| Eintrag, Goal, Abfrage, Schritt einer Routine, Ort, Ort als Auslöser an einer Vorlage, Profil | – | Löschen (das Standardprofil bleibt) |
+| Eintrag, Goal, Abfrage, Schritt einer Routine, Auszeit, Ort, Ort als Auslöser an einer Vorlage, Profil | – | Löschen (das Standardprofil bleibt) |
 | Diagramm im Verlauf | Frühere Zeiträume | Spätere Zeiträume |
 
 Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bedienung“. Zur Wahl stehen: Zu heute hinzufügen, Erledigen, Planen, Auf morgen, Tracken, Listen, Menü, Löschen und Nichts. Listen und Ansichten haben keine Swipe-Aktionen.
@@ -177,7 +177,7 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 | Farbiges Symbol von Liste, Ansicht, Ordner, Activity, Routine, Reward, Skill, Währung oder Profil | Symbol und Farbe wählen |
 | Schnelltaste im Tracking-Fenster, Feld im Trainingsmodus | Zieht den Wert ab, statt ihn zu addieren |
 | Metrik auf der Seite einer Activity | Metrik selbst bearbeiten. Kurzes Tippen ändert Einheit, Modus und Tasten für diese Activity, dazu „In Sätzen tracken“ und die Satzpause |
-| Tag | Überall umbenennen, umfärben oder löschen |
+| Tag | Überall umbenennen, umfärben oder löschen, dazu sein Ertrag |
 | Reward im Shop | Bearbeiten, Ordner, Profile |
 | Reward im Inventar | Letzten Kauf zurückgeben |
 | Skill, Währung | Umbenennen, Profile, bei Skills auch Ordner, bei Währungen Kredit |
@@ -289,6 +289,15 @@ Ist beim nächsten Termin die letzte Instanz noch offen, gilt:
 
 Mit „Ab Erledigung zählen“ beginnt der Abstand erst, wenn du fertig bist. Auf der Seite der Vorlage kannst du außerdem das nächste Mal überspringen, im Wiederholungsfenster die Serie pausieren.
 
+#### Auszeit
+
+Für Urlaub oder Krankheit legst du unter „Mehr“ → „Auszeiten“ einen Zeitraum an, auf Wunsch nur für einzelne Profile.
+
+- Wiederholte Tasks entstehen in dieser Zeit nicht und werden danach auch nicht nachgeholt.
+- Serien von Vorlagen und Goals reißen nicht. Ein verfehlter Zeitraum mit mindestens einem freien Tag wird übergangen. Das klappt auch nachträglich.
+- „Heute“ zeigt die laufende Auszeit, „Beenden“ hört gestern auf. Ein Tipp darauf ändert sie.
+- Was trotzdem weiterlaufen soll, etwa Medikamente, bekommt im Wiederholungsfenster „Auch während einer Auszeit“.
+
 #### Vorlagen beim Anlegen
 
 Vorlagen füllen neue Tasks aus. Beispiel Einkaufsliste mit einer Vorlage je Laden:
@@ -331,8 +340,12 @@ Nur auf Android. „Ort“ gibt den Tasks einen Ort mit, an dem sie erinnern. Et
 - **Skala, Ja/Nein und Auswahl** sind weitere Arten von Metriken, zum Beispiel Stimmung 😣 bis 😀, Schmerz ja oder nein, Ort Halle oder Draußen. Die Antworten legst du unter „Mehr“ → „Metriken“ fest. Bei einer Skala zählt die Stelle: Der erste Wert ist 1. „Stimmung“ ist schon dabei.
 - **Abfragen (Android)** auf der Seite der Activity fragen zu festen Zeiten nach einem Wert, etwa um 21:00 nach der Stimmung. Bei bis zu drei Antworten gibt es Tasten, sonst ein Textfeld mit Vorschlägen. Die Antwort wird zum Eintrag, ohne dass die App aufgeht. Ein Tipp auf die Frage öffnet stattdessen das Fenster zum Nachtragen.
 - **Nachtragen** geht über langes Tippen auf die Activity. Ein Tipp auf einen Eintrag ändert ihn.
-- **Werte in der Liste:** Unter jeder Activity steht, was heute zusammenkam, etwa „8432 Schritte“. Das Kalendersymbol oben stellt für alle auf diese Woche, diesen Monat, insgesamt oder nur die Namen der Metriken um. Langes Tippen auf eine Activity → „Werte in der Liste“ gibt ihr einen eigenen Zeitraum und blendet Metriken aus. Eine laufende Sitzung zählt erst nach dem Speichern.
-- **Goals** auf der Seite der Activity gelten pro Tag, Woche, Monat oder insgesamt, ganz ohne Task. „Mindestens“ und „Höchstens“ gehen einzeln oder zusammen als Bereich: höchstens 2 Kaffee, 7 bis 9 h Schlaf.
+- **Werte in der Liste:** Unter jeder Activity steht, was heute zusammenkam, etwa „8432 Schritte“. Das Kalendersymbol oben stellt für alle auf diese Woche, diesen Monat, dieses Jahr, insgesamt oder nur die Namen der Metriken um. Langes Tippen auf eine Activity → „Werte in der Liste“ gibt ihr einen eigenen Zeitraum und blendet Metriken aus. Eine laufende Sitzung zählt erst nach dem Speichern.
+- **Goals** auf der Seite der Activity gelten pro Tag, Woche, Monat, Jahr oder insgesamt, ganz ohne Task. „Mindestens“ und „Höchstens“ gehen einzeln oder zusammen als Bereich: höchstens 2 Kaffee, 7 bis 9 h Schlaf. „Nur mit Tag …“ zählt nur Einträge mit diesem Tag.
+- **Häufigkeit:** Statt einer Metrik zählt ein Goal auch „Einträge“ oder „Tage“, etwa 3 Tage pro Woche. Mehrere Einträge am selben Tag sind dort einer. Ein „Nein“ zählt nicht.
+- **Goals über mehrere Activities** legst du im Bereich „Activities“ unter der Liste an: für einzelne Activities, einen ganzen Ordner, ein Tag oder eine Mischung. Sie stehen auch auf den Seiten der Activities, die dafür zählen. Ein Ordner nimmt später hinzugekommene Activities mit.
+- **Prognose:** Unter dem Goal steht, wann es bei diesem Tempo erreicht ist, oder wie viel bis zum Ende zusammenkommt. Bei einer Obergrenze warnt sie, wann sie überschritten wird. Freie Tage zählen nicht mit.
+- **Trend:** Die Linie im Diagramm ist der Durchschnitt über 7 Tage, 4 Wochen oder 3 Monate, ohne den laufenden Zeitraum.
 - **Schlaf** ist eine eigene Metrik und zählt für den Tag, an dem du aufwachst. Trägst du die Nacht morgens nach, genügt die Dauer. Den Schalter „Zählt für den Tag, an dem es endet“ hat jede Zeit-Metrik unter „Mehr“ → „Metriken“. Eigene Schlaf-Metriken stellst du dort um, frühere Einträge wandern mit.
 - **Belohnung für ein Goal:** Das Geschenk am Goal legt XP, Skills und Beträge je Zeitraum fest. Ohne Obergrenze kommen sie, sobald das Goal erreicht ist, mit Obergrenze am Ende des Zeitraums. Korrigierst du einen Eintrag, folgt die Belohnung. Sie gilt ab dem laufenden Zeitraum, nicht rückwirkend.
 - **Serie mit Höchstwert:** Ein Tag zählt erst, wenn er vorbei ist. Wird die Grenze überschritten, reißt die Serie sofort. Tage ohne Eintrag gelten bei einer Summe als eingehalten, ab dem ersten Eintrag. „Höchstens 0“ zählt so die Tage seit dem letzten Mal.
@@ -380,6 +393,10 @@ Misst die Activity nichts Zählbares, und überall sonst in der App, regeln die 
 
 Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne Käufe über einige Tage wieder sinken. Öffnest du einen Task wieder, wird seine Belohnung zurückgebucht. Ein Reward kann mehrere Währungen kosten, „Weitere Währung“ fügt eine hinzu. Faktor, Aufschlag und Abkühlung gelten je Währung. Ein leerer Preis zählt nicht.
 
+**Rewards mit Laufzeit:** Trägst du bei einem Reward eine Laufzeit ein, startet Einlösen gleich einen Timer. Am Ende meldet sich das Handy. Löst du ihn noch einmal ein, während er läuft, wird er länger. Mit einer Activity unter „Zeit zählt für“ entsteht beim Speichern ein Eintrag, sonst bleibt nichts zurück.
+
+**Ertrag je Tag:** Halte ein Tag gedrückt, um ihm einen Ertrag zu geben, etwa 1 XP pro Minute für den Skill „Mathe“. Er kommt zum Ertrag der Activity dazu, wenn der Eintrag das Tag trägt. Tasks ohne eigenen Skill geben ihre XP den Skills ihrer Tags.
+
 **Kleine Beträge:** XP und Währungen gehen auch mit Nachkommastellen, etwa 0,005 XP je Schritt. Sie zählen sofort. Im Verlauf eines Skills oder einer Währung steht aber erst etwas, wenn 1 zusammengekommen ist.
 
 **Kredit:** Halte eine Währung gedrückt und lege unter „Kredit …“ fest, wie weit sie beim Kaufen unter null fallen darf. Neue Erträge gleichen die Schulden aus. Zinsen gibt es nicht.
@@ -403,7 +420,7 @@ Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne K�
 ### Außerhalb der App (Android)
 
 - **Widgets „Heute“ und „Liste oder Ansicht“:** Der Kreis hakt ab, der Titel öffnet den Task, das Plus legt einen neuen darin an.
-- **Widget „Goal“:** Stand, Balken und Serie. Ein Tipp öffnet die Activity.
+- **Widget „Goal“:** Stand, Balken und Serie. Ein Tipp öffnet die Activity, bei mehreren den Bereich „Activities“.
 - **Widget „Activity“:** Startet, pausiert und speichert, ohne die App zu öffnen. Ohne Zeitmessung zählt die Taste den ersten Schritt der Schnelltasten. Ein Tipp daneben öffnet das Tracking-Fenster.
 - Was ein Widget zeigt, wählst du beim Ablegen. Ab Android 12 änderst du es später mit langem Tippen auf das Widget.
 - **Kachel „Neuer Task“** in den Schnelleinstellungen öffnet das Eingabefeld. Du musst sie dort einmal über „Bearbeiten“ hinzufügen.

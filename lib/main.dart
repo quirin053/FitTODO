@@ -10,6 +10,7 @@ import 'package:quick_actions/quick_actions.dart';
 
 import 'data/db.dart';
 import 'data/importer.dart';
+import 'data/goals.dart';
 import 'data/ledger.dart';
 import 'data/places.dart';
 import 'data/prompts.dart';
@@ -126,6 +127,8 @@ class _AppState extends ConsumerState<App> {
         publish();
       })
       ..listenManual(viewsProvider, (_, _) => publish())
+      ..listenManual(foldersProvider, (_, _) => publish())
+      ..listenManual(shopRowsProvider, (_, _) => publish())
       ..listenManual(promptsProvider, (_, _) => publish())
       ..listenManual(answeredProvider, (_, _) => publish())
       ..listenManual(watchedPlacesProvider, (_, _) => publish())
@@ -226,6 +229,9 @@ class _AppState extends ConsumerState<App> {
           context,
           MaterialPageRoute<void>(builder: (_) => ActivityPage(id)),
         );
+      // A goal over several activities belongs to none of them.
+      case 'activity':
+        showArea(context, ref, 2);
       case 'ask' when id != null:
         await ref.read(prompter).ready();
         await ref.read(activitiesProvider.future);

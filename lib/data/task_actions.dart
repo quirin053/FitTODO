@@ -248,6 +248,7 @@ class TaskActions {
         rrule: Value(x.rrule),
         repeatFrom: Value(x.rrule == null ? null : tree.today),
         afterDone: Value(x.afterDone),
+        restless: Value(x.restless),
         backlog: Value(x.backlog),
         label: Value(x.label),
       ),

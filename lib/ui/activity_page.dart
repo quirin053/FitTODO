@@ -195,7 +195,7 @@ class ActivityPage extends ConsumerWidget {
                   ),
                 ),
               ActivityGains(id, measures),
-              GoalSection(id, measures),
+              GoalSection(activity),
               PromptSection(id, measures),
               const SectionTitle('Verlauf'),
               HistorySection(id),

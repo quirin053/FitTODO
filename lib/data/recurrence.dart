@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -60,6 +61,7 @@ class Recurrence {
       t,
       last,
       dayStart: ref.read(dayStartProvider),
+      rests: tree.restsFor(t),
     ).takeWhile((d) => d.compareTo(tree.today) <= 0).toList();
     if (due.isEmpty) return;
     final wanted = t.backlog == Backlog.stack && !t.afterDone
@@ -100,7 +102,12 @@ class Recurrence {
   }
 
   /// All days after [last] on which a new instance is due, without end.
-  static Iterable<String> occurrences(Task t, Task? last, {int dayStart = 0}) {
+  static Iterable<String> occurrences(
+    Task t,
+    Task? last, {
+    int dayStart = 0,
+    List<Rest> rests = const [],
+  }) {
     var after = last?.occurrence ?? '', from = t.repeatFrom!;
     if (last != null && _waits(t)) {
       // The rhythm waits for the open one and goes on after it.
@@ -117,9 +124,17 @@ class Recurrence {
     if (t.pausedUntil case final until? when until.compareTo(after) > 0) {
       after = addDays(until, -1);
     }
-    return Repeat.parse(t.rrule!)
+    final days = Repeat.parse(t.rrule!)
         .from(from)
         .skipWhile((d) => d.compareTo(after) <= 0);
+    if (!t.afterDone) return days.whereNot(rests.cover);
+    // That is no fixed rhythm, so it can wait for the end of the days off.
+    return days.map((d) {
+      while (rests.cover(d)) {
+        d = addDays(d, 1);
+      }
+      return d;
+    });
   }
 
   /// Days after today on which an instance will be created. Empty while that
@@ -131,11 +146,12 @@ class Recurrence {
         instances.any((x) => !x.deleted && x.status == Status.open)) {
       return const [];
     }
-    final today = ref.read(todayProvider);
+    final tree = ref.read(treeProvider), today = tree.today;
     return occurrences(
       t,
       instances.lastOrNull,
       dayStart: ref.read(dayStartProvider),
+      rests: tree.restsFor(t),
     ).skipWhile((d) => d.compareTo(today) <= 0);
   }
 
@@ -338,7 +354,7 @@ class Recurrence {
             }..removeWhere(
               (c, _) => const {
                 'meta', 'rrule', 'repeat_from', 'after_done', 'backlog', //
-                'paused_until', 'label',
+                'paused_until', 'label', 'restless',
               }.contains(c),
             );
         final own =
@@ -447,13 +463,26 @@ final triggersProvider = StreamProvider.autoDispose
           .watch();
     });
 
-/// Instances in a row that were done. Missed ones end the row, open and
-/// skipped ones do not count.
+/// Instances in a row that were done. Missed ones end the row unless a day off
+/// lies between them and the next, open and skipped ones do not count.
 final streakProvider = StreamProvider.autoDispose.family<Streak, String>((
   ref,
   templateId,
 ) {
-  final db = ref.watch(storeProvider).db;
+  final db = ref.watch(storeProvider).db, tree = ref.watch(treeProvider);
+  final template = tree.byId[templateId];
+  final rests = template?.rrule == null
+      ? const <Rest>[]
+      : tree.restsFor(template!);
+  bool excused(Task t) {
+    final day = t.occurrence;
+    if (rests.isEmpty || day == null || timePart(day) != null) return false;
+    return rests.touch(
+      day,
+      Repeat.parse(template!.rrule!).from(day).firstWhere((d) => d != day),
+    );
+  }
+
   return (db.select(db.tasks)
         ..where((t) => t.templateId.equals(templateId) & t.deleted.not())
         ..orderBy([(t) => OrderingTerm(expression: t.occurrence)]))
@@ -461,7 +490,7 @@ final streakProvider = StreamProvider.autoDispose.family<Streak, String>((
       .map((all) {
         var now = 0, best = 0;
         for (final t in all) {
-          if (t.status == Status.missed) now = 0;
+          if (t.status == Status.missed && !excused(t)) now = 0;
           if (t.status == Status.done) best = max(best, ++now);
         }
         return (now: now, best: best);

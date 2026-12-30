@@ -5,6 +5,7 @@ import '../core/period.dart';
 import '../core/rewards.dart';
 import '../core/units.dart';
 import 'db.dart';
+import 'goals.dart';
 import 'providers.dart';
 import 'store.dart';
 import 'task_actions.dart';
@@ -92,7 +93,7 @@ class Offer {
       : (reward.stock! - sold.length).clamp(0, 1 << 31);
 }
 
-final _shopRowsProvider = StreamProvider((ref) {
+final shopRowsProvider = StreamProvider((ref) {
   final db = ref.watch(storeProvider).db;
   // Drift shares streams of equal queries, so the text must be unique.
   return db
@@ -121,13 +122,13 @@ final _shopRowsProvider = StreamProvider((ref) {
 /// Rewards of all profiles.
 final rewardsProvider = Provider(
   (ref) => [
-    for (final r in ref.watch(_shopRowsProvider).value?.rewards ?? <Reward>[])
+    for (final r in ref.watch(shopRowsProvider).value?.rewards ?? <Reward>[])
       if (!r.deleted) r,
   ],
 );
 
 final offersProvider = Provider((ref) {
-  final rows = ref.watch(_shopRowsProvider).value;
+  final rows = ref.watch(shopRowsProvider).value;
   if (rows == null) return <Offer>[];
   ref.watch(todayProvider); // prices cool down
   final tree = ref.watch(hereProvider);
@@ -158,7 +159,7 @@ final offersProvider = Provider((ref) {
 
 /// Unused purchases per reward. Rewards that left the shop stay usable.
 final inventoryProvider = Provider((ref) {
-  final rows = ref.watch(_shopRowsProvider).value;
+  final rows = ref.watch(shopRowsProvider).value;
   if (rows == null) return <(Reward, List<Purchase>)>[];
   final tree = ref.watch(hereProvider);
   return [
@@ -266,12 +267,19 @@ class Ledger {
       t.id,
       t.fullXp,
       tree.profileOf(t),
+      tags: tree.tagsOf(t),
     ).entries)
       _book(t.id, key, value, at: now, note: t.title),
   ];
 
-  /// What [owner] brings per account. Its skills share the [xp].
-  Map<String, double> _gains(String owner, double xp, String profile) {
+  /// What [owner] brings per account. Its skills share the [xp], without any
+  /// those of its [tags] do.
+  Map<String, double> _gains(
+    String owner,
+    double xp,
+    String profile, {
+    Iterable<String> tags = const [],
+  }) {
     final gains = <String, double>{};
     final skills = <String>[];
     for (final y in tree.yieldsOf(owner)) {
@@ -281,6 +289,7 @@ class Ledger {
         gains[y.account] = y.amount;
       }
     }
+    if (skills.isEmpty) skills.addAll(tree.skillsOf(tags));
     if (skills.isEmpty) skills.add(generalXp(profile));
     for (final s in skills) {
       gains[s] = xp / skills.length;
@@ -292,30 +301,31 @@ class Ledger {
   /// change later. Fixed ids let several devices do this.
   Future<void> settleGoals() async {
     final db = store.db, today = ref.read(todayProvider);
-    final goals =
-        await (db.select(db.goals).join([
-              innerJoin(db.metrics, db.metrics.id.equalsExp(db.goals.metricId)),
-              innerJoin(
-                db.activities,
-                db.activities.id.equalsExp(db.goals.activityId),
-              ),
-            ])..where(db.goals.deleted.not() & db.goals.rewardFrom.isNotNull()))
-            .map(
-              (r) => (
-                r.readTable(db.goals),
-                r.readTable(db.metrics).aggregation,
-                r.readTable(db.activities),
-              ),
-            )
-            .get();
-    for (final (g, how, activity) in goals) {
-      final gains = _gains(g.id, g.xp, tree.sharing(activity.profiles).first);
+    final goals = await (db.select(
+      db.goals,
+    )..where((g) => g.deleted.not() & g.rewardFrom.isNotNull())).get();
+    if (goals.isEmpty) return;
+    final names = GoalNames(
+      await db.select(db.activities).get(),
+      await db.select(db.folders).get(),
+      tree,
+    );
+    final metrics = {
+      for (final m in await db.select(db.metrics).get()) m.id: m.aggregation,
+    };
+    for (final g in goals) {
+      final name = names.of(g);
+      final how = g.counts == GoalCount.value
+          ? metrics[g.metricId]
+          : Aggregation.sum;
+      if (name == null || how == null) continue;
+      final gains = _gains(g.id, g.xp, tree.sharing(names.profilesOf(g)).first);
       if (gains.isEmpty) continue;
       final from = g.period.startOf(g.rewardFrom!);
       final current = g.period.startOf(today);
       final totals = totalsBy(
         g.period,
-        await daysOf(db, g.activityId, g.metricId, from: from).get(),
+        await daysOf(db, g.counted, from: from).get(),
         how,
       );
       final booked = {
@@ -345,7 +355,7 @@ class Ledger {
                   key,
                   value,
                   at: now,
-                  note: 'Goal „${activity.name}“ ${g.period.per}',
+                  note: 'Goal „$name“ ${g.period.per}',
                 ),
             ]);
           }
@@ -358,18 +368,32 @@ class Ledger {
     }
   }
 
-  /// Gains for an entry, replacing what it brought before.
+  /// Gains for an entry, replacing what it brought before. Without [tags] those
+  /// count that it has already.
   Future<List<BookingsCompanion>> ofEntry(
     String id,
     String? activityId,
     Map<String, double> values, {
     int? at,
+    Set<String>? tags,
   }) async {
+    final t = store.db.taggings;
+    tags ??= {
+      for (final x in await (store.db.select(
+        t,
+      )..where((t) => t.owner.equals(id) & t.deleted.not())).get())
+        x.tagId,
+    };
     final metrics = {
       for (final m in ref.read(metricsProvider).value ?? <Metric>[]) m.id: m,
     };
     final gains = <String, double>{};
-    for (final y in tree.yieldsOf(activityId ?? '')) {
+    final yields = [
+      ...tree.yieldsOf(activityId ?? ''),
+      for (final id in tags)
+        if (tree.tags.containsKey(id)) ...tree.yieldsOf(id),
+    ];
+    for (final y in yields) {
       final metric = metrics[y.metricId], value = values[y.metricId];
       if (metric == null || value == null) continue;
       final units = value / metric.dimension.factor(y.unit);
@@ -463,8 +487,17 @@ class Ledger {
     ]);
   }
 
-  Future<Change> use(Purchase p) =>
-      store.write([PurchasesCompanion(id: Value(p.id), usedAt: Value(now))]);
+  /// Starts the time of the reward, if it has one.
+  Future<Change> use(Purchase p) async {
+    final reward = await (store.db.select(
+      store.db.rewards,
+    )..where((r) => r.id.equals(p.rewardId))).getSingleOrNull();
+    return store.write([
+      PurchasesCompanion(id: Value(p.id), usedAt: Value(now)),
+      if (reward?.seconds != null)
+        ...await ref.read(trackingActions).timed(reward!),
+    ]);
+  }
 
   /// Gives back what was paid.
   Future<Change> refund(Purchase p) async => store.write([

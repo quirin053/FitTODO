@@ -338,6 +338,21 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _restlessMeta = const VerificationMeta(
+    'restless',
+  );
+  @override
+  late final GeneratedColumn<bool> restless = GeneratedColumn<bool>(
+    'restless',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("restless" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _labelMeta = const VerificationMeta('label');
   @override
   late final GeneratedColumn<String> label = GeneratedColumn<String>(
@@ -401,6 +416,7 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     afterDone,
     backlog,
     pausedUntil,
+    restless,
     label,
     templateId,
     occurrence,
@@ -587,6 +603,12 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         ),
       );
     }
+    if (data.containsKey('restless')) {
+      context.handle(
+        _restlessMeta,
+        restless.isAcceptableOrUnknown(data['restless']!, _restlessMeta),
+      );
+    }
     if (data.containsKey('label')) {
       context.handle(
         _labelMeta,
@@ -734,6 +756,10 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.string,
         data['${effectivePrefix}paused_until'],
       ),
+      restless: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}restless'],
+      )!,
       label: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}label'],
@@ -804,6 +830,9 @@ class Task extends DataClass implements Insertable<Task> {
   final Backlog backlog;
   final String? pausedUntil;
 
+  /// Goes on during [Breaks], such as medicine.
+  final bool restless;
+
   /// Name of the template if its tasks are called differently, see
   /// [TemplateName.name].
   final String label;
@@ -839,6 +868,7 @@ class Task extends DataClass implements Insertable<Task> {
     required this.afterDone,
     required this.backlog,
     this.pausedUntil,
+    required this.restless,
     required this.label,
     this.templateId,
     this.occurrence,
@@ -903,6 +933,7 @@ class Task extends DataClass implements Insertable<Task> {
     if (!nullToAbsent || pausedUntil != null) {
       map['paused_until'] = Variable<String>(pausedUntil);
     }
+    map['restless'] = Variable<bool>(restless);
     map['label'] = Variable<String>(label);
     if (!nullToAbsent || templateId != null) {
       map['template_id'] = Variable<String>(templateId);
@@ -962,6 +993,7 @@ class Task extends DataClass implements Insertable<Task> {
       pausedUntil: pausedUntil == null && nullToAbsent
           ? const Value.absent()
           : Value(pausedUntil),
+      restless: Value(restless),
       label: Value(label),
       templateId: templateId == null && nullToAbsent
           ? const Value.absent()
@@ -1011,6 +1043,7 @@ class Task extends DataClass implements Insertable<Task> {
         serializer.fromJson<String>(json['backlog']),
       ),
       pausedUntil: serializer.fromJson<String?>(json['pausedUntil']),
+      restless: serializer.fromJson<bool>(json['restless']),
       label: serializer.fromJson<String>(json['label']),
       templateId: serializer.fromJson<String?>(json['templateId']),
       occurrence: serializer.fromJson<String?>(json['occurrence']),
@@ -1053,6 +1086,7 @@ class Task extends DataClass implements Insertable<Task> {
         $TasksTable.$converterbacklog.toJson(backlog),
       ),
       'pausedUntil': serializer.toJson<String?>(pausedUntil),
+      'restless': serializer.toJson<bool>(restless),
       'label': serializer.toJson<String>(label),
       'templateId': serializer.toJson<String?>(templateId),
       'occurrence': serializer.toJson<String?>(occurrence),
@@ -1089,6 +1123,7 @@ class Task extends DataClass implements Insertable<Task> {
     bool? afterDone,
     Backlog? backlog,
     Value<String?> pausedUntil = const Value.absent(),
+    bool? restless,
     String? label,
     Value<String?> templateId = const Value.absent(),
     Value<String?> occurrence = const Value.absent(),
@@ -1122,6 +1157,7 @@ class Task extends DataClass implements Insertable<Task> {
     afterDone: afterDone ?? this.afterDone,
     backlog: backlog ?? this.backlog,
     pausedUntil: pausedUntil.present ? pausedUntil.value : this.pausedUntil,
+    restless: restless ?? this.restless,
     label: label ?? this.label,
     templateId: templateId.present ? templateId.value : this.templateId,
     occurrence: occurrence.present ? occurrence.value : this.occurrence,
@@ -1171,6 +1207,7 @@ class Task extends DataClass implements Insertable<Task> {
       pausedUntil: data.pausedUntil.present
           ? data.pausedUntil.value
           : this.pausedUntil,
+      restless: data.restless.present ? data.restless.value : this.restless,
       label: data.label.present ? data.label.value : this.label,
       templateId: data.templateId.present
           ? data.templateId.value
@@ -1213,6 +1250,7 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('afterDone: $afterDone, ')
           ..write('backlog: $backlog, ')
           ..write('pausedUntil: $pausedUntil, ')
+          ..write('restless: $restless, ')
           ..write('label: $label, ')
           ..write('templateId: $templateId, ')
           ..write('occurrence: $occurrence')
@@ -1251,6 +1289,7 @@ class Task extends DataClass implements Insertable<Task> {
     afterDone,
     backlog,
     pausedUntil,
+    restless,
     label,
     templateId,
     occurrence,
@@ -1288,6 +1327,7 @@ class Task extends DataClass implements Insertable<Task> {
           other.afterDone == this.afterDone &&
           other.backlog == this.backlog &&
           other.pausedUntil == this.pausedUntil &&
+          other.restless == this.restless &&
           other.label == this.label &&
           other.templateId == this.templateId &&
           other.occurrence == this.occurrence);
@@ -1323,6 +1363,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<bool> afterDone;
   final Value<Backlog> backlog;
   final Value<String?> pausedUntil;
+  final Value<bool> restless;
   final Value<String> label;
   final Value<String?> templateId;
   final Value<String?> occurrence;
@@ -1357,6 +1398,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.afterDone = const Value.absent(),
     this.backlog = const Value.absent(),
     this.pausedUntil = const Value.absent(),
+    this.restless = const Value.absent(),
     this.label = const Value.absent(),
     this.templateId = const Value.absent(),
     this.occurrence = const Value.absent(),
@@ -1392,6 +1434,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.afterDone = const Value.absent(),
     this.backlog = const Value.absent(),
     this.pausedUntil = const Value.absent(),
+    this.restless = const Value.absent(),
     this.label = const Value.absent(),
     this.templateId = const Value.absent(),
     this.occurrence = const Value.absent(),
@@ -1427,6 +1470,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<bool>? afterDone,
     Expression<String>? backlog,
     Expression<String>? pausedUntil,
+    Expression<bool>? restless,
     Expression<String>? label,
     Expression<String>? templateId,
     Expression<String>? occurrence,
@@ -1462,6 +1506,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (afterDone != null) 'after_done': afterDone,
       if (backlog != null) 'backlog': backlog,
       if (pausedUntil != null) 'paused_until': pausedUntil,
+      if (restless != null) 'restless': restless,
       if (label != null) 'label': label,
       if (templateId != null) 'template_id': templateId,
       if (occurrence != null) 'occurrence': occurrence,
@@ -1499,6 +1544,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<bool>? afterDone,
     Value<Backlog>? backlog,
     Value<String?>? pausedUntil,
+    Value<bool>? restless,
     Value<String>? label,
     Value<String?>? templateId,
     Value<String?>? occurrence,
@@ -1534,6 +1580,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       afterDone: afterDone ?? this.afterDone,
       backlog: backlog ?? this.backlog,
       pausedUntil: pausedUntil ?? this.pausedUntil,
+      restless: restless ?? this.restless,
       label: label ?? this.label,
       templateId: templateId ?? this.templateId,
       occurrence: occurrence ?? this.occurrence,
@@ -1635,6 +1682,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (pausedUntil.present) {
       map['paused_until'] = Variable<String>(pausedUntil.value);
     }
+    if (restless.present) {
+      map['restless'] = Variable<bool>(restless.value);
+    }
     if (label.present) {
       map['label'] = Variable<String>(label.value);
     }
@@ -1682,6 +1732,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('afterDone: $afterDone, ')
           ..write('backlog: $backlog, ')
           ..write('pausedUntil: $pausedUntil, ')
+          ..write('restless: $restless, ')
           ..write('label: $label, ')
           ..write('templateId: $templateId, ')
           ..write('occurrence: $occurrence, ')
@@ -6653,6 +6704,17 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _rewardIdMeta = const VerificationMeta(
+    'rewardId',
+  );
+  @override
+  late final GeneratedColumn<String> rewardId = GeneratedColumn<String>(
+    'reward_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -6673,6 +6735,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     plan,
     phase,
     log,
+    rewardId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6790,6 +6853,12 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         log.isAcceptableOrUnknown(data['log']!, _logMeta),
       );
     }
+    if (data.containsKey('reward_id')) {
+      context.handle(
+        _rewardIdMeta,
+        rewardId.isAcceptableOrUnknown(data['reward_id']!, _rewardIdMeta),
+      );
+    }
     return context;
   }
 
@@ -6873,6 +6942,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         DriftSqlType.string,
         data['${effectivePrefix}log'],
       )!,
+      rewardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reward_id'],
+      ),
     );
   }
 
@@ -6920,6 +6993,9 @@ class Session extends DataClass implements Insertable<Session> {
 
   /// JSON object: position in [plan] to what was done there, see `Done`.
   final String log;
+
+  /// The reward whose time runs here.
+  final String? rewardId;
   const Session({
     required this.id,
     required this.deleted,
@@ -6939,6 +7015,7 @@ class Session extends DataClass implements Insertable<Session> {
     required this.plan,
     required this.phase,
     required this.log,
+    this.rewardId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6975,6 +7052,9 @@ class Session extends DataClass implements Insertable<Session> {
     map['plan'] = Variable<String>(plan);
     map['phase'] = Variable<int>(phase);
     map['log'] = Variable<String>(log);
+    if (!nullToAbsent || rewardId != null) {
+      map['reward_id'] = Variable<String>(rewardId);
+    }
     return map;
   }
 
@@ -7010,6 +7090,9 @@ class Session extends DataClass implements Insertable<Session> {
       plan: Value(plan),
       phase: Value(phase),
       log: Value(log),
+      rewardId: rewardId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rewardId),
     );
   }
 
@@ -7039,6 +7122,7 @@ class Session extends DataClass implements Insertable<Session> {
       plan: serializer.fromJson<String>(json['plan']),
       phase: serializer.fromJson<int>(json['phase']),
       log: serializer.fromJson<String>(json['log']),
+      rewardId: serializer.fromJson<String?>(json['rewardId']),
     );
   }
   @override
@@ -7065,6 +7149,7 @@ class Session extends DataClass implements Insertable<Session> {
       'plan': serializer.toJson<String>(plan),
       'phase': serializer.toJson<int>(phase),
       'log': serializer.toJson<String>(log),
+      'rewardId': serializer.toJson<String?>(rewardId),
     };
   }
 
@@ -7087,6 +7172,7 @@ class Session extends DataClass implements Insertable<Session> {
     String? plan,
     int? phase,
     String? log,
+    Value<String?> rewardId = const Value.absent(),
   }) => Session(
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
@@ -7106,6 +7192,7 @@ class Session extends DataClass implements Insertable<Session> {
     plan: plan ?? this.plan,
     phase: phase ?? this.phase,
     log: log ?? this.log,
+    rewardId: rewardId.present ? rewardId.value : this.rewardId,
   );
   Session copyWithCompanion(SessionsCompanion data) {
     return Session(
@@ -7131,6 +7218,7 @@ class Session extends DataClass implements Insertable<Session> {
       plan: data.plan.present ? data.plan.value : this.plan,
       phase: data.phase.present ? data.phase.value : this.phase,
       log: data.log.present ? data.log.value : this.log,
+      rewardId: data.rewardId.present ? data.rewardId.value : this.rewardId,
     );
   }
 
@@ -7154,7 +7242,8 @@ class Session extends DataClass implements Insertable<Session> {
           ..write('routineId: $routineId, ')
           ..write('plan: $plan, ')
           ..write('phase: $phase, ')
-          ..write('log: $log')
+          ..write('log: $log, ')
+          ..write('rewardId: $rewardId')
           ..write(')'))
         .toString();
   }
@@ -7179,6 +7268,7 @@ class Session extends DataClass implements Insertable<Session> {
     plan,
     phase,
     log,
+    rewardId,
   );
   @override
   bool operator ==(Object other) =>
@@ -7201,7 +7291,8 @@ class Session extends DataClass implements Insertable<Session> {
           other.routineId == this.routineId &&
           other.plan == this.plan &&
           other.phase == this.phase &&
-          other.log == this.log);
+          other.log == this.log &&
+          other.rewardId == this.rewardId);
 }
 
 class SessionsCompanion extends UpdateCompanion<Session> {
@@ -7223,6 +7314,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
   final Value<String> plan;
   final Value<int> phase;
   final Value<String> log;
+  final Value<String?> rewardId;
   final Value<int> rowid;
   const SessionsCompanion({
     this.id = const Value.absent(),
@@ -7243,6 +7335,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.plan = const Value.absent(),
     this.phase = const Value.absent(),
     this.log = const Value.absent(),
+    this.rewardId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SessionsCompanion.insert({
@@ -7264,6 +7357,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.plan = const Value.absent(),
     this.phase = const Value.absent(),
     this.log = const Value.absent(),
+    this.rewardId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<Session> custom({
@@ -7285,6 +7379,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Expression<String>? plan,
     Expression<int>? phase,
     Expression<String>? log,
+    Expression<String>? rewardId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -7306,6 +7401,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (plan != null) 'plan': plan,
       if (phase != null) 'phase': phase,
       if (log != null) 'log': log,
+      if (rewardId != null) 'reward_id': rewardId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -7329,6 +7425,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Value<String>? plan,
     Value<int>? phase,
     Value<String>? log,
+    Value<String?>? rewardId,
     Value<int>? rowid,
   }) {
     return SessionsCompanion(
@@ -7350,6 +7447,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       plan: plan ?? this.plan,
       phase: phase ?? this.phase,
       log: log ?? this.log,
+      rewardId: rewardId ?? this.rewardId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -7413,6 +7511,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     if (log.present) {
       map['log'] = Variable<String>(log.value);
     }
+    if (rewardId.present) {
+      map['reward_id'] = Variable<String>(rewardId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -7440,6 +7541,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
           ..write('plan: $plan, ')
           ..write('phase: $phase, ')
           ..write('log: $log, ')
+          ..write('rewardId: $rewardId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11119,6 +11221,28 @@ class $RewardsTable extends Rewards with TableInfo<$RewardsTable, Reward> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _secondsMeta = const VerificationMeta(
+    'seconds',
+  );
+  @override
+  late final GeneratedColumn<int> seconds = GeneratedColumn<int>(
+    'seconds',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _activityIdMeta = const VerificationMeta(
+    'activityId',
+  );
+  @override
+  late final GeneratedColumn<String> activityId = GeneratedColumn<String>(
+    'activity_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -11134,6 +11258,8 @@ class $RewardsTable extends Rewards with TableInfo<$RewardsTable, Reward> {
     surcharge,
     coolDays,
     stock,
+    seconds,
+    activityId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -11224,6 +11350,18 @@ class $RewardsTable extends Rewards with TableInfo<$RewardsTable, Reward> {
         stock.isAcceptableOrUnknown(data['stock']!, _stockMeta),
       );
     }
+    if (data.containsKey('seconds')) {
+      context.handle(
+        _secondsMeta,
+        seconds.isAcceptableOrUnknown(data['seconds']!, _secondsMeta),
+      );
+    }
+    if (data.containsKey('activity_id')) {
+      context.handle(
+        _activityIdMeta,
+        activityId.isAcceptableOrUnknown(data['activity_id']!, _activityIdMeta),
+      );
+    }
     return context;
   }
 
@@ -11285,6 +11423,14 @@ class $RewardsTable extends Rewards with TableInfo<$RewardsTable, Reward> {
         DriftSqlType.int,
         data['${effectivePrefix}stock'],
       ),
+      seconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seconds'],
+      ),
+      activityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}activity_id'],
+      ),
     );
   }
 
@@ -11312,6 +11458,11 @@ class Reward extends DataClass implements Insertable<Reward> {
 
   /// How often it can be bought at all, null for no limit.
   final int? stock;
+
+  /// Using it starts a timer of this length. The time counts for the activity,
+  /// if there is one.
+  final int? seconds;
+  final String? activityId;
   const Reward({
     required this.id,
     required this.deleted,
@@ -11326,6 +11477,8 @@ class Reward extends DataClass implements Insertable<Reward> {
     required this.surcharge,
     this.coolDays,
     this.stock,
+    this.seconds,
+    this.activityId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -11348,6 +11501,12 @@ class Reward extends DataClass implements Insertable<Reward> {
     }
     if (!nullToAbsent || stock != null) {
       map['stock'] = Variable<int>(stock);
+    }
+    if (!nullToAbsent || seconds != null) {
+      map['seconds'] = Variable<int>(seconds);
+    }
+    if (!nullToAbsent || activityId != null) {
+      map['activity_id'] = Variable<String>(activityId);
     }
     return map;
   }
@@ -11373,6 +11532,12 @@ class Reward extends DataClass implements Insertable<Reward> {
       stock: stock == null && nullToAbsent
           ? const Value.absent()
           : Value(stock),
+      seconds: seconds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seconds),
+      activityId: activityId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(activityId),
     );
   }
 
@@ -11395,6 +11560,8 @@ class Reward extends DataClass implements Insertable<Reward> {
       surcharge: serializer.fromJson<double>(json['surcharge']),
       coolDays: serializer.fromJson<double?>(json['coolDays']),
       stock: serializer.fromJson<int?>(json['stock']),
+      seconds: serializer.fromJson<int?>(json['seconds']),
+      activityId: serializer.fromJson<String?>(json['activityId']),
     );
   }
   @override
@@ -11414,6 +11581,8 @@ class Reward extends DataClass implements Insertable<Reward> {
       'surcharge': serializer.toJson<double>(surcharge),
       'coolDays': serializer.toJson<double?>(coolDays),
       'stock': serializer.toJson<int?>(stock),
+      'seconds': serializer.toJson<int?>(seconds),
+      'activityId': serializer.toJson<String?>(activityId),
     };
   }
 
@@ -11431,6 +11600,8 @@ class Reward extends DataClass implements Insertable<Reward> {
     double? surcharge,
     Value<double?> coolDays = const Value.absent(),
     Value<int?> stock = const Value.absent(),
+    Value<int?> seconds = const Value.absent(),
+    Value<String?> activityId = const Value.absent(),
   }) => Reward(
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
@@ -11445,6 +11616,8 @@ class Reward extends DataClass implements Insertable<Reward> {
     surcharge: surcharge ?? this.surcharge,
     coolDays: coolDays.present ? coolDays.value : this.coolDays,
     stock: stock.present ? stock.value : this.stock,
+    seconds: seconds.present ? seconds.value : this.seconds,
+    activityId: activityId.present ? activityId.value : this.activityId,
   );
   Reward copyWithCompanion(RewardsCompanion data) {
     return Reward(
@@ -11461,6 +11634,10 @@ class Reward extends DataClass implements Insertable<Reward> {
       surcharge: data.surcharge.present ? data.surcharge.value : this.surcharge,
       coolDays: data.coolDays.present ? data.coolDays.value : this.coolDays,
       stock: data.stock.present ? data.stock.value : this.stock,
+      seconds: data.seconds.present ? data.seconds.value : this.seconds,
+      activityId: data.activityId.present
+          ? data.activityId.value
+          : this.activityId,
     );
   }
 
@@ -11479,7 +11656,9 @@ class Reward extends DataClass implements Insertable<Reward> {
           ..write('factor: $factor, ')
           ..write('surcharge: $surcharge, ')
           ..write('coolDays: $coolDays, ')
-          ..write('stock: $stock')
+          ..write('stock: $stock, ')
+          ..write('seconds: $seconds, ')
+          ..write('activityId: $activityId')
           ..write(')'))
         .toString();
   }
@@ -11499,6 +11678,8 @@ class Reward extends DataClass implements Insertable<Reward> {
     surcharge,
     coolDays,
     stock,
+    seconds,
+    activityId,
   );
   @override
   bool operator ==(Object other) =>
@@ -11516,7 +11697,9 @@ class Reward extends DataClass implements Insertable<Reward> {
           other.factor == this.factor &&
           other.surcharge == this.surcharge &&
           other.coolDays == this.coolDays &&
-          other.stock == this.stock);
+          other.stock == this.stock &&
+          other.seconds == this.seconds &&
+          other.activityId == this.activityId);
 }
 
 class RewardsCompanion extends UpdateCompanion<Reward> {
@@ -11533,6 +11716,8 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
   final Value<double> surcharge;
   final Value<double?> coolDays;
   final Value<int?> stock;
+  final Value<int?> seconds;
+  final Value<String?> activityId;
   final Value<int> rowid;
   const RewardsCompanion({
     this.id = const Value.absent(),
@@ -11548,6 +11733,8 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
     this.surcharge = const Value.absent(),
     this.coolDays = const Value.absent(),
     this.stock = const Value.absent(),
+    this.seconds = const Value.absent(),
+    this.activityId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RewardsCompanion.insert({
@@ -11564,6 +11751,8 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
     this.surcharge = const Value.absent(),
     this.coolDays = const Value.absent(),
     this.stock = const Value.absent(),
+    this.seconds = const Value.absent(),
+    this.activityId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<Reward> custom({
@@ -11580,6 +11769,8 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
     Expression<double>? surcharge,
     Expression<double>? coolDays,
     Expression<int>? stock,
+    Expression<int>? seconds,
+    Expression<String>? activityId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -11596,6 +11787,8 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
       if (surcharge != null) 'surcharge': surcharge,
       if (coolDays != null) 'cool_days': coolDays,
       if (stock != null) 'stock': stock,
+      if (seconds != null) 'seconds': seconds,
+      if (activityId != null) 'activity_id': activityId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -11614,6 +11807,8 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
     Value<double>? surcharge,
     Value<double?>? coolDays,
     Value<int?>? stock,
+    Value<int?>? seconds,
+    Value<String?>? activityId,
     Value<int>? rowid,
   }) {
     return RewardsCompanion(
@@ -11630,6 +11825,8 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
       surcharge: surcharge ?? this.surcharge,
       coolDays: coolDays ?? this.coolDays,
       stock: stock ?? this.stock,
+      seconds: seconds ?? this.seconds,
+      activityId: activityId ?? this.activityId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -11676,6 +11873,12 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
     if (stock.present) {
       map['stock'] = Variable<int>(stock.value);
     }
+    if (seconds.present) {
+      map['seconds'] = Variable<int>(seconds.value);
+    }
+    if (activityId.present) {
+      map['activity_id'] = Variable<String>(activityId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -11698,6 +11901,8 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
           ..write('surcharge: $surcharge, ')
           ..write('coolDays: $coolDays, ')
           ..write('stock: $stock, ')
+          ..write('seconds: $seconds, ')
+          ..write('activityId: $activityId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -12690,6 +12895,28 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _profileMeta = const VerificationMeta(
+    'profile',
+  );
+  @override
+  late final GeneratedColumn<String> profile = GeneratedColumn<String>(
+    'profile',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(mainProfile),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _activityIdMeta = const VerificationMeta(
     'activityId',
   );
@@ -12702,6 +12929,48 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _activitiesMeta = const VerificationMeta(
+    'activities',
+  );
+  @override
+  late final GeneratedColumn<String> activities = GeneratedColumn<String>(
+    'activities',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _folderIdMeta = const VerificationMeta(
+    'folderId',
+  );
+  @override
+  late final GeneratedColumn<String> folderId = GeneratedColumn<String>(
+    'folder_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tagIdMeta = const VerificationMeta('tagId');
+  @override
+  late final GeneratedColumn<String> tagId = GeneratedColumn<String>(
+    'tag_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<GoalCount, String> counts =
+      GeneratedColumn<String>(
+        'counts',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('value'),
+      ).withConverter<GoalCount>($GoalsTable.$convertercounts);
   static const VerificationMeta _metricIdMeta = const VerificationMeta(
     'metricId',
   );
@@ -12769,7 +13038,13 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     id,
     deleted,
     meta,
+    profile,
+    name,
     activityId,
+    activities,
+    folderId,
+    tagId,
+    counts,
     metricId,
     value,
     most,
@@ -12806,10 +13081,40 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
         meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
       );
     }
+    if (data.containsKey('profile')) {
+      context.handle(
+        _profileMeta,
+        profile.isAcceptableOrUnknown(data['profile']!, _profileMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
     if (data.containsKey('activity_id')) {
       context.handle(
         _activityIdMeta,
         activityId.isAcceptableOrUnknown(data['activity_id']!, _activityIdMeta),
+      );
+    }
+    if (data.containsKey('activities')) {
+      context.handle(
+        _activitiesMeta,
+        activities.isAcceptableOrUnknown(data['activities']!, _activitiesMeta),
+      );
+    }
+    if (data.containsKey('folder_id')) {
+      context.handle(
+        _folderIdMeta,
+        folderId.isAcceptableOrUnknown(data['folder_id']!, _folderIdMeta),
+      );
+    }
+    if (data.containsKey('tag_id')) {
+      context.handle(
+        _tagIdMeta,
+        tagId.isAcceptableOrUnknown(data['tag_id']!, _tagIdMeta),
       );
     }
     if (data.containsKey('metric_id')) {
@@ -12860,10 +13165,36 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
         DriftSqlType.string,
         data['${effectivePrefix}meta'],
       )!,
+      profile: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}profile'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
       activityId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}activity_id'],
       )!,
+      activities: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}activities'],
+      )!,
+      folderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}folder_id'],
+      ),
+      tagId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tag_id'],
+      ),
+      counts: $GoalsTable.$convertercounts.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}counts'],
+        )!,
+      ),
       metricId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}metric_id'],
@@ -12898,6 +13229,8 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     return $GoalsTable(attachedDatabase, alias);
   }
 
+  static JsonTypeConverter2<GoalCount, String, String> $convertercounts =
+      const EnumNameConverter<GoalCount>(GoalCount.values);
   static JsonTypeConverter2<Period, String, String> $converterperiod =
       const EnumNameConverter<Period>(Period.values);
 }
@@ -12906,7 +13239,17 @@ class Goal extends DataClass implements Insertable<Goal> {
   final String id;
   final bool deleted;
   final String meta;
+  final String profile;
+  final String name;
   final String activityId;
+
+  /// Ids, separated by spaces.
+  final String activities;
+  final String? folderId;
+  final String? tagId;
+  final GoalCount counts;
+
+  /// Empty unless [counts] is an amount.
   final String metricId;
   final double value;
   final double? most;
@@ -12919,7 +13262,13 @@ class Goal extends DataClass implements Insertable<Goal> {
     required this.id,
     required this.deleted,
     required this.meta,
+    required this.profile,
+    required this.name,
     required this.activityId,
+    required this.activities,
+    this.folderId,
+    this.tagId,
+    required this.counts,
     required this.metricId,
     required this.value,
     this.most,
@@ -12933,7 +13282,21 @@ class Goal extends DataClass implements Insertable<Goal> {
     map['id'] = Variable<String>(id);
     map['deleted'] = Variable<bool>(deleted);
     map['meta'] = Variable<String>(meta);
+    map['profile'] = Variable<String>(profile);
+    map['name'] = Variable<String>(name);
     map['activity_id'] = Variable<String>(activityId);
+    map['activities'] = Variable<String>(activities);
+    if (!nullToAbsent || folderId != null) {
+      map['folder_id'] = Variable<String>(folderId);
+    }
+    if (!nullToAbsent || tagId != null) {
+      map['tag_id'] = Variable<String>(tagId);
+    }
+    {
+      map['counts'] = Variable<String>(
+        $GoalsTable.$convertercounts.toSql(counts),
+      );
+    }
     map['metric_id'] = Variable<String>(metricId);
     map['value'] = Variable<double>(value);
     if (!nullToAbsent || most != null) {
@@ -12956,7 +13319,17 @@ class Goal extends DataClass implements Insertable<Goal> {
       id: Value(id),
       deleted: Value(deleted),
       meta: Value(meta),
+      profile: Value(profile),
+      name: Value(name),
       activityId: Value(activityId),
+      activities: Value(activities),
+      folderId: folderId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(folderId),
+      tagId: tagId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tagId),
+      counts: Value(counts),
       metricId: Value(metricId),
       value: Value(value),
       most: most == null && nullToAbsent ? const Value.absent() : Value(most),
@@ -12977,7 +13350,15 @@ class Goal extends DataClass implements Insertable<Goal> {
       id: serializer.fromJson<String>(json['id']),
       deleted: serializer.fromJson<bool>(json['deleted']),
       meta: serializer.fromJson<String>(json['meta']),
+      profile: serializer.fromJson<String>(json['profile']),
+      name: serializer.fromJson<String>(json['name']),
       activityId: serializer.fromJson<String>(json['activityId']),
+      activities: serializer.fromJson<String>(json['activities']),
+      folderId: serializer.fromJson<String?>(json['folderId']),
+      tagId: serializer.fromJson<String?>(json['tagId']),
+      counts: $GoalsTable.$convertercounts.fromJson(
+        serializer.fromJson<String>(json['counts']),
+      ),
       metricId: serializer.fromJson<String>(json['metricId']),
       value: serializer.fromJson<double>(json['value']),
       most: serializer.fromJson<double?>(json['most']),
@@ -12995,7 +13376,15 @@ class Goal extends DataClass implements Insertable<Goal> {
       'id': serializer.toJson<String>(id),
       'deleted': serializer.toJson<bool>(deleted),
       'meta': serializer.toJson<String>(meta),
+      'profile': serializer.toJson<String>(profile),
+      'name': serializer.toJson<String>(name),
       'activityId': serializer.toJson<String>(activityId),
+      'activities': serializer.toJson<String>(activities),
+      'folderId': serializer.toJson<String?>(folderId),
+      'tagId': serializer.toJson<String?>(tagId),
+      'counts': serializer.toJson<String>(
+        $GoalsTable.$convertercounts.toJson(counts),
+      ),
       'metricId': serializer.toJson<String>(metricId),
       'value': serializer.toJson<double>(value),
       'most': serializer.toJson<double?>(most),
@@ -13011,7 +13400,13 @@ class Goal extends DataClass implements Insertable<Goal> {
     String? id,
     bool? deleted,
     String? meta,
+    String? profile,
+    String? name,
     String? activityId,
+    String? activities,
+    Value<String?> folderId = const Value.absent(),
+    Value<String?> tagId = const Value.absent(),
+    GoalCount? counts,
     String? metricId,
     double? value,
     Value<double?> most = const Value.absent(),
@@ -13022,7 +13417,13 @@ class Goal extends DataClass implements Insertable<Goal> {
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
     meta: meta ?? this.meta,
+    profile: profile ?? this.profile,
+    name: name ?? this.name,
     activityId: activityId ?? this.activityId,
+    activities: activities ?? this.activities,
+    folderId: folderId.present ? folderId.value : this.folderId,
+    tagId: tagId.present ? tagId.value : this.tagId,
+    counts: counts ?? this.counts,
     metricId: metricId ?? this.metricId,
     value: value ?? this.value,
     most: most.present ? most.value : this.most,
@@ -13035,9 +13436,17 @@ class Goal extends DataClass implements Insertable<Goal> {
       id: data.id.present ? data.id.value : this.id,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       meta: data.meta.present ? data.meta.value : this.meta,
+      profile: data.profile.present ? data.profile.value : this.profile,
+      name: data.name.present ? data.name.value : this.name,
       activityId: data.activityId.present
           ? data.activityId.value
           : this.activityId,
+      activities: data.activities.present
+          ? data.activities.value
+          : this.activities,
+      folderId: data.folderId.present ? data.folderId.value : this.folderId,
+      tagId: data.tagId.present ? data.tagId.value : this.tagId,
+      counts: data.counts.present ? data.counts.value : this.counts,
       metricId: data.metricId.present ? data.metricId.value : this.metricId,
       value: data.value.present ? data.value.value : this.value,
       most: data.most.present ? data.most.value : this.most,
@@ -13055,7 +13464,13 @@ class Goal extends DataClass implements Insertable<Goal> {
           ..write('id: $id, ')
           ..write('deleted: $deleted, ')
           ..write('meta: $meta, ')
+          ..write('profile: $profile, ')
+          ..write('name: $name, ')
           ..write('activityId: $activityId, ')
+          ..write('activities: $activities, ')
+          ..write('folderId: $folderId, ')
+          ..write('tagId: $tagId, ')
+          ..write('counts: $counts, ')
           ..write('metricId: $metricId, ')
           ..write('value: $value, ')
           ..write('most: $most, ')
@@ -13071,7 +13486,13 @@ class Goal extends DataClass implements Insertable<Goal> {
     id,
     deleted,
     meta,
+    profile,
+    name,
     activityId,
+    activities,
+    folderId,
+    tagId,
+    counts,
     metricId,
     value,
     most,
@@ -13086,7 +13507,13 @@ class Goal extends DataClass implements Insertable<Goal> {
           other.id == this.id &&
           other.deleted == this.deleted &&
           other.meta == this.meta &&
+          other.profile == this.profile &&
+          other.name == this.name &&
           other.activityId == this.activityId &&
+          other.activities == this.activities &&
+          other.folderId == this.folderId &&
+          other.tagId == this.tagId &&
+          other.counts == this.counts &&
           other.metricId == this.metricId &&
           other.value == this.value &&
           other.most == this.most &&
@@ -13099,7 +13526,13 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
   final Value<String> id;
   final Value<bool> deleted;
   final Value<String> meta;
+  final Value<String> profile;
+  final Value<String> name;
   final Value<String> activityId;
+  final Value<String> activities;
+  final Value<String?> folderId;
+  final Value<String?> tagId;
+  final Value<GoalCount> counts;
   final Value<String> metricId;
   final Value<double> value;
   final Value<double?> most;
@@ -13111,7 +13544,13 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     this.id = const Value.absent(),
     this.deleted = const Value.absent(),
     this.meta = const Value.absent(),
+    this.profile = const Value.absent(),
+    this.name = const Value.absent(),
     this.activityId = const Value.absent(),
+    this.activities = const Value.absent(),
+    this.folderId = const Value.absent(),
+    this.tagId = const Value.absent(),
+    this.counts = const Value.absent(),
     this.metricId = const Value.absent(),
     this.value = const Value.absent(),
     this.most = const Value.absent(),
@@ -13124,7 +13563,13 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     required String id,
     this.deleted = const Value.absent(),
     this.meta = const Value.absent(),
+    this.profile = const Value.absent(),
+    this.name = const Value.absent(),
     this.activityId = const Value.absent(),
+    this.activities = const Value.absent(),
+    this.folderId = const Value.absent(),
+    this.tagId = const Value.absent(),
+    this.counts = const Value.absent(),
     this.metricId = const Value.absent(),
     this.value = const Value.absent(),
     this.most = const Value.absent(),
@@ -13137,7 +13582,13 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     Expression<String>? id,
     Expression<bool>? deleted,
     Expression<String>? meta,
+    Expression<String>? profile,
+    Expression<String>? name,
     Expression<String>? activityId,
+    Expression<String>? activities,
+    Expression<String>? folderId,
+    Expression<String>? tagId,
+    Expression<String>? counts,
     Expression<String>? metricId,
     Expression<double>? value,
     Expression<double>? most,
@@ -13150,7 +13601,13 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
       if (id != null) 'id': id,
       if (deleted != null) 'deleted': deleted,
       if (meta != null) 'meta': meta,
+      if (profile != null) 'profile': profile,
+      if (name != null) 'name': name,
       if (activityId != null) 'activity_id': activityId,
+      if (activities != null) 'activities': activities,
+      if (folderId != null) 'folder_id': folderId,
+      if (tagId != null) 'tag_id': tagId,
+      if (counts != null) 'counts': counts,
       if (metricId != null) 'metric_id': metricId,
       if (value != null) 'value': value,
       if (most != null) 'most': most,
@@ -13165,7 +13622,13 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     Value<String>? id,
     Value<bool>? deleted,
     Value<String>? meta,
+    Value<String>? profile,
+    Value<String>? name,
     Value<String>? activityId,
+    Value<String>? activities,
+    Value<String?>? folderId,
+    Value<String?>? tagId,
+    Value<GoalCount>? counts,
     Value<String>? metricId,
     Value<double>? value,
     Value<double?>? most,
@@ -13178,7 +13641,13 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
       id: id ?? this.id,
       deleted: deleted ?? this.deleted,
       meta: meta ?? this.meta,
+      profile: profile ?? this.profile,
+      name: name ?? this.name,
       activityId: activityId ?? this.activityId,
+      activities: activities ?? this.activities,
+      folderId: folderId ?? this.folderId,
+      tagId: tagId ?? this.tagId,
+      counts: counts ?? this.counts,
       metricId: metricId ?? this.metricId,
       value: value ?? this.value,
       most: most ?? this.most,
@@ -13201,8 +13670,28 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     if (meta.present) {
       map['meta'] = Variable<String>(meta.value);
     }
+    if (profile.present) {
+      map['profile'] = Variable<String>(profile.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
     if (activityId.present) {
       map['activity_id'] = Variable<String>(activityId.value);
+    }
+    if (activities.present) {
+      map['activities'] = Variable<String>(activities.value);
+    }
+    if (folderId.present) {
+      map['folder_id'] = Variable<String>(folderId.value);
+    }
+    if (tagId.present) {
+      map['tag_id'] = Variable<String>(tagId.value);
+    }
+    if (counts.present) {
+      map['counts'] = Variable<String>(
+        $GoalsTable.$convertercounts.toSql(counts.value),
+      );
     }
     if (metricId.present) {
       map['metric_id'] = Variable<String>(metricId.value);
@@ -13236,13 +13725,462 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
           ..write('id: $id, ')
           ..write('deleted: $deleted, ')
           ..write('meta: $meta, ')
+          ..write('profile: $profile, ')
+          ..write('name: $name, ')
           ..write('activityId: $activityId, ')
+          ..write('activities: $activities, ')
+          ..write('folderId: $folderId, ')
+          ..write('tagId: $tagId, ')
+          ..write('counts: $counts, ')
           ..write('metricId: $metricId, ')
           ..write('value: $value, ')
           ..write('most: $most, ')
           ..write('period: $period, ')
           ..write('xp: $xp, ')
           ..write('rewardFrom: $rewardFrom, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BreaksTable extends Breaks with TableInfo<$BreaksTable, Break> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BreaksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _profilesMeta = const VerificationMeta(
+    'profiles',
+  );
+  @override
+  late final GeneratedColumn<String> profiles = GeneratedColumn<String>(
+    'profiles',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(mainProfile),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _firstDayMeta = const VerificationMeta(
+    'firstDay',
+  );
+  @override
+  late final GeneratedColumn<String> firstDay = GeneratedColumn<String>(
+    'first_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _lastDayMeta = const VerificationMeta(
+    'lastDay',
+  );
+  @override
+  late final GeneratedColumn<String> lastDay = GeneratedColumn<String>(
+    'last_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    profiles,
+    name,
+    firstDay,
+    lastDay,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'breaks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Break> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('profiles')) {
+      context.handle(
+        _profilesMeta,
+        profiles.isAcceptableOrUnknown(data['profiles']!, _profilesMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('first_day')) {
+      context.handle(
+        _firstDayMeta,
+        firstDay.isAcceptableOrUnknown(data['first_day']!, _firstDayMeta),
+      );
+    }
+    if (data.containsKey('last_day')) {
+      context.handle(
+        _lastDayMeta,
+        lastDay.isAcceptableOrUnknown(data['last_day']!, _lastDayMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Break map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Break(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      profiles: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}profiles'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      firstDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}first_day'],
+      )!,
+      lastDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_day'],
+      )!,
+    );
+  }
+
+  @override
+  $BreaksTable createAlias(String alias) {
+    return $BreaksTable(attachedDatabase, alias);
+  }
+}
+
+class Break extends DataClass implements Insertable<Break> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String profiles;
+  final String name;
+  final String firstDay;
+  final String lastDay;
+  const Break({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.profiles,
+    required this.name,
+    required this.firstDay,
+    required this.lastDay,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['profiles'] = Variable<String>(profiles);
+    map['name'] = Variable<String>(name);
+    map['first_day'] = Variable<String>(firstDay);
+    map['last_day'] = Variable<String>(lastDay);
+    return map;
+  }
+
+  BreaksCompanion toCompanion(bool nullToAbsent) {
+    return BreaksCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      profiles: Value(profiles),
+      name: Value(name),
+      firstDay: Value(firstDay),
+      lastDay: Value(lastDay),
+    );
+  }
+
+  factory Break.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Break(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      profiles: serializer.fromJson<String>(json['profiles']),
+      name: serializer.fromJson<String>(json['name']),
+      firstDay: serializer.fromJson<String>(json['firstDay']),
+      lastDay: serializer.fromJson<String>(json['lastDay']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'profiles': serializer.toJson<String>(profiles),
+      'name': serializer.toJson<String>(name),
+      'firstDay': serializer.toJson<String>(firstDay),
+      'lastDay': serializer.toJson<String>(lastDay),
+    };
+  }
+
+  Break copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? profiles,
+    String? name,
+    String? firstDay,
+    String? lastDay,
+  }) => Break(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    profiles: profiles ?? this.profiles,
+    name: name ?? this.name,
+    firstDay: firstDay ?? this.firstDay,
+    lastDay: lastDay ?? this.lastDay,
+  );
+  Break copyWithCompanion(BreaksCompanion data) {
+    return Break(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      profiles: data.profiles.present ? data.profiles.value : this.profiles,
+      name: data.name.present ? data.name.value : this.name,
+      firstDay: data.firstDay.present ? data.firstDay.value : this.firstDay,
+      lastDay: data.lastDay.present ? data.lastDay.value : this.lastDay,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Break(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('profiles: $profiles, ')
+          ..write('name: $name, ')
+          ..write('firstDay: $firstDay, ')
+          ..write('lastDay: $lastDay')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, deleted, meta, profiles, name, firstDay, lastDay);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Break &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.profiles == this.profiles &&
+          other.name == this.name &&
+          other.firstDay == this.firstDay &&
+          other.lastDay == this.lastDay);
+}
+
+class BreaksCompanion extends UpdateCompanion<Break> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> profiles;
+  final Value<String> name;
+  final Value<String> firstDay;
+  final Value<String> lastDay;
+  final Value<int> rowid;
+  const BreaksCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.profiles = const Value.absent(),
+    this.name = const Value.absent(),
+    this.firstDay = const Value.absent(),
+    this.lastDay = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BreaksCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.profiles = const Value.absent(),
+    this.name = const Value.absent(),
+    this.firstDay = const Value.absent(),
+    this.lastDay = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<Break> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? profiles,
+    Expression<String>? name,
+    Expression<String>? firstDay,
+    Expression<String>? lastDay,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (profiles != null) 'profiles': profiles,
+      if (name != null) 'name': name,
+      if (firstDay != null) 'first_day': firstDay,
+      if (lastDay != null) 'last_day': lastDay,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BreaksCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? profiles,
+    Value<String>? name,
+    Value<String>? firstDay,
+    Value<String>? lastDay,
+    Value<int>? rowid,
+  }) {
+    return BreaksCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      profiles: profiles ?? this.profiles,
+      name: name ?? this.name,
+      firstDay: firstDay ?? this.firstDay,
+      lastDay: lastDay ?? this.lastDay,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (profiles.present) {
+      map['profiles'] = Variable<String>(profiles.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (firstDay.present) {
+      map['first_day'] = Variable<String>(firstDay.value);
+    }
+    if (lastDay.present) {
+      map['last_day'] = Variable<String>(lastDay.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BreaksCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('profiles: $profiles, ')
+          ..write('name: $name, ')
+          ..write('firstDay: $firstDay, ')
+          ..write('lastDay: $lastDay, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -19419,6 +20357,7 @@ abstract class _$Db extends GeneratedDatabase {
   late final $PricesTable prices = $PricesTable(this);
   late final $PurchasesTable purchases = $PurchasesTable(this);
   late final $GoalsTable goals = $GoalsTable(this);
+  late final $BreaksTable breaks = $BreaksTable(this);
   late final $TaskParentsTable taskParents = $TaskParentsTable(this);
   late final $CodesTable codes = $CodesTable(this);
   late final $PromptsTable prompts = $PromptsTable(this);
@@ -19537,6 +20476,7 @@ abstract class _$Db extends GeneratedDatabase {
     prices,
     purchases,
     goals,
+    breaks,
     taskParents,
     codes,
     prompts,
@@ -19605,6 +20545,7 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   Value<bool> afterDone,
   Value<Backlog> backlog,
   Value<String?> pausedUntil,
+  Value<bool> restless,
   Value<String> label,
   Value<String?> templateId,
   Value<String?> occurrence,
@@ -19640,6 +20581,7 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<bool> afterDone,
   Value<Backlog> backlog,
   Value<String?> pausedUntil,
+  Value<bool> restless,
   Value<String> label,
   Value<String?> templateId,
   Value<String?> occurrence,
@@ -19798,6 +20740,11 @@ class $$TasksTableFilterComposer extends Composer<_$Db, $TasksTable> {
 
   ColumnFilters<String> get pausedUntil => $composableBuilder(
     column: $table.pausedUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get restless => $composableBuilder(
+    column: $table.restless,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19970,6 +20917,11 @@ class $$TasksTableOrderingComposer extends Composer<_$Db, $TasksTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get restless => $composableBuilder(
+    column: $table.restless,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get label => $composableBuilder(
     column: $table.label,
     builder: (column) => ColumnOrderings(column),
@@ -20095,6 +21047,9 @@ class $$TasksTableAnnotationComposer extends Composer<_$Db, $TasksTable> {
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get restless =>
+      $composableBuilder(column: $table.restless, builder: (column) => column);
+
   GeneratedColumn<String> get label =>
       $composableBuilder(column: $table.label, builder: (column) => column);
 
@@ -20166,6 +21121,7 @@ class $$TasksTableTableManager
                 Value<bool> afterDone = const Value.absent(),
                 Value<Backlog> backlog = const Value.absent(),
                 Value<String?> pausedUntil = const Value.absent(),
+                Value<bool> restless = const Value.absent(),
                 Value<String> label = const Value.absent(),
                 Value<String?> templateId = const Value.absent(),
                 Value<String?> occurrence = const Value.absent(),
@@ -20200,6 +21156,7 @@ class $$TasksTableTableManager
                 afterDone: afterDone,
                 backlog: backlog,
                 pausedUntil: pausedUntil,
+                restless: restless,
                 label: label,
                 templateId: templateId,
                 occurrence: occurrence,
@@ -20236,6 +21193,7 @@ class $$TasksTableTableManager
                 Value<bool> afterDone = const Value.absent(),
                 Value<Backlog> backlog = const Value.absent(),
                 Value<String?> pausedUntil = const Value.absent(),
+                Value<bool> restless = const Value.absent(),
                 Value<String> label = const Value.absent(),
                 Value<String?> templateId = const Value.absent(),
                 Value<String?> occurrence = const Value.absent(),
@@ -20270,6 +21228,7 @@ class $$TasksTableTableManager
                 afterDone: afterDone,
                 backlog: backlog,
                 pausedUntil: pausedUntil,
+                restless: restless,
                 label: label,
                 templateId: templateId,
                 occurrence: occurrence,
@@ -22690,6 +23649,7 @@ typedef $$SessionsTableCreateCompanionBuilder = SessionsCompanion Function({
   Value<String> plan,
   Value<int> phase,
   Value<String> log,
+  Value<String?> rewardId,
   Value<int> rowid,
 });
 typedef $$SessionsTableUpdateCompanionBuilder = SessionsCompanion Function({
@@ -22711,6 +23671,7 @@ typedef $$SessionsTableUpdateCompanionBuilder = SessionsCompanion Function({
   Value<String> plan,
   Value<int> phase,
   Value<String> log,
+  Value<String?> rewardId,
   Value<int> rowid,
 });
 
@@ -22812,6 +23773,11 @@ class $$SessionsTableFilterComposer extends Composer<_$Db, $SessionsTable> {
     column: $table.log,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get rewardId => $composableBuilder(
+    column: $table.rewardId,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$SessionsTableOrderingComposer extends Composer<_$Db, $SessionsTable> {
@@ -22911,6 +23877,11 @@ class $$SessionsTableOrderingComposer extends Composer<_$Db, $SessionsTable> {
     column: $table.log,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get rewardId => $composableBuilder(
+    column: $table.rewardId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SessionsTableAnnotationComposer extends Composer<_$Db, $SessionsTable> {
@@ -22978,6 +23949,9 @@ class $$SessionsTableAnnotationComposer extends Composer<_$Db, $SessionsTable> {
 
   GeneratedColumn<String> get log =>
       $composableBuilder(column: $table.log, builder: (column) => column);
+
+  GeneratedColumn<String> get rewardId =>
+      $composableBuilder(column: $table.rewardId, builder: (column) => column);
 }
 
 class $$SessionsTableTableManager
@@ -23026,6 +24000,7 @@ class $$SessionsTableTableManager
                 Value<String> plan = const Value.absent(),
                 Value<int> phase = const Value.absent(),
                 Value<String> log = const Value.absent(),
+                Value<String?> rewardId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionsCompanion(
                 id: id,
@@ -23046,6 +24021,7 @@ class $$SessionsTableTableManager
                 plan: plan,
                 phase: phase,
                 log: log,
+                rewardId: rewardId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -23068,6 +24044,7 @@ class $$SessionsTableTableManager
                 Value<String> plan = const Value.absent(),
                 Value<int> phase = const Value.absent(),
                 Value<String> log = const Value.absent(),
+                Value<String?> rewardId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionsCompanion.insert(
                 id: id,
@@ -23088,6 +24065,7 @@ class $$SessionsTableTableManager
                 plan: plan,
                 phase: phase,
                 log: log,
+                rewardId: rewardId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -24936,6 +25914,8 @@ typedef $$RewardsTableCreateCompanionBuilder = RewardsCompanion Function({
   Value<double> surcharge,
   Value<double?> coolDays,
   Value<int?> stock,
+  Value<int?> seconds,
+  Value<String?> activityId,
   Value<int> rowid,
 });
 typedef $$RewardsTableUpdateCompanionBuilder = RewardsCompanion Function({
@@ -24952,6 +25932,8 @@ typedef $$RewardsTableUpdateCompanionBuilder = RewardsCompanion Function({
   Value<double> surcharge,
   Value<double?> coolDays,
   Value<int?> stock,
+  Value<int?> seconds,
+  Value<String?> activityId,
   Value<int> rowid,
 });
 
@@ -25025,6 +26007,16 @@ class $$RewardsTableFilterComposer extends Composer<_$Db, $RewardsTable> {
 
   ColumnFilters<int> get stock => $composableBuilder(
     column: $table.stock,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seconds => $composableBuilder(
+    column: $table.seconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activityId => $composableBuilder(
+    column: $table.activityId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -25101,6 +26093,16 @@ class $$RewardsTableOrderingComposer extends Composer<_$Db, $RewardsTable> {
     column: $table.stock,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get seconds => $composableBuilder(
+    column: $table.seconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RewardsTableAnnotationComposer extends Composer<_$Db, $RewardsTable> {
@@ -25149,6 +26151,14 @@ class $$RewardsTableAnnotationComposer extends Composer<_$Db, $RewardsTable> {
 
   GeneratedColumn<int> get stock =>
       $composableBuilder(column: $table.stock, builder: (column) => column);
+
+  GeneratedColumn<int> get seconds =>
+      $composableBuilder(column: $table.seconds, builder: (column) => column);
+
+  GeneratedColumn<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => column,
+  );
 }
 
 class $$RewardsTableTableManager
@@ -25192,6 +26202,8 @@ class $$RewardsTableTableManager
                 Value<double> surcharge = const Value.absent(),
                 Value<double?> coolDays = const Value.absent(),
                 Value<int?> stock = const Value.absent(),
+                Value<int?> seconds = const Value.absent(),
+                Value<String?> activityId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RewardsCompanion(
                 id: id,
@@ -25207,6 +26219,8 @@ class $$RewardsTableTableManager
                 surcharge: surcharge,
                 coolDays: coolDays,
                 stock: stock,
+                seconds: seconds,
+                activityId: activityId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -25224,6 +26238,8 @@ class $$RewardsTableTableManager
                 Value<double> surcharge = const Value.absent(),
                 Value<double?> coolDays = const Value.absent(),
                 Value<int?> stock = const Value.absent(),
+                Value<int?> seconds = const Value.absent(),
+                Value<String?> activityId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RewardsCompanion.insert(
                 id: id,
@@ -25239,6 +26255,8 @@ class $$RewardsTableTableManager
                 surcharge: surcharge,
                 coolDays: coolDays,
                 stock: stock,
+                seconds: seconds,
+                activityId: activityId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -25756,7 +26774,13 @@ typedef $$GoalsTableCreateCompanionBuilder = GoalsCompanion Function({
   required String id,
   Value<bool> deleted,
   Value<String> meta,
+  Value<String> profile,
+  Value<String> name,
   Value<String> activityId,
+  Value<String> activities,
+  Value<String?> folderId,
+  Value<String?> tagId,
+  Value<GoalCount> counts,
   Value<String> metricId,
   Value<double> value,
   Value<double?> most,
@@ -25769,7 +26793,13 @@ typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
   Value<String> id,
   Value<bool> deleted,
   Value<String> meta,
+  Value<String> profile,
+  Value<String> name,
   Value<String> activityId,
+  Value<String> activities,
+  Value<String?> folderId,
+  Value<String?> tagId,
+  Value<GoalCount> counts,
   Value<String> metricId,
   Value<double> value,
   Value<double?> most,
@@ -25802,10 +26832,41 @@ class $$GoalsTableFilterComposer extends Composer<_$Db, $GoalsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get profile => $composableBuilder(
+    column: $table.profile,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get activityId => $composableBuilder(
     column: $table.activityId,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get activities => $composableBuilder(
+    column: $table.activities,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get folderId => $composableBuilder(
+    column: $table.folderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tagId => $composableBuilder(
+    column: $table.tagId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<GoalCount, GoalCount, String> get counts =>
+      $composableBuilder(
+        column: $table.counts,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<String> get metricId => $composableBuilder(
     column: $table.metricId,
@@ -25862,8 +26923,38 @@ class $$GoalsTableOrderingComposer extends Composer<_$Db, $GoalsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get profile => $composableBuilder(
+    column: $table.profile,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get activityId => $composableBuilder(
     column: $table.activityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activities => $composableBuilder(
+    column: $table.activities,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get folderId => $composableBuilder(
+    column: $table.folderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tagId => $composableBuilder(
+    column: $table.tagId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get counts => $composableBuilder(
+    column: $table.counts,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -25915,10 +27006,30 @@ class $$GoalsTableAnnotationComposer extends Composer<_$Db, $GoalsTable> {
   GeneratedColumn<String> get meta =>
       $composableBuilder(column: $table.meta, builder: (column) => column);
 
+  GeneratedColumn<String> get profile =>
+      $composableBuilder(column: $table.profile, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
   GeneratedColumn<String> get activityId => $composableBuilder(
     column: $table.activityId,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get activities => $composableBuilder(
+    column: $table.activities,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get folderId =>
+      $composableBuilder(column: $table.folderId, builder: (column) => column);
+
+  GeneratedColumn<String> get tagId =>
+      $composableBuilder(column: $table.tagId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<GoalCount, String> get counts =>
+      $composableBuilder(column: $table.counts, builder: (column) => column);
 
   GeneratedColumn<String> get metricId =>
       $composableBuilder(column: $table.metricId, builder: (column) => column);
@@ -25972,7 +27083,13 @@ class $$GoalsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<String> meta = const Value.absent(),
+                Value<String> profile = const Value.absent(),
+                Value<String> name = const Value.absent(),
                 Value<String> activityId = const Value.absent(),
+                Value<String> activities = const Value.absent(),
+                Value<String?> folderId = const Value.absent(),
+                Value<String?> tagId = const Value.absent(),
+                Value<GoalCount> counts = const Value.absent(),
                 Value<String> metricId = const Value.absent(),
                 Value<double> value = const Value.absent(),
                 Value<double?> most = const Value.absent(),
@@ -25984,7 +27101,13 @@ class $$GoalsTableTableManager
                 id: id,
                 deleted: deleted,
                 meta: meta,
+                profile: profile,
+                name: name,
                 activityId: activityId,
+                activities: activities,
+                folderId: folderId,
+                tagId: tagId,
+                counts: counts,
                 metricId: metricId,
                 value: value,
                 most: most,
@@ -25998,7 +27121,13 @@ class $$GoalsTableTableManager
                 required String id,
                 Value<bool> deleted = const Value.absent(),
                 Value<String> meta = const Value.absent(),
+                Value<String> profile = const Value.absent(),
+                Value<String> name = const Value.absent(),
                 Value<String> activityId = const Value.absent(),
+                Value<String> activities = const Value.absent(),
+                Value<String?> folderId = const Value.absent(),
+                Value<String?> tagId = const Value.absent(),
+                Value<GoalCount> counts = const Value.absent(),
                 Value<String> metricId = const Value.absent(),
                 Value<double> value = const Value.absent(),
                 Value<double?> most = const Value.absent(),
@@ -26010,7 +27139,13 @@ class $$GoalsTableTableManager
                 id: id,
                 deleted: deleted,
                 meta: meta,
+                profile: profile,
+                name: name,
                 activityId: activityId,
+                activities: activities,
+                folderId: folderId,
+                tagId: tagId,
+                counts: counts,
                 metricId: metricId,
                 value: value,
                 most: most,
@@ -26044,6 +27179,238 @@ typedef $$GoalsTableProcessedTableManager =
       $$GoalsTableUpdateCompanionBuilder,
       (Goal, BaseReferences<_$Db, $GoalsTable, Goal>),
       Goal,
+      PrefetchHooks Function()
+    >;
+typedef $$BreaksTableCreateCompanionBuilder = BreaksCompanion Function({
+  required String id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> profiles,
+  Value<String> name,
+  Value<String> firstDay,
+  Value<String> lastDay,
+  Value<int> rowid,
+});
+typedef $$BreaksTableUpdateCompanionBuilder = BreaksCompanion Function({
+  Value<String> id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> profiles,
+  Value<String> name,
+  Value<String> firstDay,
+  Value<String> lastDay,
+  Value<int> rowid,
+});
+
+class $$BreaksTableFilterComposer extends Composer<_$Db, $BreaksTable> {
+  $$BreaksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get profiles => $composableBuilder(
+    column: $table.profiles,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get firstDay => $composableBuilder(
+    column: $table.firstDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastDay => $composableBuilder(
+    column: $table.lastDay,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BreaksTableOrderingComposer extends Composer<_$Db, $BreaksTable> {
+  $$BreaksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get profiles => $composableBuilder(
+    column: $table.profiles,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get firstDay => $composableBuilder(
+    column: $table.firstDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastDay => $composableBuilder(
+    column: $table.lastDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BreaksTableAnnotationComposer extends Composer<_$Db, $BreaksTable> {
+  $$BreaksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get profiles =>
+      $composableBuilder(column: $table.profiles, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get firstDay =>
+      $composableBuilder(column: $table.firstDay, builder: (column) => column);
+
+  GeneratedColumn<String> get lastDay =>
+      $composableBuilder(column: $table.lastDay, builder: (column) => column);
+}
+
+class $$BreaksTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $BreaksTable,
+          Break,
+          $$BreaksTableFilterComposer,
+          $$BreaksTableOrderingComposer,
+          $$BreaksTableAnnotationComposer,
+          $$BreaksTableCreateCompanionBuilder,
+          $$BreaksTableUpdateCompanionBuilder,
+          (Break, BaseReferences<_$Db, $BreaksTable, Break>),
+          Break,
+          PrefetchHooks Function()
+        > {
+  $$BreaksTableTableManager(_$Db db, $BreaksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BreaksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BreaksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BreaksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> profiles = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> firstDay = const Value.absent(),
+                Value<String> lastDay = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BreaksCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                profiles: profiles,
+                name: name,
+                firstDay: firstDay,
+                lastDay: lastDay,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> profiles = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> firstDay = const Value.absent(),
+                Value<String> lastDay = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BreaksCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                profiles: profiles,
+                name: name,
+                firstDay: firstDay,
+                lastDay: lastDay,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BreaksTable, Break>(table),
+                  BaseReferences<_$Db, $BreaksTable, Break>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BreaksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $BreaksTable,
+      Break,
+      $$BreaksTableFilterComposer,
+      $$BreaksTableOrderingComposer,
+      $$BreaksTableAnnotationComposer,
+      $$BreaksTableCreateCompanionBuilder,
+      $$BreaksTableUpdateCompanionBuilder,
+      (Break, BaseReferences<_$Db, $BreaksTable, Break>),
+      Break,
       PrefetchHooks Function()
     >;
 typedef $$TaskParentsTableCreateCompanionBuilder =
@@ -29423,6 +30790,8 @@ class $DbManager {
       $$PurchasesTableTableManager(_db, _db.purchases);
   $$GoalsTableTableManager get goals =>
       $$GoalsTableTableManager(_db, _db.goals);
+  $$BreaksTableTableManager get breaks =>
+      $$BreaksTableTableManager(_db, _db.breaks);
   $$TaskParentsTableTableManager get taskParents =>
       $$TaskParentsTableTableManager(_db, _db.taskParents);
   $$CodesTableTableManager get codes =>

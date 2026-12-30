@@ -371,6 +371,7 @@ class RoutineActions {
       final last = log[timed.lastOrNull ?? all.first]!;
       final at = first.at == 0 ? s.createdAt : first.at;
       starts.add(at);
+      final tags = task == null ? null : ref.read(treeProvider).tagsOf(task);
       rows.addAll([
         ...await _tracking.entryRows(
           id: id,
@@ -379,10 +380,9 @@ class RoutineActions {
           startedAt: at,
           endedAt: max(at, last.at + (last.seconds * 1000).round()),
           sets: sets,
+          tags: tags,
         ),
-        if (task != null)
-          for (final t in ref.read(treeProvider).tagsOf(task))
-            TaskActions.tag(id, t),
+        for (final t in tags ?? const <String>{}) TaskActions.tag(id, t),
       ]);
     }
     final change = (await store.write([
