@@ -252,9 +252,10 @@ class _RoutineTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final r = routine;
+    final compact = ref.watch(compactProvider(AppArea.activities));
     void start() => startRoutine(context, ref, r);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.only(bottom: compact ? 4 : 8),
       child: Dismissible(
         key: ValueKey('swipe-${r.id}'),
         background: Container(
@@ -307,10 +308,12 @@ class _RoutineTile extends ConsumerWidget {
                 ],
               ),
             ),
-            (menu) => ListTile(
+            (menu) => AreaTile(
+              compact: compact,
               leading: IconBadge(
                 r.icon,
                 r.color,
+                radius: compact ? 14 : 20,
                 onPick: (icon, color) => ref.read(storeProvider).write([
                   RoutinesCompanion(
                     id: Value(r.id),

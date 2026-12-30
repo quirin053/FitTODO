@@ -65,6 +65,10 @@ Future<List<Deleted>> trashOf(Db db) async {
             Kind.tasks =>
             // Skipped occurrences never existed.
             'AND NOT (x.template_id IS NOT NULL AND x.since = 0) '
+                // Neither did a draft that nobody filled in.
+                "AND NOT (x.title = '' AND x.label = '' AND x.notes = '' "
+                'AND NOT EXISTS (SELECT 1 FROM tasks c '
+                'WHERE c.parent_id = x.id)) '
                 'AND NOT EXISTS (SELECT 1 FROM tasks p WHERE p.id = x.parent_id '
                 'AND p.deleted = 1 AND ${_stampOf('p')} <= ${_stampOf('x')})',
             // They live on in another entry.

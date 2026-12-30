@@ -57,6 +57,8 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
   @override
   Widget build(BuildContext context) {
     final offers = ref.watch(offersProvider);
+    final compact = ref.watch(compactProvider(AppArea.rewards));
+    final radius = compact ? 14.0 : 20.0;
     final inventory = ref.watch(inventoryProvider);
     final accounts = ref.watch(hereProvider).ownAccounts;
     final ledger = ref.watch(ledgerProvider);
@@ -124,6 +126,7 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
           RewardsCompanion(id: Value(id), folderId: f, sort: sort),
     );
     Widget offer(Offer o) => _Swipe(
+      compact: compact,
       key: ValueKey('offer-${o.reward.id}'),
       right: Icons.shopping_cart_outlined,
       left: Icons.delete_outline,
@@ -154,10 +157,12 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
             ],
           ),
         ),
-        (menu) => ListTile(
+        (menu) => AreaTile(
+          compact: compact,
           leading: IconBadge(
             o.reward.icon,
             o.reward.color,
+            radius: radius,
             onPick: (icon, color) => ref.read(storeProvider).write([
               RewardsCompanion(
                 id: Value(o.reward.id),
@@ -198,6 +203,7 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
           AccountsCompanion(id: Value(id), folderId: f, sort: sort),
     );
     Widget account(Account a) => _Swipe(
+      compact: compact,
       key: ValueKey(a.id),
       left: Icons.delete_outline,
       onLeft: () => _delete(
@@ -216,6 +222,7 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
     Widget item((Reward, List<Purchase>) stored) {
       final (r, items) = stored;
       return _Swipe(
+        compact: compact,
         key: ValueKey('item-${r.id}'),
         right: Icons.redeem,
         onRight: () => use(r, items.first),
@@ -231,8 +238,9 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
                   }
                 }),
           ),
-          (menu) => ListTile(
-            leading: IconBadge(r.icon, r.color),
+          (menu) => AreaTile(
+            compact: compact,
+            leading: IconBadge(r.icon, r.color, radius: radius),
             title: Text(r.name),
             subtitle: items.length > 1 ? Text('${items.length} Stück') : null,
             trailing: FilledButton.tonal(
@@ -264,8 +272,10 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
     }
 
     Widget foldered<T>(Foldered<T> f, Widget Function(T) tile) => _sorting
-        ? f.sortable(context, ref, tile)
-        : SliverList.list(children: f.build(context, ref, tile));
+        ? f.sortable(context, ref, tile, compact: compact)
+        : SliverList.list(
+            children: f.build(context, ref, tile, compact: compact),
+          );
 
     List<Widget> section(RewardSection s) {
       Widget title([Widget? trailing]) =>
@@ -313,7 +323,7 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
     }
 
     final slivers = [
-      const SliverToBoxAdapter(child: CharacterCard()),
+      SliverToBoxAdapter(child: CharacterCard(compact: compact)),
       if (_sorting) ...[
         const SliverToBoxAdapter(child: SectionTitle('Bereiche')),
         HandleSliver(
@@ -346,6 +356,7 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
         leading: profileButton(context, ref),
         title: const Text('Belohnungen'),
         actions: [
+          const CompactButton(AppArea.rewards),
           if (_sorting ||
               offers.isNotEmpty ||
               inventory.isNotEmpty ||
@@ -420,6 +431,7 @@ class _AccountTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final a = account, skill = a.kind == AccountKind.skill;
+    final compact = ref.watch(compactProvider(AppArea.rewards));
     final balance = ref.watch(balancesProvider).value?[a.id] ?? 0;
     final level = ref.watch(skillLevelProvider(a.id));
     Future<void> save(AccountsCompanion c) =>
@@ -463,16 +475,18 @@ class _AccountTile extends ConsumerWidget {
           ],
         ),
       ),
-      (menu) => ListTile(
+      (menu) => AreaTile(
+        compact: compact,
         leading: IconBadge(
           a.icon,
           a.color,
+          radius: compact ? 14 : 20,
           onPick: (icon, color) =>
               save(AccountsCompanion(icon: Value(icon), color: Value(color))),
         ),
         title: Text(skill ? '${a.name} · Level ${level.level}' : a.name),
         subtitle: skill
-            ? LevelBar(level, color: Color(a.color))
+            ? LevelBar(level, color: Color(a.color), compact: compact)
             : a.credit > 0 || balance < 0
             ? Text(
                 balance < 0
@@ -522,6 +536,7 @@ Future<void> addAccount(
 class _Swipe extends StatelessWidget {
   const _Swipe({
     super.key,
+    required this.compact,
     this.right,
     this.left,
     this.onRight,
@@ -529,6 +544,7 @@ class _Swipe extends StatelessWidget {
     required this.child,
   });
 
+  final bool compact;
   final IconData? right, left;
   final VoidCallback? onRight, onLeft;
   final Widget child;
@@ -541,7 +557,7 @@ class _Swipe extends StatelessWidget {
       child: Icon(icon),
     );
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: EdgeInsets.only(bottom: compact ? 3 : 6),
       child: Dismissible(
         key: ValueKey(key),
         direction: right == null
@@ -567,28 +583,40 @@ class _Swipe extends StatelessWidget {
 }
 
 class LevelBar extends StatelessWidget {
-  const LevelBar(this.level, {super.key, this.color});
+  const LevelBar(this.level, {super.key, this.color, this.compact = false});
 
   final Level level;
   final Color? color;
 
+  /// Puts the numbers beside the bar.
+  final bool compact;
+
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 4,
-    children: [
-      LinearProgressIndicator(
-        value: (level.xp / level.needed).clamp(0, 1),
-        minHeight: 8,
-        borderRadius: BorderRadius.circular(4),
-        color: color,
-      ),
-      Text(
-        '${level.xp.floor()} / ${level.needed.ceil()} XP',
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final bar = LinearProgressIndicator(
+      value: (level.xp / level.needed).clamp(0, 1),
+      minHeight: compact ? 6 : 8,
+      borderRadius: BorderRadius.circular(4),
+      color: color,
+    );
+    final numbers = Text(
+      '${level.xp.floor()} / ${level.needed.ceil()} XP',
+      style: Theme.of(context).textTheme.bodySmall,
+    );
+    return compact
+        ? Row(
+            spacing: 8,
+            children: [
+              Expanded(child: bar),
+              numbers,
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
+            children: [bar, numbers],
+          );
+  }
 }
 
 /// Amounts with the symbols of their currencies.
@@ -628,7 +656,9 @@ class PriceLabel extends ConsumerWidget {
 /// Level, experience and the balances of the first three currencies in one
 /// line.
 class CharacterCard extends ConsumerWidget {
-  const CharacterCard({super.key});
+  const CharacterCard({super.key, this.compact = false});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -641,12 +671,17 @@ class CharacterCard extends ConsumerWidget {
     ];
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+        padding: EdgeInsets.fromLTRB(
+          12,
+          compact ? 4 : 10,
+          14,
+          compact ? 4 : 10,
+        ),
         child: Row(
           spacing: 12,
           children: [
             CircleAvatar(
-              radius: 20,
+              radius: compact ? 14 : 20,
               backgroundColor: scheme.primaryContainer,
               foregroundColor: scheme.onPrimaryContainer,
               child: Semantics(
@@ -655,7 +690,7 @@ class CharacterCard extends ConsumerWidget {
                 child: Text('${level.level}'),
               ),
             ),
-            Expanded(child: LevelBar(level)),
+            Expanded(child: LevelBar(level, compact: compact)),
             if (currencies.isNotEmpty)
               ConstrainedBox(
                 constraints: BoxConstraints(

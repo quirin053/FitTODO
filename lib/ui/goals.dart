@@ -59,19 +59,30 @@ class WideGoals extends ConsumerWidget {
           label: const Text('Goal'),
         ),
       ),
-      for (final g in ref.watch(wideGoalsProvider)) GoalCard(g, titled: true),
+      for (final g in ref.watch(wideGoalsProvider))
+        GoalCard(
+          g,
+          titled: true,
+          compact: ref.watch(compactProvider(AppArea.activities)),
+        ),
     ],
   );
 }
 
 /// Tap to change, swipe to delete.
 class GoalCard extends ConsumerWidget {
-  const GoalCard(this.goal, {super.key, required this.titled});
+  const GoalCard(
+    this.goal, {
+    super.key,
+    required this.titled,
+    this.compact = false,
+  });
 
   final Goal goal;
 
   /// Whether it says what it counts.
   final bool titled;
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -95,19 +106,22 @@ class GoalCard extends ConsumerWidget {
         return false;
       },
       child: Card(
-        margin: const EdgeInsets.only(bottom: 8),
+        margin: EdgeInsets.only(bottom: compact ? 4 : 8),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () => editGoal(context, old: goal),
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: compact
+                ? const EdgeInsets.symmetric(horizontal: 12, vertical: 4)
+                : const EdgeInsets.all(14),
             child: Row(
               spacing: 8,
               children: [
                 Expanded(
                   child: GoalBar(
                     goal,
-                    detailed: true,
+                    detailed: !compact,
+                    compact: compact,
                     title: titled ? name : null,
                   ),
                 ),
@@ -429,11 +443,20 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
 /// "12 von 20 km pro Woche" with a bar, in detail also with the present streak
 /// and how it will go on.
 class GoalBar extends ConsumerWidget {
-  const GoalBar(this.goal, {super.key, this.title, this.detailed = false});
+  const GoalBar(
+    this.goal, {
+    super.key,
+    this.title,
+    this.detailed = false,
+    this.compact = false,
+  });
 
   final Goal goal;
   final String? title;
   final bool detailed;
+
+  /// Puts everything into one line.
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -442,23 +465,34 @@ class GoalBar extends ConsumerWidget {
     final theme = Theme.of(context), p = ref.watch(progressProvider(goal));
     final outlook = detailed ? ref.watch(outlookProvider(goal)) : '';
     final exceeded = goal.bounds.exceeded(p.value);
+    final bar = LinearProgressIndicator(
+      value: goal.shareOf(p.value),
+      color: exceeded ? theme.colorScheme.error : null,
+      minHeight: detailed ? 8 : 4,
+      borderRadius: BorderRadius.circular(4),
+      backgroundColor: theme.colorScheme.surfaceContainerHighest,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
       children: [
-        if (title case final title?)
+        if (title case final title? when !compact)
           Text(title, style: theme.textTheme.titleSmall),
         Row(
           spacing: 6,
           children: [
             Expanded(
               child: Text(
-                goal.describe(measure, p.value),
+                [
+                  if (compact) ?title,
+                  goal.describe(measure, p.value),
+                ].join(' · '),
                 style: detailed && title == null
                     ? theme.textTheme.titleSmall
                     : theme.textTheme.bodySmall,
               ),
             ),
+            if (compact) SizedBox(width: 72, child: bar),
             if (goal.isMet(measure, p.value))
               Icon(
                 Icons.check_circle,
@@ -475,13 +509,7 @@ class GoalBar extends ConsumerWidget {
               ),
           ],
         ),
-        LinearProgressIndicator(
-          value: goal.shareOf(p.value),
-          color: exceeded ? theme.colorScheme.error : null,
-          minHeight: detailed ? 8 : 4,
-          borderRadius: BorderRadius.circular(4),
-          backgroundColor: theme.colorScheme.surfaceContainerHighest,
-        ),
+        if (!compact) bar,
         if (goal.streakLabel(p.streak) case final label
             when detailed && label.isNotEmpty)
           StreakLabel(label),

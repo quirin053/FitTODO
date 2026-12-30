@@ -32,6 +32,7 @@ class _ActivitiesPageState extends ConsumerState<ActivitiesPage> {
   @override
   Widget build(BuildContext context) {
     final all = ref.watch(ownActivitiesProvider);
+    final compact = ref.watch(compactProvider(AppArea.activities));
     final measures = ref.watch(measuresProvider);
     final goals = ref.watch(goalsProvider).value ?? const {};
     final archived = all.where((a) => a.archived).toList();
@@ -60,7 +61,7 @@ class _ActivitiesPageState extends ConsumerState<ActivitiesPage> {
 
     Widget tile(Activity a) => Padding(
       key: ValueKey(a.id),
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.only(bottom: compact ? 4 : 8),
       child: Dismissible(
         key: ValueKey('swipe-${a.id}'),
         background: Container(
@@ -132,10 +133,12 @@ class _ActivitiesPageState extends ConsumerState<ActivitiesPage> {
                 ],
               ),
             ),
-            (menu) => ListTile(
+            (menu) => AreaTile(
+              compact: compact,
               leading: IconBadge(
                 a.icon,
                 a.color,
+                radius: compact ? 14 : 20,
                 onPick: (icon, color) => ref.read(storeProvider).write([
                   ActivitiesCompanion(
                     id: Value(a.id),
@@ -147,12 +150,13 @@ class _ActivitiesPageState extends ConsumerState<ActivitiesPage> {
               title: Text(a.name),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 6,
+                spacing: compact ? 2 : 6,
                 children: [
                   AmountLine(a, measures[a.id] ?? const []),
                   for (final g in goals[a.id] ?? const <Goal>[])
                     GoalBar(
                       g,
+                      compact: compact,
                       title: g.name.isNotEmpty || g.tagId != null
                           ? ref.watch(goalNamesProvider).of(g)
                           : null,
@@ -189,6 +193,7 @@ class _ActivitiesPageState extends ConsumerState<ActivitiesPage> {
         title: const Text('Activities'),
         actions: [
           foldered.newButton(context, ref),
+          const CompactButton(AppArea.activities),
           const AmountButton(),
           IconButton(
             tooltip: 'Verlauf',
@@ -226,10 +231,20 @@ class _ActivitiesPageState extends ConsumerState<ActivitiesPage> {
                       sliver: SliverMainAxisGroup(
                         slivers: [
                           if (_sorting)
-                            foldered.sortable(context, ref, tile)
+                            foldered.sortable(
+                              context,
+                              ref,
+                              tile,
+                              compact: compact,
+                            )
                           else
                             SliverList.list(
-                              children: foldered.build(context, ref, tile),
+                              children: foldered.build(
+                                context,
+                                ref,
+                                tile,
+                                compact: compact,
+                              ),
                             ),
                           if (!_sorting)
                             const SliverToBoxAdapter(child: WideGoals()),

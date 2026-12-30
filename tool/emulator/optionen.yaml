@@ -1,0 +1,30 @@
+# A new task opens with all its options, one without a title is gone again.
+# Every area switches between loose and compact rows.
+appId: app.fittodo.dev
+---
+- runFlow: teile/start.yaml
+- tapOn: "Task hinzufügen"
+- inputText: "Alpha p1"
+- tapOn: "Mit allen Optionen anlegen"
+- assertVisible: "Neuer Task"
+- tapOn: "Subtask hinzufügen"
+- inputText: "Beta"
+- pressKey: Enter
+- hideKeyboard
+- assertVisible: "Automatisch abschließen.*"
+- tapOn: "Fertig"
+- assertVisible: "Alpha\n.*"
+- tapOn: "Mit allen Optionen anlegen"
+- assertVisible: "Neuer Task"
+- hideKeyboard
+- back
+- assertVisible: "Task verworfen"
+- tapOn: "Listen.*"
+- tapOn: "Lockere Ansicht"
+- assertVisible: "Kompakte Ansicht"
+- tapOn: "Belohnung.*"
+- tapOn: "Kompakte Ansicht"
+- assertVisible: "Lockere Ansicht"
+- tapOn: "Activities.*"
+- tapOn: "Kompakte Ansicht"
+- assertVisible: "Lockere Ansicht"

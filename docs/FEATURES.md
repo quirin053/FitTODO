@@ -178,6 +178,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | INP-17 | Weitere Widgets | Jede Liste und Ansicht, Goals mit Fortschritt, Schnellstart für Activities | E | Fertig | M | INP-10, LST-08, ACT-07 | Jeder braucht etwas anderes auf dem Startbildschirm |
 | INP-18 | Eingabe in der Benachrichtigung | Dauerhafte Benachrichtigung mit Textfeld, legt Tasks und Einträge mit Kurzsyntax an | E | Fertig | S | INP-02, DAT-07 | Erfassen aus jeder App heraus, ohne sie zu verlassen |
 | INP-19 | Oben oder unten anfügen | Der Pfeil im Eingabefeld legt je Ansicht fest, wo neue Tasks landen | N | Fertig | S | INP-01, LST-07 | Ausdrücklich gefordert |
+| INP-20 | Neuer Task mit allen Optionen | Ein Knopf im Eingabefeld öffnet die ganze Task-Seite, bevor der Task fertig ist. Text, Kurzsyntax, Vorlage und Vorgaben der Liste sind übernommen, ohne Titel bleibt nichts zurück | N | Fertig | S | INP-01, INP-02 | Ausdrücklich gefordert. Vorher musste der Task erst angelegt und dann geöffnet werden |
 
 ### 8. Bedienung und Darstellung
 
@@ -195,6 +196,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | UIX-14 | Befehlspalette | Strg+K findet Aktionen, Listen, Activities, Vorlagen und Tasks nach Namen und legt neue an | E | Fertig | M | INP-02, UIX-13 | Ein Weg zu allem, ohne ihn zu kennen |
 | UIX-15 | Rechtsklick | Macht überall dasselbe wie langes Tippen | E | Fertig | S | UIX-02 | Lange zu drücken ist mit der Maus umständlich |
 | UIX-16 | Dynamische Farben | App, Widget und Themen-Icon in den Farben des Systems: Hintergrundbild ab Android 12, Akzentfarbe unter Windows, sonst Teal. Gewählte Farben und die mit Bedeutung (Priorität, Dringlichkeit, Swipes) bleiben | N | Fertig | S | UIX-05 | Von dir festgelegt |
+| UIX-22 | Lockere und kompakte Bereiche | Umschalter oben rechts in „Listen“, „Activities“ und „Belohnung“, jeder Bereich merkt sich seine Wahl | N | Fertig | S | UIX-06 | Ausdrücklich gefordert |
 
 ### 9. Belohnungen und Erfahrung
 

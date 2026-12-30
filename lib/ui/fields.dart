@@ -15,6 +15,7 @@ class AutoSaveField extends StatefulWidget {
     this.hint,
     this.style,
     this.focusNode,
+    this.autofocus = false,
     this.multiline = false,
     this.controller,
     this.inputFormatters,
@@ -25,7 +26,7 @@ class AutoSaveField extends StatefulWidget {
   final String? hint;
   final TextStyle? style;
   final FocusNode? focusNode;
-  final bool multiline;
+  final bool autofocus, multiline;
 
   /// Kept by the caller, for example to format the text.
   final TextEditingController? controller;
@@ -83,6 +84,7 @@ class _AutoSaveFieldState extends State<AutoSaveField> {
   Widget build(BuildContext context) => TextField(
     controller: _controller,
     focusNode: widget.focusNode,
+    autofocus: widget.autofocus,
     inputFormatters: widget.inputFormatters,
     // Leaves room for the toolbar above the keyboard.
     scrollPadding: EdgeInsets.fromLTRB(20, 20, 20, widget.multiline ? 80 : 20),

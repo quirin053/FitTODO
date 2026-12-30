@@ -30,6 +30,21 @@ class TargetsSection extends ConsumerWidget {
     ];
     final template = task.isTemplate ? task : tree.byId[task.templateId];
     final hasParts = targets.isNotEmpty || tree.childrenOf(task).isNotEmpty;
+    // Small enough for both to share a line on most phones.
+    Widget toggle(
+      String label,
+      String hint,
+      bool on,
+      TasksCompanion Function(Value<bool>) set,
+    ) => FilterChip(
+      label: Text(label),
+      labelStyle: Theme.of(context).textTheme.labelMedium,
+      labelPadding: EdgeInsets.zero,
+      showCheckmark: false,
+      tooltip: hint,
+      selected: on,
+      onSelected: (v) => actions.update(task, set(Value(v))),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -71,22 +86,23 @@ class TargetsSection extends ConsumerWidget {
             ),
           ),
         if (hasParts)
-          SwitchListTile(
-            dense: true,
-            title: const Text('Automatisch abschließen'),
-            subtitle: const Text('Sobald Subtasks und Ziele erfüllt sind'),
-            value: task.autoComplete,
-            onChanged: (v) =>
-                actions.update(task, TasksCompanion(autoComplete: Value(v))),
-          ),
-        if (targets.isNotEmpty)
-          SwitchListTile(
-            dense: true,
-            title: const Text('Außerhalb Erfasstes zählt mit'),
-            subtitle: const Text('Auch frei oder aus anderen Tasks getrackt'),
-            value: task.countExternal,
-            onChanged: (v) =>
-                actions.update(task, TasksCompanion(countExternal: Value(v))),
+          Wrap(
+            spacing: 8,
+            children: [
+              toggle(
+                'Automatisch abschließen',
+                'Sobald Subtasks und Ziele erfüllt sind',
+                task.autoComplete,
+                (v) => TasksCompanion(autoComplete: v),
+              ),
+              if (targets.isNotEmpty)
+                toggle(
+                  'Außerhalb Erfasstes zählt mit',
+                  'Auch frei oder aus anderen Tasks getrackt',
+                  task.countExternal,
+                  (v) => TasksCompanion(countExternal: v),
+                ),
+            ],
           ),
         if (task.countExternal &&
             targets.isNotEmpty &&

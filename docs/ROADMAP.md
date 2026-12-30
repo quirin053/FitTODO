@@ -30,6 +30,7 @@ Stand: 29.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 | M23 | Änderungswünsche vom 29.12.2026 |
 | M17 | Goals und Motivation |
 | M20 | Daten und Sicherheit |
+| M24 | Änderungswünsche vom 30.12.2026 |
 | *M21* | Auswertung |
 
 ## Base
@@ -310,11 +311,25 @@ So umgesetzt, ohne dass es vorher festgelegt war:
 - Der Export schreibt immer in einen eigenen Unterordner `FitTODO`, damit er keine fremde Datei ersetzt.
 - Meldungen zu einem Gerät lassen sich abschalten, etwa für ein altes Handy. Geräte mit Schema 18 oder älter gelten als veraltet, sobald eines auf 19 ist.
 
+### M24: Änderungswünsche vom 30.12.2026
+
+**Features:** INP-20, UIX-22, TSK-04. Ohne neue Schema-Version.
+
+- [x] Auf der Task-Seite stehen Subtasks über den Zielen, darunter „Automatisch abschließen“ und „Außerhalb Erfasstes zählt mit“ als kleine Schalter in einer Zeile.
+- [x] „Listen“, „Activities“ und „Belohnung“ lassen sich je einzeln zwischen locker und kompakt umschalten.
+- [x] Ein Knopf im Eingabefeld öffnet den neuen Task mit allen Optionen. Ohne Titel oder nach „Verwerfen“ verschwindet er wieder.
+- [ ] Am Emulator: Ablauf `optionen`.
+
+So umgesetzt, ohne dass es vorher festgelegt war:
+- Bis zur ersten Wahl sieht alles aus wie vorher: „Listen“ kompakt, „Activities“ und „Belohnung“ locker. Die Wahl gilt auf allen Geräten.
+- Der Task wird schon beim Öffnen angelegt, damit Subtasks, Ziele und Erinnerungen wie gewohnt funktionieren. Ein verworfener kommt über „Rückgängig“ zurück. Ein leerer steht nicht im Papierkorb.
+- Was sonst ein Eintrag würde, etwa `= Laufen 5km`, wird über diesen Knopf ein Task mit Ziel.
+
 ## Geplant
 
 Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.
 
-- **Reihenfolge:** M18, M16, M22, M23, M17 und M20 (umgesetzt), M21, von dir am 25., 28. und 29.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
+- **Reihenfolge:** M18, M16, M22, M23, M17, M20 und M24 (umgesetzt), M21, von dir am 25., 28., 29. und 30.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
 - **Datenbank:** Jede neue Schema-Version verlangt ein Update auf allen Geräten. Deshalb höchstens eine je Meilenstein.
 - **Gesten:** Neue Gesten stehen im README, einen sichtbaren zweiten Weg brauchen sie nicht.
 - Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“ oder „Nicht geplant“.
