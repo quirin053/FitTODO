@@ -1,4 +1,5 @@
 import 'package:fittodo/data/db.dart';
+import 'package:fittodo/data/ledger.dart';
 import 'package:fittodo/data/quick_tasks.dart';
 import 'package:fittodo/data/task_actions.dart';
 import 'package:fittodo/data/tree.dart';
@@ -148,6 +149,68 @@ void main() {
     await h.tasks.deleteList(list());
     await h.settled();
     expect(h.tree.byId.containsKey(id), false);
+  });
+
+  test('sublists take over the defaults above them', () async {
+    await h.store.write([
+      for (final (id, parent) in const [('x', null), ('y', 'x'), ('z', 'y')])
+        TaskListsCompanion(
+          id: Value(id),
+          name: Value(id),
+          parentId: Value(parent),
+        ),
+      const AccountsCompanion(id: Value('s'), kind: Value(AccountKind.skill)),
+    ]);
+    await h.settled();
+    TaskList list(String id) => h.tree.lists.firstWhere((l) => l.id == id);
+    final lines = h.container.read(quickLines);
+    Future<(int, int, String)> added(String listId) async {
+      final task = await lines.add('t', listId: listId);
+      await h.settled();
+      final t = h.task(task!.id!);
+      expect(h.tree.listsOf(t), {listId});
+      return (
+        t.priority,
+        t.xp,
+        [for (final y in h.tree.yieldsOf(t.id)) y.account].join(' '),
+      );
+    }
+
+    final top = await h.tasks.defaultsOf(list('x'));
+    await h.store.write([
+      withXp(3).copyWith(id: Value(top), priority: const Value(2)),
+      Ledger.gives(top, 's'),
+    ]);
+    await h.settled();
+    expect(await added('z'), (2, 3, 's'));
+    expect(h.tree.ownDefaultsOf('z'), isNull);
+
+    final own = await h.tasks.defaultsOf(list('y'));
+    await h.settled();
+    expect(own, isNot(top));
+    expect(h.tree.listWithDefaults(own)!.id, 'y');
+    expect(h.tree.templates, isEmpty, reason: 'not offered');
+    expect(h.task(own).label, 'Vorgaben: y');
+    expect(await added('y'), (2, 3, 's'), reason: 'starts as a copy');
+    await h.tasks.update(h.task(own), withXp(7));
+    await h.settled();
+    expect(await added('z'), (2, 7, 's'), reason: 'the nearest one');
+    expect(await added('x'), (2, 3, 's'));
+
+    await h.tasks.removeDefaults(list('y'));
+    await h.settled();
+    expect(await added('y'), (2, 3, 's'));
+    // Nothing to remove, those above stay.
+    await h.tasks.removeDefaults(list('z'));
+    await h.settled();
+    expect(await added('z'), (2, 3, 's'));
+
+    await h.store.write([
+      const TaskListsCompanion(id: Value('x'), parentId: Value('z')),
+      TasksCompanion(id: Value(top), deleted: const Value(true)),
+    ]);
+    await h.settled();
+    expect(h.tree.defaultsOf('y'), isNull, reason: 'a loop ends');
   });
 
   test('a loop made by two devices is cut the same way everywhere', () async {
