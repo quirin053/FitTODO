@@ -184,6 +184,8 @@ class _QueryPageState extends ConsumerState<QueryPage> {
 
   /// Whether it is saved now.
   Future<bool> _save() async {
+    // The message below would cover the buttons above the keyboard.
+    FocusManager.instance.primaryFocus?.unfocus();
     var (id, name) = (_saved.id, _saved.name);
     if (id.isEmpty) {
       final given = await askText(context, 'Abfrage speichern', initial: name);
@@ -340,7 +342,13 @@ class _QueryPageState extends ConsumerState<QueryPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 8,
                 children: [
-                  if (typing) Expanded(child: editor) else editor,
+                  // The same widget in both cases, a new one would lose the
+                  // focus and close the keyboard again.
+                  Flexible(
+                    flex: typing ? 1 : 0,
+                    fit: FlexFit.tight,
+                    child: editor,
+                  ),
                   Row(
                     spacing: 8,
                     children: [

@@ -430,12 +430,17 @@ class _Gap extends StatelessWidget {
           builder: (_, box) => box.maxHeight < 16
               ? const SizedBox.expand()
               : Center(
-                  child: Text(
-                    '+ $label',
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.1,
-                      color: colors.onSurfaceVariant,
+                  // Covers the line of an hour behind it.
+                  child: Container(
+                    color: colors.surface,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      '+ $label',
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.1,
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),

@@ -33,10 +33,26 @@ class _YearViewState extends ConsumerState<YearView> {
   var _ago = 0;
   String? _day;
 
+  /// Below all months, so a tap on a day has to scroll there.
+  final _entries = GlobalKey();
+
   void _move(int by) => setState(() {
     _ago += by;
     _day = null;
   });
+
+  void _choose(String day) {
+    setState(() => _day = day == _day ? null : day);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final entries = _entries.currentContext;
+      if (entries == null) return;
+      Scrollable.ensureVisible(
+        entries,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        duration: const Duration(milliseconds: 250),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -132,8 +148,7 @@ class _YearViewState extends ConsumerState<YearView> {
                             final v? => measure.show(v),
                             null => 'nichts',
                           },
-                          onTap: (day) =>
-                              setState(() => _day = day == _day ? null : day),
+                          onTap: _choose,
                         ),
                       ),
                 ],
@@ -183,7 +198,7 @@ class _YearViewState extends ConsumerState<YearView> {
               ),
             ],
           ),
-          EntryList([
+          EntryList(key: _entries, [
             for (final t in entries)
               if (t.entry.day == chosen) t,
           ], const []),

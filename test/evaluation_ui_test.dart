@@ -146,12 +146,7 @@ void main() {
     final january = find.bySemanticsLabel('1. Januar: 5,5 km');
     await tester.tap(january);
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Zeitachse'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.pumpAndSettle();
+    // It has scrolled there.
     await tester.tap(find.text('Zeitachse'));
     await tester.pumpAndSettle();
     expect(find.textContaining('1.1.'), findsWidgets);
@@ -264,6 +259,35 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     expect(find.text('Wischen'), findsNothing);
+  });
+
+  appTest('the keyboard stays open while a query is written', (tester) async {
+    await open(tester, StatsTab.queries);
+    for (final start in ['Neue Abfrage', 'Offene Tasks mit altem Plan']) {
+      await tester.tap(find.text(start));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      final state = tester.state(find.byType(EditableText));
+      bool focused() => tester
+          .widget<EditableText>(find.byType(EditableText))
+          .focusNode
+          .hasFocus;
+      tester.view.viewInsets = const FakeViewPadding(bottom: 350);
+      await tester.pumpAndSettle();
+      expect(focused(), isTrue);
+      await tester.enterText(find.byType(TextField), 'SELECT 1 AS one');
+      await tester.tap(find.text('Ausführen'));
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      expect(focused(), isFalse, reason: 'it would hide the result');
+      expect(find.text('1 Zeile'), findsOneWidget);
+      expect(tester.state(find.byType(EditableText)), same(state));
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Verwerfen'));
+      await tester.pumpAndSettle();
+    }
   });
 
   appTest('a query is written, drawn and saved', (tester) async {
