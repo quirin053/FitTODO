@@ -226,6 +226,9 @@ class Tree {
 
   // Shared tasks
 
+  /// The present profile, if it is shared.
+  String? get sharedProfile => pays.containsKey(profile) ? profile : null;
+
   final Roles roles;
 
   /// Everybody in all spaces, by id.

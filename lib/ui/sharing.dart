@@ -5,10 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../data/db.dart';
 import '../data/folder.dart';
 import '../data/providers.dart';
+import '../data/roles.dart';
 import '../data/sharing.dart';
 import '../data/sync_runner.dart';
 import 'common.dart';
+import 'people.dart';
 import 'settings_page.dart' show chooseFolder;
+import 'shared_items.dart';
 
 /// Replaced in tests, which cannot open the dialog of the system.
 final folderChooser = Provider((_) => chooseFolder);
@@ -120,7 +123,9 @@ Future<void> startSharing(
     ref,
     () => share.share(id, isProfile: isProfile, path: path, name: name),
   );
-  if (done && context.mounted) openSpace(context, id);
+  if (!done || !context.mounted) return;
+  openSpace(context, id);
+  if (isProfile) await offerItems(context, ref, id);
 }
 
 /// Takes part in what somebody else has shared.
@@ -403,6 +408,20 @@ class SpacePage extends ConsumerWidget {
                   ]),
                 ),
               ),
+              if (space.isProfile)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.redeem_outlined),
+                      title: const Text('Währungen, Skills und Rewards …'),
+                      subtitle: const Text('Vorhandene für alle freigeben'),
+                      onTap: () => offerItems(context, ref, id),
+                    ),
+                  ),
+                ),
+              const SectionTitle('Nur für dich'),
+              _Own(space),
               const SizedBox(height: 12),
               Card(
                 child: ListTile(
@@ -419,10 +438,10 @@ class SpacePage extends ConsumerWidget {
   }
 }
 
-const paysNames = {
-  Pays.doer: ('Wer erledigt', 'Nur wer beteiligt war'),
-  Pays.assigned: ('Wer zugewiesen ist', 'Ohne Zuweisung, wer erledigt'),
-  Pays.everyone: ('Alle', 'Jede Person bekommt die volle Belohnung'),
+const _paysHints = {
+  Pays.doer: 'Mehrere bekommen sie jeweils ganz',
+  Pays.assigned: 'Ohne Zuweisung, wer erledigt hat',
+  Pays.everyone: 'Jede Person bekommt die ganze Belohnung',
 };
 
 class PaysChoice extends StatelessWidget {
@@ -437,29 +456,125 @@ class PaysChoice extends StatelessWidget {
     onChanged: (v) => onChanged(v!),
     child: Column(
       children: [
-        for (final MapEntry(key: v, value: (name, hint)) in paysNames.entries)
-          RadioListTile(value: v, title: Text(name), subtitle: Text(hint)),
+        for (final MapEntry(key: v, value: hint) in _paysHints.entries)
+          RadioListTile(value: v, title: Text(v.label), subtitle: Text(hint)),
       ],
     ),
   );
 }
 
-/// The first letters of a name in the color of the person.
-class PersonBadge extends StatelessWidget {
-  const PersonBadge(this.person, {super.key, this.radius = 16});
+/// What the user has chosen for a space. Nobody else sees it.
+class _Own extends ConsumerWidget {
+  const _Own(this.space);
 
-  final Person person;
-  final double radius;
+  final Space space;
 
   @override
-  Widget build(BuildContext context) => CircleAvatar(
-    radius: radius,
-    backgroundColor: Color(person.color),
-    foregroundColor: Colors.white,
-    child: Text(
-      person.name.characters.take(radius < 12 ? 1 : 2).toString(),
-      semanticsLabel: person.name,
-      style: TextStyle(fontSize: radius * 0.8),
-    ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tree = ref.watch(treeProvider), roles = tree.roles, id = space.id;
+    final skills = [
+      for (final a in tree.purses)
+        if (a.kind == AccountKind.skill) a,
+    ];
+    final news = roles.news(id);
+    Future<void> save(String key, String? value) =>
+        ref.read(storeProvider).write([
+          SettingsCompanion(id: Value('$key:$id'), value: Value(value ?? '')),
+        ]);
+    return Card(
+      child: Column(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.trending_up),
+            title: const Text('Skill für die XP'),
+            subtitle: const Text('Wenn der Task keinen eigenen nennt'),
+            trailing: _Choice(
+              value: tree.accounts[roles.skill(id)]?.id ?? '',
+              options: {'': 'Keiner', for (final a in skills) a.id: a.name},
+              onChanged: (v) => save('skill', v),
+            ),
+          ),
+          for (final a in tree.accounts.values)
+            if (a.standIn && a.space == id)
+              ListTile(
+                leading: Icon(
+                  a.kind == AccountKind.skill
+                      ? Icons.trending_up
+                      : Icons.payments_outlined,
+                ),
+                title: Text('„${a.name}“ geht an'),
+                trailing: _Choice(
+                  value: tree.purseOf(a.id) ?? '',
+                  options: {
+                    '': 'Nichts',
+                    for (final x in tree.purses)
+                      if (x.kind == a.kind) x.id: x.name,
+                  },
+                  onChanged: (v) => ref.read(storeProvider).write([
+                    SettingsCompanion(
+                      id: Value('purse:${a.id}'),
+                      value: Value(v),
+                    ),
+                  ]),
+                ),
+              ),
+          SwitchListTile(
+            secondary: const Icon(Icons.today_outlined),
+            title: const Text('Tasks der anderen in „Heute“'),
+            subtitle: const Text(
+              'Auch was nur anderen zugewiesen ist, mit Erinnerungen',
+            ),
+            value: roles.sees(id),
+            onChanged: (on) => save('today', on ? '1' : '0'),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.timelapse),
+            title: const Text('Meine erfasste Zeit zeigen'),
+            subtitle: const Text('Die anderen sehen nur die Summe je Task'),
+            value: roles.showsTime(id),
+            onChanged: (on) async {
+              await save('times', on ? '1' : '0');
+              if (!on) await ref.read(sharing).hideTime(space);
+            },
+          ),
+          for (final n in News.values)
+            SwitchListTile(
+              secondary: const Icon(Icons.notifications_outlined),
+              title: Text('Melden: ${n.label}'),
+              value: news.contains(n),
+              onChanged: (on) => save(
+                'news',
+                [
+                  for (final x in News.values)
+                    if (x == n ? on : news.contains(x)) x.name,
+                ].join(','),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Choice extends StatelessWidget {
+  const _Choice({
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final String value;
+  final Map<String, String> options;
+  final void Function(String) onChanged;
+
+  @override
+  Widget build(BuildContext context) => DropdownButton<String>(
+    value: options.containsKey(value) ? value : options.keys.first,
+    underline: const SizedBox(),
+    items: [
+      for (final MapEntry(:key, :value) in options.entries)
+        DropdownMenuItem(value: key, child: Text(value)),
+    ],
+    onChanged: (v) => onChanged(v!),
   );
 }

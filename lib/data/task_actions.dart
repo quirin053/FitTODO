@@ -569,10 +569,19 @@ class TaskActions {
   Future<Change> setTags(String owner, Set<String> tags) =>
       store.write(retag(owner, tree.tagsOn(owner), tags));
 
-  /// Finds a tag by its name or creates it.
-  Future<String> tagNamed(String name, {required List<int> colors}) async {
+  /// Finds a tag by its name or creates it. With [space] it is one that all
+  /// others there know as well.
+  Future<String> tagNamed(
+    String name, {
+    required List<int> colors,
+    String? space,
+  }) async {
+    if (!tree.pays.containsKey(space)) space = null;
     for (final t in tree.tags.values) {
-      if (t.name.toLowerCase() == name.toLowerCase()) return t.id;
+      final where = tree.pays.containsKey(t.space) ? t.space : null;
+      if (where == space && t.name.toLowerCase() == name.toLowerCase()) {
+        return t.id;
+      }
     }
     final used = {for (final t in tree.tags.values) t.color};
     final id = newId();
@@ -580,6 +589,7 @@ class TaskActions {
       TagsCompanion(
         id: Value(id),
         name: Value(name),
+        space: Value.absentIfNull(space),
         color: Value(
           colors.where((c) => !used.contains(c)).firstOrNull ??
               colors[tree.tags.length % colors.length],

@@ -131,9 +131,13 @@ class _AppState extends ConsumerState<App> {
         await ref.read(ledgerProvider).settleGoals();
         // Skills and profiles decide about levels as well.
         await settleLevels();
+        await ref.read(ledgerProvider).publish();
         publish();
       })
-      ..listenManual(balancesProvider, (_, _) => settleLevels())
+      ..listenManual(balancesProvider, (_, _) async {
+        await settleLevels();
+        if (mounted) await ref.read(ledgerProvider).publish();
+      })
       ..listenManual(levelGainsProvider, (_, _) => settleLevels())
       ..listenManual(profileProvider, (_, _) => publish())
       ..listenManual(sessionsProvider, (_, _) => publish())
@@ -152,7 +156,10 @@ class _AppState extends ConsumerState<App> {
       })
       ..listenManual(viewsProvider, (_, _) => publish())
       ..listenManual(foldersProvider, (_, _) => publish())
-      ..listenManual(shopRowsProvider, (_, _) => publish())
+      ..listenManual(shopRowsProvider, (_, _) async {
+        await ref.read(ledgerProvider).publish();
+        publish();
+      })
       ..listenManual(promptsProvider, (_, _) => publish())
       ..listenManual(answeredProvider, (_, _) => publish())
       ..listenManual(watchedPlacesProvider, (_, _) => publish())

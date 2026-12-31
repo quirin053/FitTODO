@@ -173,6 +173,7 @@ Future<void> runAlone(ProviderContainer c, String command) async {
     await c.read(ledgerProvider).settleShared();
     await c.read(ledgerProvider).settleGoals();
     await c.read(levelLedger).settle();
+    await c.read(ledgerProvider).publish();
     await c.read(publisher).run();
   }
 

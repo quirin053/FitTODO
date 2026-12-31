@@ -18,6 +18,7 @@ import 'fields.dart';
 import 'gains.dart';
 import 'goals.dart';
 import 'markdown.dart';
+import 'people.dart';
 import 'places.dart';
 import 'reminders.dart';
 import 'repeat_sheet.dart';
@@ -221,6 +222,7 @@ class TaskPage extends ConsumerWidget {
               else if (task.isTemplate && path.isEmpty)
                 _Template(task),
               _Details(task),
+              PeopleSection(task),
               _Subtasks(task),
               TargetsSection(task),
               if (!task.isTemplate) _Time(task),

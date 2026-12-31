@@ -11,6 +11,7 @@ import '../data/tree.dart';
 import '../data/recurrence.dart';
 import 'common.dart';
 import 'edits_page.dart';
+import 'people.dart';
 import 'profiles.dart';
 import 'repeat_sheet.dart';
 import 'routine_page.dart';
@@ -253,10 +254,15 @@ Future<void> showTaskMenu(
           'Listen …',
           () => pickLists(context, ref, task),
         ),
+        ...peopleActions(context, ref, [task], (text, step) async {
+          final change = await step();
+          if (context.mounted) showUndo(context, text, change);
+        }),
         SheetAction(Icons.sell_outlined, 'Tags …', () async {
           final picked = await pickTags(
             context,
             ref.read(treeProvider).tagsOn(task.id),
+            space: task.space,
           );
           if (picked == null) return;
           final change = await actions.setTags(task.id, picked);

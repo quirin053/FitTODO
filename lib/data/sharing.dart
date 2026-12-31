@@ -360,6 +360,84 @@ WHERE t.deleted = 0''',
       if (table != 'people') (table, {'id': item, 'deleted': 1}),
   ]);
 
+  /// Gives [accounts] and [rewards] of a shared profile to everybody. What the
+  /// user has on the accounts comes along as one sum if [keep], otherwise the
+  /// user begins at zero like all others.
+  ///
+  /// The currencies that a reward costs always go with it.
+  Future<Change> open(
+    String space, {
+    Set<String> accounts = const {},
+    Set<String> rewards = const {},
+    required bool keep,
+  }) async {
+    final db = store.db, now = DateTime.now().millisecondsSinceEpoch;
+    final costs =
+        await (db.select(db.prices)..where(
+              (p) =>
+                  p.rewardId.isIn(rewards) &
+                  p.deleted.not() &
+                  p.amount.isBiggerThanValue(0),
+            ))
+            .get();
+    final all = {
+      for (final id in {...accounts, for (final p in costs) p.account})
+        if (tree.accounts[id]?.space != space) id,
+    };
+    return store.write([
+      for (final id in all) ...[
+        AccountsCompanion(
+          id: Value(id),
+          space: Value(space),
+          profiles: Value(
+            {...tree.accounts[id]!.profiles.split(' '), space}.join(' '),
+          ),
+        ),
+        if (!keep)
+          if (await _balance(id) case final sum when sum != 0)
+            BookingsCompanion(
+              id: Value('open:$id:$now'),
+              source: Value('open:$id:$now'),
+              account: Value(id),
+              amount: Value(-sum),
+              at: Value(now),
+              note: const Value('Beim Teilen bei null begonnen'),
+            ),
+        SettingsCompanion(id: Value('shared:$id'), value: Value('$now')),
+      ],
+      for (final id in rewards)
+        RewardsCompanion(id: Value(id), space: Value(space)),
+    ]);
+  }
+
+  Future<double> _balance(String account) => store.db
+      .customSelect(
+        'SELECT TOTAL(amount) amount FROM bookings '
+        'WHERE account = ? AND deleted = 0',
+        variables: [Variable(account)],
+      )
+      .getSingle()
+      .then((r) => r.read('amount'));
+
+  /// Makes a shared account or reward private again, the others lose it.
+  Future<Change> close(String table, String id) => store.writeRows([
+    (table, {'id': id, 'space': null}),
+  ]);
+
+  /// Takes back what the others know about tracked time.
+  Future<void> hideTime(Space space) async {
+    final told =
+        await (store.db.select(store.db.involvements)..where(
+              (i) =>
+                  i.personId.equals(space.me?.id ?? '') & i.seconds.isNotNull(),
+            ))
+            .get();
+    await store.write([
+      for (final i in told)
+        InvolvementsCompanion(id: Value(i.id), seconds: const Value(null)),
+    ]);
+  }
+
   Future<String?> _setting(String key) async => (await (store.db.select(
     store.db.settings,
   )..where((s) => s.id.equals(key))).getSingleOrNull())?.value;

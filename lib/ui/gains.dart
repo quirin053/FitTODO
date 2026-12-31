@@ -134,9 +134,16 @@ class _GainsState extends ConsumerState<Gains> {
     final owner = widget.owner, tree = ref.watch(treeProvider);
     final here = ref.watch(hereProvider);
     final yields = {for (final y in tree.yieldsOf(owner)) y.account: y};
+    // Own ones stay out if they already are what one of the folder means.
+    final meant = {
+      for (final id in yields.keys)
+        if (tree.accounts[id]!.standIn) tree.purseOf(id),
+    };
     final accounts = [
-      for (final a in tree.purses)
-        if (here.shows(a.profiles) || yields.containsKey(a.id)) a,
+      for (final a in tree.accounts.values)
+        if (yields.containsKey(a.id) ||
+            !a.standIn && !meant.contains(a.id) && here.shows(a.profiles))
+          a,
     ];
     final xp = _dragged ?? widget.xp;
     return Column(

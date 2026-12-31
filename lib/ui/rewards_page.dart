@@ -21,6 +21,7 @@ import 'folders.dart';
 import 'icons.dart';
 import 'level_gains.dart';
 import 'profiles.dart';
+import 'shared_items.dart';
 import 'sorting.dart';
 
 enum RewardSection {
@@ -152,6 +153,7 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
                 () => editReward(context, ref, o),
               ),
               shop.action(context, ref, o),
+              ?shareItem(context, ref, reward: o.reward),
               ...shareWithProfiles(
                 context,
                 ref,
@@ -175,7 +177,7 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
               ),
             ]),
           ),
-          title: Text(o.reward.name),
+          title: SharedName(o.reward.name, o.reward.space),
           subtitle: switch ([
             if (o.reward.seconds case final s?) durationLabel(s),
             if (o.left case final left?) 'Noch $left',
@@ -454,8 +456,24 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref, dynamic row) async {
+    final tree = ref.read(treeProvider);
+    final space = switch (row) {
+      AccountsCompanion() => tree.accounts[row.id.value]?.space,
+      RewardsCompanion() =>
+        ref
+            .read(rewardsProvider)
+            .where((r) => r.id == row.id.value)
+            .firstOrNull
+            ?.space,
+      _ => null,
+    };
     final change = await ref.read(storeProvider).write([row]);
-    if (context.mounted) showUndo(context, 'Gelöscht', change);
+    if (!context.mounted) return;
+    showUndo(
+      context,
+      tree.pays.containsKey(space) ? 'Für alle gelöscht' : 'Gelöscht',
+      change,
+    );
   }
 }
 
@@ -471,7 +489,7 @@ class _AccountTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final a = account, skill = a.kind == AccountKind.skill;
     final compact = ref.watch(compactProvider(AppArea.rewards));
-    final balance = ref.watch(balancesProvider).value?[a.id] ?? 0;
+    final balance = ref.watch(pursesProvider)[a.id] ?? 0;
     final level = ref.watch(skillLevelProvider(a.id));
     Future<void> save(AccountsCompanion c) =>
         ref.read(storeProvider).write([c.copyWith(id: Value(a.id))]);
@@ -510,6 +528,20 @@ class _AccountTile extends ConsumerWidget {
                 if (credit == null || credit < 0) return;
                 await save(AccountsCompanion(credit: Value(credit)));
               }, hint: 'Auf Pump kaufen, neue Erträge zahlen ihn ab'),
+            ?shareItem(context, ref, account: a),
+            if (ref.read(treeProvider).pays.containsKey(a.space))
+              SheetAction(
+                a.pooled ? Icons.person_outline : Icons.savings_outlined,
+                a.pooled
+                    ? 'Jede Person für sich'
+                    : skill
+                    ? 'Gemeinsames Level'
+                    : 'Gemeinsame Kasse',
+                () => save(AccountsCompanion(pooled: Value(!a.pooled))),
+                hint: a.pooled
+                    ? 'Es geht nichts verloren, nur die Rechnung ändert sich'
+                    : 'Alle zahlen ein${skill ? '' : ', alle kaufen daraus'}',
+              ),
             ...shareWithProfiles(
               context,
               ref,
@@ -529,7 +561,10 @@ class _AccountTile extends ConsumerWidget {
           onPick: (icon, color) =>
               save(AccountsCompanion(icon: Value(icon), color: Value(color))),
         ),
-        title: Text(skill ? '${a.name} · Level ${level.level}' : a.name),
+        title: SharedName(
+          skill ? '${a.name} · Level ${level.level}' : a.name,
+          a.space,
+        ),
         subtitle: skill
             ? LevelBar(level, color: Color(a.color), compact: compact)
             : a.credit > 0 || balance < 0
@@ -563,10 +598,13 @@ Future<void> addAccount(
 ) async {
   final skill = kind == AccountKind.skill;
   final name = await askText(context, skill ? 'Neuer Skill' : 'Neue Währung');
-  if (name == null || name.trim().isEmpty) return;
+  if (name == null || name.trim().isEmpty || !context.mounted) return;
+  final space = ref.read(hereProvider).sharedProfile;
+  final shared = space != null && (await askShared(context) ?? false);
   await ref.read(storeProvider).write([
     AccountsCompanion(
       id: Value(newId()),
+      space: Value(shared ? space : null),
       kind: Value(kind),
       name: Value(name.trim()),
       profiles: Value(ref.read(profileProvider)),
@@ -708,7 +746,7 @@ class CharacterCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final level = ref.watch(totalLevelProvider);
-    final balances = ref.watch(balancesProvider).value ?? const {};
+    final balances = ref.watch(pursesProvider);
     final scheme = Theme.of(context).colorScheme;
     final currencies = [
       for (final a in ref.watch(hereProvider).ownAccounts)
@@ -762,7 +800,7 @@ class CorrectXpPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tree = ref.watch(hereProvider);
-    final balances = ref.watch(balancesProvider).value ?? const {};
+    final balances = ref.watch(pursesProvider);
     final skills = [
       for (final a in tree.ownAccounts)
         if (a.kind == AccountKind.skill) a,
@@ -844,6 +882,7 @@ class _BookingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bookings = ref.watch(journalProvider(account.id)).value ?? const [];
+    final shares = Shares(account);
     final format = DateFormat('E, d.M.yyyy HH:mm', 'de');
     return Scaffold(
       appBar: AppBar(title: Text(account.name)),
@@ -851,9 +890,18 @@ class _BookingsPage extends ConsumerWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: bookings.isEmpty
-              ? const EmptyHint(Icons.receipt_long, 'Noch keine Buchungen.')
+              ? ListView(
+                  children: [
+                    shares,
+                    const EmptyHint(
+                      Icons.receipt_long,
+                      'Noch keine Buchungen.',
+                    ),
+                  ],
+                )
               : ListView(
                   children: [
+                    shares,
                     for (final b in bookings)
                       ListTile(
                         title: Text(
@@ -920,10 +968,17 @@ class _PriceLine {
 class _RewardFormState extends ConsumerState<_RewardForm> {
   late final Reward? _old = widget.old?.reward;
   late final _here = ref.read(hereProvider);
-  late final _currencies = [
+
+  /// Asked for new ones in a shared profile.
+  late bool _shared = _here.pays.containsKey(_old?.space ?? _space);
+  late final String? _space = _here.sharedProfile;
+
+  /// Others cannot pay with what only the user has.
+  List<Account> get _currencies => [
     for (final a in _here.purses)
       if (a.kind == AccountKind.currency)
-        if (_here.shows(a.profiles) ||
+        if ((_here.shows(a.profiles) &&
+                (!_shared || a.space == (_old?.space ?? _space))) ||
             (widget.old?.prices.containsKey(a.id) ?? false))
           a,
   ];
@@ -979,6 +1034,7 @@ class _RewardFormState extends ConsumerState<_RewardForm> {
         seconds: Value(_seconds),
         activityId: Value(_seconds == null ? null : _activity),
         profiles: Value(_old?.profiles ?? _here.profile!),
+        space: _old == null && _shared ? Value(_space) : const Value.absent(),
       ),
       for (final c in _currencies)
         if (prices[c.id] case final p?)
@@ -1078,6 +1134,30 @@ class _RewardFormState extends ConsumerState<_RewardForm> {
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(labelText: 'Name'),
         ),
+        if (_old == null && _space != null)
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(
+                value: true,
+                icon: Icon(Icons.group_outlined),
+                label: Text('Für alle'),
+              ),
+              ButtonSegment(
+                value: false,
+                icon: Icon(Icons.person_outline),
+                label: Text('Nur für mich'),
+              ),
+            ],
+            selected: {_shared},
+            onSelectionChanged: (s) => setState(() {
+              _shared = s.single;
+              final known = {for (final c in _currencies) c.id};
+              _lines.removeWhere((l) => !known.contains(l.currency));
+              if (_lines.isEmpty && known.isNotEmpty) {
+                _lines.add(_line(known.first));
+              }
+            }),
+          ),
         if (_currencies.isEmpty)
           const Text('Ohne Währung ist der Reward gratis.'),
         for (final l in _lines)

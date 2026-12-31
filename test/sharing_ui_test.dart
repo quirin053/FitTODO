@@ -2,8 +2,11 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:fittodo/data/db.dart';
+import 'package:fittodo/data/ledger.dart';
 import 'package:fittodo/data/providers.dart';
+import 'package:fittodo/data/roles.dart';
 import 'package:fittodo/data/sharing.dart';
+import 'package:fittodo/data/task_actions.dart';
 import 'package:fittodo/ui/sharing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,5 +116,84 @@ void main() {
     await tester.tap(find.byTooltip('Zurück'));
     await tester.pumpAndSettle();
     expect(find.text('Putzen'), findsOneWidget);
+  });
+
+  appTest('a task shows who it is up to and who did it', (tester) async {
+    await store.write([
+      const FoldersCompanion(
+        id: Value('f'),
+        name: Value('Haushalt'),
+        space: Value('f'),
+      ),
+      const TaskListsCompanion(
+        id: Value('l'),
+        name: Value('Putzen'),
+        folderId: Value('f'),
+      ),
+      for (final (id, name) in const [('a', 'Anna'), ('b', 'Ben')])
+        PeopleCompanion(
+          id: Value(id),
+          name: Value(name),
+          space: const Value('f'),
+        ),
+      for (final (key, value) in const [('me:f', 'a'), ('since:f', '1')])
+        SettingsCompanion(id: Value(key), value: Value(value)),
+      const TasksCompanion(id: Value('t'), title: Value('Bad'), xp: Value(10)),
+      const ListEntriesCompanion(
+        id: Value('t:l'),
+        taskId: Value('t'),
+        listId: Value('l'),
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Listen').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Putzen'));
+    await tester.pumpAndSettle();
+    await hold(tester, 'Bad');
+    await tester.scrollUntilVisible(
+      find.text('Zuweisen …'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Zuweisen …'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Ben'));
+    await tester.tap(find.text('Übernehmen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ben'), findsOneWidget);
+
+    await tester.tap(find.text('Bad'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Belohnung für'));
+    await tester.tap(find.widgetWithText(FilterChip, 'Anna'));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('Belohnung für')),
+    );
+    Task task() => container.read(treeProvider).byId['t']!;
+    expect(container.read(treeProvider).assignedTo(task()), {'a', 'b'});
+    await container.read(taskActions).close(task());
+    await tester.pumpAndSettle();
+    expect(find.text('Erledigt von'), findsOneWidget);
+    expect(container.read(balancesProvider).value?['xp'], 10);
+    await tester.tap(find.widgetWithText(FilterChip, 'Anna').last);
+    await tester.pumpAndSettle();
+    expect(container.read(balancesProvider).value?['xp'] ?? 0, 0);
+
+    final page = tester.element(find.text('Belohnung für'));
+    ScaffoldMessenger.of(page).clearSnackBars(); // covers the last switch
+    openSpace(page, 'f');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Melden: Erledigte Tasks'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.ensureVisible(find.text('Melden: Erledigte Tasks'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Melden: Erledigte Tasks'));
+    await tester.pumpAndSettle();
+    expect(container.read(rolesProvider).news('f'), {News.assigned, News.done});
   });
 }
