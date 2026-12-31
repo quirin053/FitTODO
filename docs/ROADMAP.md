@@ -334,6 +334,7 @@ So umgesetzt, ohne dass es vorher festgelegt war:
 - [x] Schlaf und Trainingsleistung stehen in einem Diagramm. Es nennt die Zahl der Tage und warnt bei zu wenigen.
 - [x] Eine eigene Abfrage lässt sich speichern und als Diagramm zeigen. Schreibende Abfragen lehnt die App ab.
 - [x] Pünktlichkeit und geschätzte gegen getrackte Zeit sind je Liste und Tag sichtbar.
+- [x] Alle sechs Teile am Emulator mit Android 15 geprüft.
 
 So umgesetzt, ohne dass es vorher festgelegt war:
 - Aus „Verlauf“ wurde die Seite „Auswertung“ mit sechs Teilen. Wischen wechselt dort den Zeitraum, nicht den Teil.
@@ -342,7 +343,7 @@ So umgesetzt, ohne dass es vorher festgelegt war:
 - Verpasste Tasks zählen für den Tag, an dem sie fällig waren, nicht für den, an dem die App es bemerkt hat.
 - Als zu wenig gelten im Vergleich weniger als 10 gemeinsame Tage, Wochen oder Monate. Der laufende zählt nicht mit.
 - Gespeicherte Abfragen und die letzte Wahl im Vergleich gelten auf allen Geräten.
-- Nebenbei behoben: Im CSV-Export der Tasks stand die geschätzte Dauer in Sekunden unter „Dauer in min“.
+- Nebenbei behoben: Im CSV-Export der Tasks stand die geschätzte Dauer in Sekunden unter „Dauer in min“. Und die geöffnete App schrieb ohne Pause ihre Benachrichtigungen neu, auch ohne jede Änderung.
 
 ## Geplant
 
@@ -369,7 +370,7 @@ Sammelt die offenen Punkte der fertigen Meilensteine.
 | M23 | Listen, Activities und Routinen am Griff ziehen |
 | M17 | Update auf Schema 18 mit echten Daten |
 | M20 | Update auf Schema 19 mit echten Daten |
-| M21 | Am Emulator: Ablauf `auswertung`. Auf dem Handy: Zeitachse und Vergleich mit echten Daten |
+| M21 | Zeitachse und Vergleich mit echten Daten |
 | Ruht | M5: Windows-App im Abgleich mit Android. M13: Ordnerdialog in Chrome und Edge |
 
 ## Von außen

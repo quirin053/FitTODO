@@ -528,7 +528,8 @@ class EntryList extends ConsumerWidget {
                     '${whenLabel(t.entry.day, today)}, '
                         '${DateFormat.Hm('de').format(DateTime.fromMillisecondsSinceEpoch(t.entry.startedAt))}',
                   ?connectorNames[t.entry.source.split(':').first],
-                  if (measures.isEmpty) ?names[t.entry.activityId],
+                  if (measures.isEmpty)
+                    ?names[t.entry.activityId] ?? t.task?.title,
                   for (final id in t.tags) ?tags[id]?.name,
                   if (t.entry.note.isNotEmpty) t.entry.note,
                 ].join(' · '),

@@ -113,14 +113,16 @@ Future<void> rememberDevices(
 
 final devicesProvider = StreamProvider((ref) {
   final db = ref.watch(storeProvider).db;
-  return (db.select(
-    db.locals,
-  )..where((l) => l.key.isIn([_key, 'syncDir']))).watch().map((rows) {
-    final local = {for (final r in rows) r.key: r.value};
-    // Without a folder nobody is missing.
-    return local['syncDir'] == null ? <Device>[] : _decode(local[_key])
-      ..sort((a, b) => b.seen.compareTo(a.seen));
-  });
+  return (db.select(db.locals)..where((l) => l.key.isIn([_key, 'syncDir'])))
+      .watch()
+      .map((rows) {
+        final local = {for (final r in rows) r.key: r.value};
+        // Without a folder nobody is missing.
+        return local['syncDir'] == null ? null : local[_key];
+      })
+      // Notes are written to the same table after every change of this.
+      .distinct()
+      .map((text) => _decode(text)..sort((a, b) => b.seen.compareTo(a.seen)));
 });
 
 /// Days of silence after which a device is reported, 0 for never.

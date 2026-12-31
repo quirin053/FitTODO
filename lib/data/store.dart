@@ -43,13 +43,20 @@ class Store {
     db.locals,
   )..where((l) => l.key.equals(key))).getSingleOrNull())?.value;
 
-  Future<void> setLocal(String key, String? value) => value == null
-      ? (db.delete(db.locals)..where((l) => l.key.equals(key))).go()
-      : db
-            .into(db.locals)
-            .insertOnConflictUpdate(
-              LocalsCompanion.insert(key: key, value: value),
-            );
+  /// The same value again is no change. Whoever writes in response to one would
+  /// otherwise never come to rest.
+  Future<void> setLocal(String key, String? value) => db.transaction(() async {
+    if (await local(key) == value) return;
+    if (value == null) {
+      await (db.delete(db.locals)..where((l) => l.key.equals(key))).go();
+    } else {
+      await db
+          .into(db.locals)
+          .insertOnConflictUpdate(
+            LocalsCompanion.insert(key: key, value: value),
+          );
+    }
+  });
 
   Future<void> log(String message) async {
     final seq = await db
