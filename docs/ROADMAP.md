@@ -373,13 +373,14 @@ So umgesetzt, ohne dass es vorher festgelegt war:
 - [x] In den geteilten Ordner gelangt nur, was geteilt ist. Fremde Zeilen ändern nichts Privates.
 - [x] Beim Anlegen von Währungen, Skills und Rewards in einem geteilten Profil fragt die App, für wen sie sind.
 - [x] Zwei Personen mit je zwei Geräten kommen nach zufälligen Änderungen in beliebiger Reihenfolge auf denselben Stand.
-- [ ] Update von Schema 20 auf 21 und der Ablauf `teilen` am Emulator.
+- [x] Update von Schema 20 auf 21 und der Ablauf `teilen` am Emulator.
 - [ ] Zwei echte Geräte über Syncthing, eines davon bei einer anderen Person.
 - [ ] Update auf Schema 21 mit echten Daten.
 
 So umgesetzt, ohne dass es vorher festgelegt war:
 - Das Standardprofil bleibt privat. Activities, Ziele, Einträge und Goals ebenso.
 - Alle dürfen alles ändern, Rechte je Person gibt es nicht.
+- Wer verlässt, steht bei den anderen als „Nicht mehr dabei“ und lässt sich nicht mehr zuweisen. Löscht jemand für alle, melden das die Geräte der anderen.
 - „Heute“ und Erinnerungen zeigen nur, was dir oder niemandem zugewiesen ist. Je Ordner lässt sich das umstellen. Erinnerungen zu einem festen Zeitpunkt klingeln trotzdem bei allen, die sie eingestellt haben.
 - Guthaben und Level gelten je Person. Preise steigen nur durch eigene Käufe, bei einer gemeinsamen Kasse durch alle.
 - Eine Auszeit hält geteilte Wiederholungen nicht an, schont aber die eigene Serie.

@@ -142,7 +142,7 @@ erDiagram
 | `places`, `place_triggers` | Orte und was an ihnen passiert. `template_id` ist ein Template, das ausgelöst wird, oder ein Task, der erinnert. Mit `pass_on` löst das Template nicht aus, sondern gibt den Ort an seine Tasks weiter |
 | `tags`, `taggings` | Name und Farbe, dazu wer welches Tag trägt. Die ID `<Träger>:<Tag>` verhindert doppelte |
 | `folders` | Ordner für genau eine Art: Listen, Activities, Rewards oder Skills. Die Elemente verweisen mit `folder_id` darauf |
-| `people` | Name und Farbe einer Person in einem geteilten Bereich. Die ID folgt aus Bereich und Name, deshalb sind gleiche Namen dieselbe Person |
+| `people` | Name und Farbe einer Person in einem geteilten Bereich, `left_at` = wann sie ihn verlassen hat. Die ID folgt aus Bereich und Name, deshalb sind gleiche Namen dieselbe Person |
 | `involvements` | Die ID ist `<Task>:<Person>`. `assigned` = zugewiesen, `done_at` = wann erledigt, `seconds` = getrackte Zeit, falls die Person sie zeigt |
 | `shared_bookings`, `shared_purchases` | Buchungen auf geteilten Konten und Käufe geteilter Rewards, je Person veröffentlicht |
 | Spalte `space` | An allem, was sich teilen lässt: leer = privat, `<ID>` = in diesem Bereich, `-<ID>` = verlassen und als Kopie behalten |

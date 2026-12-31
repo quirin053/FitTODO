@@ -337,6 +337,13 @@ WHERE t.deleted = 0''',
             _color(people, people.isEmpty ? known.length : people.length),
           ),
         ),
+      if (same != null)
+        // Back again. The rest of a person not here yet comes by itself.
+        PeopleCompanion(
+          id: Value(same.value),
+          space: Value(id),
+          leftAt: const Value(null),
+        ),
       _me(id, same?.value ?? personId(id, name)),
       if (await _setting('since:$id') == null)
         SettingsCompanion(
@@ -349,6 +356,21 @@ WHERE t.deleted = 0''',
   /// Only this person leaves, on all own devices. What was shared becomes
   /// private or, unless it should be [keep]t, goes.
   Future<void> leave(String id, {required bool keep}) async {
+    final path = (await store.spaces.joined())[id], me = tree.roles.me(id);
+    if (path != null && me != null) {
+      await store.write([
+        PeopleCompanion(
+          id: Value(me),
+          leftAt: Value(DateTime.now().millisecondsSinceEpoch),
+        ),
+      ]);
+      try {
+        await SpaceSync(store, id, path).run();
+      } on Exception catch (e) {
+        // The others do not get to know, leaving works all the same.
+        await store.log('Verlassen nicht mitgeteilt: $e');
+      }
+    }
     await store.setLocal(spaceDir(id), null);
     await store.spaces.clear(id);
     final gone = {...await store.spaces.elements(id, deleted: true)};

@@ -1,0 +1,84 @@
+# Anna shares a folder of lists, Ben joins it on an empty app and does her task.
+# The dialogs of Android are in English, as on the emulator.
+appId: app.fittodo.dev
+---
+- evalScript: ${output.dir = 'wg' + Date.now()}
+- runFlow: teile/start.yaml
+
+# Anna
+- tapOn: "Listen.*"
+- tapOn: "Neuer Ordner"
+- inputText: "Haus"
+- tapOn: "OK"
+- tapOn: "Neue Liste"
+- inputText: "Omega"
+- tapOn: "OK"
+- longPressOn: "Haus\n.*"
+- tapOn: "Inhalt wählen …"
+- tapOn: "Omega"
+- tapOn: "Übernehmen"
+- longPressOn: "Haus\n1\n.*"
+- tapOn: "Teilen …\n.*"
+- tapOn: "Dein Name"
+- inputText: "Anna"
+- tapOn: "Ordner wählen …"
+- runFlow: teile/zugriff.yaml
+# Opens in the folder that was chosen last, or above "Download".
+- tapOn: "Download"
+- tapOn: "New folder"
+- inputText: ${output.dir}
+- tapOn: "OK"
+- assertVisible: "Files in ${output.dir}"
+- tapOn: "USE THIS FOLDER"
+- tapOn: "ALLOW"
+- assertVisible: "Wird abgeglichen\n.*${output.dir}"
+- assertVisible: "Anna\nDas bist du"
+- back
+- tapOn: "Omega\n.*"
+- tapOn: "Task hinzufügen"
+- inputText: "Alpha @heute"
+- pressKey: Enter
+- hideKeyboard
+- assertVisible: "Alpha\n.*"
+# Changes go out two seconds later.
+- extendedWaitUntil:
+    visible: "Nie zu sehen"
+    timeout: 5000
+    optional: true
+
+# Ben
+- runFlow: teile/start.yaml
+- tapOn: "Mehr.*"
+- tapOn: "Geteiltem Ordner beitreten.*"
+- runFlow: teile/zugriff.yaml
+- assertVisible: "Files in ${output.dir}"
+- tapOn: "USE THIS FOLDER"
+- tapOn: "ALLOW"
+- assertVisible: "„Haus“ beitreten"
+- tapOn: "Dein Name"
+- inputText: "Ben"
+- tapOn: "Beitreten"
+- assertVisible: "Ben\nDas bist du"
+- assertVisible: "Anna"
+- back
+- tapOn: "Listen.*"
+- tapOn: "Omega\n1"
+- tapOn: "Alpha\n.*"
+- tapOn: "Anna"
+- assertVisible:
+    text: "Anna"
+    selected: true
+# The title has the same text and comes first.
+- tapOn:
+    text: "Alpha"
+    index: 1
+- assertVisible: "Erledigt von.*"
+- assertVisible:
+    text: "Ben"
+    selected: true
+- back
+- back
+- longPressOn: "Haus\n.*"
+- tapOn: "Geteilt …\n.*"
+- tapOn: "Statistik"
+- assertVisible: "Erledigt je Person.*"

@@ -486,7 +486,7 @@ Auf deinen weiteren Geräten erscheint alles über deinen privaten Abgleich von 
 
 **Statistik je Person** öffnet das Diagrammsymbol auf der Seite des Ordners, auch über die Befehlspalette. Ein Tipp auf eine Person zeigt nur sie.
 
-**Verlassen** geht auf der Seite des Ordners: mit einer privaten Kopie, ohne, oder für alle löschen. Activities, Einträge, Ziele und Goals werden nie geteilt.
+**Verlassen** geht auf der Seite des Ordners: mit einer privaten Kopie, ohne, oder für alle löschen. Die anderen sehen dich dann als „Nicht mehr dabei“. Löschst du für alle, bekommen sie eine Meldung und finden alles im Papierkorb. Activities, Einträge, Ziele und Goals werden nie geteilt.
 
 ### Suchen, filtern, ordnen
 

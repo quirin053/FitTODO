@@ -8,8 +8,15 @@ import 'providers.dart';
 import 'roles.dart';
 import 'store.dart';
 
-/// Something that somebody else did and the user wants to know.
-typedef NewsItem = ({News kind, Task task, String space, Set<String> people});
+/// Something that somebody else did and the user wants to know. Without a
+/// [task] the whole space was deleted, which is always told.
+typedef NewsItem = ({
+  News? kind,
+  String title,
+  Task? task,
+  String space,
+  Set<String> people,
+});
 
 /// Tells the user, set where there is a way to do that.
 final announcer = Provider<Future<void> Function()>(
@@ -67,13 +74,47 @@ class Newsroom {
       if (people.length == 1 && people.every(roles.isMe)) return;
       result[(kind, taskId)] = (
         kind: kind,
+        title: task.name,
         task: task,
         space: space,
         people: people,
       );
     }
 
+    final ended = <NewsItem>[];
     for (final c in arrived) {
+      if (c.fields.contains('deleted')) {
+        final (name, meta) = switch (c.table) {
+          'folders' =>
+            await (db.select(db.folders)..where(
+                  (f) =>
+                      f.id.equals(c.id) & f.deleted & f.space.equalsExp(f.id),
+                ))
+                .getSingleOrNull()
+                .then((f) => (f?.name, f?.meta)),
+          'profiles' =>
+            await (db.select(db.profiles)..where(
+                  (p) =>
+                      p.id.equals(c.id) & p.deleted & p.space.equalsExp(p.id),
+                ))
+                .getSingleOrNull()
+                .then((p) => (p?.name, p?.meta)),
+          _ => (null, null),
+        };
+        final stamp = meta == null ? '' : Store.stampIn(meta, 'deleted');
+        final by = stamp.isEmpty
+            ? null
+            : await store.local('personOf:${stamp.substring(12)}');
+        if (name != null && (by == null || !roles.isMe(by))) {
+          ended.add((
+            kind: null,
+            title: name,
+            task: null,
+            space: c.id,
+            people: {?by},
+          ));
+        }
+      }
       if (c.table == 'involvements' && c.fields.contains('assigned')) {
         final i = await (db.select(
           db.involvements,
@@ -99,6 +140,7 @@ class Newsroom {
     }
     // Once is enough for the same task.
     return [
+      ...ended,
       for (final MapEntry(key: (kind, id), :value) in result.entries)
         if (kind != News.added || !result.containsKey((News.assigned, id)))
           value,
@@ -120,9 +162,10 @@ class Newsroom {
         News.assigned => 'Dir zugewiesen',
         News.added => 'Neuer Task',
         News.done => 'Erledigt',
+        null => 'Für alle gelöscht',
       },
       if (names.isNotEmpty) 'von ${names.join(', ')}',
-      if (where != null) 'in „$where“',
+      if (n.kind != null && where != null) 'in „$where“',
     ].join(' ');
   }
 }

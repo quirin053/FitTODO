@@ -43,7 +43,7 @@ void main() {
         await h.settled();
         final desk = h.container.read(newsroom);
         for (final n in await desk.read()) {
-          news.add('${n.task.title}: ${desk.describe(n)}');
+          news.add('${n.title}: ${desk.describe(n)}');
         }
         await h.container.read(ledgerProvider).settleShared();
         await h.settled();

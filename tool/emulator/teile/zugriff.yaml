@@ -1,0 +1,10 @@
+# Android asks once after the installation for access to all files. The access
+# outlives cleared data.
+appId: app.fittodo.dev
+---
+- runFlow:
+    when:
+      visible: "Allow access to manage all files"
+    commands:
+      - tapOn: "Allow access to manage all files"
+      - back

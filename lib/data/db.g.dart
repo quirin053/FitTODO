@@ -21348,8 +21348,25 @@ class $PeopleTable extends People with TableInfo<$PeopleTable, Person> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0xFF64748B),
   );
+  static const VerificationMeta _leftAtMeta = const VerificationMeta('leftAt');
   @override
-  List<GeneratedColumn> get $columns => [id, deleted, meta, space, name, color];
+  late final GeneratedColumn<int> leftAt = GeneratedColumn<int>(
+    'left_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    space,
+    name,
+    color,
+    leftAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -21397,6 +21414,12 @@ class $PeopleTable extends People with TableInfo<$PeopleTable, Person> {
         color.isAcceptableOrUnknown(data['color']!, _colorMeta),
       );
     }
+    if (data.containsKey('left_at')) {
+      context.handle(
+        _leftAtMeta,
+        leftAt.isAcceptableOrUnknown(data['left_at']!, _leftAtMeta),
+      );
+    }
     return context;
   }
 
@@ -21430,6 +21453,10 @@ class $PeopleTable extends People with TableInfo<$PeopleTable, Person> {
         DriftSqlType.int,
         data['${effectivePrefix}color'],
       )!,
+      leftAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}left_at'],
+      ),
     );
   }
 
@@ -21446,6 +21473,9 @@ class Person extends DataClass implements Insertable<Person> {
   final String? space;
   final String name;
   final int color;
+
+  /// When the person left the space (UTC milliseconds). What they did stays.
+  final int? leftAt;
   const Person({
     required this.id,
     required this.deleted,
@@ -21453,6 +21483,7 @@ class Person extends DataClass implements Insertable<Person> {
     this.space,
     required this.name,
     required this.color,
+    this.leftAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -21465,6 +21496,9 @@ class Person extends DataClass implements Insertable<Person> {
     }
     map['name'] = Variable<String>(name);
     map['color'] = Variable<int>(color);
+    if (!nullToAbsent || leftAt != null) {
+      map['left_at'] = Variable<int>(leftAt);
+    }
     return map;
   }
 
@@ -21478,6 +21512,9 @@ class Person extends DataClass implements Insertable<Person> {
           : Value(space),
       name: Value(name),
       color: Value(color),
+      leftAt: leftAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(leftAt),
     );
   }
 
@@ -21493,6 +21530,7 @@ class Person extends DataClass implements Insertable<Person> {
       space: serializer.fromJson<String?>(json['space']),
       name: serializer.fromJson<String>(json['name']),
       color: serializer.fromJson<int>(json['color']),
+      leftAt: serializer.fromJson<int?>(json['leftAt']),
     );
   }
   @override
@@ -21505,6 +21543,7 @@ class Person extends DataClass implements Insertable<Person> {
       'space': serializer.toJson<String?>(space),
       'name': serializer.toJson<String>(name),
       'color': serializer.toJson<int>(color),
+      'leftAt': serializer.toJson<int?>(leftAt),
     };
   }
 
@@ -21515,6 +21554,7 @@ class Person extends DataClass implements Insertable<Person> {
     Value<String?> space = const Value.absent(),
     String? name,
     int? color,
+    Value<int?> leftAt = const Value.absent(),
   }) => Person(
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
@@ -21522,6 +21562,7 @@ class Person extends DataClass implements Insertable<Person> {
     space: space.present ? space.value : this.space,
     name: name ?? this.name,
     color: color ?? this.color,
+    leftAt: leftAt.present ? leftAt.value : this.leftAt,
   );
   Person copyWithCompanion(PeopleCompanion data) {
     return Person(
@@ -21531,6 +21572,7 @@ class Person extends DataClass implements Insertable<Person> {
       space: data.space.present ? data.space.value : this.space,
       name: data.name.present ? data.name.value : this.name,
       color: data.color.present ? data.color.value : this.color,
+      leftAt: data.leftAt.present ? data.leftAt.value : this.leftAt,
     );
   }
 
@@ -21542,13 +21584,15 @@ class Person extends DataClass implements Insertable<Person> {
           ..write('meta: $meta, ')
           ..write('space: $space, ')
           ..write('name: $name, ')
-          ..write('color: $color')
+          ..write('color: $color, ')
+          ..write('leftAt: $leftAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, deleted, meta, space, name, color);
+  int get hashCode =>
+      Object.hash(id, deleted, meta, space, name, color, leftAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -21558,7 +21602,8 @@ class Person extends DataClass implements Insertable<Person> {
           other.meta == this.meta &&
           other.space == this.space &&
           other.name == this.name &&
-          other.color == this.color);
+          other.color == this.color &&
+          other.leftAt == this.leftAt);
 }
 
 class PeopleCompanion extends UpdateCompanion<Person> {
@@ -21568,6 +21613,7 @@ class PeopleCompanion extends UpdateCompanion<Person> {
   final Value<String?> space;
   final Value<String> name;
   final Value<int> color;
+  final Value<int?> leftAt;
   final Value<int> rowid;
   const PeopleCompanion({
     this.id = const Value.absent(),
@@ -21576,6 +21622,7 @@ class PeopleCompanion extends UpdateCompanion<Person> {
     this.space = const Value.absent(),
     this.name = const Value.absent(),
     this.color = const Value.absent(),
+    this.leftAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PeopleCompanion.insert({
@@ -21585,6 +21632,7 @@ class PeopleCompanion extends UpdateCompanion<Person> {
     this.space = const Value.absent(),
     this.name = const Value.absent(),
     this.color = const Value.absent(),
+    this.leftAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<Person> custom({
@@ -21594,6 +21642,7 @@ class PeopleCompanion extends UpdateCompanion<Person> {
     Expression<String>? space,
     Expression<String>? name,
     Expression<int>? color,
+    Expression<int>? leftAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -21603,6 +21652,7 @@ class PeopleCompanion extends UpdateCompanion<Person> {
       if (space != null) 'space': space,
       if (name != null) 'name': name,
       if (color != null) 'color': color,
+      if (leftAt != null) 'left_at': leftAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -21614,6 +21664,7 @@ class PeopleCompanion extends UpdateCompanion<Person> {
     Value<String?>? space,
     Value<String>? name,
     Value<int>? color,
+    Value<int?>? leftAt,
     Value<int>? rowid,
   }) {
     return PeopleCompanion(
@@ -21623,6 +21674,7 @@ class PeopleCompanion extends UpdateCompanion<Person> {
       space: space ?? this.space,
       name: name ?? this.name,
       color: color ?? this.color,
+      leftAt: leftAt ?? this.leftAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -21648,6 +21700,9 @@ class PeopleCompanion extends UpdateCompanion<Person> {
     if (color.present) {
       map['color'] = Variable<int>(color.value);
     }
+    if (leftAt.present) {
+      map['left_at'] = Variable<int>(leftAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -21663,6 +21718,7 @@ class PeopleCompanion extends UpdateCompanion<Person> {
           ..write('space: $space, ')
           ..write('name: $name, ')
           ..write('color: $color, ')
+          ..write('leftAt: $leftAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -35178,6 +35234,7 @@ typedef $$PeopleTableCreateCompanionBuilder = PeopleCompanion Function({
   Value<String?> space,
   Value<String> name,
   Value<int> color,
+  Value<int?> leftAt,
   Value<int> rowid,
 });
 typedef $$PeopleTableUpdateCompanionBuilder = PeopleCompanion Function({
@@ -35187,6 +35244,7 @@ typedef $$PeopleTableUpdateCompanionBuilder = PeopleCompanion Function({
   Value<String?> space,
   Value<String> name,
   Value<int> color,
+  Value<int?> leftAt,
   Value<int> rowid,
 });
 
@@ -35225,6 +35283,11 @@ class $$PeopleTableFilterComposer extends Composer<_$Db, $PeopleTable> {
 
   ColumnFilters<int> get color => $composableBuilder(
     column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get leftAt => $composableBuilder(
+    column: $table.leftAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -35266,6 +35329,11 @@ class $$PeopleTableOrderingComposer extends Composer<_$Db, $PeopleTable> {
     column: $table.color,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get leftAt => $composableBuilder(
+    column: $table.leftAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PeopleTableAnnotationComposer extends Composer<_$Db, $PeopleTable> {
@@ -35293,6 +35361,9 @@ class $$PeopleTableAnnotationComposer extends Composer<_$Db, $PeopleTable> {
 
   GeneratedColumn<int> get color =>
       $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<int> get leftAt =>
+      $composableBuilder(column: $table.leftAt, builder: (column) => column);
 }
 
 class $$PeopleTableTableManager
@@ -35329,6 +35400,7 @@ class $$PeopleTableTableManager
                 Value<String?> space = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> color = const Value.absent(),
+                Value<int?> leftAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PeopleCompanion(
                 id: id,
@@ -35337,6 +35409,7 @@ class $$PeopleTableTableManager
                 space: space,
                 name: name,
                 color: color,
+                leftAt: leftAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -35347,6 +35420,7 @@ class $$PeopleTableTableManager
                 Value<String?> space = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> color = const Value.absent(),
+                Value<int?> leftAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PeopleCompanion.insert(
                 id: id,
@@ -35355,6 +35429,7 @@ class $$PeopleTableTableManager
                 space: space,
                 name: name,
                 color: color,
+                leftAt: leftAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

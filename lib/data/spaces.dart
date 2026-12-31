@@ -29,7 +29,7 @@ const _elements = <String, Set<String>>{
     'name', 'icon', 'color', 'sort', 'factor', 'surcharge', 'cool_days', //
     'stock', 'seconds', 'folder_id',
   },
-  'people': {'name', 'color'},
+  'people': {'name', 'color', 'left_at'},
   'tasks': {
     'title', 'notes', 'parent_id', 'sort', 'priority', 'status', 'closed_at', //
     'start', 'planned_start', 'planned_end', 'due', 'auto_complete',

@@ -304,7 +304,10 @@ String _status(WidgetRef ref, Space s) =>
     ref.watch(syncProvider).spaces[s.id] ??
     (s.path == null
         ? 'Auf diesem Gerät fehlt noch der Ordner'
-        : [for (final x in s.people) x.name].join(', '));
+        : [
+            for (final x in s.people)
+              if (x.leftAt == null) x.name,
+          ].join(', '));
 
 /// How a folder or profile is shared, and with whom.
 class SpacePage extends ConsumerWidget {
@@ -383,7 +386,9 @@ class SpacePage extends ConsumerWidget {
                         title: Text(x.name),
                         subtitle: x.id == space.me?.id
                             ? const Text('Das bist du')
-                            : null,
+                            : x.leftAt == null
+                            ? null
+                            : const Text('Nicht mehr dabei'),
                         onTap: () => showSheet<void>(
                           context,
                           title: x.name,

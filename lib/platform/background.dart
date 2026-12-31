@@ -148,13 +148,14 @@ Future<void> Function() announce(Ref ref) => () async {
         .read(notificationsProvider)
         ?.post(
           Note(
-            'news:${n.task.id}',
+            'news:${n.task?.id ?? n.space}',
             Channel.people,
-            n.task.name,
+            n.title,
             body: desk.describe(n),
-            payload: 'task:${n.task.id}',
+            payload: n.task == null ? '' : 'task:${n.task!.id}',
             actions: {
-              if (n.task.status == Status.open) 'done:${n.task.id}': 'Erledigt',
+              if (n.task case final t? when t.status == Status.open)
+                'done:${t.id}': 'Erledigt',
             },
           ),
         );

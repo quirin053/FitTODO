@@ -241,10 +241,12 @@ class Tree {
   /// Everybody that has or had to do with [t] itself.
   List<Involvement> involvedIn(Task t) => _involved[t.id] ?? const [];
 
-  /// The people that can have to do with [t], none if it is private.
+  /// The people that can have to do with [t], none if it is private. Who has
+  /// left is only there if they had to do with it.
   List<Person> peopleFor(Task t) => [
     for (final p in people.values)
-      if (p.space == t.space) p,
+      if (p.space == t.space)
+        if (p.leftAt == null || involvedIn(t).any((i) => i.personId == p.id)) p,
   ];
 
   String? meIn(Task t) => switch (roles.me(t.space)) {

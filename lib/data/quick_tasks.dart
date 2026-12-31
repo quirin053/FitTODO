@@ -54,7 +54,8 @@ final namesIn = Provider.family<Names, String>((ref, profile) {
       if (_spacesIn(tree) case final spaces when spaces.isNotEmpty) ...{
         'ich': 'ich',
         for (final p in tree.people.values)
-          if (spaces.contains(p.space)) p.name.toLowerCase(): p.name,
+          if (spaces.contains(p.space) && p.leftAt == null)
+            p.name.toLowerCase(): p.name,
       },
     },
     templates: {for (final t in tree.templates) t.id: t.name},
@@ -135,6 +136,7 @@ extension QuickTasks on TaskActions {
     final people = {
       for (final p in tree.people.values)
         if (p.space == space &&
+            p.leftAt == null &&
             (q.people.contains(p.name.toLowerCase()) ||
                 q.people.contains('ich') && p.id == tree.roles.me(space)))
           p.id,

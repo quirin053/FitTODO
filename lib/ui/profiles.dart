@@ -269,7 +269,16 @@ class ProfilePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final store = ref.watch(storeProvider), tree = ref.watch(treeProvider);
     final profile = tree.profiles.where((p) => p.id == id).firstOrNull;
-    if (profile == null) return const Scaffold();
+    if (profile == null) {
+      // Left or deleted on a page above this one, or by somebody else.
+      return Scaffold(
+        appBar: AppBar(),
+        body: const EmptyHint(
+          Icons.group_off_outlined,
+          'Dieses Profil gibt es nicht mehr',
+        ),
+      );
+    }
     final activities = ref.watch(activitiesProvider).value ?? <Activity>[];
     final rewards = ref.watch(rewardsProvider);
     final shared = ref.watch(spacesProvider).containsKey(id);

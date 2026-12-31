@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:fittodo/data/db.dart';
 import 'package:fittodo/data/folder.dart';
+import 'package:fittodo/data/news.dart';
 import 'package:fittodo/data/providers.dart';
 import 'package:fittodo/data/sharing.dart';
 import 'package:fittodo/data/sync.dart';
@@ -104,6 +105,15 @@ void main() {
     expect(b.container.read(spacesProvider), isEmpty);
     await exchange([a, b]);
     expect([for (final t in a.tree.tasks) t.title], ['Bad']);
+    Set<String> left(Harness h) => {
+      for (final x in h.tree.people.values)
+        if (x.leftAt != null) x.name,
+    };
+    expect(left(a), {'Ben'});
+    expect(
+      [for (final x in a.tree.peopleFor(a.tree.tasks.single)) x.name],
+      ['Anna'],
+    );
 
     final (again, _) = await b.container.read(sharing).look(dir.path);
     await b.container.read(sharing).join(again, dir.path, 'Ben');
@@ -111,6 +121,8 @@ void main() {
     for (final h in [a, b]) {
       expect([for (final t in h.tree.tasks) t.title], ['Bad']);
       expect(h.tree.lists, hasLength(1));
+      expect(left(h), isEmpty);
+      expect({for (final x in h.tree.people.values) x.name}, {'Anna', 'Ben'});
     }
   });
 
@@ -135,6 +147,11 @@ void main() {
     await exchange([a, b]);
     expect(b.tree.tasks, isEmpty);
     expect(b.container.read(spacesProvider), isEmpty);
+    final desk = b.container.read(newsroom);
+    expect(
+      [for (final n in await desk.read()) (n.title, desk.describe(n))],
+      [('Haushalt', 'Für alle gelöscht von Anna')],
+    );
     await gone.undo();
     await exchange([a, b]);
     expect(b.tree.tasks.single.title, 'Bad');

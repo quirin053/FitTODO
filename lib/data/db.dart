@@ -716,6 +716,9 @@ class Sessions extends Table with Synced {
 class People extends Table with Synced, InSpace {
   TextColumn get name => text().withDefault(const Constant(''))();
   IntColumn get color => integer().withDefault(const Constant(0xFF64748B))();
+
+  /// When the person left the space (UTC milliseconds). What they did stays.
+  IntColumn get leftAt => integer().nullable()();
 }
 
 /// What a person has to do with a shared task, id is "task:person".
