@@ -141,12 +141,14 @@ class Spaces {
       ]),
   ].isNotEmpty;
 
-  /// Table and id of everything that is shared.
-  Future<Set<(String, String)>> members() async => {
-    if ((await roots()).isNotEmpty)
+  /// Table and id of everything that is shared in these [spaces].
+  Future<Set<(String, String)>> members(Set<String> spaces) async => {
+    if (spaces.isNotEmpty)
       for (final table in [..._elements.keys, ..._parts.keys])
         for (final r in await _query(
-          "SELECT x.id FROM $table x WHERE ${_spaceOf(table)} NOT LIKE '-%'",
+          'SELECT x.id FROM $table x WHERE ${_spaceOf(table)} IN '
+          '(${List.filled(spaces.length, '?').join(', ')})',
+          [...spaces],
         ))
           (table, r.read('id')),
   };

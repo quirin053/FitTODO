@@ -26,6 +26,7 @@ Die App ist für den privaten Gebrauch gedacht und erscheint in keinem Store. Vi
 - **Auswertung:** Verlauf, Zeitachse des Tages, Jahresübersicht, Task-Statistik, Zusammenhänge zweier Metriken, eigene SQL-Abfragen, Diagramme, Goals mit Prognose, Serien, Tags, Pace und Volumen, Export als Markdown, CSV und JSON, auch automatisch
 - **Belohnungen:** XP, Skills, eigene Währungen, Shop mit steigenden Preisen, Kredit, Inventar, Rewards mit Timer, Belohnungen für Goals und Erträge je Tag
 - **Ordnung:** Listen, Unterlisten, Ordner, gespeicherte Ansichten, getrennte Profile
+- **Gemeinsam:** Ordner und ganze Profile über Syncthing teilen, Tasks zuweisen, geteilte Währungen und Rewards, Statistik je Person, ohne Konto und Server
 - **Sicherheit:** Papierkorb ohne Ablauf, Verlauf der Änderungen je Task, Einzelnes aus einem Backup holen, Warnung bei schweigenden Geräten
 - **Austausch:** Abgleich über einen Ordner, Backups, Packs, Import aus Health Connect, Garmin, Strava und der Bildschirmzeit
 
@@ -159,8 +160,8 @@ Swipe und langes Tippen haben oft keinen sichtbaren zweiten Weg. Ein Rechtsklick
 | Reward im Shop | Kaufen | Löschen |
 | Reward im Inventar | Einlösen, startet auch seine Laufzeit | – |
 | Skill, Währung, Level-Up-Belohnung | – | Löschen |
-| Eintrag, Goal, Abfrage, Schritt einer Routine, Auszeit, Ort, Ort als Auslöser an einer Vorlage, Profil | – | Löschen (das Standardprofil bleibt) |
-| Diagramm im Verlauf und unter „Tasks“ der [Auswertung](#auswertung) | Frühere Zeiträume | Spätere Zeiträume |
+| Eintrag, Goal, Abfrage, Schritt einer Routine, Auszeit, Ort, Ort als Auslöser an einer Vorlage, Profil | – | Löschen (das Standardprofil bleibt, ein geteiltes Profil fragt nach Verlassen oder Löschen) |
+| Diagramm im Verlauf, unter „Tasks“ der [Auswertung](#auswertung) und in der Statistik je Person | Frühere Zeiträume | Spätere Zeiträume |
 | Zeitachse, Jahresübersicht | Tag oder Jahr davor | Tag oder Jahr danach |
 | Gespeicherte SQL-Abfrage | – | Löschen |
 
@@ -170,22 +171,23 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 
 | Wo | Wirkung |
 |---|---|
-| Task, Vorlage | Aktionsmenü: Priorität, Planen, Listen, Tags, Wiederholen, Duplizieren, übergeordnete Tasks, Subtasks aus vorhandenen Tasks, [Verlauf](#papierkorb-und-verlauf), in Listen ausblenden und mehr |
+| Task, Vorlage | Aktionsmenü: Priorität, Planen, Listen, Tags, Zuweisen, Erledigt von, Wiederholen, Duplizieren, übergeordnete Tasks, Subtasks aus vorhandenen Tasks, [Verlauf](#papierkorb-und-verlauf), in Listen ausblenden und mehr |
 | Task während einer Mehrfachauswahl | Task aus- oder abwählen |
 | Liste | Umbenennen, Tasks hinzufügen, Unterliste, Vorlagen, Vorgaben für neue Tasks, Ordner, Verschieben, Löschen |
 | Eigene Ansicht | Filter ändern, Umbenennen, Löschen |
-| Ordner | Inhalt wählen, Umbenennen, Löschen |
+| Ordner | Inhalt wählen, Umbenennen, [Teilen](#gemeinsam-nutzen), Löschen |
+| „Neuer Ordner“ unter „Listen“ | Einem [geteilten Ordner oder Profil](#gemeinsam-nutzen) beitreten |
 | Activity | Tracken, Nachtragen, Intervalle, Bearbeiten, Werte in der Liste, Ordner, Profile, Entfernen |
 | Routine | Starten, Bearbeiten, Duplizieren, Profile, Löschen |
 | Farbiges Symbol von Liste, Ansicht, Ordner, Activity, Routine, Reward, Skill, Währung oder Profil | Symbol und Farbe wählen |
 | Schnelltaste im Tracking-Fenster, Feld im Trainingsmodus | Zieht den Wert ab, statt ihn zu addieren |
 | Metrik auf der Seite einer Activity | Metrik selbst bearbeiten. Kurzes Tippen ändert Einheit, Modus und Tasten für diese Activity, dazu „In Sätzen tracken“ und die Satzpause |
 | Tag | Überall umbenennen, umfärben oder löschen, dazu sein Ertrag |
-| Reward im Shop | Bearbeiten, Ordner, Profile |
+| Reward im Shop | Bearbeiten, Ordner, Profile, in geteilten Profilen für alle freigeben |
 | Reward im Inventar | Letzten Kauf zurückgeben. Geschenke aus einem Level Up lassen sich nicht zurückgeben |
 | Level-Up-Belohnung | Bearbeiten, Profile |
 | Standard Task unter „Mehr“ oder „Vorlagen“ | Zurücksetzen |
-| Skill, Währung | Umbenennen, Profile, bei Skills auch Ordner, bei Währungen Kredit |
+| Skill, Währung | Umbenennen, Profile, bei Skills auch Ordner, bei Währungen Kredit, in geteilten Profilen für alle freigeben, gemeinsame Kasse oder gemeinsames Level |
 | Profilsymbol oben links | Zum nächsten Profil wechseln. Kurzes Tippen zeigt alle |
 | Task oder Vorlage in der Befehlspalette | Aktionsmenü, statt zu öffnen |
 | Knopf einer Vorlage über dem Eingabefeld | Aktionsmenü der Vorlage |
@@ -238,6 +240,7 @@ Brauchst du mehr als einen Titel, tippe im Eingabefeld auf die Pfeile nach auße
 | `/Lidl` | Alles andere aus dieser [Vorlage](#vorlagen-beim-anlegen) übernehmen |
 | `~45min` | Erwartete Dauer. Auch `~1,5h` |
 | `Laufen 30min 5km` | Ziele, sobald der Name einer Activity im Text steht |
+| `&Anna` `&ich` | In geteilten Listen zuweisen |
 | `+20xp` `+5 Münzen` `+Fitness` | XP, Betrag einer Währung oder Skill |
 
 Beispiel: `Laufen 30min 5km @morgen 18:00 p2 #Sport +20xp`
@@ -381,7 +384,7 @@ Das Diagrammsymbol oben rechts unter „Activities“ öffnet sie. Jeder Teil un
 - **Verlauf:** Zeiten und Werte nach Tag, Woche, Monat und Jahr.
 - **Tag:** Alle Einträge und laufenden Sitzungen auf einer Achse, Gleichzeitiges nebeneinander. Lücken ab 5 Minuten stehen als „frei“ darin. Ein Tipp darauf fragt nach der Activity und trägt mit Anfang und Ende nach. Die Lupen ändern den Maßstab. Tageswerte ohne Uhrzeit, etwa Schritte von Garmin, stehen darüber und füllen keine Lücke.
 - **Jahr:** Je dunkler ein Tag, desto mehr. Die Stufen richten sich nach dem Rang, ein einzelner Rekord macht also nicht alle anderen blass. Oben wählst du Activity und Wert.
-- **Tasks:** Erledigt, verpasst (von der nächsten Wiederholung ersetzt), verworfen, verschoben, pünktlich und Dauer im Vergleich zur Schätzung. Jede Zahl gibt es je Zeitraum, Liste und Tag.
+- **Tasks:** Erledigt, verpasst (von der nächsten Wiederholung ersetzt), verworfen, verschoben, pünktlich und Dauer im Vergleich zur Schätzung. Jede Zahl gibt es je Zeitraum, Liste und Tag. Teilst du etwas, wählst du oben zwischen „Meine“, „Alle“ und dem geteilten Ordner, dann auch nach Personen.
 - **Vergleich:** Zwei Werte gegeneinander, etwa Schlaf und Distanz beim Laufen, je Tag, Woche oder Monat. „Zweites am Tag danach“ vergleicht die Nacht mit dem nächsten Tag. „Ohne Eintrag zählt 0“ nimmt auch Tage auf, an denen nur eines erfasst ist. Unter 10 gemeinsamen Tagen warnt die App, statt etwas zu behaupten.
 - **SQL:** Eigene Abfragen auf der Datenbank, siehe unten.
 
@@ -461,6 +464,30 @@ Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne K�
 - Unter einem Ordner abgelegt, landet ein Element darin, unter „Ohne Ordner“ verlässt es ihn. Ordner selbst lassen sich auch ziehen.
 - Neben dem Level stehen nur die ersten drei Währungen.
 
+### Gemeinsam nutzen
+
+Einen Ordner unter „Listen“ oder ein ganzes Profil teilst du mit anderen über einen eigenen Syncthing-Ordner. Ein Konto oder Server ist nicht nötig, alle brauchen die App in derselben Version.
+
+**Teilen**
+
+1. Teile in Syncthing einen leeren Ordner mit der anderen Person. Nimm nicht deinen privaten Sync-Ordner.
+2. Halte den Ordner unter „Listen“ gedrückt → „Teilen …“, oder öffne ein Profil → „Teilen …“. Gib deinen Namen ein und wähle den Syncthing-Ordner. Das Standardprofil bleibt privat.
+3. Die andere Person wählt „Mehr“ → „Geteiltem Ordner beitreten …“ oder hält „Neuer Ordner“ unter „Listen“ gedrückt, wählt denselben Ordner und gibt ihren Namen ein.
+
+Auf deinen weiteren Geräten erscheint alles über deinen privaten Abgleich von selbst. Wählst du auch dort den geteilten Ordner, gleicht jedes Gerät direkt ab. Ohne privaten Abgleich trittst du mit demselben Namen bei, dann zählen beide Geräte als eine Person.
+
+**Zuweisen und erledigen:** Auf der Task-Seite, im Aktionsmenü, in der Mehrfachauswahl oder mit `&Anna`. „Heute“ und Erinnerungen zeigen nur, was dir oder niemandem zugewiesen ist. Wer abhakt, steht unter „Erledigt von“. Das lässt sich ändern, auch auf mehrere.
+
+**Belohnung:** Die Seite des Ordners legt fest, ob nur die Erledigenden, die Zugewiesenen oder alle sie bekommen, ein Task kann davon abweichen. Jede Person bekommt sie ganz. Was vor deinem Beitritt erledigt war, zählt nicht.
+
+**Währungen und Skills in geteilten Ordnern** ordnet jede Person eigenen zu, bei gleichem Namen von selbst. Das änderst du auf der Seite des Ordners unter „Nur für dich“, ebenso die Meldungen und ob die anderen deine getrackte Zeit sehen.
+
+**In geteilten Profilen** können Währungen, Skills und Rewards für alle sein. Beim Anlegen fragt die App. Vorhandene gibst du mit langem Tippen frei, auf Wunsch ab null. Was privat bleibt, sieht niemand, auch wenn es an einem geteilten Task hängt. Jede Person hat ihren eigenen Stand. „Gemeinsame Kasse“ oder „Gemeinsames Level“ zählt alle zusammen. Ein Tipp auf die Währung zeigt den Stand jeder Person.
+
+**Statistik je Person** öffnet das Diagrammsymbol auf der Seite des Ordners, auch über die Befehlspalette. Ein Tipp auf eine Person zeigt nur sie.
+
+**Verlassen** geht auf der Seite des Ordners: mit einer privaten Kopie, ohne, oder für alle löschen. Activities, Einträge, Ziele und Goals werden nie geteilt.
+
 ### Suchen, filtern, ordnen
 
 - **Suche:** Die Lupe findet Text in Titel und Beschreibung und filtert nach Status, Termin, Priorität, Listen, Tags und Activity. Das Lesezeichen speichert den Filter als Ansicht unter „Listen“.
@@ -517,6 +544,7 @@ Jedes Gerät schreibt nur in seinen eigenen Unterordner, deshalb gibt es keine D
 
 - „Backup speichern …“ schreibt den Gesamtstand in eine `.jsonl`-Datei. „Automatisches Backup …“ erledigt das täglich, wöchentlich oder monatlich und behält die letzten 3 bis 30 Dateien.
 - „Backup einspielen …“ setzt **alle abgeglichenen Geräte** auf den Stand der Datei zurück. Ein Backup einer leeren App leert sie alle.
+- [Geteiltes](#gemeinsam-nutzen) bleibt dabei, wie es ist. „Auch Geteiltes zurücksetzen“ setzt es bei allen Personen zurück.
 - Zugangsschlüssel der Verbindungen stehen in keinem Backup und werden nicht abgeglichen.
 - „Einzelnes aus Backup holen …“ bringt eine Liste, einen Task, eine Activity oder anderes zurück, mit allem, was darin ist. Alles andere bleibt, wie es ist. Zuerst kommt nur, was fehlt. „Auch Geändertes zurücksetzen“ stellt zusätzlich Vorhandenes auf den Stand des Backups.
 

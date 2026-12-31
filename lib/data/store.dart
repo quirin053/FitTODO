@@ -419,8 +419,9 @@ class Store {
 
   /// Makes the state equal to [lines] by writing new changes, so that all
   /// other devices follow. What is shared stays as it is, everybody else would
-  /// lose what they did since.
-  Future<Change> restore(List<Json> lines) async {
+  /// lose what they did since. That happens only with [shared], and never to
+  /// what was not shared yet, to people and to their balances.
+  Future<Change> restore(List<Json> lines, {bool shared = false}) async {
     final kept = {for (final l in lines) (l['t'], l['id'])};
     if (!lines.every((l) => db.synced.containsKey(l['t']))) {
       throw NewerVersionException();
@@ -431,19 +432,41 @@ class Store {
         if (_raw(row) case (final table, final values))
           (table, values['id']): {...values, 'deleted': 0},
     };
-    final shared = await spaces.members(), roots = await spaces.roots();
+    final roots = await spaces.roots();
+    final back = {
+      if (shared)
+        for (final l in lines)
+          if ((l['f'] as Map)['space'] case final String space
+              when space == l['id'] && roots.contains(space))
+            space,
+    };
+    const lasting = {'people', 'shared_bookings', 'shared_purchases'};
+    final members = await spaces.members(roots);
+    final fixed = {
+      ...await spaces.members(roots.difference(back)),
+      for (final m in members)
+        if (lasting.contains(m.$1)) m,
+    };
+    final sharedIds = {...roots, for (final (_, id) in members) id};
+    // Who the user is in a space and what goes where belongs to it.
+    bool isFixed(String table, String id) =>
+        fixed.contains((table, id)) ||
+        table == 'settings' && sharedIds.contains(id.split(':').last);
     return _write([
       for (final l in lines)
         if (l['f'] as Map case final values
-            when !shared.contains((l['t'], l['id'])) &&
-                !roots.contains(values['space']))
+            when !isFixed(l['t'] as String, l['id'] as String) &&
+                (!roots.contains(values['space']) ||
+                    back.contains(values['space']) &&
+                        !lasting.contains(l['t'])))
           (
             l['t'] as String,
             {
               'id': l['id'],
               ...values.cast<String, Object?>(),
               // Its space is not here, so it is private.
-              if (spaceIn(values['space'] as String?) case final old?)
+              if (spaceIn(values['space'] as String?) case final old?
+                  when !back.contains(old))
                 'space': leftFrom(old),
             },
           ),
@@ -453,7 +476,7 @@ class Store {
                 .customSelect("SELECT id FROM $table WHERE meta != '{}'")
                 .get())
           if (r.read<String>('id') case final id
-              when !kept.contains((table, id)) && !shared.contains((table, id)))
+              when !kept.contains((table, id)) && !isFixed(table, id))
             (table, seeds[(table, id)] ?? {'id': id, 'deleted': 1}),
     ]);
   }

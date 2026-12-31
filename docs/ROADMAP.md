@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 29.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
+Stand: 31.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 - Jeder Meilenstein endet mit einer lauffähigen App und wird auf einem eigenen Branch entwickelt.
 - **Base** umfasst M0 bis M5. Die Reihenfolge danach lässt sich tauschen.
@@ -32,6 +32,8 @@ Stand: 29.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 | M20 | Daten und Sicherheit |
 | M24 | Änderungswünsche vom 30.12.2026 |
 | M21 | Auswertung |
+| M25 | Level-Up-Belohnungen und Standard Task |
+| M26 | Geteilte Ordner und Profile |
 
 ## Base
 
@@ -361,11 +363,34 @@ So umgesetzt, ohne dass es vorher festgelegt war:
 - In „Heute“ und in Listen geht die Ansicht vor.
 - Jedes Profil kann einen eigenen Standard Task haben, sonst gilt der des Standardprofils.
 
+### M26: Geteilte Ordner und Profile
+
+**Features:** TSK-15, RPG-28, RPG-29, STA-11. Schema-Version 21.
+
+- [x] Einen Ordner mit Listen oder ein ganzes Profil teilen, beitreten, verlassen und für alle löschen. Mehrere Geräte mit demselben Namen sind eine Person.
+- [x] Tasks zuweisen, auch per Kurzsyntax, Auswahl und Filter. „Erledigt von“ lässt sich nachträglich ändern.
+- [x] Die Belohnung bekommt, wer sie nach der Einstellung bekommen soll, auf jedem Gerät genau einmal.
+- [x] In den geteilten Ordner gelangt nur, was geteilt ist. Fremde Zeilen ändern nichts Privates.
+- [x] Beim Anlegen von Währungen, Skills und Rewards in einem geteilten Profil fragt die App, für wen sie sind.
+- [x] Zwei Personen mit je zwei Geräten kommen nach zufälligen Änderungen in beliebiger Reihenfolge auf denselben Stand.
+- [ ] Update von Schema 20 auf 21 und der Ablauf `teilen` am Emulator.
+- [ ] Zwei echte Geräte über Syncthing, eines davon bei einer anderen Person.
+- [ ] Update auf Schema 21 mit echten Daten.
+
+So umgesetzt, ohne dass es vorher festgelegt war:
+- Das Standardprofil bleibt privat. Activities, Ziele, Einträge und Goals ebenso.
+- Alle dürfen alles ändern, Rechte je Person gibt es nicht.
+- „Heute“ und Erinnerungen zeigen nur, was dir oder niemandem zugewiesen ist. Je Ordner lässt sich das umstellen. Erinnerungen zu einem festen Zeitpunkt klingeln trotzdem bei allen, die sie eingestellt haben.
+- Guthaben und Level gelten je Person. Preise steigen nur durch eigene Käufe, bei einer gemeinsamen Kasse durch alle.
+- Eine Auszeit hält geteilte Wiederholungen nicht an, schont aber die eigene Serie.
+- Ein eingespieltes Backup lässt Geteiltes in Ruhe, außer du schaltest „Auch Geteiltes zurücksetzen“ ein.
+- Die Task-Statistik zeigt zuerst nur Eigenes, was andere erledigt haben erst unter „Alle“ oder dem Ordner.
+
 ## Geplant
 
 Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.
 
-- **Reihenfolge:** M18, M16, M22, M23, M17, M20, M24, M21 und M25, alle umgesetzt, von dir am 25., 28., 29., 30. und 31.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
+- **Reihenfolge:** M18, M16, M22, M23, M17, M20, M24, M21, M25 und M26, alle umgesetzt, von dir am 25., 28., 29., 30. und 31.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
 - **Datenbank:** Jede neue Schema-Version verlangt ein Update auf allen Geräten. Deshalb höchstens eine je Meilenstein.
 - **Gesten:** Neue Gesten stehen im README, einen sichtbaren zweiten Weg brauchen sie nicht.
 - Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“ oder „Nicht geplant“.
@@ -388,6 +413,7 @@ Sammelt die offenen Punkte der fertigen Meilensteine.
 | M20 | Update auf Schema 19 mit echten Daten |
 | M21 | Zeitachse und Vergleich mit echten Daten |
 | M25 | Update auf Schema 20 mit echten Daten |
+| M26 | Teilen über Syncthing mit einer zweiten Person, Update auf Schema 21 mit echten Daten |
 | Ruht | M5: Windows-App im Abgleich mit Android. M13: Ordnerdialog in Chrome und Edge |
 
 ## Von außen

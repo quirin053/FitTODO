@@ -369,6 +369,10 @@ void main() {
     await write(b, [root]);
     await exchange([a, b]);
     final backup = await a.store.snapshot();
+    await write(a, [
+      const SettingsCompanion(id: Value('me:s'), value: Value('anna')),
+      const SettingsCompanion(id: Value('theme'), value: Value('x')),
+    ]);
     await write(b, [
       const TasksCompanion(id: Value('t'), title: Value('neu')),
       task('later'),
@@ -384,6 +388,23 @@ void main() {
     for (final x in [a, b]) {
       expect((await x.task('t'))!.title, 'neu');
       expect(await x.open(), containsAll(['later']));
+    }
+    final settings = await a.store.db.select(a.store.db.settings).get();
+    expect(
+      [
+        for (final s in settings)
+          if (!s.deleted) s.id,
+      ],
+      ['me:s'],
+    );
+
+    // Unless everybody should go back.
+    await a.store.restore(backup, shared: true);
+    await exchange([a, b]);
+    for (final x in [a, b]) {
+      expect((await x.task('t'))!.title, 't');
+      expect((await x.task('t'))!.space, 's');
+      expect(await x.open(), isNot(contains('later')));
     }
 
     // On a new phone it becomes private.
