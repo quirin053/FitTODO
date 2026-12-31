@@ -16,6 +16,7 @@ import '../data/task_actions.dart';
 import '../platform/notifications.dart';
 import 'common.dart';
 import 'task_menu.dart';
+import 'task_page.dart';
 import 'task_tile.dart';
 import 'task_view.dart';
 import 'templates_page.dart';
@@ -45,6 +46,9 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
 
   /// Recognised parts that were turned back into text.
   final _ignored = <String>{};
+
+  /// Keeps a second tap from creating another one.
+  bool _drafting = false;
 
   /// Id of the template that fills in the next tasks.
   String? _chosen;
@@ -117,6 +121,51 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     if (added != null && shown && mounted) {
       showUndo(context, added.label, added.change);
     }
+  }
+
+  /// Creates the task and opens it with everything there is to set. It may not
+  /// even have a title yet.
+  Future<void> _openDraft() async {
+    if (_drafting) return;
+    _drafting = true;
+    try {
+      _focus.unfocus();
+      final template = _template, text = _controller.text;
+      final added = await _create(
+        text,
+        {..._ignored},
+        template,
+        sort: _first,
+        draft: true,
+      );
+      if (added == null || !mounted) return;
+      // Moves on with every change.
+      final clock = ref.read(storeProvider).clock, created = clock.last;
+      _controller.clear();
+      _ignored.clear();
+      if (template != null && template.title.isNotEmpty) {
+        setState(() => _chosen = null);
+      }
+      await openDraft(
+        context,
+        added.id!,
+        title: added.title,
+        onDrop: () =>
+            _drop(added, silent: text.trim().isEmpty && clock.last == created),
+      );
+    } finally {
+      _drafting = false;
+    }
+  }
+
+  /// [silent] if nothing was entered that could come back.
+  Future<void> _drop(Added added, {required bool silent}) async {
+    // Left so quickly that it has not been read yet, or deleted there.
+    final change = switch (ref.read(treeProvider).byId[added.id]) {
+      final task? => await ref.read(taskActions).delete(task),
+      null => await added.change.undo(),
+    };
+    if (mounted && !silent) showUndo(context, 'Task verworfen', change);
   }
 
   Future<void> _paste(String text) async {
@@ -242,12 +291,13 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
     Set<String> ignored,
     Task? template, {
     double? sort,
+    bool draft = false,
   }) async {
     final view = widget.view;
     final today = view.id == TaskView.today.id ? ref.read(todayProvider) : null;
     final timed =
         ref.read(autoRemindProvider) &&
-        _entry(text) == null &&
+        (draft || _entry(text) == null) &&
         [
           _parse(text).planned,
           _parse(text).due,
@@ -263,6 +313,7 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
           listId: view.listId,
           templateId: template?.id,
           sort: sort,
+          draft: draft,
         );
     if (timed) await ref.read(notificationsProvider)?.askPermission();
     return added;
@@ -413,15 +464,27 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
                       onLongPress: pick,
                     ),
                   ),
-                  suffixIcon: IconButton(
-                    tooltip: options.onTop
-                        ? 'Neue Tasks kommen nach oben'
-                        : 'Neue Tasks kommen nach unten',
-                    icon: Icon(
-                      options.onTop ? Icons.arrow_upward : Icons.arrow_downward,
-                    ),
-                    onPressed: () =>
-                        widget.view.save(ref, options.toggle('top')),
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Mit allen Optionen anlegen',
+                        icon: const Icon(Icons.open_in_full, size: 20),
+                        onPressed: _openDraft,
+                      ),
+                      IconButton(
+                        tooltip: options.onTop
+                            ? 'Neue Tasks kommen nach oben'
+                            : 'Neue Tasks kommen nach unten',
+                        icon: Icon(
+                          options.onTop
+                              ? Icons.arrow_upward
+                              : Icons.arrow_downward,
+                        ),
+                        onPressed: () =>
+                            widget.view.save(ref, options.toggle('top')),
+                      ),
+                    ],
                   ),
                 ),
               ),

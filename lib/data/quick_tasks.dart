@@ -165,7 +165,7 @@ extension TitleWith on QuickAdd {
 
 /// What one line of short syntax became, [label] describes it. Only a task
 /// has an [id].
-typedef Added = ({String? id, String label, Change change});
+typedef Added = ({String? id, String title, String label, Change change});
 
 final quickLines = Provider(QuickLines.new);
 
@@ -184,6 +184,7 @@ class QuickLines {
 
   /// Null if there is nothing to create. With [templateId] it always becomes a
   /// task, a template in the text wins. [sort] places it, usually below all others.
+  /// A [draft] is always a task and gets its title later if it has none.
   Future<Added?> add(
     String text, {
     Set<String> ignored = const {},
@@ -191,8 +192,11 @@ class QuickLines {
     String? listId,
     String? templateId,
     double? sort,
+    bool draft = false,
   }) async {
-    if (templateId == null) {
+    if (draft) {
+      text = text.replaceFirst(RegExp(r'^\s*=\s*'), '');
+    } else if (templateId == null) {
       if (entryIn(text, ignored: ignored) case final e?) return addEntry(e);
     }
     final q = QuickAdd.parse(
@@ -203,7 +207,7 @@ class QuickLines {
     );
     q.templateId ??= templateId;
     final title = q.titleWith(ref.read(treeProvider).templateOf(q));
-    if (title.isEmpty) return null;
+    if (title.isEmpty && !draft) return null;
     final (id, change) = await ref
         .read(taskActions)
         .addQuick(
@@ -214,6 +218,7 @@ class QuickLines {
         );
     return (
       id: id,
+      title: title,
       label: [
         title,
         for (final t in q.tokens) t.label,
@@ -242,6 +247,7 @@ class QuickLines {
         );
     return (
       id: null,
+      title: '',
       label: [
         for (final t in e.tokens) t.label,
         if (e.note.isNotEmpty) e.note,

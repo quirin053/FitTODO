@@ -78,6 +78,26 @@ final viewOptionsProvider = Provider.family<String?, String>(
   (ref, id) => ref.watch(settingsProvider).value?['view:$id'],
 );
 
+/// Pages that switch between loose and compact rows, each for itself.
+enum AppArea {
+  lists(compact: true),
+  activities(),
+  rewards();
+
+  const AppArea({this.compact = false});
+
+  /// Until the user chooses.
+  final bool compact;
+}
+
+final compactProvider = Provider.family<bool, AppArea>(
+  (ref, area) =>
+      switch (ref.watch(settingsProvider).value?['compact:${area.name}']) {
+        null => area.compact,
+        final v => v == '1',
+      },
+);
+
 final viewsProvider = StreamProvider((ref) {
   final db = ref.watch(storeProvider).db;
   return (db.select(db.views)

@@ -194,6 +194,7 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 - **Tippen auf Zeit oder Wert** im Tracking-Fenster gibt ihn direkt ein.
 - **Tippen auf den Pfad** oben auf einer Task-Seite öffnet den übergeordneten Task.
 - **Tippen auf die XP-Zahl** neben dem Regler gibt sie direkt ein, auch über 100 oder mit Komma.
+- **Tippen auf die Pfeile nach außen** im Eingabefeld öffnet den neuen Task gleich mit [allen Optionen](#tasks-anlegen-kurzsyntax).
 - **Tippen auf den Pfeil** rechts im Eingabefeld legt fest, ob neue Tasks ganz oben oder ganz unten in die Liste kommen. Das merkt sich jede Ansicht, abgeschickt wird mit Enter.
 - **Tippen auf einen Tag** in der Aufschlüsselung des Verlaufs zeigt nur dessen Einträge.
 - **Tippen auf das Plus** links im Eingabefeld zeigt die Kurzsyntax.
@@ -214,6 +215,8 @@ Die **Befehlspalette** findet Aktionen, Listen, Ansichten, Activities, Routinen,
 ### Tasks anlegen: Kurzsyntax
 
 Das Eingabefeld unten in jeder Ansicht bleibt offen, so legst du mehrere Tasks hintereinander an. Erkannte Teile werden farbig und erscheinen als Chip. Mit dem × am Chip bleibt der Teil normaler Text. Mehrere eingefügte Zeilen werden zu einzelnen Tasks.
+
+Brauchst du mehr als einen Titel, tippe im Eingabefeld auf die Pfeile nach außen. Die ganze Task-Seite öffnet sich, auch bei leerem Feld. Was du getippt hast, die gewählte Vorlage und die Vorgaben der Liste sind schon übernommen. „Fertig“ oder Zurück behält den Task. „Verwerfen“ löscht ihn, ebenso das Verlassen ohne Titel. „Rückgängig“ holt ihn zurück, sofern schon etwas eingetragen war.
 
 | Eingabe | Bedeutung |
 |---|---|
@@ -266,7 +269,7 @@ Add-Content eingang\notiz.txt 'Steuer abgeben !31.12. #Büro ~2h'
 - **Vier Termine:** „Beginn“ hält einen Task bis dahin aus „Heute“ heraus. „Geplant ab“ und „Geplant bis“ sagen, wann du ihn erledigen willst. „Fällig“ ist die Frist.
 - **Zu heute hinzufügen** lässt die Termine unverändert. Der Task bleibt in „Heute“, bis er erledigt ist, du ihn herausnimmst oder für später planst.
 - **Dringlichkeit:** Die Leiste am rechten Rand geht von Grün nach Rot. Sie ergibt sich je zur Hälfte aus Priorität und Nähe zur Fälligkeit.
-- **Ring am Haken:** Zeigt den Anteil erledigter Subtasks und Ziele. Mit „Automatisch abschließen“ schließt sich der Task, sobald alles erfüllt ist.
+- **Ring am Haken:** Zeigt den Anteil erledigter Subtasks und Ziele. Mit „Automatisch abschließen“ unter den Zielen schließt sich der Task, sobald alles erfüllt ist.
 - **Ziele:** Lege unter „Ziele“ eine Activity mit Werten fest. „Außerhalb Erfasstes zählt mit“ rechnet auch Einträge an, die frei oder aus anderen Tasks getrackt wurden.
 - **Ort (Android):** „Ort“ auf der Task-Seite erinnert dich beim Betreten, Verlassen oder Verweilen, zum Beispiel an Batterien beim Einkaufen. Das gilt bei jedem Besuch, bis der Task erledigt ist, und erst ab seinem „Beginn“. Warten mehrere Tasks am selben Ort, kommt nur eine Benachrichtigung mit allen. Einrichten geht auf jedem Gerät. Wiederholst du den Task oder speicherst ihn als Vorlage, bekommen auch die neuen Tasks den Ort.
 - **Hartnäckige Erinnerung:** „Wieder klingeln, bis erledigt“ wiederholt sie im gewählten Abstand, auch nach dem Wegwischen und nach einem Neustart. Was klingeln sollte, während das Handy aus war, holt sie nicht nach, sondern macht beim nächsten Termin weiter. Erledigst du den Task auf einem anderen Gerät, kann es bis zum nächsten Abgleich noch klingeln.
@@ -414,6 +417,7 @@ Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne K�
 
 - **Suche:** Die Lupe findet Text in Titel und Beschreibung und filtert nach Status, Termin, Priorität, Listen, Tags und Activity. Das Lesezeichen speichert den Filter als Ansicht unter „Listen“.
 - **Ansicht anpassen** (Regler oben rechts): Sortierung, Subtasks, Erledigte, kompakte Zeilen und welche Angaben sichtbar sind. Das gilt je Ansicht.
+- **Lockere oder kompakte Ansicht** (Linien oben rechts unter „Listen“, „Activities“ und „Belohnung“): schaltet die Zeilen um, jeder Bereich für sich. Für die Tasks einer Liste gibt es „Kompakt“ unter „Ansicht anpassen“.
 - **Sortieren** (Pfeile oben rechts unter „Listen“, „Activities“ und „Belohnung“) zeigt Griffe, an denen du Listen, eigene Ansichten, Activities, Routinen und Ordner an ihren Platz ziehst. Unter einem Ordner abgelegt, landet etwas darin, unter „Ohne Ordner“ verlässt es ihn. Eine Liste nimmt ihre Unterlisten mit. Eine Unterliste bleibt in ihrer Liste, zum Umhängen gibt es „Verschieben …“ beim langen Tippen.
 - **Ordner** gibt es für Listen, Activities, Rewards und Skills. Ein Tipp klappt sie auf und zu.
 - **Tags** gelten für Tasks, Activities und Einträge. Der Verlauf schlüsselt eine Activity danach auf, etwa Lernen nach Fächern.

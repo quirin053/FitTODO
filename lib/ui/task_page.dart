@@ -30,10 +30,63 @@ import 'templates_page.dart';
 import 'tracking_sheet.dart';
 import 'when_picker.dart';
 
+/// Opens the new task [id], which gets [onDrop] if it is left without a title
+/// or thrown away.
+Future<void> openDraft(
+  BuildContext context,
+  String id, {
+  required String title,
+  required VoidCallback onDrop,
+}) => Navigator.push(
+  context,
+  MaterialPageRoute<void>(builder: (_) => _DraftPage(id, title, onDrop)),
+);
+
+class _DraftPage extends StatefulWidget {
+  const _DraftPage(this.id, this.title, this.onDrop);
+
+  final String id, title;
+  final VoidCallback onDrop;
+
+  @override
+  State<_DraftPage> createState() => _DraftPageState();
+}
+
+class _DraftPageState extends State<_DraftPage> {
+  /// Known here before it is saved.
+  late final _title = TextEditingController(text: widget.title);
+  bool _dropped = false;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope<void>(
+    onPopInvokedWithResult: (popped, _) {
+      if (popped && (_dropped || _title.text.trim().isEmpty)) widget.onDrop();
+    },
+    child: TaskPage(
+      widget.id,
+      draft: _title,
+      onDrop: () {
+        _dropped = true;
+        Navigator.pop(context);
+      },
+    ),
+  );
+}
+
 class TaskPage extends ConsumerWidget {
-  const TaskPage(this.id, {super.key});
+  const TaskPage(this.id, {super.key, this.draft, this.onDrop});
 
   final String id;
+
+  /// Title of a task that is just being created.
+  final TextEditingController? draft;
+  final VoidCallback? onDrop;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -56,7 +109,9 @@ class TaskPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: path.isEmpty
-            ? null
+            ? draft == null
+                  ? null
+                  : Text(task.isTemplate ? 'Neue Vorlage' : 'Neuer Task')
             : InkWell(
                 onTap: () => openTask(context, path.last.id),
                 child: Text(
@@ -65,6 +120,14 @@ class TaskPage extends ConsumerWidget {
                 ),
               ),
         actions: [
+          if (draft != null) ...[
+            TextButton(onPressed: onDrop, child: const Text('Verwerfen')),
+            IconButton(
+              tooltip: 'Fertig',
+              icon: const Icon(Icons.check),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ],
           IconButton(
             tooltip: 'Aktionen',
             icon: const Icon(Icons.more_vert),
@@ -95,6 +158,8 @@ class TaskPage extends ConsumerWidget {
                     child: AutoSaveField(
                       key: ValueKey('title-$id'),
                       value: task.title,
+                      controller: draft,
+                      autofocus: draft?.text.isEmpty ?? false,
                       hint: task.isTemplate && path.isEmpty
                           ? 'Titel, leer = jedes Mal eingeben'
                           : 'Titel',
@@ -135,8 +200,8 @@ class TaskPage extends ConsumerWidget {
               else if (task.isTemplate && path.isEmpty)
                 _Template(task),
               _Details(task),
-              TargetsSection(task),
               _Subtasks(task),
+              TargetsSection(task),
               if (!task.isTemplate) _Time(task),
               TaskGains(task, key: ValueKey('gains-$id')),
             ],

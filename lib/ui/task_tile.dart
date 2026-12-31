@@ -238,7 +238,7 @@ class TaskTile extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          task.name,
+                          task.name.isEmpty ? 'Ohne Titel' : task.name,
                           maxLines: options.dense ? 1 : 3,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodyLarge

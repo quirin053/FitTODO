@@ -31,6 +31,7 @@ class _ListsPageState extends ConsumerState<ListsPage> {
   @override
   Widget build(BuildContext context) {
     final tree = ref.watch(hereProvider);
+    final compact = ref.watch(compactProvider(AppArea.lists));
     final lists = flattenLists(tree.lists);
     // A folder takes the topmost lists, each with everything below it.
     final below = <String, List<(TaskList, int)>>{};
@@ -104,10 +105,11 @@ class _ListsPageState extends ConsumerState<ListsPage> {
 
     Widget viewRow(SavedView v) => _Row(
       key: ValueKey(v.id),
+      compact: compact,
       leading: IconBadge(
         v.icon,
         v.color,
-        radius: 14,
+        radius: compact ? 14 : 20,
         onPick: (icon, color) => saveView(
           v,
           ViewsCompanion(icon: Value(icon), color: Value(color)),
@@ -121,10 +123,11 @@ class _ListsPageState extends ConsumerState<ListsPage> {
     );
 
     Widget listRow(TaskList list, {bool top = false}) => _Row(
+      compact: compact,
       leading: IconBadge(
         list.icon,
         list.color,
-        radius: 14,
+        radius: compact ? 14 : 20,
         onPick: (icon, color) => actions.saveList(
           TaskListsCompanion(
             id: Value(list.id),
@@ -159,6 +162,7 @@ class _ListsPageState extends ConsumerState<ListsPage> {
                   SizedBox(
                     width: box.maxWidth / 2,
                     child: _Row(
+                      compact: compact,
                       leading: Icon(v.icon, size: 20),
                       title: v.title,
                       count: v == TaskView.closed ? null : count(v),
@@ -168,6 +172,7 @@ class _ListsPageState extends ConsumerState<ListsPage> {
                 SizedBox(
                   width: box.maxWidth / 2,
                   child: _Row(
+                    compact: compact,
                     leading: const Icon(Icons.copy_all_outlined, size: 20),
                     title: 'Vorlagen',
                     count: tree.templates.length,
@@ -209,7 +214,7 @@ class _ListsPageState extends ConsumerState<ListsPage> {
           ),
         )
       else if (_sorting)
-        foldered.sortable(context, ref, listRow, compact: true)
+        foldered.sortable(context, ref, listRow, compact: compact)
       else
         SliverToBoxAdapter(
           child: Card(
@@ -217,7 +222,7 @@ class _ListsPageState extends ConsumerState<ListsPage> {
               children: foldered.build(
                 context,
                 ref,
-                compact: true,
+                compact: compact,
                 (top) => Column(
                   key: ValueKey(top.id),
                   children: [
@@ -248,6 +253,7 @@ class _ListsPageState extends ConsumerState<ListsPage> {
               MaterialPageRoute<void>(builder: (_) => const SearchPage()),
             ),
           ),
+          const CompactButton(AppArea.lists),
           if (_sorting || lists.isNotEmpty || views.isNotEmpty)
             SortButton(_sorting, (on) => setState(() => _sorting = on)),
         ],
@@ -384,6 +390,7 @@ Future<void> newList(
 class _Row extends StatelessWidget {
   const _Row({
     super.key,
+    required this.compact,
     required this.leading,
     required this.title,
     this.count,
@@ -391,6 +398,7 @@ class _Row extends StatelessWidget {
     this.onLongPress,
   });
 
+  final bool compact;
   final Widget leading;
   final String title;
   final int? count;
@@ -398,25 +406,28 @@ class _Row extends StatelessWidget {
   final VoidCallback? onLongPress;
 
   @override
-  Widget build(BuildContext context) => HoldAction(
-    onLongPress,
-    (menu) => ListTile(
-      dense: true,
-      minTileHeight: 40,
-      minVerticalPadding: 0,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-      horizontalTitleGap: 10,
-      minLeadingWidth: 20,
-      leading: leading,
-      title: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.bodyMedium,
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return HoldAction(
+      onLongPress,
+      (menu) => ListTile(
+        dense: true,
+        minTileHeight: compact ? 40 : 56,
+        minVerticalPadding: 0,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        horizontalTitleGap: compact ? 10 : 16,
+        minLeadingWidth: 20,
+        leading: leading,
+        title: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: compact ? text.bodyMedium : text.bodyLarge,
+        ),
+        trailing: count == null ? null : Text('$count'),
+        onTap: onTap,
+        onLongPress: menu,
       ),
-      trailing: count == null ? null : Text('$count'),
-      onTap: onTap,
-      onLongPress: menu,
-    ),
-  );
+    );
+  }
 }

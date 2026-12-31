@@ -1,9 +1,13 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/db.dart';
+import '../data/providers.dart';
 import '../data/store.dart';
 
 /// Keeps notes above the bar with this [bar] key, so that it can be used
@@ -243,6 +247,93 @@ class SectionTitle extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Switches a page between loose and compact rows.
+class CompactButton extends ConsumerWidget {
+  const CompactButton(this.area, {super.key});
+
+  final AppArea area;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final compact = ref.watch(compactProvider(area));
+    return IconButton(
+      tooltip: compact ? 'Lockere Ansicht' : 'Kompakte Ansicht',
+      icon: Icon(compact ? Icons.density_medium : Icons.density_small),
+      onPressed: () => ref.read(storeProvider).write([
+        SettingsCompanion(
+          id: Value('compact:${area.name}'),
+          value: Value(compact ? '0' : '1'),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Row of a page with a [CompactButton].
+class AreaTile extends StatelessWidget {
+  const AreaTile({
+    super.key,
+    required this.compact,
+    this.leading,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.onTap,
+    this.onLongPress,
+  });
+
+  final bool compact;
+  final Widget? leading, subtitle, trailing;
+  final Widget title;
+  final VoidCallback? onTap, onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final tile = ListTile(
+      leading: leading,
+      title: title,
+      subtitle: subtitle,
+      trailing: trailing,
+      onTap: onTap,
+      onLongPress: onLongPress,
+    );
+    if (!compact) return tile;
+    final theme = Theme.of(context), text = theme.textTheme;
+    return Theme(
+      data: theme.copyWith(
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        iconButtonTheme: IconButtonThemeData(
+          style: IconButton.styleFrom(
+            fixedSize: const Size.square(34),
+            minimumSize: Size.zero,
+            padding: EdgeInsets.zero,
+            iconSize: 20,
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(56, 38),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+          ),
+        ),
+      ),
+      child: ListTileTheme.merge(
+        minTileHeight: 40,
+        minVerticalPadding: 3,
+        horizontalTitleGap: 10,
+        minLeadingWidth: 28,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        titleTextStyle: text.bodyMedium,
+        subtitleTextStyle: text.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+        child: tile,
+      ),
+    );
+  }
 }
 
 class EmptyHint extends StatelessWidget {
