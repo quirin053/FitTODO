@@ -31,7 +31,7 @@ Stand: 29.12.2026. IDs verweisen auf [FEATURES.md](FEATURES.md).
 | M17 | Goals und Motivation |
 | M20 | Daten und Sicherheit |
 | M24 | Änderungswünsche vom 30.12.2026 |
-| *M21* | Auswertung |
+| M21 | Auswertung |
 
 ## Base
 
@@ -325,24 +325,36 @@ So umgesetzt, ohne dass es vorher festgelegt war:
 - Der Task wird schon beim Öffnen angelegt, damit Subtasks, Ziele und Erinnerungen wie gewohnt funktionieren. Ein verworfener kommt über „Rückgängig“ zurück. Ein leerer verschwindet ohne Meldung und steht nicht im Papierkorb.
 - Was sonst ein Eintrag würde, etwa `= Laufen 5km`, wird über diesen Knopf ein Task mit Ziel.
 
+### M21: Auswertung
+
+**Features:** TRK-23, STA-06, STA-08, STA-09, STA-10. Ohne neue Schema-Version.
+
+- [x] Die Zeitachse zeigt einen Tag lückenlos, ein Tipp auf eine Lücke öffnet das Nachtragen mit Anfang und Ende.
+- [x] Die Jahresübersicht stimmt mit den Summen im Verlauf überein.
+- [x] Schlaf und Trainingsleistung stehen in einem Diagramm. Es nennt die Zahl der Tage und warnt bei zu wenigen.
+- [x] Eine eigene Abfrage lässt sich speichern und als Diagramm zeigen. Schreibende Abfragen lehnt die App ab.
+- [x] Pünktlichkeit und geschätzte gegen getrackte Zeit sind je Liste und Tag sichtbar.
+- [x] Alle sechs Teile am Emulator mit Android 15 geprüft.
+
+So umgesetzt, ohne dass es vorher festgelegt war:
+- Aus „Verlauf“ wurde die Seite „Auswertung“ mit sechs Teilen. Wischen wechselt dort den Zeitraum, nicht den Teil.
+- Einträge ohne Ende reichen auf der Zeitachse so weit wie ihre Dauer. Wurden sie direkt danach eingetragen, gilt ihre Uhrzeit als Ende. Lücken unter 5 Minuten zeigt sie nicht an.
+- „Verschoben“ zählt jedes Mal, wenn Planung oder Fälligkeit nach hinten rückt. Die Zahl kommt aus dem Verlauf der Änderungen, den jedes Gerät selbst führt. Sie beginnt also mit dem Update auf Schema 19 und kann sich zwischen Geräten unterscheiden.
+- Verpasste Tasks zählen für den Tag, an dem sie fällig waren, nicht für den, an dem die App es bemerkt hat.
+- Als zu wenig gelten im Vergleich weniger als 10 gemeinsame Tage, Wochen oder Monate. Der laufende zählt nicht mit.
+- Gespeicherte Abfragen und die letzte Wahl im Vergleich gelten auf allen Geräten.
+- Nebenbei behoben: Im CSV-Export der Tasks stand die geschätzte Dauer in Sekunden unter „Dauer in min“. Und die geöffnete App schrieb ohne Pause ihre Benachrichtigungen neu, auch ohne jede Änderung.
+
 ## Geplant
 
 Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.
 
-- **Reihenfolge:** M18, M16, M22, M23, M17, M20 und M24 (umgesetzt), M21, von dir am 25., 28., 29. und 30.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
+- **Reihenfolge:** M18, M16, M22, M23, M17, M20, M24 und M21, alle umgesetzt, von dir am 25., 28., 29. und 30.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
 - **Datenbank:** Jede neue Schema-Version verlangt ein Update auf allen Geräten. Deshalb höchstens eine je Meilenstein.
 - **Gesten:** Neue Gesten stehen im README, einen sichtbaren zweiten Weg brauchen sie nicht.
 - Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“ oder „Nicht geplant“.
 
-### M21: Auswertung
-
-**Features:** TRK-23, STA-06, STA-08, STA-09, STA-10
-
-- [ ] Die Zeitachse zeigt einen Tag lückenlos, ein Tipp auf eine Lücke öffnet das Nachtragen mit Anfang und Ende.
-- [ ] Die Jahresübersicht stimmt mit den Summen im Verlauf überein.
-- [ ] Schlaf und Trainingsleistung stehen in einem Diagramm. Es nennt die Zahl der Tage und warnt bei zu wenigen.
-- [ ] Eine eigene Abfrage lässt sich speichern und als Diagramm zeigen. Schreibende Abfragen lehnt die App ab.
-- [ ] Pünktlichkeit und geschätzte gegen getrackte Zeit sind je Liste und Tag sichtbar.
+Zurzeit ist kein Meilenstein geplant.
 
 ## Noch auf Geräten zu prüfen
 
@@ -358,6 +370,7 @@ Sammelt die offenen Punkte der fertigen Meilensteine.
 | M23 | Listen, Activities und Routinen am Griff ziehen |
 | M17 | Update auf Schema 18 mit echten Daten |
 | M20 | Update auf Schema 19 mit echten Daten |
+| M21 | Zeitachse und Vergleich mit echten Daten |
 | Ruht | M5: Windows-App im Abgleich mit Android. M13: Ordnerdialog in Chrome und Edge |
 
 ## Von außen

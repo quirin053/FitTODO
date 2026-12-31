@@ -138,6 +138,55 @@ void main() {
     expect(shown.log, isNot(contains(note)));
   });
 
+  test('showing something does not lead to showing it again', () async {
+    final seen = DateTime.now().subtract(const Duration(days: 4));
+    await h.store.setLocal('syncDir', '/nowhere');
+    await rememberDevices(h.store, [
+      (
+        id: 'abcdefgh',
+        seen: seen.millisecondsSinceEpoch,
+        schema: h.store.db.schemaVersion,
+        waiting: 0,
+        behind: 0,
+        odd: null,
+      ),
+    ], now: 0);
+    await reload(c);
+    var runs = 0;
+    // As the open app does.
+    c
+      ..listen(devicesProvider, (_, _) {})
+      ..listen(troublesProvider, (_, _) {
+        runs++;
+        if (runs < 20) c.read(publisher).run();
+      });
+    await h.store.setLocal('other', '1');
+    await c.read(publisher).run();
+    for (var i = 0; i < 10; i++) {
+      await h.settled();
+    }
+    expect(c.read(troublesProvider), hasLength(1));
+    expect(runs, lessThan(3));
+  });
+
+  test('the same local value again is no change', () async {
+    final db = h.store.db;
+    await h.store.setLocal('a', '1');
+    var changes = 0;
+    final watching = db.select(db.locals).watch().listen((_) => changes++);
+    await h.settled();
+    expect(changes, 1);
+    await h.store.setLocal('a', '1');
+    await h.store.setLocal('b', null);
+    await h.settled();
+    expect(changes, 1);
+    await h.store.setLocal('a', null);
+    await h.settled();
+    expect(changes, 2);
+    expect(await h.store.local('a'), isNull);
+    await watching.cancel();
+  });
+
   test('snooze buttons are chosen', () async {
     final id = await h.add('Tablette');
     await h.store.write([

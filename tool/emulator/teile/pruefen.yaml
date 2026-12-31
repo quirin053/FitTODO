@@ -7,5 +7,5 @@ appId: app.fittodo.dev
 - assertNotVisible: ".*\n0 / 100 XP"
 - tapOn: "Activities.*"
 - assertVisible: "Gamma.*"
-- tapOn: "Verlauf"
+- tapOn: "Auswertung"
 - assertVisible: ".*Gamma.*"

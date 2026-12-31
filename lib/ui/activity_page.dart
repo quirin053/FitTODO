@@ -23,6 +23,7 @@ import 'icons.dart';
 import 'markdown.dart';
 import 'nfc.dart';
 import 'prompts.dart';
+import 'stats_page.dart';
 import 'tags.dart';
 import 'tracking_sheet.dart';
 import 'training_page.dart';
@@ -197,7 +198,20 @@ class ActivityPage extends ConsumerWidget {
               ActivityGains(id, measures),
               GoalSection(activity),
               PromptSection(id, measures),
-              const SectionTitle('Verlauf'),
+              SectionTitle(
+                'Verlauf',
+                trailing: Wrap(
+                  children: [
+                    for (final t in const [StatsTab.year, StatsTab.pairing])
+                      IconButton(
+                        tooltip: t.title,
+                        icon: Icon(t.icon),
+                        onPressed: () =>
+                            openStats(context, tab: t, activityId: id),
+                      ),
+                  ],
+                ),
+              ),
               HistorySection(id),
             ],
           ),
@@ -514,7 +528,8 @@ class EntryList extends ConsumerWidget {
                     '${whenLabel(t.entry.day, today)}, '
                         '${DateFormat.Hm('de').format(DateTime.fromMillisecondsSinceEpoch(t.entry.startedAt))}',
                   ?connectorNames[t.entry.source.split(':').first],
-                  if (measures.isEmpty) ?names[t.entry.activityId],
+                  if (measures.isEmpty)
+                    ?names[t.entry.activityId] ?? t.task?.title,
                   for (final id in t.tags) ?tags[id]?.name,
                   if (t.entry.note.isNotEmpty) t.entry.note,
                 ].join(' · '),
@@ -528,7 +543,8 @@ class EntryList extends ConsumerWidget {
 }
 
 /// Adds an entry by hand or corrects an existing one. An [id] that is known
-/// elsewhere keeps a second device from adding it again.
+/// elsewhere keeps a second device from adding it again. With [until] the time
+/// is already filled in.
 Future<void> editEntry(
   BuildContext context,
   WidgetRef ref, {
@@ -536,6 +552,7 @@ Future<void> editEntry(
   String? activityId,
   String? taskId,
   DateTime? when,
+  DateTime? until,
   String? id,
 }) async {
   final measures =
@@ -543,6 +560,12 @@ Future<void> editEntry(
   var at = old == null
       ? when ?? DateTime.now()
       : DateTime.fromMillisecondsSinceEpoch(old.entry.startedAt);
+  // Most entries by hand have only a length.
+  var end = old == null
+      ? until
+      : old.entry.endedAt > old.entry.startedAt
+      ? DateTime.fromMillisecondsSinceEpoch(old.entry.endedAt)
+      : null;
   final times = measures.where((m) => m.isTime),
       others = measures.where((m) => !m.isTime);
   Map<Measure, TextEditingController> fields(
@@ -598,6 +621,29 @@ Future<void> editEntry(
     for (final MapEntry(:key, :value) in (old?.values ?? const {}).entries)
       if (!measures.any((m) => m.id == key)) key: value,
   };
+  double? typed() => switch (time.entries.firstOrNull) {
+    MapEntry(key: final m, value: final c) => switch (parseNumber(c.text)) {
+      final v? => m.toBase(v),
+      null => null,
+    },
+    null => null,
+  };
+  // Beginning and end tell the time, unless something else was entered.
+  void setSpan(DateTime from, DateTime? to) {
+    final before = end?.difference(at).inSeconds, now = typed();
+    at = from;
+    end = to;
+    final follows = now == null
+        ? old == null
+        : before != null && (now - before).abs() < 60;
+    if (to == null || !follows) return;
+    for (final MapEntry(key: m, value: c) in time.entries.take(1)) {
+      final shown = m.toShown(to.difference(from).inSeconds.toDouble());
+      c.text = formatNumber((shown * 100).round() / 100);
+    }
+  }
+
+  if (until != null) setSpan(at, until);
   final note = TextEditingController(text: old?.entry.note);
   final tree = ref.read(treeProvider), task = tree.byId[taskId];
   var tags = old?.tags ?? (task == null ? const <String>{} : tree.tagsOf(task));
@@ -623,14 +669,15 @@ Future<void> editEntry(
                     lastDate: DateTime.now(),
                   );
                   if (d != null) {
+                    final next = DateTime(
+                      d.year,
+                      d.month,
+                      d.day,
+                      at.hour,
+                      at.minute,
+                    );
                     setState(
-                      () => at = DateTime(
-                        d.year,
-                        d.month,
-                        d.day,
-                        at.hour,
-                        at.minute,
-                      ),
+                      () => setSpan(next, end?.add(next.difference(at))),
                     );
                   }
                 },
@@ -643,15 +690,58 @@ Future<void> editEntry(
                     context,
                     DateFormat.Hm('de').format(at),
                   );
-                  if (t != null) {
-                    setState(() => at = DateTime.parse('${dayOf(at)} $t'));
-                  }
+                  if (t == null) return;
+                  final next = DateTime.parse('${dayOf(at)} $t');
+                  // A new entry still ends when it did.
+                  final stays = old == null && (end?.isAfter(next) ?? false);
+                  setState(
+                    () => setSpan(
+                      next,
+                      stays ? end : end?.add(next.difference(at)),
+                    ),
+                  );
                 },
               ),
+              if (old == null || end != null)
+                ActionChip(
+                  avatar: const Icon(Icons.keyboard_tab, size: 18),
+                  label: Text(
+                    end == null
+                        ? 'Ende'
+                        : 'bis ${DateFormat.Hm('de').format(end!)}',
+                  ),
+                  onPressed: () async {
+                    final t = await pickTime(
+                      context,
+                      DateFormat.Hm('de').format(end ?? at),
+                    );
+                    if (t == null) return;
+                    var next = DateTime.parse('${dayOf(at)} $t');
+                    if (!next.isAfter(at)) {
+                      next = DateTime(
+                        next.year,
+                        next.month,
+                        next.day + 1,
+                        next.hour,
+                        next.minute,
+                      );
+                    }
+                    setState(() => setSpan(at, next));
+                  },
+                ),
             ],
           ),
           for (final MapEntry(:key, :value) in time.entries)
-            field(key, value, (_) => setState(() {})),
+            field(
+              key,
+              value,
+              (_) => setState(() {
+                if (old != null || end == null) return;
+                if (typed() case final v? when v > 0) {
+                  end = at.add(Duration(seconds: v.round()));
+                }
+              }),
+            ),
           for (final (i, set) in sets.indexed) ...[
             Row(
               spacing: 8,
@@ -679,7 +769,7 @@ Future<void> editEntry(
             ),
           if (measures.any((m) => m.metric.endDay))
             Text(
-              'Zählt für ${whenLabel(ref.read(trackingActions).dayFor(at.millisecondsSinceEpoch, at.millisecondsSinceEpoch + (old == null ? 0 : old.entry.endedAt - old.entry.startedAt), [read(time)]), ref.read(todayProvider))}',
+              'Zählt für ${whenLabel(ref.read(trackingActions).dayFor(at.millisecondsSinceEpoch, (end ?? at).millisecondsSinceEpoch, [read(time)]), ref.read(todayProvider))}',
             ),
           TagChoice(
             old?.entry.activityId ?? activityId,
@@ -707,6 +797,7 @@ Future<void> editEntry(
         activityId: activityId,
         taskId: taskId,
         at: at,
+        until: end,
         note: note.text.trim(),
         tags: tags,
         sets: [

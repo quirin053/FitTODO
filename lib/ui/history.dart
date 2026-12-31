@@ -11,24 +11,168 @@ import '../core/units.dart';
 import '../data/db.dart';
 import '../data/goals.dart';
 import '../data/providers.dart';
+import '../data/stats.dart';
 import '../data/tracking.dart';
 import 'activity_page.dart';
 import 'icons.dart';
 import 'tags.dart';
 
-/// Everything that was tracked, over all activities.
-class HistoryPage extends StatelessWidget {
-  const HistoryPage({super.key});
+/// Goes to earlier and later spans, a tap on the [title] may choose one.
+class SpanSwitch extends StatelessWidget {
+  const SpanSwitch(
+    this.title, {
+    super.key,
+    required this.onEarlier,
+    required this.onLater,
+    this.onTitle,
+  });
+
+  final String title;
+  final VoidCallback onEarlier;
+
+  /// Null at the present one.
+  final VoidCallback? onLater;
+  final VoidCallback? onTitle;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Verlauf')),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-          children: const [HistorySection(null)],
+  Widget build(BuildContext context) => Row(
+    children: [
+      IconButton(
+        tooltip: 'Früher',
+        icon: const Icon(Icons.chevron_left),
+        onPressed: onEarlier,
+      ),
+      Expanded(
+        child: InkWell(
+          onTap: onTitle,
+          borderRadius: BorderRadius.circular(8),
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+      ),
+      IconButton(
+        tooltip: 'Später',
+        icon: const Icon(Icons.chevron_right),
+        onPressed: onLater,
+      ),
+    ],
+  );
+}
+
+/// The same with a swipe over [child].
+class SpanSwipe extends StatefulWidget {
+  const SpanSwipe({
+    super.key,
+    required this.onEarlier,
+    required this.onLater,
+    required this.child,
+  });
+
+  final VoidCallback onEarlier;
+  final VoidCallback? onLater;
+  final Widget child;
+
+  @override
+  State<SpanSwipe> createState() => _SpanSwipeState();
+}
+
+class _SpanSwipeState extends State<SpanSwipe> {
+  var _moved = 0.0;
+
+  void _end(DragEndDetails d) {
+    // A slow swipe ends without any speed.
+    final speed = d.primaryVelocity ?? 0, way = speed == 0 ? _moved : speed;
+    if (way > 0) widget.onEarlier();
+    if (way < 0) widget.onLater?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onHorizontalDragStart: (_) => _moved = 0,
+    onHorizontalDragUpdate: (d) => _moved += d.delta.dx,
+    onHorizontalDragEnd: _end,
+    child: widget.child,
+  );
+}
+
+/// How the values of a measure are written along an axis that reaches up to
+/// [highest], in the base unit.
+class AxisUnit {
+  AxisUnit(this._measure, double highest)
+    : unit = _measure.isTime
+          // Long times are easier to read in hours.
+          ? (highest >= 7200 ? 'h' : 'min')
+          : _measure.unit;
+
+  final Measure _measure;
+  final String unit;
+
+  double shown(double base) => _measure.isTime
+      ? base / _measure.dimension.factor(unit)
+      : _measure.toShown(base);
+
+  /// Null for plain numbers.
+  String Function(double)? get format => switch (_measure) {
+    DerivedMeasure(derived: Derived.pace) => (v) => formatDuration(
+      (v * 60).round(),
+    ),
+    _ => null,
+  };
+
+  /// "Distanz in km".
+  String get title =>
+      unit.isEmpty ? _measure.name : '${_measure.name} in $unit';
+}
+
+/// One part of a whole with a bar.
+class ShareRow extends StatelessWidget {
+  const ShareRow(
+    this.name,
+    this.text,
+    this.share, {
+    super.key,
+    this.color,
+    this.selected = false,
+    this.onTap,
+  });
+
+  final String name, text;
+
+  /// Up to 1.
+  final double share;
+  final Color? color;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: ColoredBox(
+      color: selected
+          ? Theme.of(context).colorScheme.secondaryContainer
+          : Colors.transparent,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: Column(
+          spacing: 4,
+          children: [
+            Row(
+              spacing: 8,
+              children: [
+                Expanded(child: Text(name)),
+                Text(text),
+              ],
+            ),
+            LinearProgressIndicator(
+              value: share,
+              minHeight: 8,
+              borderRadius: BorderRadius.circular(4),
+              color: color ?? Theme.of(context).colorScheme.outline,
+            ),
+          ],
         ),
       ),
     ),
@@ -91,39 +235,22 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
     final before = [
       for (var i = _window - 1; i > 0; i--) _period.shift(starts.first, -i),
     ];
-    final here = ref.watch(hereProvider);
-    final own = {for (final a in ref.watch(ownActivitiesProvider)) a.id};
-    final all = [
-      for (final t
-          in ref
-                  .watch(
-                    spanProvider((
-                      activityId: widget.activityId,
-                      from: before.firstOrNull ?? starts.first,
-                      to: _period.shift(starts.last, 1),
-                    )),
-                  )
-                  .value ??
-              const <Tracked>[])
-        if (widget.activityId != null ||
-            own.contains(t.entry.activityId) ||
-            t.entry.activityId == null &&
-                here.home(t.task?.profile ?? mainProfile) == here.profile)
-          t,
-    ];
-    final tag = here.tags[_tag];
+    final all =
+        ref.watch(
+          shownSpanProvider((
+            activityId: widget.activityId,
+            from: before.firstOrNull ?? starts.first,
+            to: _period.shift(starts.last, 1),
+          )),
+        ) ??
+        const <Tracked>[];
+    final tag = ref.watch(treeProvider).tags[_tag];
     final entries = [
       for (final t in all)
         if (tag == null || t.tags.contains(tag.id)) t,
     ];
-    final spans = <String, List<Tracked>>{};
-    for (final t in entries.reversed) {
-      (spans[_period.startOf(t.entry.day)] ??= []).add(t);
-    }
-    final totals = {
-      for (final MapEntry(:key, :value) in spans.entries)
-        key: ?amountOf(value, measure),
-    };
+    final totals = totalsOf(entries, measure, _period);
+    final isSum = measure.metric.aggregation == Aggregation.sum;
     final chosen = _period.shift(present, -_ago);
     bool isInside(Tracked t) => _period.startOf(t.entry.day) == chosen;
     final inside = entries.where(isInside).toList();
@@ -145,24 +272,22 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
               // The present span is not over yet.
               if (s == present)
                 null
-              else if (measure.metric.aggregation == Aggregation.sum)
+              else if (isSum)
                 totals[s] ?? 0
               else
                 totals[s],
           ], _window).skip(before.length).toList();
 
-    // Long times are easier to read in hours.
-    final highest = [
-      for (final s in starts) totals[s] ?? 0.0,
-      ...trend.nonNulls,
-    ].fold(goal?.most ?? goal?.value ?? 0.0, max);
-    final unit = measure.isTime
-        ? (highest >= 7200 ? 'h' : 'min')
-        : measure.unit;
-    double shown(double base) => measure.isTime
-        ? base / measure.dimension.factor(unit)
-        : measure.toShown(base);
-    final paced = measure is DerivedMeasure && measure.derived == Derived.pace;
+    final axis = AxisUnit(
+      measure,
+      [
+        for (final s in starts) totals[s] ?? 0.0,
+        ...trend.nonNulls,
+      ].fold(goal?.most ?? goal?.value ?? 0.0, max),
+    );
+    final shown = axis.shown;
+    void earlier() => setState(() => _ago = (page + 1) * _count);
+    void later() => setState(() => _ago = page * _count - 1);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -204,7 +329,7 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
                   children: [
                     Expanded(
                       child: Text(
-                        '${measure.name} in $unit ${_period.per}',
+                        '${axis.title} ${_period.per}',
                         style: theme.textTheme.titleSmall,
                       ),
                     ),
@@ -216,33 +341,31 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
                       ),
                   ],
                 ),
-                GestureDetector(
-                  onHorizontalDragEnd: (d) {
-                    final back = (d.primaryVelocity ?? 0) > 0;
-                    if (!back && page == 0) return;
-                    setState(
-                      () =>
-                          _ago = back ? (page + 1) * _count : page * _count - 1,
-                    );
-                  },
+                SpanSwipe(
+                  onEarlier: earlier,
+                  onLater: page == 0 ? null : later,
                   child: HistoryChart(
-                    values: [for (final s in starts) shown(totals[s] ?? 0)],
-                    labels: [for (final s in starts) _short(s)],
+                    values: [
+                      for (final s in starts)
+                        if (totals[s] ?? (isSum ? 0 : null) case final v?)
+                          shown(v)
+                        else
+                          null,
+                    ],
+                    labels: [for (final s in starts) shortSpan(_period, s)],
                     hints: [
                       for (final s in starts)
                         [
                           '${_period.title(s, today)}: '
-                              '${measure.show(totals[s] ?? 0)}',
+                              '${totals[s] == null && !isSum ? '–' : measure.show(totals[s] ?? 0)}',
                           if (trend.elementAtOrNull(starts.indexOf(s))
                               case final v?)
                             'Ø ${measure.show(v)}',
                         ].join(' · '),
                     ],
                     chosen: starts.indexOf(chosen),
-                    format: paced
-                        ? (v) => formatDuration((v * 60).round())
-                        : null,
-                    line: measure.metric.aggregation != Aggregation.sum,
+                    format: axis.format,
+                    line: !isSum,
                     goals: [
                       if (goal != null && goal.value > 0)
                         (
@@ -276,26 +399,10 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
             ),
           ),
         ),
-        Row(
-          children: [
-            IconButton(
-              tooltip: 'Früher',
-              icon: const Icon(Icons.chevron_left),
-              onPressed: () => setState(() => _ago++),
-            ),
-            Expanded(
-              child: Text(
-                _period.title(chosen, today),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium,
-              ),
-            ),
-            IconButton(
-              tooltip: 'Später',
-              icon: const Icon(Icons.chevron_right),
-              onPressed: _ago == 0 ? null : () => setState(() => _ago--),
-            ),
-          ],
+        SpanSwitch(
+          _period.title(chosen, today),
+          onEarlier: () => setState(() => _ago++),
+          onLater: _ago == 0 ? null : () => setState(() => _ago--),
         ),
         if (byTags.isNotEmpty)
           Card(
@@ -338,7 +445,7 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
   /// How the chosen span is made up. An entry with two tags counts for both. A
   /// tap shows one tag alone.
   List<Widget> _byTags(List<Tracked> inside, Measure measure) {
-    final theme = Theme.of(context), tags = ref.watch(treeProvider).tags;
+    final tags = ref.watch(treeProvider).tags;
     List<Tracked> of(bool Function(Tracked) test) =>
         inside.where(test).toList();
     final parts = [
@@ -355,38 +462,17 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
         : null;
     return [
       for (final (:tag, :value) in parts)
-        InkWell(
+        ShareRow(
+          tag?.name ?? 'Ohne Tags',
+          [
+            measure.show(value),
+            if (sum != null && sum > 0) '${(value / sum * 100).round()} %',
+          ].join(' · '),
+          highest == 0 ? 0 : value / highest,
+          color: tag == null ? null : Color(tag.color),
           onTap: tag == null
               ? null
               : () => setState(() => _tag = _tag == tag.id ? null : tag.id),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Column(
-              spacing: 4,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Text(tag?.name ?? 'Ohne Tags')),
-                    Text(
-                      [
-                        measure.show(value),
-                        if (sum != null && sum > 0)
-                          '${(value / sum * 100).round()} %',
-                      ].join(' · '),
-                    ),
-                  ],
-                ),
-                LinearProgressIndicator(
-                  value: highest == 0 ? 0 : value / highest,
-                  minHeight: 8,
-                  borderRadius: BorderRadius.circular(4),
-                  color: tag == null
-                      ? theme.colorScheme.outline
-                      : Color(tag.color),
-                ),
-              ],
-            ),
-          ),
         ),
     ];
   }
@@ -434,19 +520,21 @@ class _HistorySectionState extends ConsumerState<HistorySection> {
         ),
     ];
   }
-
-  String _short(String start) {
-    final d = DateTime.parse(start);
-    return switch (_period) {
-      Period.day => DateFormat('E', 'de').format(d).substring(0, 2),
-      Period.month => DateFormat('MMM', 'de').format(d).replaceAll('.', ''),
-      Period.year => '${d.year}',
-      _ => 'KW ${weekOf(start)}',
-    };
-  }
 }
 
-/// Columns for sums, a line for everything else.
+/// Below the axis of a chart.
+String shortSpan(Period period, String start) {
+  final d = DateTime.parse(start);
+  return switch (period) {
+    Period.day => DateFormat('E', 'de').format(d).substring(0, 2),
+    Period.month => DateFormat('MMM', 'de').format(d).replaceAll('.', ''),
+    Period.year => '${d.year}',
+    _ => 'KW ${weekOf(start)}',
+  };
+}
+
+/// Columns for sums, a line for everything else. Nothing where a value is
+/// missing.
 class HistoryChart extends StatelessWidget {
   const HistoryChart({
     super.key,
@@ -461,7 +549,7 @@ class HistoryChart extends StatelessWidget {
     this.format,
   });
 
-  final List<double> values;
+  final List<double?> values;
 
   /// A thin line above everything else, with a place for each value or empty.
   final List<double?> trend;
@@ -539,17 +627,20 @@ class _ChartPainter extends CustomPainter {
     required this.surface,
   }) {
     final all = [
-      ...chart.values,
+      ...chart.values.nonNulls,
       ...chart.trend.nonNulls,
       for (final (goal, _) in chart.goals) goal,
     ];
-    final highest = all.reduce(max);
     // Columns need a base of zero, a line shows changes better close up.
-    final present = all.where((v) => v > 0);
-    final lowest = chart.line && present.isNotEmpty ? present.reduce(min) : 0.0;
-    step = highest > lowest ? niceStep(highest - lowest) : highest / 2;
-    if (step == 0) step = 1;
-    low = lowest == highest ? 0 : (lowest / step).floor() * step;
+    if (!chart.line || all.isEmpty) all.add(0);
+    final highest = all.reduce(max), lowest = all.reduce(min);
+    if (highest > lowest) {
+      step = niceStep(highest - lowest);
+      low = (lowest / step).floor() * step;
+    } else {
+      step = highest > 0 ? highest / 2 : 1;
+      low = min(0, highest);
+    }
     lines = max(1, ((highest - low) / step).ceil());
     ticks = [
       for (var i = 0; i <= lines; i++)
@@ -561,8 +652,7 @@ class _ChartPainter extends CustomPainter {
   final HistoryChart chart;
   final Color ink, grid, band, surface;
   final TextStyle text;
-  late double step;
-  late final double low, left;
+  late final double step, low, left;
   late final int lines;
   late final List<TextPainter> ticks;
 
@@ -604,7 +694,7 @@ class _ChartPainter extends CustomPainter {
     if (chart.line) {
       final points = [
         for (final (i, v) in values.indexed)
-          if (v > 0) Offset(x(i), y(v)),
+          if (v != null) Offset(x(i), y(v)),
       ];
       canvas.drawPath(
         Path()..addPolygon(points, false),
@@ -615,7 +705,8 @@ class _ChartPainter extends CustomPainter {
           ..strokeJoin = StrokeJoin.round
           ..strokeCap = StrokeCap.round,
       );
-      for (final p in points) {
+      // Too close together they would hide the line.
+      for (final p in slot < 12 && points.length > 1 ? <Offset>[] : points) {
         canvas
           ..drawCircle(p, 6, Paint()..color = surface)
           ..drawCircle(p, 4, fill);
@@ -623,15 +714,21 @@ class _ChartPainter extends CustomPainter {
     } else {
       final width = min(24, slot * .62) / 2;
       for (final (i, v) in values.indexed) {
-        if (v <= 0) continue;
+        if (v == null || v == 0) continue;
+        final radius = Radius.circular(min(4, width)), zero = y(0);
+        final (top, bottom) = v > 0
+            ? (radius, Radius.zero)
+            : (Radius.zero, radius);
         canvas.drawRRect(
           RRect.fromLTRBAndCorners(
             x(i) - width,
-            min(y(v), base - 1),
+            v > 0 ? min(y(v), zero - 1) : zero,
             x(i) + width,
-            base,
-            topLeft: const Radius.circular(4),
-            topRight: const Radius.circular(4),
+            v > 0 ? zero : max(y(v), zero + 1),
+            topLeft: top,
+            topRight: top,
+            bottomLeft: bottom,
+            bottomRight: bottom,
           ),
           fill,
         );
@@ -686,7 +783,7 @@ class _ChartPainter extends CustomPainter {
     }
 
     // Only the chosen value is written out, the others follow on demand.
-    if (values[chart.chosen] case final v when v > 0) {
+    if (values[chart.chosen] case final v? when chart.line || v != 0) {
       final label = _label(
         chart.format?.call(v) ??
             formatNumber(v >= 10 ? (v * 10).round() / 10 : v),

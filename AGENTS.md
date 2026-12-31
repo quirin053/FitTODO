@@ -57,7 +57,7 @@ FitTODO ist eine private Offline-First-App für Android, Windows und den Browser
 
 ```powershell
 dart run tool/check.dart           # Format, Analyse, Tests
-dart run tool/emulator.dart        # Abläufe am Emulator, einzeln mit Namen: timer, auszeit, tasks, optionen
+dart run tool/emulator.dart        # Abläufe am Emulator, einzeln mit Namen: timer, auszeit, tasks, optionen, auswertung
 dart run build_runner build        # nach Änderungen an lib/data/db.dart
 flutter test test/load.dart        # Leistung mit vielen Daten, dauert einige Minuten und gehört nicht zu check.dart
 flutter run --profile -t test/load.dart   # dasselbe auf dem Handy, mit eigenen Dateien

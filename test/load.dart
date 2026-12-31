@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -6,17 +7,22 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fittodo/core/clock.dart';
 import 'package:fittodo/core/dates.dart';
+import 'package:fittodo/core/period.dart';
 import 'package:fittodo/data/db.dart';
 import 'package:fittodo/data/export.dart';
 import 'package:fittodo/data/goals.dart';
 import 'package:fittodo/data/providers.dart';
+import 'package:fittodo/data/queries.dart';
+import 'package:fittodo/data/stats.dart';
 import 'package:fittodo/data/store.dart';
 import 'package:fittodo/data/sync.dart';
+import 'package:fittodo/data/task_stats.dart';
 import 'package:fittodo/data/tracking.dart';
 import 'package:fittodo/data/trash.dart';
 import 'package:fittodo/main.dart';
 import 'package:flutter/widgets.dart' show SizedBox, debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -109,6 +115,62 @@ void main() {
       await measure('Verlauf, $what', () => load(span));
     }
     await measure('Suche in allem', () => load(wholeTreeProvider));
+    // They have no future of their own.
+    Future<T> shown<T extends Object>(ProviderListenable<T?> what) async {
+      final done = Completer<T>();
+      c.listen(what, (_, v) {
+        if (v != null && !done.isCompleted) done.complete(v);
+      }, fireImmediately: true);
+      return done.future;
+    }
+
+    await load(metricsProvider);
+    c.listen(measuresProvider, (_, _) {});
+    await load(activitiesProvider);
+    await measure('Zeitachse', () => shown(dayEntriesProvider(today)));
+    final year = await measure(
+      'Jahresübersicht laden',
+      () => shown(
+        shownSpanProvider((
+          activityId: null,
+          from: '${today.substring(0, 4)}-01-01',
+          to: '${today.substring(0, 4)}-12-32',
+        )),
+      ),
+    );
+    await measure('Jahresübersicht rechnen', () async {
+      final time = c.read(shownMeasuresProvider)[null]!.single;
+      for (final p in [Period.day, Period.month, Period.year]) {
+        totalsOf(year, time, p);
+      }
+    });
+    await measure(
+      'Zusammenhang über alle Jahre',
+      () => shown(
+        pointsProvider(
+          const Pairing(
+            a: (activityId: 'a1', metric: 'time'),
+            b: (activityId: 'a2', metric: 'distance'),
+            days: 0,
+          ),
+        ),
+      ),
+    );
+    final tasks = await measure(
+      'Task-Statistik laden',
+      () => shown(taskStatsProvider),
+    );
+    await measure('Task-Statistik, 12 Monate zählen', () async {
+      for (var i = 0; i < 12; i++) {
+        final start = Period.month.shift(Period.month.startOf(today), -i);
+        for (final f in TaskFigure.values) {
+          tasks.byList(tasks.of(f, Period.month, start));
+        }
+      }
+    });
+    for (final q in exampleQueries) {
+      await measure('SQL: ${q.name}', () => query(store.db, q.sql).result);
+    }
     await measure('Papierkorb', () => trashOf(store.db));
     await store.setLocal('exportDir', dir.path);
     await store.setLocal('exportFormats', 'md csv json');
