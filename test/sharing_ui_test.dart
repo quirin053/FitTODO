@@ -168,6 +168,18 @@ void main() {
     await tester.tap(find.text('Bad'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Belohnung für'));
+    // Two lines of large text fit in.
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    await tester.pumpAndSettle();
+    final choice = find.textContaining('Wie eingestellt');
+    final box = find.ancestor(
+      of: choice,
+      matching: find.byType(DropdownButton<Pays?>),
+    );
+    expect(tester.getSize(choice).height, greaterThan(48));
+    expect(tester.getRect(box).bottom >= tester.getRect(choice).bottom, isTrue);
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilterChip, 'Anna'));
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(

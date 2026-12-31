@@ -133,12 +133,14 @@ SheetAction? shareItem(
   );
 }
 
-/// Goes through everything private in a shared profile.
+/// Goes through everything private in a shared profile. Says so if there is
+/// nothing, unless [quiet].
 Future<void> offerItems(
   BuildContext context,
   WidgetRef ref,
-  String space,
-) async {
+  String space, {
+  bool quiet = false,
+}) async {
   final tree = ref.read(treeProvider).within(space);
   final accounts = [
     for (final a in tree.ownAccounts)
@@ -148,7 +150,10 @@ Future<void> offerItems(
     for (final r in ref.read(rewardsProvider))
       if (tree.shows(r.profiles) && !tree.pays.containsKey(r.space)) r,
   ];
-  if (accounts.isEmpty && rewards.isEmpty) return;
+  if (accounts.isEmpty && rewards.isEmpty) {
+    if (!quiet) showMessage(context, 'Hier ist nichts Privates zum Freigeben');
+    return;
+  }
   final chosen = <String>{};
   var keep = true;
   final done = await showSheet<bool>(

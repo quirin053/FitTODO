@@ -170,6 +170,7 @@ class PeopleSection extends ConsumerWidget {
                     Expanded(
                       child: DropdownButton<Pays?>(
                         isExpanded: true,
+                        itemHeight: null, // large text needs two lines
                         underline: const SizedBox(),
                         value: task.pays,
                         items: [

@@ -127,7 +127,7 @@ Future<void> startSharing(
   );
   if (!done || !context.mounted) return;
   openSpace(context, id);
-  if (isProfile) await offerItems(context, ref, id);
+  if (isProfile) await offerItems(context, ref, id, quiet: true);
 }
 
 /// Takes part in what somebody else has shared.
