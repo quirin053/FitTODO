@@ -63,3 +63,39 @@ Level levelOf(double xp, double base, double factor) {
   }
   return (level: level, xp: max(0, xp), needed: needed);
 }
+
+/// When and how much reaching a level brings: [base] at [first], and more with
+/// each further step of [every] levels, by a factor, a fixed surcharge or both.
+typedef LevelSteps = ({
+  int first,
+  int every,
+  int? last,
+  double base,
+  double factor,
+  double surcharge,
+});
+
+extension LevelStepsAt on LevelSteps {
+  bool includes(int level) =>
+      level >= first &&
+      level <= (last ?? level) &&
+      (level - first) % max(1, every) == 0;
+
+  /// The first level above [level] that brings something, null for none.
+  int? after(int level) {
+    final step = max(1, every);
+    final next = level < first
+        ? first
+        : first + ((level - first) ~/ step + 1) * step;
+    return next <= (last ?? next) ? next : null;
+  }
+
+  /// What reaching [level] brings. Whole amounts stay whole.
+  double at(int level) {
+    final n = (level - first) / max(1, every);
+    // Steep factors would end in infinity.
+    final amount = (base * pow(factor, n) + surcharge * n).clamp(0.0, 1e9);
+    final whole = base == base.roundToDouble();
+    return whole ? amount.roundToDouble() : (amount * 100).round() / 100;
+  }
+}

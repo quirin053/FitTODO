@@ -432,6 +432,7 @@ class Store {
     RewardsCompanion() => db.rewards,
     PricesCompanion() => db.prices,
     PurchasesCompanion() => db.purchases,
+    LevelGainsCompanion() => db.levelGains,
     _ => throw ArgumentError(row),
   } as TableInfo).actualTableName;
 

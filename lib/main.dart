@@ -13,6 +13,7 @@ import 'data/devices.dart';
 import 'data/importer.dart';
 import 'data/goals.dart';
 import 'data/ledger.dart';
+import 'data/levels.dart';
 import 'data/places.dart';
 import 'data/prompts.dart';
 import 'data/providers.dart';
@@ -31,6 +32,7 @@ import 'ui/activity_page.dart';
 import 'ui/codes.dart';
 import 'ui/connections.dart';
 import 'ui/devices_page.dart';
+import 'ui/level_gains.dart';
 import 'ui/palette.dart';
 import 'ui/shell.dart';
 import 'ui/task_tile.dart';
@@ -109,14 +111,27 @@ class _AppState extends ConsumerState<App> {
       if (mounted) ref.read(publisher).run();
     }
 
+    Future<void> settleLevels() async {
+      if (!mounted) return;
+      final ups = await ref.read(levelLedger).settle();
+      final overlay = navigatorKey.currentState?.overlay;
+      if (ups.isNotEmpty && mounted && overlay != null) {
+        showLevelUps(overlay, ups);
+      }
+    }
+
     // Reactions to data, whether it was changed here or on another device.
     ref
       ..listenManual(treeProvider, (_, _) async {
         await ref.read(taskActions).settle();
         await ref.read(recurrence).run();
         await ref.read(ledgerProvider).settleGoals();
+        // Skills and profiles decide about levels as well.
+        await settleLevels();
         publish();
       })
+      ..listenManual(balancesProvider, (_, _) => settleLevels())
+      ..listenManual(levelGainsProvider, (_, _) => settleLevels())
       ..listenManual(profileProvider, (_, _) => publish())
       ..listenManual(sessionsProvider, (_, _) => publish())
       ..listenManual(routinesProvider, (_, _) => publish())

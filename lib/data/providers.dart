@@ -54,10 +54,13 @@ final showCharacterProvider = Provider(
   (ref) => ref.watch(settingsProvider).value?['character'] != '0',
 );
 
-/// Experience of new tasks.
-final defaultXpProvider = Provider(
-  (ref) =>
-      int.tryParse(ref.watch(settingsProvider).value?['defaultXp'] ?? '') ?? 10,
+/// Experience of new tasks in a profile. The setting is from before there were
+/// standard tasks and counts until there is one.
+final defaultXpProvider = Provider.family<double, String>(
+  (ref, profile) =>
+      ref.watch(treeProvider).standardIn(profile)?.fullXp ??
+      double.tryParse(ref.watch(settingsProvider).value?['defaultXp'] ?? '') ??
+      10,
 );
 
 /// Names are given in the settings, until then the id has to do.

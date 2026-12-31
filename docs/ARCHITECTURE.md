@@ -35,6 +35,8 @@ Stand: 29.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf
 | Auslöser | Ort, NFC-Tag, Code, Zeitplan oder Hand, startet ein Template. Ein Ort an einem Task erinnert nur | `Source`, `PlaceTrigger` |
 | Code | QR- oder Barcode, der etwas auslöst | `Codes`, `CodeActions` |
 | Vorgaben | Vorlage, die neue Tasks einer Liste ausfüllt | `TaskList.defaultsId`, `Tree.defaultsOf` |
+| Standard Task | Vorlage, die alle übrigen neuen Tasks eines Profils ausfüllt | `Profile.defaultsId`, `Tree.standardIn` |
+| Level-Up-Belohnung | Was neue Level bringen, mit Schritten und Skalierung | `LevelGain`, `LevelSteps`, `LevelLedger` |
 | Eingang | Textdateien im Sync-Ordner, deren Zeilen Tasks werden | `Inbox` |
 | Verbindung | Fest eingebaute Datenquelle, je Gerät verbunden | `Connector` |
 | Messwert | Ein Training oder die Summen eines Tages, wie der Dienst sie liefert | `Reading` |
@@ -120,7 +122,7 @@ erDiagram
 |---|---|
 | `sessions`, `settings` | Laufendes Tracking mit Ende der Satzpause, `reward_id` bei der Zeit eines Rewards, gemeinsame Einstellungen |
 | `routines`, `routine_steps` | Runden, Vorlauf und Rundenpause, dazu je Schritt Activity (leer = nur Zeit), Sätze, Sekunden (leer = bis man weitertippt) und Pause |
-| `profiles` | Name, Symbol und Farbe. Das Standardprofil `main` gibt es immer |
+| `profiles` | Name, Symbol, Farbe und mit `defaults_id` der Standard Task. Das Standardprofil `main` gibt es immer |
 | `links` | Zuordnung mit der ID `garmin:running.distance` zu Activity und Metrik |
 | `task_parents` | Weitere Elternteile neben `parent_id`, die ID `<Task>:<Elternteil>` verhindert doppelte |
 | `codes` | Die ID ist der Inhalt des Codes, `target` das Ziel wie `start/<template>` |
@@ -129,6 +131,7 @@ erDiagram
 | `views`, `triggers` | Gespeicherte Filter, Auslöse-Protokoll je Gerät |
 | `accounts`, `yields`, `bookings` | Währungen und Skills, Erträge, Buchungen |
 | `rewards`, `prices`, `purchases` | Shop und Inventar. `seconds` ist die Laufzeit eines Rewards, `activity_id` die Activity, für die sie zählt |
+| `level_gains` | Level-Up-Belohnung für das Gesamtlevel, jeden Skill (`kind`) oder einen (`skill_id`). Bringt `amount` einer Währung (`account`) oder Stück eines Rewards (`reward_id`). `since` ist der Zeitpunkt, ab dem erreichte Level zählen |
 | `goals` | `value` (mindestens, 0 = ohne) und `most` (höchstens, leer = ohne) je Activity, Metrik und Zeitraum. `xp` und Erträge mit der ID des Goals als Träger sind die Belohnung, `reward_from` der erste Tag, ab dem sie gilt. `counts` zählt statt einer Menge Einträge oder Tage, dann ist `metric_id` leer. Ohne `activity_id` gilt das Goal für `activities` (IDs mit Leerzeichen) und den Ordner in `folder_id` und hat ein eigenes `profile`. `tag_id` lässt nur Einträge mit diesem Tag zählen |
 | `breaks` | Auszeiten: erster und letzter Tag (beide zählen mit), Name, Profile |
 | `places`, `place_triggers` | Orte und was an ihnen passiert. `template_id` ist ein Template, das ausgelöst wird, oder ein Task, der erinnert. Mit `pass_on` löst das Template nicht aus, sondern gibt den Ort an seine Tasks weiter |
@@ -189,6 +192,8 @@ erDiagram
 
 **Vorgaben je Liste** sind eine Vorlage, auf die nur die Liste verweist. Sie erscheint in keiner Auswahl und gilt, wenn weder Vorlage noch Elternteil angegeben ist. Verschwindet die Liste, verschwindet sie mit. Unterlisten ohne eigene nutzen die der nächsten Liste darüber (`Tree.defaultsOf`). Eigene ersetzen diese ganz und beginnen als Kopie davon.
 
+**Standard Task** ist dasselbe für ein ganzes Profil. Er gilt, wenn es weder Vorlage noch Vorgaben noch Elternteil gibt (`Tree.fillerOf`). Ohne eigenen gilt der des Standardprofils. Weil er am wenigsten über den Task weiß, gehen Tag und Liste der Ansicht vor, anders als bei Vorlagen und Vorgaben. Vor dem ersten Standard Task zählt noch die alte Einstellung `defaultXp`.
+
 **Auslöser**
 - Ein Ort legt nichts an, solange eine Instanz offen ist (außer bei „stapeln“) oder der Ort in den letzten 15 Minuten schon ausgelöst hat. An der Grenze eines Umkreises springt die Position hin und her.
 - Kommen zwei Handys gemeinsam an, entsteht trotzdem ein Task: Seine ID hängt an der angefangenen Viertelstunde, und er wird als automatische Änderung geschrieben. Nur wenn beide knapp vor und nach einer Viertelstunde auslösen, ohne sich abzugleichen, werden es zwei.
@@ -205,6 +210,7 @@ erDiagram
 - **Tags** haben Erträge wie Activities, mit der ID des Tags als Träger. Sie kommen bei einem Eintrag zu denen der Activity dazu. Gezählt werden die Tags des Eintrags, nicht die an der Activity angebotenen.
 - **Rewards mit Laufzeit:** Einlösen schreibt den Verbrauch und eine laufende Sitzung mit `reward_id` in einer Änderung, „Rückgängig“ nimmt beides zurück. Ohne Activity hinterlässt die Sitzung keinen Eintrag.
 - **Goals** buchen je eingehaltenem Zeitraum unter `<Goal>@<erster Tag>`. Ohne Obergrenze sofort, wenn der Wert nur wachsen kann (Summe, Höchstwert), sonst nach Ende des Zeitraums. Ändert sich ein Eintrag, folgt die Buchung. Ändert sich das Goal oder seine Belohnung, gilt das ab dem laufenden Zeitraum, Früheres bleibt.
+- **Level-Up-Belohnungen** buchen je Level unter `<Belohnung>@<Skill oder Profil>@<Level>`, ein Reward liegt als Kauf mit dieser ID und einer Nummer im Inventar. So gibt es jedes Level auch auf mehreren Geräten nur einmal. Gezählt werden die Level zwischen dem Stand bei `since` (Summe der Buchungen bis dahin) und dem jetzigen. Fällt das Level darunter, folgt die Buchung. Jede Änderung an der Belohnung oder an der Levelkurve setzt `since` neu, Früheres bleibt dann, wie es ist. Gelesen wird alles in einem Zug aus der Datenbank, denn halb geladene Daten sähen aus wie verlorene Level.
 - **Kredit** ist nur eine Grenze beim Kaufen. Der Stand bleibt die Summe der Buchungen und darf negativ sein. Zinsen gibt es nicht.
 - Die XP eines Tasks teilen sich seine Skills gleichmäßig. Ohne eigenen gelten die Skills, für die seine Tags etwas einbringen, sonst zählen sie nur für das Gesamtlevel.
 - Shop und Inventar teilen sich die Reihenfolge (`rewards.sort`). Beim Umsortieren ändert sich nur das bewegte Element, solange zwischen den Nachbarn Platz ist (`resort`). So überschreiben sich zwei Geräte kaum. Listen, Ansichten, Activities, Routinen und Ordner machen es mit ihrem `sort` genauso.

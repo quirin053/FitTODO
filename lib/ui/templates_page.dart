@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/dates.dart';
+import '../core/units.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
 import '../data/quick_tasks.dart';
@@ -23,7 +24,9 @@ SheetAction defaultsAction(BuildContext context, WidgetRef ref, TaskList list) {
     'Vorgaben für neue Tasks …',
     () => openDefaults(context, ref, list),
     hint: above == null
-        ? 'Priorität, Termine, Tags, Skills, XP und mehr'
+        ? tree.standardIn(list.profile) == null
+              ? 'Priorität, Termine, Tags, Skills, XP und mehr'
+              : 'Bisher der Standard Task, danach eigene'
         : 'Bisher die von „${above.name}“, danach eigene',
   );
 }
@@ -44,10 +47,19 @@ SheetAction? removeDefaultsAction(
   final tree = ref.read(treeProvider);
   if (tree.ownDefaultsOf(list.id) == null) return null;
   final above = _aboveWithDefaults(tree, list);
-  return SheetAction(Icons.playlist_remove, 'Vorgaben entfernen', () async {
-    final change = await ref.read(taskActions).removeDefaults(list);
-    if (context.mounted) showUndo(context, 'Vorgaben entfernt', change);
-  }, hint: above == null ? null : 'Dann gelten die von „${above.name}“');
+  return SheetAction(
+    Icons.playlist_remove,
+    'Vorgaben entfernen',
+    () async {
+      final change = await ref.read(taskActions).removeDefaults(list);
+      if (context.mounted) showUndo(context, 'Vorgaben entfernt', change);
+    },
+    hint: above != null
+        ? 'Dann gelten die von „${above.name}“'
+        : tree.standardIn(list.profile) != null
+        ? 'Dann gilt der Standard Task'
+        : null,
+  );
 }
 
 /// What new tasks of [list] start with.
@@ -60,6 +72,58 @@ Future<void> openDefaults(
   final navigator = Navigator.of(context);
   final id = await ref.read(taskActions).defaultsOf(list);
   if (navigator.mounted) openTask(navigator.context, id);
+}
+
+/// Opens what every new task of the present profile starts with. A long press
+/// goes back to how it was before there was one.
+class StandardTaskTile extends ConsumerWidget {
+  const StandardTaskTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tree = ref.watch(treeProvider), profile = ref.watch(profileProvider);
+    final own = tree.ownStandardOf(profile);
+    final name = tree.profiles.where((p) => p.id == profile).firstOrNull?.name;
+    final main = tree.profiles
+        .where((p) => p.id == mainProfile)
+        .firstOrNull
+        ?.name;
+    final actions = ref.read(taskActions);
+    return HoldAction(
+      own == null
+          ? null
+          : () => showSheet<void>(
+              context,
+              title: 'Standard Task',
+              builder: (_) =>
+                  SheetAction(Icons.restart_alt, 'Zurücksetzen', () async {
+                    final change = await actions.removeStandard(profile);
+                    if (context.mounted) {
+                      showUndo(context, 'Standard Task zurückgesetzt', change);
+                    }
+                  }),
+            ),
+      (menu) => ListTile(
+        leading: const Icon(Icons.playlist_add_check),
+        title: const Text('Standard Task'),
+        subtitle: Text(
+          own == null && tree.standardIn(profile) != null
+              ? 'Bisher der von „$main“, danach ein eigener'
+              : tree.profiles.length > 1
+              ? 'Womit neue Tasks in „$name“ beginnen'
+              : 'Womit neue Tasks beginnen',
+        ),
+        trailing: Text(
+          '${formatNumber(ref.watch(defaultXpProvider(profile)))} XP',
+        ),
+        onTap: () async {
+          final id = await actions.standardOf(profile);
+          if (context.mounted) openTask(context, id);
+        },
+        onLongPress: menu,
+      ),
+    );
+  }
 }
 
 /// Templates grouped by what triggers them, all of them or those of a list.
@@ -85,8 +149,12 @@ class TemplatesPage extends ConsumerWidget {
     ];
     Widget tile(Task t, [Widget? handle]) => Padding(
       key: ValueKey(t.id),
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: TaskTile(t, listId: listId, handle: handle),
+    );
+    Widget title(String text) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: SectionTitle(text),
     );
     return Scaffold(
       appBar: AppBar(
@@ -102,21 +170,32 @@ class TemplatesPage extends ConsumerWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: templates.isEmpty
-              ? EmptyHint(
-                  Icons.copy_all_outlined,
-                  listId == null
-                      ? 'Vorlagen entstehen, wenn du einen Task wiederholst '
-                            'oder als Vorlage speicherst.'
-                      : 'Lege unten rechts eine Vorlage für diese Liste an, '
-                            'etwa einen Laden. Sie erscheint dann als Knopf '
-                            'über dem Eingabefeld.',
-                )
+              ? listId == null
+                    ? const Column(
+                        children: [
+                          _StandardCard(),
+                          Expanded(
+                            child: EmptyHint(
+                              Icons.copy_all_outlined,
+                              'Vorlagen entstehen, wenn du einen Task '
+                              'wiederholst oder als Vorlage speicherst.',
+                            ),
+                          ),
+                        ],
+                      )
+                    : const EmptyHint(
+                        Icons.copy_all_outlined,
+                        'Lege unten rechts eine Vorlage für diese Liste an, '
+                        'etwa einen Laden. Sie erscheint dann als Knopf '
+                        'über dem Eingabefeld.',
+                      )
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
+                  padding: const EdgeInsets.only(bottom: 96),
                   children: [
-                    if (timed.isNotEmpty) const SectionTitle('Zeitlich'),
+                    if (listId == null) const _StandardCard(),
+                    if (timed.isNotEmpty) title('Zeitlich'),
                     for (final t in timed) tile(t),
-                    if (manual.isNotEmpty) const SectionTitle('Von Hand'),
+                    if (manual.isNotEmpty) title('Von Hand'),
                     ReorderableListView(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
@@ -152,6 +231,16 @@ class TemplatesPage extends ConsumerWidget {
   }
 }
 
+class _StandardCard extends StatelessWidget {
+  const _StandardCard();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
+    child: Card(child: StandardTaskTile()),
+  );
+}
+
 void openTemplates(BuildContext context, {String? listId}) => Navigator.push(
   context,
   MaterialPageRoute<void>(builder: (_) => TemplatesPage(listId: listId)),
@@ -174,13 +263,7 @@ Future<void> newTemplate(
   if (name == null || name.trim().isEmpty) return;
   final (id, _) = await ref
       .read(taskActions)
-      .add(
-        TasksCompanion(
-          label: Value(name.trim()),
-          isTemplate: const Value(true),
-        ),
-        lists: {?listId},
-      );
+      .addTemplate(TasksCompanion(label: Value(name.trim())), lists: {?listId});
   if (context.mounted) openTask(context, id);
 }
 

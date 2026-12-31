@@ -30,13 +30,16 @@ final balancesProvider = StreamProvider((ref) {
 });
 
 /// Experience for the second level and how much each further one takes.
-final curveProvider = Provider((ref) {
-  final s = ref.watch(settingsProvider).value ?? const {};
-  return (
-    base: double.tryParse(s['levelBase'] ?? '') ?? 100,
-    factor: double.tryParse(s['levelFactor'] ?? '') ?? 1.2,
-  );
-});
+typedef Curve = ({double base, double factor});
+
+Curve curveOf(Map<String, String> settings) => (
+  base: double.tryParse(settings['levelBase'] ?? '') ?? 100,
+  factor: double.tryParse(settings['levelFactor'] ?? '') ?? 1.2,
+);
+
+final curveProvider = Provider(
+  (ref) => curveOf(ref.watch(settingsProvider).value ?? const {}),
+);
 
 final _levelProvider = Provider.family<Level, double>((ref, xp) {
   final curve = ref.watch(curveProvider);
@@ -51,7 +54,13 @@ final skillLevelProvider = Provider.family<Level, String>(
 /// Level of the character: all experience of the present profile together.
 final totalLevelProvider = Provider<Level>((ref) {
   final balances = ref.watch(balancesProvider).value ?? const {};
-  final tree = ref.watch(hereProvider);
+  return ref.watch(
+    _levelProvider(experienceIn(ref.watch(hereProvider), balances)),
+  );
+});
+
+/// All experience in the profile of [tree].
+double experienceIn(Tree tree, Map<String, double> balances) {
   bool counts(String account) => switch (account.split(':')) {
     ['xp'] => tree.profile == mainProfile,
     ['xp', final profile] => tree.home(profile) == tree.profile,
@@ -59,16 +68,12 @@ final totalLevelProvider = Provider<Level>((ref) {
       (a) => a.id == account && a.kind == AccountKind.skill,
     ),
   };
-  return ref.watch(
-    _levelProvider(
-      [
-        0.0,
-        for (final MapEntry(:key, :value) in balances.entries)
-          if (counts(key)) value,
-      ].reduce((a, b) => a + b),
-    ),
-  );
-});
+  return [
+    0.0,
+    for (final MapEntry(:key, :value) in balances.entries)
+      if (counts(key)) value,
+  ].reduce((a, b) => a + b);
+}
 
 /// A reward as the shop shows it now.
 class Offer {
@@ -79,7 +84,7 @@ class Offer {
   /// By account.
   final Map<String, Pricing> prices;
 
-  /// Times of all purchases.
+  /// Times of all purchases. Gifts are none.
   final List<int> sold;
   final int _now;
 
@@ -150,7 +155,7 @@ final offersProvider = Provider((ref) {
           },
           [
             for (final p in rows.purchases)
-              if (p.rewardId == r.id) p.at,
+              if (p.rewardId == r.id && !p.isGift) p.at,
           ],
           now,
         ),

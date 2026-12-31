@@ -138,7 +138,7 @@ Unten, in breiten Fenstern links, liegen fünf Bereiche:
 | **Heute** | Geplantes, Fälliges, Überfälliges und von Hand Hinzugefügtes. Oben stehen Level und Guthaben |
 | **Listen** | Demnächst, Alle offenen, Ohne Liste, Erledigt, Vorlagen, eigene Ansichten und Listen |
 | **Activities** | Alles Trackbare mit den Werten von heute und Goals, darunter Goals über mehrere Activities und die Routinen, oben rechts der Zeitraum der Werte und die [Auswertung](#auswertung) |
-| **Belohnung** | Inventar, Shop, Skills und Währungen |
+| **Belohnung** | Inventar, Shop, Level-Up-Belohnungen, Skills und Währungen |
 | **Mehr** | Abgleich, Daten, Einstellungen, Verbindungen, Berechtigungen, Diagnose |
 
 Solange etwas getrackt wird, steht oben auf jeder Seite die Sitzungsleiste. Nach den meisten Änderungen erscheint unten kurz „Rückgängig“.
@@ -158,7 +158,7 @@ Swipe und langes Tippen haben oft keinen sichtbaren zweiten Weg. Ein Rechtsklick
 | Routine | Starten | Löschen, Einträge bleiben |
 | Reward im Shop | Kaufen | Löschen |
 | Reward im Inventar | Einlösen, startet auch seine Laufzeit | – |
-| Skill, Währung | – | Löschen |
+| Skill, Währung, Level-Up-Belohnung | – | Löschen |
 | Eintrag, Goal, Abfrage, Schritt einer Routine, Auszeit, Ort, Ort als Auslöser an einer Vorlage, Profil | – | Löschen (das Standardprofil bleibt) |
 | Diagramm im Verlauf und unter „Tasks“ der [Auswertung](#auswertung) | Frühere Zeiträume | Spätere Zeiträume |
 | Zeitachse, Jahresübersicht | Tag oder Jahr davor | Tag oder Jahr danach |
@@ -182,7 +182,9 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 | Metrik auf der Seite einer Activity | Metrik selbst bearbeiten. Kurzes Tippen ändert Einheit, Modus und Tasten für diese Activity, dazu „In Sätzen tracken“ und die Satzpause |
 | Tag | Überall umbenennen, umfärben oder löschen, dazu sein Ertrag |
 | Reward im Shop | Bearbeiten, Ordner, Profile |
-| Reward im Inventar | Letzten Kauf zurückgeben |
+| Reward im Inventar | Letzten Kauf zurückgeben. Geschenke aus einem Level Up lassen sich nicht zurückgeben |
+| Level-Up-Belohnung | Bearbeiten, Profile |
+| Standard Task unter „Mehr“ oder „Vorlagen“ | Zurücksetzen |
 | Skill, Währung | Umbenennen, Profile, bei Skills auch Ordner, bei Währungen Kredit |
 | Profilsymbol oben links | Zum nächsten Profil wechseln. Kurzes Tippen zeigt alle |
 | Task oder Vorlage in der Befehlspalette | Aktionsmenü, statt zu öffnen |
@@ -324,6 +326,16 @@ Vorlagen füllen neue Tasks aus. Beispiel Einkaufsliste mit einer Vorlage je Lad
 - Der neue Task steht für sich. Änderst du die Vorlage später, bleibt er, wie er ist.
 - Löst ein Ort, ein NFC-Tag oder ein Zeitplan eine Vorlage ohne Titel aus, heißt der Task wie die Vorlage.
 
+#### Standard Task
+
+Unter „Mehr“ → „Standard Task“ oder ganz oben unter „Vorlagen“ legst du einmal fest, womit jeder neue Task beginnt: Priorität, Termine, Dauer, Erinnerung, Ort, Liste, Tags, Subtasks, Ziele, XP, Skills und Währungen. Er ersetzt die frühere Einstellung „XP für neue Tasks“, dein Wert von dort ist übernommen.
+
+- Was gilt, steht beim Tippen über dem Eingabefeld. Es zählt immer das Genauere: Eingetipptes, dann eine gewählte Vorlage, dann die Vorgaben der Liste, zuletzt der Standard Task. Vorlage und Vorgaben ersetzen ihn ganz.
+- Neue Vorlagen und neue Vorgaben einer Liste beginnen als Kopie davon. Vorhandene ändern sich nicht.
+- Die geöffnete Ansicht geht vor: In „Heute“ angelegte Tasks sind für heute geplant, und in einer Liste landen sie nur dort, auch wenn der Standard Task etwas anderes sagt.
+- Subtasks bekommen weiterhin nur die halben XP ihres Elternteils.
+- Jedes Profil kann einen eigenen haben. Bis dahin gilt der des Standardprofils, ohne Listen, Skills und Währungen, die es im anderen Profil nicht gibt.
+
 #### Vorgaben je Liste
 
 Sollen alle neuen Tasks einer Liste gleich beginnen, halte sie gedrückt und wähle „Vorgaben für neue Tasks …“. Was du auf der Seite einstellst, gilt ohne weiteren Knopf für jeden neuen Task dieser Liste: Priorität, Termine, Tags, Subtasks, Ziele, XP, Skills und Währungen. Was davon gilt, steht beim Tippen über dem Eingabefeld. Eingetipptes und eine gewählte Vorlage gehen vor. „Vorgaben entfernen“ steht danach im selben Menü. In der geöffneten Liste erreichst du die Vorgaben auch über „Ansicht anpassen“ (Regler oben rechts). Unterlisten übernehmen die Vorgaben der nächsten Liste darüber. Öffnest du die Vorgaben einer Unterliste, bekommt sie eine eigene Kopie davon, die du ändern kannst. Spätere Änderungen an der Elternliste gelten dort nicht mehr, bis du „Vorgaben entfernen“ wählst.
@@ -429,13 +441,22 @@ Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne K�
 
 **Ertrag je Tag:** Halte ein Tag gedrückt, um ihm einen Ertrag zu geben, etwa 1 XP pro Minute für den Skill „Mathe“. Er kommt zum Ertrag der Activity dazu, wenn der Eintrag das Tag trägt. Tasks ohne eigenen Skill geben ihre XP den Skills ihrer Tags.
 
+**Level-Up-Belohnungen:** Über das Plus unter „Belohnung“ oder langes Tippen auf einen Skill legst du fest, was ein neues Level bringt: einen Betrag einer Währung oder einen Reward, der dann im Inventar liegt.
+
+- Sie gelten für das Gesamtlevel, für einen Skill oder für jeden Skill einzeln. Mehrere nebeneinander zählen zusammen.
+- **Skalieren:** „Faktor“ und „Aufschlag“ wirken je Schritt. 10 Münzen mit Faktor 1,1 ergeben 10, 11, 12, 13 und so weiter. Die nächsten Beträge stehen im Fenster.
+- „Ab Level“, „Alle … Level“ und „Bis Level“ schränken ein, etwa alle 5 Level ein Kinoabend. Mit gleichem „Ab“ und „Bis“ gibt es sie genau einmal.
+- Sie zählt ab dem Speichern. „Auch für schon erreichte Level“ zahlt die früheren nach, jedes nur einmal.
+- Fällt ein Level wieder, etwa weil du einen Task wieder öffnest, wird die Belohnung zurückgenommen. Eingelöste Rewards bleiben. Änderst du die Belohnung oder die Levelkurve, bleibt alles bisher Erhaltene.
+- Geschenkte Rewards erhöhen den Preis im Shop nicht und verbrauchen keine Stückzahl.
+
 **Kleine Beträge:** XP und Währungen gehen auch mit Nachkommastellen, etwa 0,005 XP je Schritt. Sie zählen sofort. Im Verlauf eines Skills oder einer Währung steht aber erst etwas, wenn 1 zusammengekommen ist.
 
 **Kredit:** Halte eine Währung gedrückt und lege unter „Kredit …“ fest, wie weit sie beim Kaufen unter null fallen darf. Neue Erträge gleichen die Schulden aus. Zinsen gibt es nicht.
 
 **Sortieren** (Pfeile oben rechts) zeigt überall Griffe:
 
-- „Bereiche“ legt fest, in welcher Reihenfolge Inventar, Shop, Skills und Währungen erscheinen.
+- „Bereiche“ legt fest, in welcher Reihenfolge Inventar, Shop, Level Up, Skills und Währungen erscheinen.
 - Rewards, Skills und Währungen ziehst du an ihren Platz. Das Inventar folgt derselben Reihenfolge wie der Shop.
 - Unter einem Ordner abgelegt, landet ein Element darin, unter „Ohne Ordner“ verlässt es ihn. Ordner selbst lassen sich auch ziehen.
 - Neben dem Level stehen nur die ersten drei Währungen.
@@ -477,7 +498,7 @@ Der Preis kann je Kauf um einen Faktor oder festen Aufschlag steigen und ohne K�
 | Restzeit ansagen bei | 1 min und 10 s |
 | Leiser-Taste im Trainingsmodus | Satz fertig |
 | Schnelleingabe (Android) | Aus, gilt nur für dieses Gerät |
-| XP für neue Tasks | 10 |
+| Standard Task | 10 XP, sonst leer. Langes Tippen setzt ihn zurück |
 | Belohnungen → Erweitert | Levelkurve ändern, XP von Hand anpassen |
 
 ## Abgleich und Backup

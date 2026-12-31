@@ -197,6 +197,27 @@ class TaskPage extends ConsumerWidget {
                     ),
                   ),
                 )
+              else if (tree.profileWithStandard(id) case final profile?)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.playlist_add_check),
+                    title: Text(
+                      tree.profiles.length == 1
+                          ? 'Gilt für alle neuen Tasks'
+                          : 'Gilt für alle neuen Tasks in „${profile.name}“',
+                    ),
+                    subtitle: Text(
+                      [
+                        if (profile.id == mainProfile &&
+                            tree.profiles.length > 1)
+                          'Auch in Profilen ohne eigenen Standard Task.',
+                        'Listen mit eigenen Vorgaben und Vorlagen ersetzen '
+                            'ihn. Was du beim Anlegen selbst angibst, geht '
+                            'vor.',
+                      ].join(' '),
+                    ),
+                  ),
+                )
               else if (task.isTemplate && path.isEmpty)
                 _Template(task),
               _Details(task),
@@ -372,8 +393,7 @@ class _Details extends ConsumerWidget {
                     onSelected: (on) =>
                         actions.update(task, TasksCompanion(listed: Value(on))),
                   ),
-                if (tree.parentOf(task) == null &&
-                    tree.listWithDefaults(task.id) == null)
+                if (tree.parentOf(task) == null && !tree.isDefaults(task.id))
                   InputChip(
                     avatar: const Icon(Icons.repeat, size: 18),
                     label: Text(

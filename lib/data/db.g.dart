@@ -13744,6 +13744,891 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
   }
 }
 
+class $LevelGainsTable extends LevelGains
+    with TableInfo<$LevelGainsTable, LevelGain> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LevelGainsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _profilesMeta = const VerificationMeta(
+    'profiles',
+  );
+  @override
+  late final GeneratedColumn<String> profiles = GeneratedColumn<String>(
+    'profiles',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(mainProfile),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<LevelKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('total'),
+      ).withConverter<LevelKind>($LevelGainsTable.$converterkind);
+  static const VerificationMeta _skillIdMeta = const VerificationMeta(
+    'skillId',
+  );
+  @override
+  late final GeneratedColumn<String> skillId = GeneratedColumn<String>(
+    'skill_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accountMeta = const VerificationMeta(
+    'account',
+  );
+  @override
+  late final GeneratedColumn<String> account = GeneratedColumn<String>(
+    'account',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _rewardIdMeta = const VerificationMeta(
+    'rewardId',
+  );
+  @override
+  late final GeneratedColumn<String> rewardId = GeneratedColumn<String>(
+    'reward_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _factorMeta = const VerificationMeta('factor');
+  @override
+  late final GeneratedColumn<double> factor = GeneratedColumn<double>(
+    'factor',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _surchargeMeta = const VerificationMeta(
+    'surcharge',
+  );
+  @override
+  late final GeneratedColumn<double> surcharge = GeneratedColumn<double>(
+    'surcharge',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _firstLevelMeta = const VerificationMeta(
+    'firstLevel',
+  );
+  @override
+  late final GeneratedColumn<int> firstLevel = GeneratedColumn<int>(
+    'first_level',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(2),
+  );
+  static const VerificationMeta _everyMeta = const VerificationMeta('every');
+  @override
+  late final GeneratedColumn<int> every = GeneratedColumn<int>(
+    'every',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _lastLevelMeta = const VerificationMeta(
+    'lastLevel',
+  );
+  @override
+  late final GeneratedColumn<int> lastLevel = GeneratedColumn<int>(
+    'last_level',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sinceMeta = const VerificationMeta('since');
+  @override
+  late final GeneratedColumn<int> since = GeneratedColumn<int>(
+    'since',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _sortMeta = const VerificationMeta('sort');
+  @override
+  late final GeneratedColumn<double> sort = GeneratedColumn<double>(
+    'sort',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    profiles,
+    kind,
+    skillId,
+    account,
+    rewardId,
+    amount,
+    factor,
+    surcharge,
+    firstLevel,
+    every,
+    lastLevel,
+    since,
+    sort,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'level_gains';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LevelGain> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('profiles')) {
+      context.handle(
+        _profilesMeta,
+        profiles.isAcceptableOrUnknown(data['profiles']!, _profilesMeta),
+      );
+    }
+    if (data.containsKey('skill_id')) {
+      context.handle(
+        _skillIdMeta,
+        skillId.isAcceptableOrUnknown(data['skill_id']!, _skillIdMeta),
+      );
+    }
+    if (data.containsKey('account')) {
+      context.handle(
+        _accountMeta,
+        account.isAcceptableOrUnknown(data['account']!, _accountMeta),
+      );
+    }
+    if (data.containsKey('reward_id')) {
+      context.handle(
+        _rewardIdMeta,
+        rewardId.isAcceptableOrUnknown(data['reward_id']!, _rewardIdMeta),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('factor')) {
+      context.handle(
+        _factorMeta,
+        factor.isAcceptableOrUnknown(data['factor']!, _factorMeta),
+      );
+    }
+    if (data.containsKey('surcharge')) {
+      context.handle(
+        _surchargeMeta,
+        surcharge.isAcceptableOrUnknown(data['surcharge']!, _surchargeMeta),
+      );
+    }
+    if (data.containsKey('first_level')) {
+      context.handle(
+        _firstLevelMeta,
+        firstLevel.isAcceptableOrUnknown(data['first_level']!, _firstLevelMeta),
+      );
+    }
+    if (data.containsKey('every')) {
+      context.handle(
+        _everyMeta,
+        every.isAcceptableOrUnknown(data['every']!, _everyMeta),
+      );
+    }
+    if (data.containsKey('last_level')) {
+      context.handle(
+        _lastLevelMeta,
+        lastLevel.isAcceptableOrUnknown(data['last_level']!, _lastLevelMeta),
+      );
+    }
+    if (data.containsKey('since')) {
+      context.handle(
+        _sinceMeta,
+        since.isAcceptableOrUnknown(data['since']!, _sinceMeta),
+      );
+    }
+    if (data.containsKey('sort')) {
+      context.handle(
+        _sortMeta,
+        sort.isAcceptableOrUnknown(data['sort']!, _sortMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LevelGain map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LevelGain(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      profiles: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}profiles'],
+      )!,
+      kind: $LevelGainsTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      skillId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}skill_id'],
+      ),
+      account: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account'],
+      ),
+      rewardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reward_id'],
+      ),
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      )!,
+      factor: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}factor'],
+      )!,
+      surcharge: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}surcharge'],
+      )!,
+      firstLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}first_level'],
+      )!,
+      every: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}every'],
+      )!,
+      lastLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_level'],
+      ),
+      since: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}since'],
+      )!,
+      sort: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sort'],
+      )!,
+    );
+  }
+
+  @override
+  $LevelGainsTable createAlias(String alias) {
+    return $LevelGainsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<LevelKind, String, String> $converterkind =
+      const EnumNameConverter<LevelKind>(LevelKind.values);
+}
+
+class LevelGain extends DataClass implements Insertable<LevelGain> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String profiles;
+  final LevelKind kind;
+  final String? skillId;
+  final String? account;
+  final String? rewardId;
+
+  /// What the first level brings, and how that grows with each further one,
+  /// see `LevelSteps`.
+  final double amount;
+  final double factor;
+  final double surcharge;
+
+  /// From [firstLevel] on every so many levels, up to [lastLevel].
+  final int firstLevel;
+  final int every;
+  final int? lastLevel;
+
+  /// Levels reached before (UTC milliseconds) were settled under other terms.
+  final int since;
+  final double sort;
+  const LevelGain({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.profiles,
+    required this.kind,
+    this.skillId,
+    this.account,
+    this.rewardId,
+    required this.amount,
+    required this.factor,
+    required this.surcharge,
+    required this.firstLevel,
+    required this.every,
+    this.lastLevel,
+    required this.since,
+    required this.sort,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['profiles'] = Variable<String>(profiles);
+    {
+      map['kind'] = Variable<String>(
+        $LevelGainsTable.$converterkind.toSql(kind),
+      );
+    }
+    if (!nullToAbsent || skillId != null) {
+      map['skill_id'] = Variable<String>(skillId);
+    }
+    if (!nullToAbsent || account != null) {
+      map['account'] = Variable<String>(account);
+    }
+    if (!nullToAbsent || rewardId != null) {
+      map['reward_id'] = Variable<String>(rewardId);
+    }
+    map['amount'] = Variable<double>(amount);
+    map['factor'] = Variable<double>(factor);
+    map['surcharge'] = Variable<double>(surcharge);
+    map['first_level'] = Variable<int>(firstLevel);
+    map['every'] = Variable<int>(every);
+    if (!nullToAbsent || lastLevel != null) {
+      map['last_level'] = Variable<int>(lastLevel);
+    }
+    map['since'] = Variable<int>(since);
+    map['sort'] = Variable<double>(sort);
+    return map;
+  }
+
+  LevelGainsCompanion toCompanion(bool nullToAbsent) {
+    return LevelGainsCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      profiles: Value(profiles),
+      kind: Value(kind),
+      skillId: skillId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(skillId),
+      account: account == null && nullToAbsent
+          ? const Value.absent()
+          : Value(account),
+      rewardId: rewardId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rewardId),
+      amount: Value(amount),
+      factor: Value(factor),
+      surcharge: Value(surcharge),
+      firstLevel: Value(firstLevel),
+      every: Value(every),
+      lastLevel: lastLevel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastLevel),
+      since: Value(since),
+      sort: Value(sort),
+    );
+  }
+
+  factory LevelGain.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LevelGain(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      profiles: serializer.fromJson<String>(json['profiles']),
+      kind: $LevelGainsTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      skillId: serializer.fromJson<String?>(json['skillId']),
+      account: serializer.fromJson<String?>(json['account']),
+      rewardId: serializer.fromJson<String?>(json['rewardId']),
+      amount: serializer.fromJson<double>(json['amount']),
+      factor: serializer.fromJson<double>(json['factor']),
+      surcharge: serializer.fromJson<double>(json['surcharge']),
+      firstLevel: serializer.fromJson<int>(json['firstLevel']),
+      every: serializer.fromJson<int>(json['every']),
+      lastLevel: serializer.fromJson<int?>(json['lastLevel']),
+      since: serializer.fromJson<int>(json['since']),
+      sort: serializer.fromJson<double>(json['sort']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'profiles': serializer.toJson<String>(profiles),
+      'kind': serializer.toJson<String>(
+        $LevelGainsTable.$converterkind.toJson(kind),
+      ),
+      'skillId': serializer.toJson<String?>(skillId),
+      'account': serializer.toJson<String?>(account),
+      'rewardId': serializer.toJson<String?>(rewardId),
+      'amount': serializer.toJson<double>(amount),
+      'factor': serializer.toJson<double>(factor),
+      'surcharge': serializer.toJson<double>(surcharge),
+      'firstLevel': serializer.toJson<int>(firstLevel),
+      'every': serializer.toJson<int>(every),
+      'lastLevel': serializer.toJson<int?>(lastLevel),
+      'since': serializer.toJson<int>(since),
+      'sort': serializer.toJson<double>(sort),
+    };
+  }
+
+  LevelGain copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? profiles,
+    LevelKind? kind,
+    Value<String?> skillId = const Value.absent(),
+    Value<String?> account = const Value.absent(),
+    Value<String?> rewardId = const Value.absent(),
+    double? amount,
+    double? factor,
+    double? surcharge,
+    int? firstLevel,
+    int? every,
+    Value<int?> lastLevel = const Value.absent(),
+    int? since,
+    double? sort,
+  }) => LevelGain(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    profiles: profiles ?? this.profiles,
+    kind: kind ?? this.kind,
+    skillId: skillId.present ? skillId.value : this.skillId,
+    account: account.present ? account.value : this.account,
+    rewardId: rewardId.present ? rewardId.value : this.rewardId,
+    amount: amount ?? this.amount,
+    factor: factor ?? this.factor,
+    surcharge: surcharge ?? this.surcharge,
+    firstLevel: firstLevel ?? this.firstLevel,
+    every: every ?? this.every,
+    lastLevel: lastLevel.present ? lastLevel.value : this.lastLevel,
+    since: since ?? this.since,
+    sort: sort ?? this.sort,
+  );
+  LevelGain copyWithCompanion(LevelGainsCompanion data) {
+    return LevelGain(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      profiles: data.profiles.present ? data.profiles.value : this.profiles,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      skillId: data.skillId.present ? data.skillId.value : this.skillId,
+      account: data.account.present ? data.account.value : this.account,
+      rewardId: data.rewardId.present ? data.rewardId.value : this.rewardId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      factor: data.factor.present ? data.factor.value : this.factor,
+      surcharge: data.surcharge.present ? data.surcharge.value : this.surcharge,
+      firstLevel: data.firstLevel.present
+          ? data.firstLevel.value
+          : this.firstLevel,
+      every: data.every.present ? data.every.value : this.every,
+      lastLevel: data.lastLevel.present ? data.lastLevel.value : this.lastLevel,
+      since: data.since.present ? data.since.value : this.since,
+      sort: data.sort.present ? data.sort.value : this.sort,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LevelGain(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('profiles: $profiles, ')
+          ..write('kind: $kind, ')
+          ..write('skillId: $skillId, ')
+          ..write('account: $account, ')
+          ..write('rewardId: $rewardId, ')
+          ..write('amount: $amount, ')
+          ..write('factor: $factor, ')
+          ..write('surcharge: $surcharge, ')
+          ..write('firstLevel: $firstLevel, ')
+          ..write('every: $every, ')
+          ..write('lastLevel: $lastLevel, ')
+          ..write('since: $since, ')
+          ..write('sort: $sort')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    deleted,
+    meta,
+    profiles,
+    kind,
+    skillId,
+    account,
+    rewardId,
+    amount,
+    factor,
+    surcharge,
+    firstLevel,
+    every,
+    lastLevel,
+    since,
+    sort,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LevelGain &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.profiles == this.profiles &&
+          other.kind == this.kind &&
+          other.skillId == this.skillId &&
+          other.account == this.account &&
+          other.rewardId == this.rewardId &&
+          other.amount == this.amount &&
+          other.factor == this.factor &&
+          other.surcharge == this.surcharge &&
+          other.firstLevel == this.firstLevel &&
+          other.every == this.every &&
+          other.lastLevel == this.lastLevel &&
+          other.since == this.since &&
+          other.sort == this.sort);
+}
+
+class LevelGainsCompanion extends UpdateCompanion<LevelGain> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> profiles;
+  final Value<LevelKind> kind;
+  final Value<String?> skillId;
+  final Value<String?> account;
+  final Value<String?> rewardId;
+  final Value<double> amount;
+  final Value<double> factor;
+  final Value<double> surcharge;
+  final Value<int> firstLevel;
+  final Value<int> every;
+  final Value<int?> lastLevel;
+  final Value<int> since;
+  final Value<double> sort;
+  final Value<int> rowid;
+  const LevelGainsCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.profiles = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.skillId = const Value.absent(),
+    this.account = const Value.absent(),
+    this.rewardId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.factor = const Value.absent(),
+    this.surcharge = const Value.absent(),
+    this.firstLevel = const Value.absent(),
+    this.every = const Value.absent(),
+    this.lastLevel = const Value.absent(),
+    this.since = const Value.absent(),
+    this.sort = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LevelGainsCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.profiles = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.skillId = const Value.absent(),
+    this.account = const Value.absent(),
+    this.rewardId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.factor = const Value.absent(),
+    this.surcharge = const Value.absent(),
+    this.firstLevel = const Value.absent(),
+    this.every = const Value.absent(),
+    this.lastLevel = const Value.absent(),
+    this.since = const Value.absent(),
+    this.sort = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<LevelGain> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? profiles,
+    Expression<String>? kind,
+    Expression<String>? skillId,
+    Expression<String>? account,
+    Expression<String>? rewardId,
+    Expression<double>? amount,
+    Expression<double>? factor,
+    Expression<double>? surcharge,
+    Expression<int>? firstLevel,
+    Expression<int>? every,
+    Expression<int>? lastLevel,
+    Expression<int>? since,
+    Expression<double>? sort,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (profiles != null) 'profiles': profiles,
+      if (kind != null) 'kind': kind,
+      if (skillId != null) 'skill_id': skillId,
+      if (account != null) 'account': account,
+      if (rewardId != null) 'reward_id': rewardId,
+      if (amount != null) 'amount': amount,
+      if (factor != null) 'factor': factor,
+      if (surcharge != null) 'surcharge': surcharge,
+      if (firstLevel != null) 'first_level': firstLevel,
+      if (every != null) 'every': every,
+      if (lastLevel != null) 'last_level': lastLevel,
+      if (since != null) 'since': since,
+      if (sort != null) 'sort': sort,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LevelGainsCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? profiles,
+    Value<LevelKind>? kind,
+    Value<String?>? skillId,
+    Value<String?>? account,
+    Value<String?>? rewardId,
+    Value<double>? amount,
+    Value<double>? factor,
+    Value<double>? surcharge,
+    Value<int>? firstLevel,
+    Value<int>? every,
+    Value<int?>? lastLevel,
+    Value<int>? since,
+    Value<double>? sort,
+    Value<int>? rowid,
+  }) {
+    return LevelGainsCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      profiles: profiles ?? this.profiles,
+      kind: kind ?? this.kind,
+      skillId: skillId ?? this.skillId,
+      account: account ?? this.account,
+      rewardId: rewardId ?? this.rewardId,
+      amount: amount ?? this.amount,
+      factor: factor ?? this.factor,
+      surcharge: surcharge ?? this.surcharge,
+      firstLevel: firstLevel ?? this.firstLevel,
+      every: every ?? this.every,
+      lastLevel: lastLevel ?? this.lastLevel,
+      since: since ?? this.since,
+      sort: sort ?? this.sort,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (profiles.present) {
+      map['profiles'] = Variable<String>(profiles.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $LevelGainsTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (skillId.present) {
+      map['skill_id'] = Variable<String>(skillId.value);
+    }
+    if (account.present) {
+      map['account'] = Variable<String>(account.value);
+    }
+    if (rewardId.present) {
+      map['reward_id'] = Variable<String>(rewardId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (factor.present) {
+      map['factor'] = Variable<double>(factor.value);
+    }
+    if (surcharge.present) {
+      map['surcharge'] = Variable<double>(surcharge.value);
+    }
+    if (firstLevel.present) {
+      map['first_level'] = Variable<int>(firstLevel.value);
+    }
+    if (every.present) {
+      map['every'] = Variable<int>(every.value);
+    }
+    if (lastLevel.present) {
+      map['last_level'] = Variable<int>(lastLevel.value);
+    }
+    if (since.present) {
+      map['since'] = Variable<int>(since.value);
+    }
+    if (sort.present) {
+      map['sort'] = Variable<double>(sort.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LevelGainsCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('profiles: $profiles, ')
+          ..write('kind: $kind, ')
+          ..write('skillId: $skillId, ')
+          ..write('account: $account, ')
+          ..write('rewardId: $rewardId, ')
+          ..write('amount: $amount, ')
+          ..write('factor: $factor, ')
+          ..write('surcharge: $surcharge, ')
+          ..write('firstLevel: $firstLevel, ')
+          ..write('every: $every, ')
+          ..write('lastLevel: $lastLevel, ')
+          ..write('since: $since, ')
+          ..write('sort: $sort, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $BreaksTable extends Breaks with TableInfo<$BreaksTable, Break> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -17495,6 +18380,17 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _defaultsIdMeta = const VerificationMeta(
+    'defaultsId',
+  );
+  @override
+  late final GeneratedColumn<String> defaultsId = GeneratedColumn<String>(
+    'defaults_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -17504,6 +18400,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     icon,
     color,
     sort,
+    defaultsId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -17558,6 +18455,12 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         sort.isAcceptableOrUnknown(data['sort']!, _sortMeta),
       );
     }
+    if (data.containsKey('defaults_id')) {
+      context.handle(
+        _defaultsIdMeta,
+        defaultsId.isAcceptableOrUnknown(data['defaults_id']!, _defaultsIdMeta),
+      );
+    }
     return context;
   }
 
@@ -17595,6 +18498,10 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         DriftSqlType.double,
         data['${effectivePrefix}sort'],
       )!,
+      defaultsId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}defaults_id'],
+      ),
     );
   }
 
@@ -17612,6 +18519,10 @@ class Profile extends DataClass implements Insertable<Profile> {
   final String icon;
   final int color;
   final double sort;
+
+  /// The template that fills in new tasks wherever no list has its own, see
+  /// `Tree.standardIn`.
+  final String? defaultsId;
   const Profile({
     required this.id,
     required this.deleted,
@@ -17620,6 +18531,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     required this.icon,
     required this.color,
     required this.sort,
+    this.defaultsId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -17631,6 +18543,9 @@ class Profile extends DataClass implements Insertable<Profile> {
     map['icon'] = Variable<String>(icon);
     map['color'] = Variable<int>(color);
     map['sort'] = Variable<double>(sort);
+    if (!nullToAbsent || defaultsId != null) {
+      map['defaults_id'] = Variable<String>(defaultsId);
+    }
     return map;
   }
 
@@ -17643,6 +18558,9 @@ class Profile extends DataClass implements Insertable<Profile> {
       icon: Value(icon),
       color: Value(color),
       sort: Value(sort),
+      defaultsId: defaultsId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(defaultsId),
     );
   }
 
@@ -17659,6 +18577,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       icon: serializer.fromJson<String>(json['icon']),
       color: serializer.fromJson<int>(json['color']),
       sort: serializer.fromJson<double>(json['sort']),
+      defaultsId: serializer.fromJson<String?>(json['defaultsId']),
     );
   }
   @override
@@ -17672,6 +18591,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       'icon': serializer.toJson<String>(icon),
       'color': serializer.toJson<int>(color),
       'sort': serializer.toJson<double>(sort),
+      'defaultsId': serializer.toJson<String?>(defaultsId),
     };
   }
 
@@ -17683,6 +18603,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     String? icon,
     int? color,
     double? sort,
+    Value<String?> defaultsId = const Value.absent(),
   }) => Profile(
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
@@ -17691,6 +18612,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     icon: icon ?? this.icon,
     color: color ?? this.color,
     sort: sort ?? this.sort,
+    defaultsId: defaultsId.present ? defaultsId.value : this.defaultsId,
   );
   Profile copyWithCompanion(ProfilesCompanion data) {
     return Profile(
@@ -17701,6 +18623,9 @@ class Profile extends DataClass implements Insertable<Profile> {
       icon: data.icon.present ? data.icon.value : this.icon,
       color: data.color.present ? data.color.value : this.color,
       sort: data.sort.present ? data.sort.value : this.sort,
+      defaultsId: data.defaultsId.present
+          ? data.defaultsId.value
+          : this.defaultsId,
     );
   }
 
@@ -17713,13 +18638,15 @@ class Profile extends DataClass implements Insertable<Profile> {
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('color: $color, ')
-          ..write('sort: $sort')
+          ..write('sort: $sort, ')
+          ..write('defaultsId: $defaultsId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, deleted, meta, name, icon, color, sort);
+  int get hashCode =>
+      Object.hash(id, deleted, meta, name, icon, color, sort, defaultsId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -17730,7 +18657,8 @@ class Profile extends DataClass implements Insertable<Profile> {
           other.name == this.name &&
           other.icon == this.icon &&
           other.color == this.color &&
-          other.sort == this.sort);
+          other.sort == this.sort &&
+          other.defaultsId == this.defaultsId);
 }
 
 class ProfilesCompanion extends UpdateCompanion<Profile> {
@@ -17741,6 +18669,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
   final Value<String> icon;
   final Value<int> color;
   final Value<double> sort;
+  final Value<String?> defaultsId;
   final Value<int> rowid;
   const ProfilesCompanion({
     this.id = const Value.absent(),
@@ -17750,6 +18679,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
     this.sort = const Value.absent(),
+    this.defaultsId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProfilesCompanion.insert({
@@ -17760,6 +18690,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
     this.sort = const Value.absent(),
+    this.defaultsId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<Profile> custom({
@@ -17770,6 +18701,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Expression<String>? icon,
     Expression<int>? color,
     Expression<double>? sort,
+    Expression<String>? defaultsId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -17780,6 +18712,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
       if (icon != null) 'icon': icon,
       if (color != null) 'color': color,
       if (sort != null) 'sort': sort,
+      if (defaultsId != null) 'defaults_id': defaultsId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -17792,6 +18725,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Value<String>? icon,
     Value<int>? color,
     Value<double>? sort,
+    Value<String?>? defaultsId,
     Value<int>? rowid,
   }) {
     return ProfilesCompanion(
@@ -17802,6 +18736,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
       icon: icon ?? this.icon,
       color: color ?? this.color,
       sort: sort ?? this.sort,
+      defaultsId: defaultsId ?? this.defaultsId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -17830,6 +18765,9 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     if (sort.present) {
       map['sort'] = Variable<double>(sort.value);
     }
+    if (defaultsId.present) {
+      map['defaults_id'] = Variable<String>(defaultsId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -17846,6 +18784,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
           ..write('icon: $icon, ')
           ..write('color: $color, ')
           ..write('sort: $sort, ')
+          ..write('defaultsId: $defaultsId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -20703,6 +21642,7 @@ abstract class _$Db extends GeneratedDatabase {
   late final $PricesTable prices = $PricesTable(this);
   late final $PurchasesTable purchases = $PurchasesTable(this);
   late final $GoalsTable goals = $GoalsTable(this);
+  late final $LevelGainsTable levelGains = $LevelGainsTable(this);
   late final $BreaksTable breaks = $BreaksTable(this);
   late final $TaskParentsTable taskParents = $TaskParentsTable(this);
   late final $CodesTable codes = $CodesTable(this);
@@ -20827,6 +21767,7 @@ abstract class _$Db extends GeneratedDatabase {
     prices,
     purchases,
     goals,
+    levelGains,
     breaks,
     taskParents,
     codes,
@@ -27534,6 +28475,418 @@ typedef $$GoalsTableProcessedTableManager =
       Goal,
       PrefetchHooks Function()
     >;
+typedef $$LevelGainsTableCreateCompanionBuilder = LevelGainsCompanion Function({
+  required String id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> profiles,
+  Value<LevelKind> kind,
+  Value<String?> skillId,
+  Value<String?> account,
+  Value<String?> rewardId,
+  Value<double> amount,
+  Value<double> factor,
+  Value<double> surcharge,
+  Value<int> firstLevel,
+  Value<int> every,
+  Value<int?> lastLevel,
+  Value<int> since,
+  Value<double> sort,
+  Value<int> rowid,
+});
+typedef $$LevelGainsTableUpdateCompanionBuilder = LevelGainsCompanion Function({
+  Value<String> id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String> profiles,
+  Value<LevelKind> kind,
+  Value<String?> skillId,
+  Value<String?> account,
+  Value<String?> rewardId,
+  Value<double> amount,
+  Value<double> factor,
+  Value<double> surcharge,
+  Value<int> firstLevel,
+  Value<int> every,
+  Value<int?> lastLevel,
+  Value<int> since,
+  Value<double> sort,
+  Value<int> rowid,
+});
+
+class $$LevelGainsTableFilterComposer extends Composer<_$Db, $LevelGainsTable> {
+  $$LevelGainsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get profiles => $composableBuilder(
+    column: $table.profiles,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<LevelKind, LevelKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get skillId => $composableBuilder(
+    column: $table.skillId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get account => $composableBuilder(
+    column: $table.account,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rewardId => $composableBuilder(
+    column: $table.rewardId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get factor => $composableBuilder(
+    column: $table.factor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get surcharge => $composableBuilder(
+    column: $table.surcharge,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get firstLevel => $composableBuilder(
+    column: $table.firstLevel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get every => $composableBuilder(
+    column: $table.every,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastLevel => $composableBuilder(
+    column: $table.lastLevel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get since => $composableBuilder(
+    column: $table.since,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get sort => $composableBuilder(
+    column: $table.sort,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LevelGainsTableOrderingComposer
+    extends Composer<_$Db, $LevelGainsTable> {
+  $$LevelGainsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get profiles => $composableBuilder(
+    column: $table.profiles,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get skillId => $composableBuilder(
+    column: $table.skillId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get account => $composableBuilder(
+    column: $table.account,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rewardId => $composableBuilder(
+    column: $table.rewardId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get factor => $composableBuilder(
+    column: $table.factor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get surcharge => $composableBuilder(
+    column: $table.surcharge,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get firstLevel => $composableBuilder(
+    column: $table.firstLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get every => $composableBuilder(
+    column: $table.every,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastLevel => $composableBuilder(
+    column: $table.lastLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get since => $composableBuilder(
+    column: $table.since,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get sort => $composableBuilder(
+    column: $table.sort,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LevelGainsTableAnnotationComposer
+    extends Composer<_$Db, $LevelGainsTable> {
+  $$LevelGainsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get profiles =>
+      $composableBuilder(column: $table.profiles, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<LevelKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get skillId =>
+      $composableBuilder(column: $table.skillId, builder: (column) => column);
+
+  GeneratedColumn<String> get account =>
+      $composableBuilder(column: $table.account, builder: (column) => column);
+
+  GeneratedColumn<String> get rewardId =>
+      $composableBuilder(column: $table.rewardId, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<double> get factor =>
+      $composableBuilder(column: $table.factor, builder: (column) => column);
+
+  GeneratedColumn<double> get surcharge =>
+      $composableBuilder(column: $table.surcharge, builder: (column) => column);
+
+  GeneratedColumn<int> get firstLevel => $composableBuilder(
+    column: $table.firstLevel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get every =>
+      $composableBuilder(column: $table.every, builder: (column) => column);
+
+  GeneratedColumn<int> get lastLevel =>
+      $composableBuilder(column: $table.lastLevel, builder: (column) => column);
+
+  GeneratedColumn<int> get since =>
+      $composableBuilder(column: $table.since, builder: (column) => column);
+
+  GeneratedColumn<double> get sort =>
+      $composableBuilder(column: $table.sort, builder: (column) => column);
+}
+
+class $$LevelGainsTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $LevelGainsTable,
+          LevelGain,
+          $$LevelGainsTableFilterComposer,
+          $$LevelGainsTableOrderingComposer,
+          $$LevelGainsTableAnnotationComposer,
+          $$LevelGainsTableCreateCompanionBuilder,
+          $$LevelGainsTableUpdateCompanionBuilder,
+          (LevelGain, BaseReferences<_$Db, $LevelGainsTable, LevelGain>),
+          LevelGain,
+          PrefetchHooks Function()
+        > {
+  $$LevelGainsTableTableManager(_$Db db, $LevelGainsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LevelGainsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LevelGainsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LevelGainsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> profiles = const Value.absent(),
+                Value<LevelKind> kind = const Value.absent(),
+                Value<String?> skillId = const Value.absent(),
+                Value<String?> account = const Value.absent(),
+                Value<String?> rewardId = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<double> factor = const Value.absent(),
+                Value<double> surcharge = const Value.absent(),
+                Value<int> firstLevel = const Value.absent(),
+                Value<int> every = const Value.absent(),
+                Value<int?> lastLevel = const Value.absent(),
+                Value<int> since = const Value.absent(),
+                Value<double> sort = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LevelGainsCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                profiles: profiles,
+                kind: kind,
+                skillId: skillId,
+                account: account,
+                rewardId: rewardId,
+                amount: amount,
+                factor: factor,
+                surcharge: surcharge,
+                firstLevel: firstLevel,
+                every: every,
+                lastLevel: lastLevel,
+                since: since,
+                sort: sort,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> profiles = const Value.absent(),
+                Value<LevelKind> kind = const Value.absent(),
+                Value<String?> skillId = const Value.absent(),
+                Value<String?> account = const Value.absent(),
+                Value<String?> rewardId = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<double> factor = const Value.absent(),
+                Value<double> surcharge = const Value.absent(),
+                Value<int> firstLevel = const Value.absent(),
+                Value<int> every = const Value.absent(),
+                Value<int?> lastLevel = const Value.absent(),
+                Value<int> since = const Value.absent(),
+                Value<double> sort = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LevelGainsCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                profiles: profiles,
+                kind: kind,
+                skillId: skillId,
+                account: account,
+                rewardId: rewardId,
+                amount: amount,
+                factor: factor,
+                surcharge: surcharge,
+                firstLevel: firstLevel,
+                every: every,
+                lastLevel: lastLevel,
+                since: since,
+                sort: sort,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LevelGainsTable, LevelGain>(table),
+                  BaseReferences<_$Db, $LevelGainsTable, LevelGain>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LevelGainsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $LevelGainsTable,
+      LevelGain,
+      $$LevelGainsTableFilterComposer,
+      $$LevelGainsTableOrderingComposer,
+      $$LevelGainsTableAnnotationComposer,
+      $$LevelGainsTableCreateCompanionBuilder,
+      $$LevelGainsTableUpdateCompanionBuilder,
+      (LevelGain, BaseReferences<_$Db, $LevelGainsTable, LevelGain>),
+      LevelGain,
+      PrefetchHooks Function()
+    >;
 typedef $$BreaksTableCreateCompanionBuilder = BreaksCompanion Function({
   required String id,
   Value<bool> deleted,
@@ -29473,6 +30826,7 @@ typedef $$ProfilesTableCreateCompanionBuilder = ProfilesCompanion Function({
   Value<String> icon,
   Value<int> color,
   Value<double> sort,
+  Value<String?> defaultsId,
   Value<int> rowid,
 });
 typedef $$ProfilesTableUpdateCompanionBuilder = ProfilesCompanion Function({
@@ -29483,6 +30837,7 @@ typedef $$ProfilesTableUpdateCompanionBuilder = ProfilesCompanion Function({
   Value<String> icon,
   Value<int> color,
   Value<double> sort,
+  Value<String?> defaultsId,
   Value<int> rowid,
 });
 
@@ -29526,6 +30881,11 @@ class $$ProfilesTableFilterComposer extends Composer<_$Db, $ProfilesTable> {
 
   ColumnFilters<double> get sort => $composableBuilder(
     column: $table.sort,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get defaultsId => $composableBuilder(
+    column: $table.defaultsId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -29572,6 +30932,11 @@ class $$ProfilesTableOrderingComposer extends Composer<_$Db, $ProfilesTable> {
     column: $table.sort,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get defaultsId => $composableBuilder(
+    column: $table.defaultsId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProfilesTableAnnotationComposer extends Composer<_$Db, $ProfilesTable> {
@@ -29602,6 +30967,11 @@ class $$ProfilesTableAnnotationComposer extends Composer<_$Db, $ProfilesTable> {
 
   GeneratedColumn<double> get sort =>
       $composableBuilder(column: $table.sort, builder: (column) => column);
+
+  GeneratedColumn<String> get defaultsId => $composableBuilder(
+    column: $table.defaultsId,
+    builder: (column) => column,
+  );
 }
 
 class $$ProfilesTableTableManager
@@ -29639,6 +31009,7 @@ class $$ProfilesTableTableManager
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<double> sort = const Value.absent(),
+                Value<String?> defaultsId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProfilesCompanion(
                 id: id,
@@ -29648,6 +31019,7 @@ class $$ProfilesTableTableManager
                 icon: icon,
                 color: color,
                 sort: sort,
+                defaultsId: defaultsId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -29659,6 +31031,7 @@ class $$ProfilesTableTableManager
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<double> sort = const Value.absent(),
+                Value<String?> defaultsId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProfilesCompanion.insert(
                 id: id,
@@ -29668,6 +31041,7 @@ class $$ProfilesTableTableManager
                 icon: icon,
                 color: color,
                 sort: sort,
+                defaultsId: defaultsId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -31331,6 +32705,8 @@ class $DbManager {
       $$PurchasesTableTableManager(_db, _db.purchases);
   $$GoalsTableTableManager get goals =>
       $$GoalsTableTableManager(_db, _db.goals);
+  $$LevelGainsTableTableManager get levelGains =>
+      $$LevelGainsTableTableManager(_db, _db.levelGains);
   $$BreaksTableTableManager get breaks =>
       $$BreaksTableTableManager(_db, _db.breaks);
   $$TaskParentsTableTableManager get taskParents =>

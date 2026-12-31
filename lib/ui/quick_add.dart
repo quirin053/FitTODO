@@ -246,14 +246,20 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
   String _presets(Task t) {
     final tree = ref.read(hereProvider), today = tree.today;
     String day(String when) => whenLabel(resolveWhen(when, today)!, today);
-    final lists = {for (final e in tree.entriesOf(t)) e.listId};
+    // The view goes before the standard task.
+    final isStandard = tree.profileWithStandard(t.id) != null;
+    final lists = {
+      if (!isStandard || widget.view.listId == null)
+        for (final e in tree.entriesOf(t)) e.listId,
+    };
     final parts = tree.childrenOf(t).length, targets = tree.targetsOf(t).length;
     return [
       if (t.priority > 0) 'Priorität ${priorityLabels[t.priority]}',
-      if (t.id == tree.defaultsOf(widget.view.listId)?.id)
-        '${formatNumber(t.fullXp)} XP',
+      if (tree.isDefaults(t.id)) '${formatNumber(t.fullXp)} XP',
       if (t.start case final w?) 'Beginn ${day(w)}',
-      if (t.plannedStart case final w?) 'Geplant ${day(w)}',
+      if (t.plannedStart case final w?
+          when !isStandard || widget.view.id != TaskView.today.id)
+        'Geplant ${day(w)}',
       if (t.due case final w?) 'Fällig ${day(w)}',
       if (t.estimate case final s?) durationLabel(s),
       for (final (trigger, place) in ref.read(placesOfProvider(t.id)))
@@ -262,7 +268,8 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
         if (lists.contains(l.id) && l.id != widget.view.listId) '# ${l.name}',
       for (final id in tree.tagsOn(t.id)) ?tree.tags[id]?.name,
       for (final y in tree.yieldsOf(t.id))
-        if (tree.accounts[y.account] case final a?)
+        if (tree.accounts[y.account] case final a?
+            when !isStandard || tree.shows(a.profiles))
           a.kind == AccountKind.skill
               ? '+${a.name}'
               : '+${formatNumber(y.amount)} ${a.name}',
@@ -336,16 +343,15 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
         template,
       ...offered,
     ];
-    // The defaults of the list only matter once something is typed.
-    final defaults = template == null && _controller.text.isNotEmpty
-        ? tree.defaultsOf(widget.view.listId)
-        : null;
-    final presets = switch (template ?? defaults) {
-      final t? => _presets(t),
-      null => '',
-    };
     final entry = _entry(_controller.text);
     final task = _parse(_controller.text);
+    // Defaults only matter once something is typed.
+    final filler = template == null && _controller.text.isNotEmpty
+        ? entry == null
+              ? tree.fillerOf(task, widget.view.listId)
+              : null
+        : template;
+    final presets = filler == null ? '' : _presets(filler);
     final tokens = entry?.tokens ?? task.tokens;
     final typing =
         _focus.hasFocus &&

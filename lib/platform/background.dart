@@ -21,6 +21,7 @@ import '../data/devices.dart';
 import '../data/export.dart';
 import '../data/importer.dart';
 import '../data/ledger.dart';
+import '../data/levels.dart';
 import '../data/places.dart';
 import '../data/prompts.dart';
 import '../data/providers.dart';
@@ -146,6 +147,7 @@ Future<void> runAlone(ProviderContainer c, String command) async {
     await c.read(recurrence).run();
     await reload(c);
     await c.read(ledgerProvider).settleGoals();
+    await c.read(levelLedger).settle();
     await c.read(publisher).run();
   }
 

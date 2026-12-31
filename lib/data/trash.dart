@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/clock.dart';
+import '../core/units.dart';
 import 'db.dart';
 import 'providers.dart';
 import 'store.dart';
@@ -18,6 +19,7 @@ enum Kind {
   goals('goals', 'Goals'),
   rewards('rewards', 'Rewards'),
   accounts('accounts', 'Skills und Währungen'),
+  levelGains('level_gains', 'Level-Up-Belohnungen'),
   tags('tags', 'Tags'),
   folders('folders', 'Ordner'),
   places('places', 'Orte'),
@@ -30,6 +32,20 @@ enum Kind {
 
 /// Something deleted. What went with it is not listed by itself.
 typedef Deleted = ({Kind kind, Json row, String name, int at, String device});
+
+/// "Kochen: 5 Münzen" for a row of `level_gains`. [nameOf] gets a table and an
+/// id.
+String levelGainName(Json row, String? Function(String, Object?) nameOf) {
+  final whose = row['kind'] == LevelKind.skills.name
+      ? 'Jeder Skill'
+      : 'Gesamtlevel';
+  final amount = formatNumber((row['amount'] as num? ?? 1).toDouble());
+  final what = row['account'] == null
+      ? nameOf('rewards', row['reward_id'])
+      : nameOf('accounts', row['account']);
+  return '${nameOf('accounts', row['skill_id']) ?? whose}: '
+      '$amount ${what ?? ''}';
+}
 
 /// When the row was deleted, and by which device. Deleting only sets a mark,
 /// so the stamp of that column knows.
@@ -55,6 +71,10 @@ Future<List<Deleted>> trashOf(Db db) async {
   final result = <Deleted>[];
   final activities = {
     for (final a in await db.select(db.activities).get()) a.id: a.name,
+  };
+  final names = {
+    for (final a in await db.select(db.accounts).get()) a.id: a.name,
+    for (final r in await db.select(db.rewards).get()) r.id: r.name,
   };
   for (final kind in Kind.values) {
     if (kind == Kind.templates) continue; // come with the tasks
@@ -83,6 +103,10 @@ Future<List<Deleted>> trashOf(Db db) async {
       final row = {...r.data}..remove('gone');
       final stamp = r.read<String>('gone');
       final own = switch (row['label']) {
+        _ when kind == Kind.levelGains => levelGainName(
+          row,
+          (_, id) => names[id],
+        ),
         final String label when label.isNotEmpty => label,
         _ => '${row['name'] ?? row['title'] ?? ''}',
       };
@@ -157,14 +181,16 @@ Future<Change> recover(Store store, Deleted d) async {
     },
     _ => const <String, List<String>>{},
   };
-  // Its defaults went with a list, and nothing refers to them any more.
-  final defaults = d.kind == Kind.lists
-      ? await ids(
-          "SELECT id FROM tasks WHERE is_template = 1 AND ?1 != '' "
-          'AND parent_id IS NULL AND label = ?5 AND $together LIMIT 1',
-          [...near, 'Vorgaben: ${d.name}'],
-        )
-      : const <String>[];
+  // Its defaults went along. Nothing refers to those of a list any more.
+  final defaults = switch (d.kind) {
+    Kind.lists => await ids(
+      "SELECT id FROM tasks WHERE is_template = 1 AND ?1 != '' "
+      'AND parent_id IS NULL AND label = ?5 AND $together LIMIT 1',
+      [...near, 'Vorgaben: ${d.name}'],
+    ),
+    Kind.profiles => [?d.row['defaults_id'] as String?],
+    _ => const <String>[],
+  };
   return store.writeRows([
     (
       d.kind.table,

@@ -482,7 +482,7 @@ class PackActions {
         pack.matches(await present(profile), profile),
         today: ref.read(todayProvider),
         now: now,
-        xp: ref.read(defaultXpProvider),
+        xp: ref.read(defaultXpProvider(profile)).round(),
       ),
     ];
     return db.transaction(() async {

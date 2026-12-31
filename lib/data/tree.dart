@@ -239,7 +239,10 @@ class Tree {
       if (!t.isTemplate && contains(t)) t,
   ];
   late final templates = () {
-    final defaults = {for (final l in _lists) l.defaultsId};
+    final defaults = {
+      for (final l in _lists) l.defaultsId,
+      for (final p in profiles) p.defaultsId,
+    };
     return [
       for (final t in childrenOf(null))
         if (t.isTemplate && contains(t) && !defaults.contains(t.id)) t,
@@ -267,6 +270,27 @@ class Tree {
     }
     return null;
   }
+
+  /// The standard task that [profile] has for itself, if any.
+  Task? ownStandardOf(String profile) {
+    final p = profiles.where((p) => p.id == home(profile)).firstOrNull;
+    final template = byId[p?.defaultsId];
+    return template?.isTemplate ?? false ? template : null;
+  }
+
+  /// The template that fills in new tasks of [profile] wherever no list has
+  /// defaults: its own, or else that of the main profile.
+  Task? standardIn(String profile) =>
+      ownStandardOf(profile) ?? ownStandardOf(mainProfile);
+
+  /// The profile whose standard task this template is.
+  Profile? profileWithStandard(String templateId) =>
+      profiles.where((p) => p.defaultsId == templateId).firstOrNull;
+
+  /// Whether this template only fills in new tasks and is offered nowhere.
+  bool isDefaults(String templateId) =>
+      listWithDefaults(templateId) != null ||
+      profileWithStandard(templateId) != null;
 
   TaskList? _list(String? id) => _lists.where((l) => l.id == id).firstOrNull;
 
