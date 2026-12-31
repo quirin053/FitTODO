@@ -23,7 +23,7 @@ Die App ist für den privaten Gebrauch gedacht und erscheint in keinem Store. Vi
 - **Schnelle Eingabe:** Kurzsyntax für Tasks und Einträge, Befehlspalette mit Strg+K, Kachel, Widgets, Textfeld in der Benachrichtigung, Textdateien im Sync-Ordner
 - **Tracking:** Stoppuhr, Timer, Zähler, Sätze, Skalen und Auswahl, frei oder als Ziel eines Tasks, dazu Abfragen per Benachrichtigung
 - **Training:** Satzpausen, Routinen für Zirkel, Intervalle und Pomodoro, Ansagen, Trainingsmodus mit großen Tasten, Vorschläge zum Steigern
-- **Auswertung:** Verlauf, Diagramme, Goals mit Prognose, Serien, Tags, Pace und Volumen, Export als Markdown, CSV und JSON, auch automatisch
+- **Auswertung:** Verlauf, Zeitachse des Tages, Jahresübersicht, Task-Statistik, Zusammenhänge zweier Metriken, eigene SQL-Abfragen, Diagramme, Goals mit Prognose, Serien, Tags, Pace und Volumen, Export als Markdown, CSV und JSON, auch automatisch
 - **Belohnungen:** XP, Skills, eigene Währungen, Shop mit steigenden Preisen, Kredit, Inventar, Rewards mit Timer, Belohnungen für Goals und Erträge je Tag
 - **Ordnung:** Listen, Unterlisten, Ordner, gespeicherte Ansichten, getrennte Profile
 - **Sicherheit:** Papierkorb ohne Ablauf, Verlauf der Änderungen je Task, Einzelnes aus einem Backup holen, Warnung bei schweigenden Geräten
@@ -137,7 +137,7 @@ Unten, in breiten Fenstern links, liegen fünf Bereiche:
 |---|---|
 | **Heute** | Geplantes, Fälliges, Überfälliges und von Hand Hinzugefügtes. Oben stehen Level und Guthaben |
 | **Listen** | Demnächst, Alle offenen, Ohne Liste, Erledigt, Vorlagen, eigene Ansichten und Listen |
-| **Activities** | Alles Trackbare mit den Werten von heute und Goals, darunter Goals über mehrere Activities und die Routinen, oben rechts der Zeitraum der Werte und der Verlauf |
+| **Activities** | Alles Trackbare mit den Werten von heute und Goals, darunter Goals über mehrere Activities und die Routinen, oben rechts der Zeitraum der Werte und die [Auswertung](#auswertung) |
 | **Belohnung** | Inventar, Shop, Skills und Währungen |
 | **Mehr** | Abgleich, Daten, Einstellungen, Verbindungen, Berechtigungen, Diagnose |
 
@@ -160,7 +160,9 @@ Swipe und langes Tippen haben oft keinen sichtbaren zweiten Weg. Ein Rechtsklick
 | Reward im Inventar | Einlösen, startet auch seine Laufzeit | – |
 | Skill, Währung | – | Löschen |
 | Eintrag, Goal, Abfrage, Schritt einer Routine, Auszeit, Ort, Ort als Auslöser an einer Vorlage, Profil | – | Löschen (das Standardprofil bleibt) |
-| Diagramm im Verlauf | Frühere Zeiträume | Spätere Zeiträume |
+| Diagramm im Verlauf und unter „Tasks“ der [Auswertung](#auswertung) | Frühere Zeiträume | Spätere Zeiträume |
+| Zeitachse, Jahresübersicht | Tag oder Jahr davor | Tag oder Jahr danach |
+| Gespeicherte SQL-Abfrage | – | Löschen |
 
 Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bedienung“. Zur Wahl stehen: Zu heute hinzufügen, Erledigen, Planen, Auf morgen, Tracken, Listen, Menü, Löschen und Nichts. Listen und Ansichten haben keine Swipe-Aktionen.
 
@@ -185,6 +187,8 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 | Profilsymbol oben links | Zum nächsten Profil wechseln. Kurzes Tippen zeigt alle |
 | Task oder Vorlage in der Befehlspalette | Aktionsmenü, statt zu öffnen |
 | Knopf einer Vorlage über dem Eingabefeld | Aktionsmenü der Vorlage |
+| Eintrag auf der Zeitachse | Ändern, Activity öffnen, Löschen. Kurzes Tippen ändert ihn |
+| Gespeicherte SQL-Abfrage | Umbenennen, Duplizieren, Löschen |
 | Plus links im Eingabefeld | Alle Vorlagen zur Auswahl, auch die anderer Listen |
 
 **Weitere Griffe**
@@ -197,6 +201,8 @@ Beide Richtungen für Tasks und Vorlagen änderst du unter „Mehr“ → „Bed
 - **Tippen auf die Pfeile nach außen** im Eingabefeld öffnet den neuen Task gleich mit [allen Optionen](#tasks-anlegen-kurzsyntax).
 - **Tippen auf den Pfeil** rechts im Eingabefeld legt fest, ob neue Tasks ganz oben oder ganz unten in die Liste kommen. Das merkt sich jede Ansicht, abgeschickt wird mit Enter.
 - **Tippen auf einen Tag** in der Aufschlüsselung des Verlaufs zeigt nur dessen Einträge.
+- **Tippen auf eine Lücke** der Zeitachse trägt sie nach, **Tippen auf das Datum** darüber springt zu einem anderen Tag.
+- **Tippen auf einen Tag** der Jahresübersicht zeigt seine Einträge, **auf einen Punkt** im Vergleich seine Werte, **auf eine Liste oder ein Tag** der Task-Statistik nur deren Tasks.
 - **Tippen auf das Plus** links im Eingabefeld zeigt die Kurzsyntax.
 - **Tippen auf eine Erinnerung** auf der Task-Seite legt fest, wie oft sie wieder klingelt. **Tippen auf eine Abfrage** auf der Seite einer Activity ändert sie.
 
@@ -344,7 +350,7 @@ Nur auf Android. „Ort“ gibt den Tasks einen Ort mit, an dem sie erinnern. Et
 - **Per Sensor zählen (Android):** Das Sensorsymbol an einer Zählmetrik zählt, sobald etwas dem Handy nahekommt, zum Beispiel die Brust bei Liegestützen.
 - **Skala, Ja/Nein und Auswahl** sind weitere Arten von Metriken, zum Beispiel Stimmung 😣 bis 😀, Schmerz ja oder nein, Ort Halle oder Draußen. Die Antworten legst du unter „Mehr“ → „Metriken“ fest. Bei einer Skala zählt die Stelle: Der erste Wert ist 1. „Stimmung“ ist schon dabei.
 - **Abfragen (Android)** auf der Seite der Activity fragen zu festen Zeiten nach einem Wert, etwa um 21:00 nach der Stimmung. Bei bis zu drei Antworten gibt es Tasten, sonst ein Textfeld mit Vorschlägen. Die Antwort wird zum Eintrag, ohne dass die App aufgeht. Ein Tipp auf die Frage öffnet stattdessen das Fenster zum Nachtragen.
-- **Nachtragen** geht über langes Tippen auf die Activity. Ein Tipp auf einen Eintrag ändert ihn.
+- **Nachtragen** geht über langes Tippen auf die Activity oder über eine Lücke der [Zeitachse](#auswertung). „Ende“ stellt die Zeit ein, umgekehrt verschiebt die Zeit das Ende. Ein Tipp auf einen Eintrag ändert ihn.
 - **Werte in der Liste:** Unter jeder Activity steht, was heute zusammenkam, etwa „8432 Schritte“. Das Kalendersymbol oben stellt für alle auf diese Woche, diesen Monat, dieses Jahr, insgesamt oder nur die Namen der Metriken um. Langes Tippen auf eine Activity → „Werte in der Liste“ gibt ihr einen eigenen Zeitraum und blendet Metriken aus. Eine laufende Sitzung zählt erst nach dem Speichern.
 - **Goals** auf der Seite der Activity gelten pro Tag, Woche, Monat, Jahr oder insgesamt, ganz ohne Task. „Mindestens“ und „Höchstens“ gehen einzeln oder zusammen als Bereich: höchstens 2 Kaffee, 7 bis 9 h Schlaf. „Nur mit Tag …“ zählt nur Einträge mit diesem Tag.
 - **Häufigkeit:** Statt einer Metrik zählt ein Goal auch „Einträge“ oder „Tage“, etwa 3 Tage pro Woche. Mehrere Einträge am selben Tag sind dort einer. Ein „Nein“ zählt nicht.
@@ -355,6 +361,27 @@ Nur auf Android. „Ort“ gibt den Tasks einen Ort mit, an dem sie erinnern. Et
 - **Belohnung für ein Goal:** Das Geschenk am Goal legt XP, Skills und Beträge je Zeitraum fest. Ohne Obergrenze kommen sie, sobald das Goal erreicht ist, mit Obergrenze am Ende des Zeitraums. Korrigierst du einen Eintrag, folgt die Belohnung. Sie gilt ab dem laufenden Zeitraum, nicht rückwirkend.
 - **Serie mit Höchstwert:** Ein Tag zählt erst, wenn er vorbei ist. Wird die Grenze überschritten, reißt die Serie sofort. Tage ohne Eintrag gelten bei einer Summe als eingehalten, ab dem ersten Eintrag. „Höchstens 0“ zählt so die Tage seit dem letzten Mal.
 - **Mehrere Werte einer Metrik** werden je nach Metrik zusammengefasst: Summe, Höchstwert, Durchschnitt, Minimum oder letzter Wert. Einstellbar unter „Mehr“ → „Metriken“. Der Durchschnitt einer Woche zählt jeden einzelnen Wert gleich, nicht die Tage. Beim Minimum ist der kleinste Wert der Rekord.
+
+### Auswertung
+
+Das Diagrammsymbol oben rechts unter „Activities“ öffnet sie. Jeder Teil und jede gespeicherte Abfrage steht auch in der Befehlspalette. „Jahresübersicht“ und „Zusammenhänge“ gibt es zusätzlich neben „Verlauf“ auf der Seite einer Activity.
+
+- **Verlauf:** Zeiten und Werte nach Tag, Woche, Monat und Jahr.
+- **Tag:** Alle Einträge und laufenden Sitzungen auf einer Achse, Gleichzeitiges nebeneinander. Lücken ab 5 Minuten stehen als „frei“ darin. Ein Tipp darauf fragt nach der Activity und trägt mit Anfang und Ende nach. Die Lupen ändern den Maßstab. Tageswerte ohne Uhrzeit, etwa Schritte von Garmin, stehen darüber und füllen keine Lücke.
+- **Jahr:** Je dunkler ein Tag, desto mehr. Die Stufen richten sich nach dem Rang, ein einzelner Rekord macht also nicht alle anderen blass. Oben wählst du Activity und Wert.
+- **Tasks:** Erledigt, verpasst (von der nächsten Wiederholung ersetzt), verworfen, verschoben, pünktlich und Dauer im Vergleich zur Schätzung. Jede Zahl gibt es je Zeitraum, Liste und Tag.
+- **Vergleich:** Zwei Werte gegeneinander, etwa Schlaf und Distanz beim Laufen, je Tag, Woche oder Monat. „Zweites am Tag danach“ vergleicht die Nacht mit dem nächsten Tag. „Ohne Eintrag zählt 0“ nimmt auch Tage auf, an denen nur eines erfasst ist. Unter 10 gemeinsamen Tagen warnt die App, statt etwas zu behaupten.
+- **SQL:** Eigene Abfragen auf der Datenbank, siehe unten.
+
+#### SQL-Abfragen
+
+„Neue Abfrage“ oder ein Beispiel öffnet den Editor. „Ausführen“ geht auch mit Strg+Enter, der Knopf bricht eine laufende Abfrage ab. Das Symbol mit den Tabellen zeigt alle Namen, ein Tipp fügt einen ein. Das Kopiersymbol legt das Ergebnis so in die Zwischenablage, dass es in eine Tabellenkalkulation passt. Als Säulen oder Linie zeigt die App die erste Spalte als Beschriftung und die erste Zahlenspalte danach als Wert. Bei mehr als 1000 Zeilen fehlt der Rest.
+
+- Eine Abfrage kann nur lesen. Alles andere lehnen die App und die Datenbank ab.
+- Gelöschtes bleibt in den Tabellen. Schreib deshalb `deleted = 0` dazu, bei Tasks auch `is_template = 0`.
+- Zeitpunkte sind Millisekunden seit 1970 in UTC, lesbar mit `datetime(closed_at / 1000, 'unixepoch', 'localtime')`. Tage wie `entries.day` sind Text der Form `2026-12-31`.
+- Werte stehen in Sekunden, Metern, Gramm, Millilitern und Kilojoule.
+- Ein Update der App kann Tabellen ändern. Welche es gibt, steht in der [Architektur](docs/ARCHITECTURE.md#2-datenmodell).
 
 ### Training
 

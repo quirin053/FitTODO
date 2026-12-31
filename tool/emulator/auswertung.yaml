@@ -1,0 +1,35 @@
+# A gap of the day is filled, and a query is drawn and saved. The real database
+# is a file, so this also proves that queries read it on their own.
+appId: app.fittodo.dev
+---
+- runFlow: teile/start.yaml
+- tapOn: "Task hinzufügen"
+- inputText: "Alpha"
+- pressKey: Enter
+- hideKeyboard
+- tapOn: "Activities.*"
+- tapOn: "Auswertung"
+- tapOn: "SQL.*"
+- tapOn: "Neue Abfrage"
+- inputText: "DELETE FROM tasks"
+- tapOn: "Ausführen"
+- assertVisible: "Nur lesende Abfragen.*"
+- tapOn: "DELETE FROM tasks"
+- eraseText
+- inputText: "SELECT title, 7 AS n FROM tasks"
+- tapOn: "Ausführen"
+- assertVisible: "1 Zeile"
+- tapOn: "Säulen"
+- assertVisible: "Alpha: 7"
+- tapOn: "Speichern"
+- inputText: "Meine"
+- tapOn: "OK"
+- back
+- assertVisible: "Meine\n.*"
+- tapOn: "Tag.*"
+- swipe:
+    start: 20%, 60%
+    end: 90%, 60%
+- assertVisible: "Gestern.*"
+- tapOn: ".*24 h frei.*nachtragen"
+- assertVisible: "Was war von 00:00 bis 00:00?"

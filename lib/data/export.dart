@@ -178,7 +178,7 @@ class Export {
             t.plannedStart ?? '',
             t.plannedEnd ?? '',
             t.due ?? '',
-            '${t.estimate ?? ''}',
+            if (t.estimate case final s?) '${s ~/ 60}' else '',
             day(t.since == 0 ? null : t.since),
             day(t.closedAt),
             '${t.xp}',

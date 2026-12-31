@@ -157,6 +157,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | TRK-20 | Trainingsmodus | Große Tasten, Display bleibt an, Lautstärketasten zählen und schließen den Satz ab | E | Fertig | S | TRK-06 | Bedienbar mit verschwitzten Händen |
 | TRK-21 | Zählen per Sensor | Näherungssensor zählt Liegestütze, wenn das Handy unter der Brust liegt | E | Fertig | M | TRK-06 | Auf deinen Wunsch aufgenommen. Freihändiges Zählen ohne Uhr |
 | TRK-22 | Routinen | Mehrere Activities laufen nacheinander ab, etwa ein Zirkel oder die Morgenroutine, auf Zeit oder bis man weitertippt | E | Fertig | M | TRK-14 | Ein Start statt vieler, jede Activity bekommt ihren Eintrag |
+| TRK-23 | Zeitachse des Tages | Alle Einträge eines Tages auf einer Achse. Ein Tipp auf eine Lücke trägt nach | E | Fertig | M | ACT-06, TRK-08 | Vergessene Zeiten fallen nur auf, wenn man die Lücke sieht |
 | TRK-24 | Ansagen | Sprachausgabe oder Töne für Intervalle, Restzeit, Satzpause und erreichte Ziele, auch bei gesperrtem Bildschirm | E | Fertig | S | TRK-14 | Das Handy liegt beim Training selten im Blick |
 
 ### 7. Eingabe
@@ -269,7 +270,11 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | STA-01 | Verlauf | Einträge und Zeiten nach Tag, Woche und Monat | S | Fertig | M | ACT-06, TRK-08 | Ohne Rückblick ist Tracking zwecklos |
 | STA-02 | Diagramme | Verlauf je Activity und Metrik | L, S | Fertig | M | STA-01 | Fortschritt erkennen |
 | STA-03 | Serien | Aufeinanderfolgende Erfüllung bei Templates und Goals | S, E | Fertig | S | TPL-04, ACT-07 | Starke Motivation bei wenig Aufwand |
+| STA-06 | Jahresübersicht | Kalenderraster nach Intensität | E | Fertig | S | STA-01 | Lücken und starke Phasen eines Jahres auf einen Blick |
 | STA-07 | Prognose und Trend | „Bei diesem Tempo am 27. erreicht“, dazu ein gleitender Durchschnitt im Diagramm | E | Fertig | S | STA-02, ACT-07 | Macht aus dem Rückblick eine Hilfe für heute |
+| STA-08 | Zusammenhänge | Zwei Metriken gegeneinander, etwa Schlaf und Trainingsleistung | E | Fertig | M | STA-02, ACT-15 | Der eigentliche Lohn für jahrelanges Tracken |
+| STA-09 | SQL-Konsole | Eigene Abfragen auf der Datenbank, nur lesend, speicherbar und als Diagramm darstellbar | E | Fertig | M | SYN-01, STA-02 | Beantwortet jede Frage, für die es keine Seite gibt |
+| STA-10 | Task-Statistik | Erledigte, verpasste und verschobene Tasks nach Zeitraum, Liste und Tag, Pünktlichkeit, geschätzte gegen getrackte Zeit | E | Fertig | M | TSK-10, TSK-14, STA-01 | Der Verlauf kennt bisher nur Getracktes |
 
 ### 15. Plattform und Technik
 
@@ -390,7 +395,6 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | TRK-13 | Parallele Sitzungen | Mehrere Stoppuhren gleichzeitig | E | Optional | M | TRK-02 | Standard ist eine Sitzung. Das Modell erlaubt mehr |
 | TRK-16 | Pausenerinnerung | Hinweis nach langer Arbeitszeit | S | Nicht geplant | S | TRK-08 | Für Schreibtischarbeit gedacht |
 | TRK-17 | Leerlauferkennung | Untätige Zeit herausrechnen | S | Nicht geplant | M | TRK-08 | Beruht auf Maus und Tastatur, am Handy ohne Aussage |
-| TRK-23 | Zeitachse des Tages | Alle Einträge eines Tages auf einer Achse. Ein Tipp auf eine Lücke trägt nach | E | Geplant (M21) | M | ACT-06, TRK-08 | Vergessene Zeiten fallen nur auf, wenn man die Lücke sieht |
 
 ### 7. Eingabe
 
@@ -460,10 +464,6 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 |---|---|---|---|---|---|---|---|
 | STA-04 | Skill-Radar | Netzdiagramm der Skills | L | Optional | S | RPG-04 | Schön, wenig Aussage |
 | STA-05 | Tagesabschluss | Kurzer Rückblick mit Notiz | S, M | Optional | M | STA-01 | Braucht eine feste Gewohnheit |
-| STA-06 | Jahresübersicht | Kalenderraster nach Intensität | E | Geplant (M21) | S | STA-01 | Lücken und starke Phasen eines Jahres auf einen Blick |
-| STA-08 | Zusammenhänge | Zwei Metriken gegeneinander, etwa Schlaf und Trainingsleistung | E | Geplant (M21) | M | STA-02, ACT-15 | Der eigentliche Lohn für jahrelanges Tracken |
-| STA-09 | SQL-Konsole | Eigene Abfragen auf der Datenbank, nur lesend, speicherbar und als Diagramm darstellbar | E | Geplant (M21) | M | SYN-01, STA-02 | Beantwortet jede Frage, für die es keine Seite gibt |
-| STA-10 | Task-Statistik | Erledigte, verpasste und verschobene Tasks nach Zeitraum, Liste und Tag, Pünktlichkeit, geschätzte gegen getrackte Zeit | E | Geplant (M21) | M | TSK-10, TSK-14, STA-01 | Der Verlauf kennt bisher nur Getracktes |
 
 ### 15. Plattform und Technik
 

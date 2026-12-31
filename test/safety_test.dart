@@ -464,6 +464,7 @@ void main() {
       more: const TasksCompanion(
         due: Value('2026-12-31'),
         priority: Value(3),
+        estimate: Value(5400),
         notes: Value('Zuerst\nRegal'),
       ),
     );
@@ -515,7 +516,7 @@ void main() {
     );
     expect(
       await file('Tasks.csv').readAsString(),
-      contains('Keller;offen;Haus;'),
+      contains('Keller;offen;Haus;;;3;;;;2026-12-31;90;'),
     );
     expect(await file('Einträge.csv').readAsString(), contains('Laufen'));
     final json = jsonDecode(await file('fittodo.json').readAsString()) as Map;

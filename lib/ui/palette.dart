@@ -8,6 +8,7 @@ import '../core/dates.dart';
 import '../core/match.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
+import '../data/queries.dart';
 import '../data/quick_tasks.dart';
 import '../data/routines.dart';
 import '../data/sync_runner.dart';
@@ -17,16 +18,17 @@ import 'activity_page.dart';
 import '../platform/system.dart';
 import 'codes.dart';
 import 'common.dart';
-import 'history.dart';
 import 'icons.dart';
 import 'lists_page.dart';
 import 'profiles.dart';
+import 'queries_page.dart';
 import 'quick_add.dart';
 import 'rewards_page.dart';
 import 'routine_page.dart';
 import 'search_page.dart';
 import 'settings_page.dart';
 import 'shell.dart';
+import 'stats_page.dart';
 import 'task_menu.dart';
 import 'task_tile.dart';
 import 'task_view.dart';
@@ -107,7 +109,20 @@ List<Command> _commands(BuildContext context, WidgetRef ref) {
         'Code scannen',
         () => openScanner(context),
       ),
-    Command(Icons.bar_chart, 'Verlauf', () => push(const HistoryPage())),
+    for (final t in StatsTab.values)
+      Command(
+        t.icon,
+        t.title,
+        () => openStats(context, tab: t),
+        hint: 'Auswertung',
+      ),
+    for (final q in ref.read(queriesProvider).value ?? <SavedQuery>[])
+      Command(
+        Icons.terminal,
+        q.name,
+        () => openQuery(context, q),
+        hint: 'SQL-Abfrage',
+      ),
     Command(Icons.playlist_add, 'Neue Liste …', () => newList(context, ref)),
     Command(Icons.bolt, 'Neue Activity …', () => newActivity(context)),
     Command(Icons.loop, 'Neue Routine …', () => newRoutine(context)),

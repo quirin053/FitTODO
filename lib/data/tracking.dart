@@ -880,12 +880,14 @@ class TrackingActions {
 
   /// Adds or changes an entry by hand. Values of 0 are removed, except for a
   /// no. With an [id] that is known elsewhere, two devices give one entry.
+  /// Without [until] it stays as long as it was.
   Future<Change> saveEntry({
     Tracked? old,
     String? id,
     String? activityId,
     String? taskId,
     required DateTime at,
+    DateTime? until,
     required List<Values> sets,
     String? note,
     Set<String>? tags,
@@ -900,7 +902,9 @@ class TrackingActions {
         activityId: e?.activityId ?? activityId,
         taskId: e?.taskId ?? taskId,
         startedAt: start,
-        endedAt: start + (e == null ? 0 : e.endedAt - e.startedAt),
+        endedAt:
+            until?.millisecondsSinceEpoch ??
+            start + (e == null ? 0 : e.endedAt - e.startedAt),
         note: note,
         tags: tags ?? old?.tags,
         sets: [

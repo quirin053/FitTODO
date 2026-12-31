@@ -11,11 +11,11 @@ import 'amounts.dart';
 import 'common.dart';
 import 'folders.dart';
 import 'goals.dart';
-import 'history.dart';
 import 'icons.dart';
 import 'profiles.dart';
 import 'routine_page.dart';
 import 'sorting.dart';
+import 'stats_page.dart';
 import 'tracking_sheet.dart';
 
 class ActivitiesPage extends ConsumerStatefulWidget {
@@ -210,14 +210,9 @@ class _ActivitiesPageState extends ConsumerState<ActivitiesPage> {
                 const CompactButton(AppArea.activities),
                 const AmountButton(),
                 IconButton(
-                  tooltip: 'Verlauf',
+                  tooltip: 'Auswertung',
                   icon: const Icon(Icons.bar_chart),
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => const HistoryPage(),
-                    ),
-                  ),
+                  onPressed: () => openStats(context),
                 ),
                 if (_sorting || all.isNotEmpty)
                   SortButton(_sorting, (on) => setState(() => _sorting = on)),

@@ -40,6 +40,10 @@ Stand: 29.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf
 | Messwert | Ein Training oder die Summen eines Tages, wie der Dienst sie liefert | `Reading` |
 | Zuordnung | Welcher Metrik welcher Activity ein Wert einer Verbindung zählt | `Link` |
 | Tag | Schlagwort an Task, Activity, Sitzung oder Eintrag | `Tag`, `Tagging` |
+| Zeitachse | Einträge eines Tages mit Beginn und Ende, dazwischen die Lücken | `Slot`, `layOut`, `gapsIn`, `spanOf` |
+| Vergleich | Zwei Werte gegeneinander, je Zeitraum ein Punkt | `Pairing`, `Point`, `Relation` |
+| Kennzahl | Was die Task-Statistik zählt | `TaskFigure`, `TaskStats` |
+| Abfrage in SQL | Gespeicherter Text, der nur liest | `SavedQuery` |
 | Pack | Datei mit ausgewählten Elementen eines Profils zum Weitergeben | `Pack` |
 
 ## 2. Datenmodell
@@ -244,6 +248,14 @@ erDiagram
 - **Prognose:** bisherige Menge durch vergangene Tage ohne Auszeit, ab dem Beginn des Zeitraums oder dem ersten Eintrag. Nur für Summen und Anzahlen, denn nur sie wachsen mit jedem Tag. Liegt das Ziel hinter dem Ende, steht dort die erwartete Menge, beim Jahr zusätzlich das Datum.
 - **Trend:** Mittel aus 7 Tagen, 4 Wochen oder 3 Monaten. Der laufende Zeitraum fehlt darin, er würde die Linie jedes Mal nach unten ziehen.
 
+**Auswertung**
+- Verlauf, Jahresübersicht und Vergleich lesen dieselben Einträge (`shownSpanProvider`) und fassen sie mit derselben Funktion zusammen (`amountOf`). Deshalb stimmen ihre Summen überein.
+- **Zeitachse:** Ein nachgetragener Eintrag hat oft nur eine Dauer, sein Ende folgt daraus. Läge es nach dem Zeitpunkt, zu dem er geschrieben wurde, war die Uhrzeit das Ende. Eingelesene Tageswerte ohne Uhrzeit füllen keine Lücke.
+- **Verschoben** steht in keiner Spalte. Es folgt aus `versions`, der Tabelle des Änderungsverlaufs, die jedes Gerät für sich führt. Rücken Planung und Fälligkeit zugleich, ist das einmal verschoben.
+- **Zusammenhang:** Korrelation nach Pearson. Als klar gilt sie erst ab 10 Punkten und über 2/√n, dem doppelten üblichen Fehler.
+- **SQL:** Abfragen laufen auf einer zweiten Verbindung, die SQLite nur lesend öffnet, und in einem eigenen Isolate. Sie können deshalb nichts ändern und halten die App nicht auf. Die Prüfung des ersten Worts sorgt nur für eine verständliche Meldung. Im Browser und in Tests ohne Datei läuft dasselbe auf der einzigen Verbindung mit `PRAGMA query_only`.
+- Gespeicherte Abfragen (`query:<id>`) und der Vergleich (`pairing`) liegen in `settings`. So brauchten sie keine neue Schema-Version.
+
 **Training**
 - Berechnete Werte entstehen beim Anzeigen und werden nie gespeichert. Mehrere Einträge zusammen zählen gewichtet: Pace ist die ganze Zeit durch die ganze Distanz, nicht der Durchschnitt der Paces. Einträge, denen Zeit oder Distanz fehlt, bleiben außen vor.
 - Die Steigerung vergleicht die Sätze des letzten Eintrags mit der Regel. Wie voll ein Satz war, sagt die gezählte Metrik daneben, etwa die Wiederholungen zum Gewicht. Vorgeschlagen wird vom höchsten Wert aus, den genug volle Sätze erreicht haben. Aufwärmsätze stören deshalb nicht.
@@ -281,7 +293,7 @@ lib/
 | Benachrichtigung | flutter_local_notifications | Eigener Kotlin-Code |
 | Hintergrund | workmanager, home_widget, native_geofence | Eigener Kotlin-Code |
 | Karte | flutter_map mit OpenStreetMap | Google Maps, braucht einen Schlüssel |
-| Diagramme | Eigener Painter, rund 200 Zeilen | fl_chart |
+| Diagramme | Eigene Painter für Säulen, Linien und Punkte | fl_chart |
 
 ## 5. Synchronisation
 
@@ -425,6 +437,8 @@ Gemessen am 30.12.2026 mit `test/load.dart` und erfundenen Daten aus zehn Jahren
 | Verdichten nach 200 Dateien | 0,2 s | 0,3 s | – |
 | Gesamtstand schreiben (Backup, 64 MB) | 7 s | 8 s | – |
 | Export in allen Formaten | 19 s | 20 s | – |
+
+Die Teile der Auswertung aus M21, gemessen am 31.12.2026 auf einem Server im Debug-Modus, auf dem Handy noch nicht: Zeitachse 40 ms, Jahresübersicht 0,3 s, Zusammenhang über alle zehn Jahre 0,7 s, Task-Statistik 0,1 s, die mitgelieferten SQL-Abfragen je bis 0,1 s.
 
 Mit einem Zehntel der Daten dauerte der erste Abgleich auf dem Server vorher 22 s und jetzt 1,9 s, das Verdichten 0,9 und 0,2 s.
 
