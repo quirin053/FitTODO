@@ -32,6 +32,10 @@ class Store {
   final Clock clock;
   final Spaces spaces;
 
+  /// What came from other people since the app was started, for whoever tells
+  /// of it.
+  final arrived = <Changed>[];
+
   static Future<Store> open(Db db, {DateTime Function()? now}) async {
     final local = {
       for (final r in await db.select(db.locals).get()) r.key: r.value,
@@ -126,6 +130,11 @@ class Store {
       before = [...before, ...old];
       changed = [...changed, ...more];
     }
+    if (await spaces.standIns(changed) case final rows when rows.isNotEmpty) {
+      final (old, more) = await _merge(rows.map(made));
+      before = [...before, ...old];
+      changed = [...changed, ...more];
+    }
     // For the others it is deleted, which must not come back to here.
     final kept = [
       for (final c in changed)
@@ -162,13 +171,17 @@ class Store {
   Future<void> apply(Iterable<Json> lines) => _apply(lines, _From.device);
 
   /// Merges lines from the folder of a [space].
-  Future<void> applyShared(String space, List<Json> lines) => db.transaction(
-    () async {
-      await _apply(await spaces.admit(space, lines, clock: clock), _From.space);
-    },
-  );
+  Future<void> applyShared(String space, List<Json> lines) =>
+      db.transaction(() async {
+        arrived.addAll(
+          await _apply(
+            await spaces.admit(space, lines, clock: clock),
+            _From.space,
+          ),
+        );
+      });
 
-  Future<void> _apply(Iterable<Json> lines, _From from) =>
+  Future<List<Changed>> _apply(Iterable<Json> lines, _From from) =>
       db.transaction(() async {
         final (_, changed) = await _merge([
           for (final line in lines)
@@ -186,6 +199,7 @@ class Store {
         // The others have it from the same folder.
         if (from == _From.device) await spaces.note(changed);
         await setLocal('clock', clock.last);
+        return changed;
       });
 
   /// Stores every column whose stamp is newer than the present one. Returns

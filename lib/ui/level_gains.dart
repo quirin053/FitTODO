@@ -136,7 +136,7 @@ class _FormState extends ConsumerState<_Form> {
   ];
 
   List<Account> _accounts(AccountKind kind, String? used) => [
-    for (final a in _here.accounts.values)
+    for (final a in _here.purses)
       if (a.kind == kind && (_here.shows(a.profiles) || a.id == used)) a,
   ];
 

@@ -506,6 +506,10 @@ class Accounts extends Table with Synced, InProfiles, InFolder, InSpace {
 
   /// Shared only: all people have one balance together.
   BoolColumn get pooled => boolean().withDefault(const Constant(false))();
+
+  /// Only names what tasks in a shared folder bring. Everybody chooses an own
+  /// account that gets it, by default the one with the same name.
+  BoolColumn get standIn => boolean().withDefault(const Constant(false))();
 }
 
 /// What scanning a code does, the id is its content. [target] looks like the

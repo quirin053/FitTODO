@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'backup.dart';
 import 'export.dart';
 import 'folder.dart';
+import 'news.dart';
 import 'providers.dart';
 import 'quick_tasks.dart';
 import 'sharing.dart';
@@ -113,6 +114,7 @@ class SyncRunner extends Notifier<SyncState> {
       }
     }
     final (_, spaces) = await syncSpaces(_store);
+    if (_store.arrived.isNotEmpty && ref.mounted) await ref.read(announcer)();
     if (!ref.mounted || state.folder != folder) return;
     if (folder == null && spaces.isEmpty && state.spaces.isEmpty) return;
     state = (

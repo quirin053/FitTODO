@@ -135,7 +135,7 @@ class _GainsState extends ConsumerState<Gains> {
     final here = ref.watch(hereProvider);
     final yields = {for (final y in tree.yieldsOf(owner)) y.account: y};
     final accounts = [
-      for (final a in tree.accounts.values)
+      for (final a in tree.purses)
         if (here.shows(a.profiles) || yields.containsKey(a.id)) a,
     ];
     final xp = _dragged ?? widget.xp;
@@ -300,7 +300,7 @@ class ActivityGains extends ConsumerWidget {
   Future<void> _edit(BuildContext context, WidgetRef ref, Yield? old) {
     final here = ref.read(hereProvider);
     final accounts = [
-      for (final a in here.accounts.values)
+      for (final a in here.purses)
         if (here.shows(a.profiles) || a.id == old?.account) a,
     ];
     if (accounts.isEmpty || measures.isEmpty) {

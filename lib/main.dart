@@ -14,6 +14,7 @@ import 'data/importer.dart';
 import 'data/goals.dart';
 import 'data/ledger.dart';
 import 'data/levels.dart';
+import 'data/news.dart';
 import 'data/places.dart';
 import 'data/prompts.dart';
 import 'data/providers.dart';
@@ -63,6 +64,7 @@ Future<void> main() async {
         storeProvider.overrideWithValue(store),
         notificationsProvider.overrideWithValue(Notifications(store)),
         connectorsProvider.overrideWithValue(allConnectors(store)),
+        announcer.overrideWith(announce),
       ],
       child: App(colors: await systemColors()),
     ),
@@ -125,6 +127,7 @@ class _AppState extends ConsumerState<App> {
       ..listenManual(treeProvider, (_, _) async {
         await ref.read(taskActions).settle();
         await ref.read(recurrence).run();
+        await ref.read(ledgerProvider).settleShared();
         await ref.read(ledgerProvider).settleGoals();
         // Skills and profiles decide about levels as well.
         await settleLevels();

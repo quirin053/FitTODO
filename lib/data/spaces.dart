@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 
 import '../core/clock.dart';
 import 'db.dart';
@@ -21,7 +22,8 @@ const _elements = <String, Set<String>>{
   'views': {'name', 'icon', 'color', 'filter', 'sort'},
   'tags': {'name', 'color'},
   'accounts': {
-    'kind', 'name', 'icon', 'color', 'sort', 'credit', 'pooled', 'folder_id', //
+    'kind', 'name', 'icon', 'color', 'sort', 'credit', 'pooled', 'stand_in', //
+    'folder_id',
   },
   'rewards': {
     'name', 'icon', 'color', 'sort', 'factor', 'surcharge', 'cool_days', //
@@ -296,6 +298,80 @@ FROM some JOIN tasks t ON t.id = some.id WHERE t.deleted = 0''',
 
     for (final t in tasks) {
       put('tasks', t.read('id'), t.read('space'), taskSpace(t, {}));
+    }
+    return result;
+  }
+
+  static String standInId(String space, String kind, String name) =>
+      const Uuid().v5(
+        Namespace.url.value,
+        '$space/$kind/${name.toLowerCase()}',
+      );
+
+  /// What tasks in a shared folder bring has to mean something to everybody,
+  /// but the own currencies and skills are nobody's business. So they give
+  /// their name to one of the folder.
+  ///
+  /// Returns what has to be written after [changed].
+  Future<List<(String, Json)>> standIns(Iterable<Changed> changed) async {
+    final tasks = [
+      for (final c in changed)
+        if (c.table == 'tasks' && c.fields.contains('space')) c.id,
+    ];
+    final yields = [
+      for (final c in changed)
+        if (c.table == 'yields') c.id,
+    ];
+    if (tasks.isEmpty && yields.isEmpty) return const [];
+    final result = <(String, Json)>[], made = <String>{};
+    for (final r in await _query(
+      '''
+SELECT y.id, y.owner, y.amount, a.kind, a.name, a.icon, a.color, f.profiles,
+  t.space FROM yields y
+JOIN tasks t ON t.id = y.owner
+JOIN folders f ON f.id = t.space AND f.space = f.id
+JOIN accounts a ON a.id = y.account
+WHERE y.deleted = 0 AND a.space IS NOT t.space
+  AND (y.id IN (SELECT value FROM json_each(?1))
+    OR t.id IN (SELECT value FROM json_each(?2)))''',
+      [_json(yields), _json(tasks)],
+    )) {
+      final space = r.read<String>('space'), owner = r.read<String>('owner');
+      final id = standInId(space, r.read('kind'), r.read('name'));
+      if (made.add(id)) {
+        final there = await _query(
+          'SELECT deleted FROM accounts WHERE id = ?',
+          [id],
+        );
+        if (there.isEmpty) {
+          result.add((
+            'accounts',
+            {
+              'id': id,
+              'stand_in': 1,
+              'space': space,
+              for (final c in const [
+                'kind', 'name', 'icon', 'color', 'profiles', //
+              ])
+                c: r.data[c],
+            },
+          ));
+        } else if (there.single.read<int>('deleted') == 1) {
+          result.add(('accounts', {'id': id, 'deleted': 0}));
+        }
+      }
+      result
+        ..add(('yields', {'id': r.read<String>('id'), 'deleted': 1}))
+        ..add((
+          'yields',
+          {
+            'id': '$owner:$id:',
+            'owner': owner,
+            'account': id,
+            'amount': r.data['amount'],
+            'deleted': 0,
+          },
+        ));
     }
     return result;
   }

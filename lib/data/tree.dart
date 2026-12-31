@@ -1,6 +1,7 @@
 import '../core/dates.dart';
 import '../core/period.dart';
 import 'db.dart';
+import 'roles.dart';
 
 /// What a task shows besides its title.
 enum Field {
@@ -14,7 +15,8 @@ enum Field {
   repeat('Wiederholung'),
   marks('Erinnerung, Notiz'),
   lists('Listen'),
-  tags('Tags');
+  tags('Tags'),
+  people('Personen');
 
   const Field(this.label);
   final String label;
@@ -85,7 +87,13 @@ class Tree {
     this.breaks = const [],
     this.tracked = const {},
     this.spent = const {},
+    List<Person> people = const [],
+    List<Involvement> involvements = const [],
+    this.pays = const {},
   }) : profile = null,
+       roles = const Roles(),
+       people = {for (final p in people) p.id: p},
+       _involved = {},
        _lists = lists,
        byId = {for (final t in tasks) t.id: t},
        _parents = {},
@@ -124,6 +132,12 @@ class Tree {
         (_yields[y.owner] ??= []).add(y);
       }
     }
+    for (final i in involvements) {
+      if (this.people[i.personId]?.space case final space?
+          when space == byId[i.taskId]?.space) {
+        (_involved[i.taskId] ??= []).add(i);
+      }
+    }
     for (final t in taggings) {
       if (this.tags.containsKey(t.tagId)) {
         (_tags[t.owner] ??= {}).add(t.tagId);
@@ -131,7 +145,7 @@ class Tree {
     }
   }
 
-  Tree._(Tree other, this.today, this.profile)
+  Tree._(Tree other, this.today, this.profile, this.roles)
     : byId = other.byId,
       tracked = other.tracked,
       spent = other.spent,
@@ -146,13 +160,19 @@ class Tree {
       accounts = other.accounts,
       profiles = other.profiles,
       breaks = other.breaks,
+      people = other.people,
+      pays = other.pays,
+      _involved = other._involved,
       _lists = other._lists;
 
   /// The same tasks seen on another day.
-  Tree on(String today) => Tree._(this, today, profile);
+  Tree on(String today) => Tree._(this, today, profile, roles);
 
   /// The same tasks seen from [profile].
-  Tree within(String profile) => Tree._(this, today, profile);
+  Tree within(String profile) => Tree._(this, today, profile, roles);
+
+  /// The same tasks with what the user has chosen for shared ones.
+  Tree as(Roles roles) => Tree._(this, today, profile, roles);
 
   final String today;
   final String? profile;
@@ -175,12 +195,107 @@ class Tree {
   /// By id, in the order of their names.
   final Map<String, Tag> tags;
 
-  /// Currencies and skills by id.
+  /// Currencies and skills by id, with those that only stand in for others.
   final Map<String, Account> accounts;
-  late final ownAccounts = [
+
+  /// Everything that can have a balance.
+  late final purses = [
     for (final a in accounts.values)
+      if (!a.standIn) a,
+  ];
+  late final ownAccounts = [
+    for (final a in purses)
       if (shows(a.profiles)) a,
   ];
+
+  /// Where the user gets what is booked on account [id], null for nowhere.
+  String? purseOf(String id) {
+    final a = accounts[id];
+    if (a == null || !a.standIn) return a?.id;
+    if (roles.purse(id) case final chosen?) {
+      return accounts[chosen]?.standIn ?? true ? null : chosen;
+    }
+    final name = a.name.toLowerCase();
+    bool same(Account x) => x.kind == a.kind && x.name.toLowerCase() == name;
+    return (within(sharing(a.profiles).first).ownAccounts
+                .where(same)
+                .firstOrNull ??
+            purses.where(same).firstOrNull)
+        ?.id;
+  }
+
+  // Shared tasks
+
+  final Roles roles;
+
+  /// Everybody in all spaces, by id.
+  final Map<String, Person> people;
+
+  /// Who gets what tasks bring, by space.
+  final Map<String, Pays> pays;
+  final Map<String, List<Involvement>> _involved;
+
+  /// Everybody that has or had to do with [t] itself.
+  List<Involvement> involvedIn(Task t) => _involved[t.id] ?? const [];
+
+  /// The people that can have to do with [t], none if it is private.
+  List<Person> peopleFor(Task t) => [
+    for (final p in people.values)
+      if (p.space == t.space) p,
+  ];
+
+  String? meIn(Task t) => switch (roles.me(t.space)) {
+    final me? when people[me]?.space == t.space => me,
+    _ => null,
+  };
+
+  Set<String> assignedTo(Task t) => {
+    for (final i in involvedIn(t))
+      if (i.assigned) i.personId,
+  };
+
+  /// Subtasks are up to those of what they belong to, unless they have others.
+  Set<String> assigneesOf(Task t) {
+    final own = assignedTo(t);
+    if (own.isNotEmpty) return own;
+    return {for (final p in parentsOf(t)) ...assigneesOf(p)};
+  }
+
+  Set<String> doersOf(Task t) => {
+    for (final i in involvedIn(t))
+      if (i.doneAt != null) i.personId,
+  };
+
+  /// Who made [t] close by itself, that is whoever did a part of it.
+  Set<String> partDoers(Task t) => {
+    for (final c in childrenOf(t))
+      if (c.status == Status.done) ...doersOf(c),
+  };
+
+  /// Whether [t] is up to the user, and not to others alone.
+  bool concerns(Task t) {
+    final me = meIn(t);
+    if (me == null || roles.sees(t.space!)) return true;
+    final all = assigneesOf(t);
+    return all.isEmpty || all.contains(me);
+  }
+
+  Pays paysFor(Task t) => t.pays ?? pays[t.space] ?? Pays.doer;
+
+  /// Whether the user gets what [t] brings once [doers] have closed it.
+  bool earns(Task t, Set<String> doers) {
+    if (t.space == null || t.space!.startsWith('-')) return true;
+    final me = meIn(t);
+    if (me == null) return false;
+    return switch (paysFor(t)) {
+      Pays.everyone => true,
+      Pays.doer => doers.contains(me),
+      Pays.assigned => switch (assigneesOf(t)) {
+        final all when all.isEmpty => doers.contains(me),
+        final all => all.contains(me),
+      },
+    };
+  }
 
   /// Those of all profiles, latest first.
   final List<Break> breaks;
@@ -192,8 +307,12 @@ class Tree {
         (first: b.firstDay, last: b.lastDay),
   ];
 
-  /// Days on which a template rests.
+  /// Days on which a template rests. The others go on without the user.
   List<Rest> restsFor(Task template) =>
+      template.space == null ? excusesFor(template) : const [];
+
+  /// Days on which the user may miss it.
+  List<Rest> excusesFor(Task template) =>
       template.restless ? const [] : restsOf(profileOf(template));
 
   final List<TaskList> _lists;
@@ -319,7 +438,9 @@ class Tree {
   Set<String> skillsOf(Iterable<String> tags) => {
     for (final id in tags)
       for (final y in yieldsOf(id))
-        if (accounts[y.account]!.kind == AccountKind.skill) y.account,
+        if (purseOf(y.account) case final id?
+            when accounts[id]!.kind == AccountKind.skill)
+          id,
   };
 
   /// Tags of the task, activity or session with this id. Entries bring their
@@ -440,7 +561,7 @@ class Tree {
   bool isToday(Task t) {
     if (t.status != Status.open) return false;
     if (t.inToday) return true;
-    if (!isStarted(t)) return false;
+    if (!isStarted(t) || !concerns(t)) return false;
     return [
       t.plannedStart,
       t.plannedEnd,
@@ -449,7 +570,8 @@ class Tree {
     ].any((w) => w != null && dayPart(w) <= today);
   }
 
-  bool isUpcoming(Task t) => t.status == Status.open && nextDate(t) != null;
+  bool isUpcoming(Task t) =>
+      t.status == Status.open && nextDate(t) != null && concerns(t);
 
   bool isOverdue(Task t) =>
       !t.isTemplate &&

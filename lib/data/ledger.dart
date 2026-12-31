@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -267,34 +269,116 @@ class Ledger {
 
   /// Gains for closing [t]. The ids are fixed, so closing it on two devices
   /// books once.
-  List<BookingsCompanion> ofTask(Task t) => [
-    for (final MapEntry(:key, :value) in _gains(
-      t.id,
-      t.fullXp,
-      tree.profileOf(t),
-      tags: tree.tagsOf(t),
-    ).entries)
-      _book(t.id, key, value, at: now, note: t.title),
-  ];
+  List<BookingsCompanion> ofTask(Task t, {int? at, Tree? within}) {
+    final tree = within ?? this.tree;
+    return [
+      for (final MapEntry(:key, :value) in _gains(
+        t.id,
+        t.fullXp,
+        tree.profileOf(t),
+        tags: tree.tagsOf(t),
+        skill: tree.purseOf(tree.roles.skill(t.space) ?? ''),
+        within: tree,
+      ).entries)
+        _book(t.id, key, value, at: at ?? now, note: t.title),
+    ];
+  }
+
+  /// Books what shared tasks bring to the user once anybody has closed them,
+  /// and takes it back if somebody opens them again or says that it was not
+  /// the user. [late] are tasks that arrived so long after they were closed
+  /// that they are not loaded.
+  Future<void> settleShared([Set<String> late = const {}]) async {
+    var tree = this.tree;
+    if (late.any((id) => !tree.byId.containsKey(id))) {
+      tree = (await watchWholeTree(store.db).first).as(tree.roles);
+    }
+    final tasks = [
+      for (final id in {
+        for (final t in this.tree.tasks)
+          if (t.space != null) t.id,
+        ...late,
+      })
+        if (tree.byId[id] case final t?)
+          if (t.space case final space?
+              when !t.isTemplate &&
+                  tree.meIn(t) != null &&
+                  tree.roles.since(space) != null)
+            t,
+    ];
+    if (tasks.isEmpty) return;
+    final ids = Variable(jsonEncode([for (final t in tasks) t.id]));
+    final booked = {
+      for (final r
+          in await store.db
+              .customSelect(
+                'SELECT DISTINCT source FROM bookings WHERE deleted = 0 '
+                'AND source IN (SELECT value FROM json_each(?))',
+                variables: [ids],
+              )
+              .get())
+        r.read<String>('source'),
+    };
+    final rows = <Insertable>[];
+    for (final t in tasks) {
+      final paid = booked.contains(t.id), done = t.status == Status.done;
+      // What the user did alone before that stays as it was.
+      if (done && t.closedAt! < tree.roles.since(t.space!)!) continue;
+      final earned = done && tree.earns(t, tree.doersOf(t));
+      if (earned && !paid) {
+        rows.addAll(ofTask(t, at: t.closedAt, within: tree));
+      } else if (paid && !earned) {
+        rows.addAll(await revoke([t.id]));
+      }
+    }
+    if (rows.isNotEmpty) await store.write(auto: true, rows);
+    await _showTime(tasks);
+  }
+
+  /// Tells the others how much time the user has spent on shared tasks, where
+  /// that is wanted.
+  Future<void> _showTime(List<Task> tasks) async {
+    final tree = this.tree, rows = <Insertable>[];
+    for (final t in tasks) {
+      final me = tree.meIn(t)!;
+      final told = tree
+          .involvedIn(t)
+          .where((i) => i.personId == me)
+          .firstOrNull
+          ?.seconds;
+      final spent = tree.roles.showsTime(t.space!)
+          ? tree.spent[t.id]?.round()
+          : null;
+      if (told == spent || told == null && (spent ?? 0) == 0) continue;
+      rows.add(TaskActions.involve(t.id, me).copyWith(seconds: Value(spent)));
+    }
+    if (rows.isNotEmpty) await store.write(auto: true, rows);
+  }
 
   /// What [owner] brings per account. Its skills share the [xp], without any
-  /// those of its [tags] do.
+  /// those of its [tags] do, or [skill].
   Map<String, double> _gains(
     String owner,
     double xp,
     String profile, {
     Iterable<String> tags = const [],
+    String? skill,
+    Tree? within,
   }) {
+    final tree = within ?? this.tree;
     final gains = <String, double>{};
-    final skills = <String>[];
+    final skills = <String>{};
     for (final y in tree.yieldsOf(owner)) {
-      if (tree.accounts[y.account]!.kind == AccountKind.skill) {
-        skills.add(y.account);
+      final account = tree.purseOf(y.account);
+      if (account == null) continue;
+      if (tree.accounts[account]!.kind == AccountKind.skill) {
+        skills.add(account);
       } else {
-        gains[y.account] = y.amount;
+        gains[account] = (gains[account] ?? 0) + y.amount;
       }
     }
     if (skills.isEmpty) skills.addAll(tree.skillsOf(tags));
+    if (skills.isEmpty && skill != null) skills.add(skill);
     if (skills.isEmpty) skills.add(generalXp(profile));
     for (final s in skills) {
       gains[s] = xp / skills.length;

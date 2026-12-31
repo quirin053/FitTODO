@@ -921,7 +921,7 @@ class _RewardFormState extends ConsumerState<_RewardForm> {
   late final Reward? _old = widget.old?.reward;
   late final _here = ref.read(hereProvider);
   late final _currencies = [
-    for (final a in _here.accounts.values)
+    for (final a in _here.purses)
       if (a.kind == AccountKind.currency)
         if (_here.shows(a.profiles) ||
             (widget.old?.prices.containsKey(a.id) ?? false))

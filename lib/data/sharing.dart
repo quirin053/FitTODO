@@ -228,9 +228,8 @@ WHERE t.deleted = 0''',
         ProfilesCompanion(id: Value(id), space: Value(id))
       else
         FoldersCompanion(id: Value(id), space: Value(id)),
-      person(id, name),
-      _me(id, personId(id, name)),
     ]);
+    await introduce(id, name);
   }
 
   /// What the folder at [path] shares and who takes part so far, with the id
@@ -284,6 +283,12 @@ WHERE t.deleted = 0''',
     final (_, names) = await look(path);
     await store.setLocal(spaceDir(id), path);
     if (!(await store.spaces.roots()).contains(id)) {
+      await store.write([
+        SettingsCompanion(
+          id: Value('since:$id'),
+          value: Value('${DateTime.now().millisecondsSinceEpoch}'),
+        ),
+      ]);
       final old = await store.spaces.elements(leftFrom(id));
       // Barely newer than before, so whatever the others did since wins.
       await store.writeRows(auto: true, [
@@ -322,6 +327,11 @@ WHERE t.deleted = 0''',
     await store.write([
       if (same == null) person(id, name),
       _me(id, same?.value ?? personId(id, name)),
+      if (await _setting('since:$id') == null)
+        SettingsCompanion(
+          id: Value('since:$id'),
+          value: Value('${DateTime.now().millisecondsSinceEpoch}'),
+        ),
     ]);
   }
 
@@ -349,6 +359,10 @@ WHERE t.deleted = 0''',
     for (final (table, item) in await store.spaces.elements(id))
       if (table != 'people') (table, {'id': item, 'deleted': 1}),
   ]);
+
+  Future<String?> _setting(String key) async => (await (store.db.select(
+    store.db.settings,
+  )..where((s) => s.id.equals(key))).getSingleOrNull())?.value;
 
   Future<Change> rename(Person x, String name) =>
       store.write([PeopleCompanion(id: Value(x.id), name: Value(name.trim()))]);

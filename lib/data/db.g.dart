@@ -9766,6 +9766,21 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _standInMeta = const VerificationMeta(
+    'standIn',
+  );
+  @override
+  late final GeneratedColumn<bool> standIn = GeneratedColumn<bool>(
+    'stand_in',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("stand_in" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -9781,6 +9796,7 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     sort,
     credit,
     pooled,
+    standIn,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9865,6 +9881,12 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         pooled.isAcceptableOrUnknown(data['pooled']!, _pooledMeta),
       );
     }
+    if (data.containsKey('stand_in')) {
+      context.handle(
+        _standInMeta,
+        standIn.isAcceptableOrUnknown(data['stand_in']!, _standInMeta),
+      );
+    }
     return context;
   }
 
@@ -9928,6 +9950,10 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         DriftSqlType.bool,
         data['${effectivePrefix}pooled'],
       )!,
+      standIn: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}stand_in'],
+      )!,
     );
   }
 
@@ -9958,6 +9984,10 @@ class Account extends DataClass implements Insertable<Account> {
 
   /// Shared only: all people have one balance together.
   final bool pooled;
+
+  /// Only names what tasks in a shared folder bring. Everybody chooses an own
+  /// account that gets it, by default the one with the same name.
+  final bool standIn;
   const Account({
     required this.id,
     required this.deleted,
@@ -9972,6 +10002,7 @@ class Account extends DataClass implements Insertable<Account> {
     required this.sort,
     required this.credit,
     required this.pooled,
+    required this.standIn,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9995,6 +10026,7 @@ class Account extends DataClass implements Insertable<Account> {
     map['sort'] = Variable<double>(sort);
     map['credit'] = Variable<double>(credit);
     map['pooled'] = Variable<bool>(pooled);
+    map['stand_in'] = Variable<bool>(standIn);
     return map;
   }
 
@@ -10017,6 +10049,7 @@ class Account extends DataClass implements Insertable<Account> {
       sort: Value(sort),
       credit: Value(credit),
       pooled: Value(pooled),
+      standIn: Value(standIn),
     );
   }
 
@@ -10041,6 +10074,7 @@ class Account extends DataClass implements Insertable<Account> {
       sort: serializer.fromJson<double>(json['sort']),
       credit: serializer.fromJson<double>(json['credit']),
       pooled: serializer.fromJson<bool>(json['pooled']),
+      standIn: serializer.fromJson<bool>(json['standIn']),
     );
   }
   @override
@@ -10062,6 +10096,7 @@ class Account extends DataClass implements Insertable<Account> {
       'sort': serializer.toJson<double>(sort),
       'credit': serializer.toJson<double>(credit),
       'pooled': serializer.toJson<bool>(pooled),
+      'standIn': serializer.toJson<bool>(standIn),
     };
   }
 
@@ -10079,6 +10114,7 @@ class Account extends DataClass implements Insertable<Account> {
     double? sort,
     double? credit,
     bool? pooled,
+    bool? standIn,
   }) => Account(
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
@@ -10093,6 +10129,7 @@ class Account extends DataClass implements Insertable<Account> {
     sort: sort ?? this.sort,
     credit: credit ?? this.credit,
     pooled: pooled ?? this.pooled,
+    standIn: standIn ?? this.standIn,
   );
   Account copyWithCompanion(AccountsCompanion data) {
     return Account(
@@ -10109,6 +10146,7 @@ class Account extends DataClass implements Insertable<Account> {
       sort: data.sort.present ? data.sort.value : this.sort,
       credit: data.credit.present ? data.credit.value : this.credit,
       pooled: data.pooled.present ? data.pooled.value : this.pooled,
+      standIn: data.standIn.present ? data.standIn.value : this.standIn,
     );
   }
 
@@ -10127,7 +10165,8 @@ class Account extends DataClass implements Insertable<Account> {
           ..write('color: $color, ')
           ..write('sort: $sort, ')
           ..write('credit: $credit, ')
-          ..write('pooled: $pooled')
+          ..write('pooled: $pooled, ')
+          ..write('standIn: $standIn')
           ..write(')'))
         .toString();
   }
@@ -10147,6 +10186,7 @@ class Account extends DataClass implements Insertable<Account> {
     sort,
     credit,
     pooled,
+    standIn,
   );
   @override
   bool operator ==(Object other) =>
@@ -10164,7 +10204,8 @@ class Account extends DataClass implements Insertable<Account> {
           other.color == this.color &&
           other.sort == this.sort &&
           other.credit == this.credit &&
-          other.pooled == this.pooled);
+          other.pooled == this.pooled &&
+          other.standIn == this.standIn);
 }
 
 class AccountsCompanion extends UpdateCompanion<Account> {
@@ -10181,6 +10222,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
   final Value<double> sort;
   final Value<double> credit;
   final Value<bool> pooled;
+  final Value<bool> standIn;
   final Value<int> rowid;
   const AccountsCompanion({
     this.id = const Value.absent(),
@@ -10196,6 +10238,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.sort = const Value.absent(),
     this.credit = const Value.absent(),
     this.pooled = const Value.absent(),
+    this.standIn = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AccountsCompanion.insert({
@@ -10212,6 +10255,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.sort = const Value.absent(),
     this.credit = const Value.absent(),
     this.pooled = const Value.absent(),
+    this.standIn = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<Account> custom({
@@ -10228,6 +10272,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Expression<double>? sort,
     Expression<double>? credit,
     Expression<bool>? pooled,
+    Expression<bool>? standIn,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -10244,6 +10289,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       if (sort != null) 'sort': sort,
       if (credit != null) 'credit': credit,
       if (pooled != null) 'pooled': pooled,
+      if (standIn != null) 'stand_in': standIn,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -10262,6 +10308,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Value<double>? sort,
     Value<double>? credit,
     Value<bool>? pooled,
+    Value<bool>? standIn,
     Value<int>? rowid,
   }) {
     return AccountsCompanion(
@@ -10278,6 +10325,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       sort: sort ?? this.sort,
       credit: credit ?? this.credit,
       pooled: pooled ?? this.pooled,
+      standIn: standIn ?? this.standIn,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -10326,6 +10374,9 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     if (pooled.present) {
       map['pooled'] = Variable<bool>(pooled.value);
     }
+    if (standIn.present) {
+      map['stand_in'] = Variable<bool>(standIn.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -10348,6 +10399,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
           ..write('sort: $sort, ')
           ..write('credit: $credit, ')
           ..write('pooled: $pooled, ')
+          ..write('standIn: $standIn, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -29252,6 +29304,7 @@ typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
   Value<double> sort,
   Value<double> credit,
   Value<bool> pooled,
+  Value<bool> standIn,
   Value<int> rowid,
 });
 typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
@@ -29268,6 +29321,7 @@ typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
   Value<double> sort,
   Value<double> credit,
   Value<bool> pooled,
+  Value<bool> standIn,
   Value<int> rowid,
 });
 
@@ -29344,6 +29398,11 @@ class $$AccountsTableFilterComposer extends Composer<_$Db, $AccountsTable> {
     column: $table.pooled,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<bool> get standIn => $composableBuilder(
+    column: $table.standIn,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$AccountsTableOrderingComposer extends Composer<_$Db, $AccountsTable> {
@@ -29418,6 +29477,11 @@ class $$AccountsTableOrderingComposer extends Composer<_$Db, $AccountsTable> {
     column: $table.pooled,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get standIn => $composableBuilder(
+    column: $table.standIn,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AccountsTableAnnotationComposer extends Composer<_$Db, $AccountsTable> {
@@ -29466,6 +29530,9 @@ class $$AccountsTableAnnotationComposer extends Composer<_$Db, $AccountsTable> {
 
   GeneratedColumn<bool> get pooled =>
       $composableBuilder(column: $table.pooled, builder: (column) => column);
+
+  GeneratedColumn<bool> get standIn =>
+      $composableBuilder(column: $table.standIn, builder: (column) => column);
 }
 
 class $$AccountsTableTableManager
@@ -29509,6 +29576,7 @@ class $$AccountsTableTableManager
                 Value<double> sort = const Value.absent(),
                 Value<double> credit = const Value.absent(),
                 Value<bool> pooled = const Value.absent(),
+                Value<bool> standIn = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion(
                 id: id,
@@ -29524,6 +29592,7 @@ class $$AccountsTableTableManager
                 sort: sort,
                 credit: credit,
                 pooled: pooled,
+                standIn: standIn,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -29541,6 +29610,7 @@ class $$AccountsTableTableManager
                 Value<double> sort = const Value.absent(),
                 Value<double> credit = const Value.absent(),
                 Value<bool> pooled = const Value.absent(),
+                Value<bool> standIn = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion.insert(
                 id: id,
@@ -29556,6 +29626,7 @@ class $$AccountsTableTableManager
                 sort: sort,
                 credit: credit,
                 pooled: pooled,
+                standIn: standIn,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

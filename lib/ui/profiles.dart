@@ -391,7 +391,7 @@ class ProfilePage extends ConsumerWidget {
                 (AccountKind.currency, 'Währungen'),
               ])
                 ...section(title, [
-                  for (final a in tree.accounts.values)
+                  for (final a in tree.purses)
                     if (a.kind == kind)
                       (
                         name: a.name,

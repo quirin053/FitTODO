@@ -32,7 +32,10 @@ Future<List<Alarm>> _alarms(Ref ref) async {
 
   Iterable<Alarm> of(Task t, {Task? template, String? day}) sync* {
     String? resolve(String? w) => day == null ? w : resolveWhen(w, day);
+    final concerns = tree.concerns(t);
     for (final r in tree.remindersOf(t)) {
+      // A fixed time was chosen by the user, no matter who has to do it.
+      if (!concerns && r.at == null) continue;
       final rings = remindAt(
         resolve(r.at ?? r.anchor?.of(t)),
         r.at == null ? r.minutes : 0,

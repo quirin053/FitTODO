@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/dates.dart';
 import 'db.dart';
+import 'roles.dart';
 import 'store.dart';
 import 'tree.dart';
 
@@ -271,6 +272,22 @@ Stream<Tree> _watchTree(Db db, int? since) {
               .get(),
       tracked: await amounts(_trackedSql),
       spent: await amounts(_spentSql),
+      people:
+          await (db.select(db.people)
+                ..where((p) => p.deleted.not())
+                ..orderBy([(p) => OrderingTerm(expression: p.name.lower())]))
+              .get(),
+      involvements: await parts(db.involvements),
+      pays: {
+        for (final f in await (db.select(
+          db.folders,
+        )..where((f) => f.space.equalsExp(f.id))).get())
+          f.id: f.pays,
+        for (final p in await (db.select(
+          db.profiles,
+        )..where((p) => p.space.equalsExp(p.id))).get())
+          p.id: p.pays,
+      },
     );
   });
   return db
@@ -280,7 +297,7 @@ Stream<Tree> _watchTree(Db db, int? since) {
           db.tasks, db.taskParents, db.listEntries, db.targets, db.reminders, //
           db.metrics, db.entries, db.entryValues, db.yields, db.accounts,
           db.taskLists, db.profiles, db.tags, db.taggings,
-          db.breaks,
+          db.breaks, db.people, db.involvements, db.folders,
         },
       )
       .watch()
@@ -333,8 +350,9 @@ WHERE e.task_id IN ($_loaded) AND e.deleted = 0
 GROUP BY e.task_id''';
 
 final treeProvider = Provider(
-  (ref) =>
-      (ref.watch(rowsProvider).value ?? Tree()).on(ref.watch(todayProvider)),
+  (ref) => (ref.watch(rowsProvider).value ?? Tree())
+      .on(ref.watch(todayProvider))
+      .as(ref.watch(rolesProvider)),
 );
 
 /// The profile this device shows. The others keep their own.

@@ -22,6 +22,7 @@ import '../data/export.dart';
 import '../data/importer.dart';
 import '../data/ledger.dart';
 import '../data/levels.dart';
+import '../data/news.dart';
 import '../data/places.dart';
 import '../data/prompts.dart';
 import '../data/providers.dart';
@@ -125,6 +126,7 @@ Future<void> runCommand(String command) async {
       storeProvider.overrideWithValue(store),
       notificationsProvider.overrideWithValue(notifications),
       connectorsProvider.overrideWithValue(allConnectors(store)),
+      announcer.overrideWith(announce),
     ],
   );
   try {
@@ -138,6 +140,27 @@ Future<void> runCommand(String command) async {
   }
 }
 
+/// Shows what others did in shared folders and profiles.
+Future<void> Function() announce(Ref ref) => () async {
+  final desk = ref.read(newsroom);
+  for (final n in await desk.read()) {
+    await ref
+        .read(notificationsProvider)
+        ?.post(
+          Note(
+            'news:${n.task.id}',
+            Channel.people,
+            n.task.name,
+            body: desk.describe(n),
+            payload: 'task:${n.task.id}',
+            actions: {
+              if (n.task.status == Status.open) 'done:${n.task.id}': 'Erledigt',
+            },
+          ),
+        );
+  }
+};
+
 /// Everything the open app does on its own as soon as data changes.
 Future<void> runAlone(ProviderContainer c, String command) async {
   final store = c.read(storeProvider);
@@ -147,6 +170,7 @@ Future<void> runAlone(ProviderContainer c, String command) async {
     await reload(c);
     await c.read(recurrence).run();
     await reload(c);
+    await c.read(ledgerProvider).settleShared();
     await c.read(ledgerProvider).settleGoals();
     await c.read(levelLedger).settle();
     await c.read(publisher).run();
@@ -168,6 +192,7 @@ Future<void> runAlone(ProviderContainer c, String command) async {
   }
   if (shared > 0) {
     await reload(c);
+    await c.read(announcer)();
     await follow();
   }
 
