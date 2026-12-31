@@ -9,9 +9,11 @@ import '../data/roles.dart';
 import '../data/sharing.dart';
 import '../data/sync_runner.dart';
 import 'common.dart';
+import 'icons.dart';
 import 'people.dart';
 import 'settings_page.dart' show chooseFolder;
 import 'shared_items.dart';
+import 'space_stats_page.dart';
 
 /// Replaced in tests, which cannot open the dialog of the system.
 final folderChooser = Provider((_) => chooseFolder);
@@ -339,7 +341,16 @@ class SpacePage extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(space.name)),
+      appBar: AppBar(
+        title: Text(space.name),
+        actions: [
+          IconButton(
+            tooltip: 'Statistik',
+            icon: const Icon(Icons.bar_chart),
+            onPressed: () => openSpaceStats(context, id),
+          ),
+        ],
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
@@ -373,7 +384,34 @@ class SpacePage extends ConsumerWidget {
                         subtitle: x.id == space.me?.id
                             ? const Text('Das bist du')
                             : null,
-                        onTap: () => rename(x),
+                        onTap: () => showSheet<void>(
+                          context,
+                          title: x.name,
+                          builder: (sheet) => Column(
+                            children: [
+                              ColorChoice(x.color, colors: Sharing.colors, (
+                                c,
+                              ) async {
+                                Navigator.pop(sheet);
+                                await store.write([
+                                  PeopleCompanion(
+                                    id: Value(x.id),
+                                    color: Value(c),
+                                  ),
+                                ]);
+                              }),
+                              const SizedBox(height: 8),
+                              ListTile(
+                                leading: const Icon(Icons.edit_outlined),
+                                title: const Text('Umbenennen …'),
+                                onTap: () {
+                                  Navigator.pop(sheet);
+                                  rename(x);
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     if (space.me == null)
                       ListTile(

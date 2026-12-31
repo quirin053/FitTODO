@@ -85,19 +85,22 @@ class Sharing {
     '$space/${name.trim().toLowerCase()}',
   );
 
-  static PeopleCompanion person(String space, String name) => PeopleCompanion(
-    id: Value(personId(space, name)),
-    space: Value(space),
-    name: Value(name.trim()),
-    color: Value(
-      _colors[name.trim().toLowerCase().codeUnits.sum % _colors.length],
-    ),
-  );
-
-  static const _colors = [
-    0xFF0F766E, 0xFF4F46E5, 0xFFEA580C, 0xFFBE185D, //
-    0xFF15803D, 0xFF7C3AED, 0xFFB45309, 0xFF0369A1,
+  /// Told apart by most people, in this order and on light and dark.
+  static const colors = [
+    0xFF257DE0, 0xFFE76624, 0xFF00A888, 0xFFD28E05, //
+    0xFFE24D8B, 0xFF0AAC23, 0xFF7A5CE8, 0xFFDC3C3D,
   ];
+
+  /// The first color that nobody of [people] has. Of [others] only the number
+  /// is known.
+  static int _color(List<Person> people, int others) {
+    final used = {for (final p in people) p.color};
+    final order = [
+      for (var i = 0; i < colors.length; i++)
+        colors[(i + others) % colors.length],
+    ];
+    return order.firstWhere((c) => !used.contains(c), orElse: () => order[0]);
+  }
 
   static SettingsCompanion _me(String space, String person) =>
       SettingsCompanion(id: Value('me:$space'), value: Value(person));
@@ -325,7 +328,15 @@ WHERE t.deleted = 0''',
           (e) => e.key.toLowerCase() == name.trim().toLowerCase(),
         );
     await store.write([
-      if (same == null) person(id, name),
+      if (same == null)
+        PeopleCompanion(
+          id: Value(personId(id, name)),
+          space: Value(id),
+          name: Value(name.trim()),
+          color: Value(
+            _color(people, people.isEmpty ? known.length : people.length),
+          ),
+        ),
       _me(id, same?.value ?? personId(id, name)),
       if (await _setting('since:$id') == null)
         SettingsCompanion(

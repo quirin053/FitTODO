@@ -275,6 +275,18 @@ class Tree {
       if (c.status == Status.done) ...doersOf(c),
   };
 
+  /// Who did [t], or else whom it is up to.
+  Set<String> peopleOn(Task t) {
+    final doers = doersOf(t);
+    return doers.isEmpty ? assigneesOf(t) : doers;
+  }
+
+  /// Whether [t] was or is something of the user, and not of others alone.
+  bool isMine(Task t) {
+    final me = meIn(t), all = peopleOn(t);
+    return me == null || all.isEmpty || all.contains(me);
+  }
+
   /// Whether [t] is up to the user, and not to others alone.
   bool concerns(Task t) {
     final me = meIn(t);

@@ -185,11 +185,11 @@ final rowsProvider = StreamProvider(
 );
 
 /// Every task, for searching what is no longer loaded.
-final wholeTreeProvider = StreamProvider.autoDispose(
-  (ref) =>
-      watchWholeTree(ref.watch(storeProvider).db)
-          .map((tree) => tree.as(ref.watch(rolesProvider))),
-);
+final wholeTreeProvider = StreamProvider.autoDispose((ref) {
+  final today = ref.watch(todayProvider), roles = ref.watch(rolesProvider);
+  return watchWholeTree(ref.watch(storeProvider).db)
+      .map((tree) => tree.on(today).as(roles));
+});
 
 Stream<Tree> watchWholeTree(Db db) => _watchTree(db, null);
 

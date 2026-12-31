@@ -188,6 +188,15 @@ FROM bookings
 WHERE deleted = 0 AND account LIKE 'xp%'
 GROUP BY woche
 ORDER BY woche''', QueryView.line),
+  SavedQuery('', 'Geteilte Tasks je Person und Monat', '''
+SELECT strftime('%Y-%m', i.done_at / 1000, 'unixepoch', 'localtime') AS monat,
+  p.name, COUNT(*) AS erledigt
+FROM involvements i
+JOIN people p ON p.id = i.person_id AND p.deleted = 0
+JOIN tasks t ON t.id = i.task_id AND t.deleted = 0
+WHERE i.deleted = 0 AND i.done_at IS NOT NULL
+GROUP BY monat, p.id
+ORDER BY monat DESC, erledigt DESC'''),
   SavedQuery('', 'Offene Tasks mit altem Plan', '''
 SELECT title, planned_start, due
 FROM tasks

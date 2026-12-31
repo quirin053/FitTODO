@@ -109,17 +109,23 @@ class IconBadge extends StatelessWidget {
 }
 
 class ColorChoice extends StatelessWidget {
-  const ColorChoice(this.color, this.onChanged, {super.key});
+  const ColorChoice(
+    this.color,
+    this.onChanged, {
+    super.key,
+    this.colors = appColors,
+  });
 
   final int color;
   final ValueChanged<int> onChanged;
+  final List<int> colors;
 
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: 10,
     runSpacing: 10,
     children: [
-      for (final c in appColors)
+      for (final c in colors)
         InkWell(
           customBorder: const CircleBorder(),
           onTap: () => onChanged(c),
