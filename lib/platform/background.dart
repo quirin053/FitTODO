@@ -28,6 +28,7 @@ import '../data/providers.dart';
 import '../data/quick_tasks.dart';
 import '../data/recurrence.dart';
 import '../data/routines.dart';
+import '../data/sharing.dart';
 import '../data/store.dart';
 import '../data/sync.dart';
 import '../data/task_actions.dart';
@@ -160,6 +161,16 @@ Future<void> runAlone(ProviderContainer c, String command) async {
   await autoBackup(store);
   await autoExport(store);
 
+  // What comes from other people goes on to the own devices below.
+  final (shared, errors) = await syncSpaces(store);
+  for (final e in errors.values) {
+    await store.log(e);
+  }
+  if (shared > 0) {
+    await reload(c);
+    await follow();
+  }
+
   final folder = await store.local('syncDir');
   if (folder == null) return;
   try {
@@ -168,6 +179,7 @@ Future<void> runAlone(ProviderContainer c, String command) async {
     final added = await c.read(inbox).take(folder);
     if (files + added > 0) await follow();
     if (added > 0) await sync.push();
+    if (files + added > 0) await syncSpaces(store);
     await store.log('Abgeglichen ($command)');
   } on FileSystemException {
     await store.log('Kein Zugriff auf den Sync-Ordner');

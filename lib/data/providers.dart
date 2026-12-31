@@ -64,11 +64,34 @@ final defaultXpProvider = Provider.family<double, String>(
 );
 
 /// Names are given in the settings, until then the id has to do.
-final deviceNameProvider = Provider.family<String, String>(
-  (ref, id) =>
-      ref.watch(settingsProvider).value?['device:$id'] ??
-      'Gerät ${id.substring(0, 4)}',
-);
+final deviceNameProvider = Provider.family<String, String>((ref, id) {
+  final name = ref.watch(settingsProvider).value?['device:$id'];
+  if (name != null) return name;
+  // One of somebody else, known from a space.
+  final owner = ref.watch(_ownersProvider).value?[id];
+  final person = ref.watch(peopleProvider).value?[owner]?.name;
+  return person == null
+      ? 'Gerät ${id.substring(0, 4)}'
+      : '$person (${id.substring(0, 4)})';
+});
+
+/// Whose device it is, by its id.
+final _ownersProvider = StreamProvider((ref) {
+  final db = ref.watch(storeProvider).db;
+  return (db.select(db.locals)..where((l) => l.key.like('personOf:%')))
+      .watch()
+      .map((rows) => {for (final r in rows) r.key.substring(9): r.value});
+});
+
+/// Everybody who takes part in a space, by id.
+final peopleProvider = StreamProvider((ref) {
+  final db = ref.watch(storeProvider).db;
+  return (db.select(db.people)
+        ..where((p) => p.deleted.not())
+        ..orderBy([(p) => OrderingTerm(expression: p.name.lower())]))
+      .watch()
+      .map((rows) => {for (final p in rows) p.id: p});
+});
 
 /// Days until closed tasks disappear from lists that show them.
 final archiveDaysProvider = Provider(

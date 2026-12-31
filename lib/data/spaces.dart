@@ -92,7 +92,12 @@ class FutureClockException implements Exception {
 }
 
 /// Null for what is private, also if it once was not.
-String? spaceIn(String? column) => column?.isEmpty ?? true ? null : column;
+String? spaceIn(String? column) =>
+    column?.startsWith('-') ?? true ? null : column;
+
+/// Marks what was in [space] until that was left. Only there it can go back to
+/// by itself.
+String leftFrom(String space) => '-$space';
 
 /// Local key of the folder in which this device exchanges a space.
 String spaceDir(String space) => 'space:$space';
@@ -126,15 +131,36 @@ class Spaces {
     ...await _roots('profiles'),
   };
 
+  Future<bool> isLeft(String space) async => [
+    for (final table in const ['folders', 'profiles'])
+      ...await _query('SELECT 1 FROM $table WHERE id = ? AND space = ?', [
+        space,
+        leftFrom(space),
+      ]),
+  ].isNotEmpty;
+
   /// Table and id of everything that is shared.
   Future<Set<(String, String)>> members() async => {
     if ((await roots()).isNotEmpty)
       for (final table in [..._elements.keys, ..._parts.keys])
         for (final r in await _query(
-          "SELECT x.id FROM $table x WHERE ${_spaceOf(table)} <> ''",
+          "SELECT x.id FROM $table x WHERE ${_spaceOf(table)} NOT LIKE '-%'",
         ))
           (table, r.read('id')),
   };
+
+  /// Every element of [space], or of what was left of it.
+  Future<List<(String, String)>> elements(
+    String space, {
+    bool? deleted,
+  }) async => [
+    for (final table in _elements.keys)
+      for (final r in await _query(
+        'SELECT id FROM $table WHERE space = ?1 AND (?2 IS NULL OR deleted = ?2)',
+        [space, if (deleted == null) null else deleted ? 1 : 0],
+      ))
+        (table, r.read('id')),
+  ];
 
   // Which space
 
@@ -322,7 +348,7 @@ FROM some JOIN tasks t ON t.id = some.id WHERE t.deleted = 0''',
       'SELECT space, meta FROM ${c.table} WHERE id = ?',
       [c.id],
     ).then((rows) => rows.single);
-    if (row.read<String?>('space')?.isEmpty ?? false) {
+    if (row.read<String?>('space')?.startsWith('-') ?? false) {
       return db.customStatement(
         'DELETE FROM space_outbox WHERE space = ? AND kind = ? AND item = ?',
         [c.from, c.table, c.id],
@@ -350,7 +376,7 @@ FROM some JOIN tasks t ON t.id = some.id WHERE t.deleted = 0''',
     null => 'x.space',
     final ends =>
       '(SELECT CASE WHEN COUNT(*) = ${ends.length} AND MIN(s) = MAX(s) '
-          "AND MIN(s) <> '' THEN MIN(s) END FROM (${_ends(ends)}))",
+          "AND MIN(s) NOT LIKE '-%' THEN MIN(s) END FROM (${_ends(ends)}))",
   };
 
   static String _ends(List<(String, String)> ends) => [
@@ -476,7 +502,9 @@ FROM some JOIN tasks t ON t.id = some.id WHERE t.deleted = 0''',
       for (final l in some) {
         final id = l['id']! as String, now = present[id];
         // The private one with this id has nothing to do with it.
-        if (present.containsKey(id) && now != space && now != '') continue;
+        if (present.containsKey(id) && now != space && now != leftFrom(space)) {
+          continue;
+        }
         (taken[table] ??= {}).add(id);
         result.add(l);
         if (now == space) continue;

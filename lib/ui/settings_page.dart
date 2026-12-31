@@ -40,6 +40,7 @@ import 'packs_page.dart';
 import 'places.dart';
 import 'profiles.dart';
 import 'rewards_page.dart';
+import 'sharing.dart';
 import 'task_menu.dart';
 import 'templates_page.dart';
 import 'training_page.dart';
@@ -71,6 +72,8 @@ class SettingsPage extends ConsumerWidget {
             children: [
               const SectionTitle('Abgleich'),
               const _SyncCard(),
+              const SizedBox(height: 8),
+              const SpacesCard(),
               const SectionTitle('Daten'),
               Card(
                 child: Column(

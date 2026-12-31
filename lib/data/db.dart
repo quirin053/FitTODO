@@ -53,8 +53,8 @@ mixin Synced on Table {
 }
 
 /// Can be shared with other people. [space] is the id of the folder or profile
-/// that is shared as a whole, null for what is private and empty for what was
-/// shared until its space was left. `Spaces` keeps it right.
+/// that is shared as a whole, null for what is private. It has a "-" in front
+/// for what was shared until the space was left. `Spaces` keeps it right.
 mixin InSpace on Table {
   TextColumn get space => text().nullable()();
 }

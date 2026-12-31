@@ -96,7 +96,13 @@ class Store {
   );
 
   /// The same for raw columns by table.
-  Future<Change> writeRows(List<(String, Json)> rows) => _write(rows);
+  Future<Change> writeRows(List<(String, Json)> rows, {bool auto = false}) =>
+      _write(
+        rows,
+        stamp: auto
+            ? (old) => old.isEmpty ? clock.stamp(0) : clock.after(old)
+            : null,
+      );
 
   Future<Change> _write(
     List<(String, Json)> rows, {
@@ -423,7 +429,8 @@ class Store {
               'id': l['id'],
               ...values.cast<String, Object?>(),
               // Its space is not here, so it is private.
-              if (values['space'] != null) 'space': '',
+              if (spaceIn(values['space'] as String?) case final old?)
+                'space': leftFrom(old),
             },
           ),
       for (final table in db.synced.keys)

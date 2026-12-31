@@ -389,7 +389,7 @@ void main() {
     // On a new phone it becomes private.
     final fresh = await phone('c', joined: false);
     await fresh.store.restore(backup);
-    expect((await fresh.task('t'))!.space, '');
+    expect((await fresh.task('t'))!.space, '-s');
   });
 
   test('random changes converge for two people with two devices', () async {

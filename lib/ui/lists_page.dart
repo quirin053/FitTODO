@@ -203,10 +203,10 @@ class _ListsPageState extends ConsumerState<ListsPage> {
       SliverToBoxAdapter(
         child: SectionTitle(
           'Meine Listen',
-          trailing: lists.isEmpty ? null : foldered.newButton(context, ref),
+          trailing: foldered.newButton(context, ref),
         ),
       ),
-      if (lists.isEmpty)
+      if (foldered.isEmpty(ref))
         const SliverToBoxAdapter(
           child: EmptyHint(
             Icons.playlist_add,
