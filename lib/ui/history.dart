@@ -63,7 +63,7 @@ class SpanSwitch extends StatelessWidget {
 }
 
 /// The same with a swipe over [child].
-class SpanSwipe extends StatelessWidget {
+class SpanSwipe extends StatefulWidget {
   const SpanSwipe({
     super.key,
     required this.onEarlier,
@@ -76,10 +76,25 @@ class SpanSwipe extends StatelessWidget {
   final Widget child;
 
   @override
+  State<SpanSwipe> createState() => _SpanSwipeState();
+}
+
+class _SpanSwipeState extends State<SpanSwipe> {
+  var _moved = 0.0;
+
+  void _end(DragEndDetails d) {
+    // A slow swipe ends without any speed.
+    final speed = d.primaryVelocity ?? 0, way = speed == 0 ? _moved : speed;
+    if (way > 0) widget.onEarlier();
+    if (way < 0) widget.onLater?.call();
+  }
+
+  @override
   Widget build(BuildContext context) => GestureDetector(
-    onHorizontalDragEnd: (d) =>
-        (d.primaryVelocity ?? 0) > 0 ? onEarlier() : onLater?.call(),
-    child: child,
+    onHorizontalDragStart: (_) => _moved = 0,
+    onHorizontalDragUpdate: (d) => _moved += d.delta.dx,
+    onHorizontalDragEnd: _end,
+    child: widget.child,
   );
 }
 

@@ -127,6 +127,23 @@ void main() {
     expect(find.text('Eintrag gelöscht'), findsOneWidget);
   });
 
+  appTest('a slow swipe goes the way of the finger', (tester) async {
+    await open(tester, StatsTab.day);
+    Future<void> swipe(double dx) async {
+      await tester.timedDrag(
+        find.byType(SpanSwipe),
+        Offset(dx, 0),
+        const Duration(seconds: 4),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await swipe(150);
+    expect(find.textContaining('Gestern'), findsOneWidget);
+    await swipe(-150);
+    expect(find.textContaining('Heute · '), findsOneWidget);
+  });
+
   appTest('the year adds up to the same as the history', (tester) async {
     await activities();
     final year = today.substring(0, 4);
