@@ -352,7 +352,8 @@ So umgesetzt, ohne dass es vorher festgelegt war:
 - [x] Ein neues Level bringt eine Währung oder einen Reward, für das Gesamtlevel, einen Skill oder jeden Skill. Faktor und Aufschlag lassen spätere Level mehr bringen.
 - [x] Jedes Level zahlt genau einmal, auch bei mehreren Geräten. Ein wieder geöffneter Task nimmt die Belohnung mit zurück.
 - [x] Der Standard Task füllt alle Eigenschaften neuer Tasks aus, nicht nur die XP.
-- [ ] Update von Schema 19 auf 20 am Emulator und mit echten Daten.
+- [x] Update von Schema 19 auf 20 und der Ablauf `level` am Emulator.
+- [ ] Update auf Schema 20 mit echten Daten.
 
 So umgesetzt, ohne dass es vorher festgelegt war:
 - Eine neue Belohnung zählt ab dem Speichern, frühere Level zahlt sie nur auf Wunsch nach. Eine andere Levelkurve gibt und nimmt nichts.

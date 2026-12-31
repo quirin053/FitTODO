@@ -134,6 +134,25 @@ void main() {
       expect(both.expand((x) => x), ['2 +10 Münzen']);
     });
 
+    test('two devices give a level once', () async {
+      await h.store.write([total]);
+      await xp('xp', 250);
+      final other = await Harness.create(today: '2026-12-31');
+      other.container.listen(balancesProvider, (_, _) {});
+      await other.store.apply(await h.store.snapshot());
+      await other.settled();
+      // Both notice it before they hear from each other.
+      expect(await settle(), hasLength(2));
+      expect(await other.container.read(levelLedger).settle(), hasLength(2));
+      await h.store.apply(await other.store.snapshot());
+      await other.store.apply(await h.store.snapshot());
+      expect(await settle(), isEmpty);
+      expect(await other.container.read(levelLedger).settle(), isEmpty);
+      await other.settled();
+      expect(await coins(), 25);
+      expect(other.container.read(balancesProvider).value?['coin'], 25);
+    });
+
     test('skills count for themselves', () async {
       await h.store.write([
         const LevelGainsCompanion(
