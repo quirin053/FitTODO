@@ -25,6 +25,32 @@ class FolderSync {
   /// Number of own files after which they become one or two.
   final int maxFiles;
 
+  Db get _db => store.db;
+
+  // What a space does in another way, see [SpaceSync].
+
+  String get _baseKey => 'syncBase';
+  String get _devicesKey => 'devices';
+  Stream<List<String>> _pages() => store.pages();
+  Future<void> _apply(List<Json> lines) => store.apply(lines);
+
+  /// Who the own devices belong to.
+  Future<String?> _person() async => null;
+
+  /// What was not written yet, and how to forget that once it is.
+  Future<(List<String>, Future<void> Function())> _pending() async {
+    final rows = await _db.select(_db.outbox).get();
+    return (
+      [for (final o in rows) o.line],
+      () async {
+        if (rows.isEmpty) return;
+        await (_db.delete(
+          _db.outbox,
+        )..where((o) => o.seq.isSmallerOrEqualValue(rows.last.seq))).go();
+      },
+    );
+  }
+
   static final _name = RegExp(r'^[0-9a-z]{20}\.jsonl$');
 
   /// Days after which the base is written anew. It then also has what came from
@@ -44,14 +70,11 @@ class FolderSync {
   }
 
   Future<void> push() async {
-    final db = store.db, own = store.clock.device;
+    final own = store.clock.device;
     final files = await _files(own);
-    final pending = await db.select(db.outbox).get();
-    if (pending.isEmpty && (files.isNotEmpty || await store.pages().isEmpty)) {
-      return;
-    }
+    final (lines, done) = await _pending();
+    if (lines.isEmpty && (files.isNotEmpty || await _pages().isEmpty)) return;
 
-    final lines = [for (final o in pending) o.line];
     final name = '${store.clock.next()}.jsonl';
     // First contact with this folder, or too many files.
     final all = files.isEmpty || files.length >= maxFiles;
@@ -66,19 +89,15 @@ class FolderSync {
       await folder.writeAll(
         '$own/$name',
         pack(
-          store.pages().map((page) {
+          _pages().map((page) {
             count += page.length;
             return page;
           }),
         ),
       );
-      await store.setLocal('syncBase', '$name $count');
+      await store.setLocal(_baseKey, '$name $count');
     }
-    if (pending.isNotEmpty) {
-      await (db.delete(
-        db.outbox,
-      )..where((o) => o.seq.isSmallerOrEqualValue(pending.last.seq))).go();
-    }
+    await done();
     if (all) {
       for (final f in files) {
         if (since == null || f != base!.file) await folder.delete('$own/$f');
@@ -91,7 +110,7 @@ class FolderSync {
     List<String> files,
     String next,
   ) async {
-    final [file, ...rest] = (await store.local('syncBase') ?? '').split(' ');
+    final [file, ...rest] = (await store.local(_baseKey) ?? '').split(' ');
     final lines = int.tryParse(rest.firstOrNull ?? '');
     if (lines == null || !files.contains(file)) return null;
     final age = Clock.timeOf(next) - Clock.timeOf(file);
@@ -160,10 +179,10 @@ class FolderSync {
             if (json.containsKey('n')) break;
             lines.add(json);
             if (lines.length < 1000) continue;
-            await store.apply(lines);
+            await _apply(lines);
             lines = [];
           }
-          await store.apply(lines);
+          await _apply(lines);
           await db
               .into(db.imported)
               .insert(ImportedCompanion.insert(device: device, file: name));
@@ -185,6 +204,9 @@ class FolderSync {
     for (final id in await _others()) {
       final files = await _files(id), known = await _known(id);
       final status = await DeviceStatus.read(folder, id);
+      if (status?.person case final person?) {
+        await store.setLocal('personOf:$id', person);
+      }
       // Syncthing and others have folders of their own.
       if (files.isEmpty && status == null) continue;
       final done = files.where(known.contains).lastOrNull;
@@ -202,11 +224,12 @@ class FolderSync {
       ));
     }
     final now = store.clock.now;
-    await rememberDevices(store, present, now: now);
+    await rememberDevices(store, present, now: now, key: _devicesKey);
     await DeviceStatus(
       at: now,
       schema: store.db.schemaVersion,
       files: read,
+      person: await _person(),
     ).write(folder, store.clock.device);
   }
 
@@ -270,3 +293,59 @@ class FolderSync {
     }
   }
 }
+
+/// The same with other people, for one space only.
+class SpaceSync extends FolderSync {
+  SpaceSync(super.store, this.space, super.path, {super.maxFiles});
+
+  final String space;
+
+  /// Tells which space a folder is for.
+  static const file = 'fittodo.json';
+
+  /// Null if the folder is not for a space, or not here completely.
+  static Future<SpaceFile?> read(Folder folder) async {
+    try {
+      final json = jsonDecode(await folder.read(file)) as Json;
+      return (
+        id: json['id']! as String,
+        kind: json['kind']! as String,
+        name: json['name']! as String,
+      );
+    } on FileSystemException {
+      return null;
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
+    }
+  }
+
+  static Future<void> mark(Folder folder, SpaceFile space) => folder.write(
+    file,
+    jsonEncode({'id': space.id, 'kind': space.kind, 'name': space.name}),
+  );
+
+  @override
+  String get _baseKey => 'syncBase:$space';
+  @override
+  String get _devicesKey => 'devices:$space';
+  @override
+  Stream<List<String>> _pages() => store.spaces.pages(space);
+  @override
+  Future<void> _apply(List<Json> lines) => store.applyShared(space, lines);
+  @override
+  Future<(List<String>, Future<void> Function())> _pending() =>
+      _db.transaction(() async {
+        // Changed again while it is being written, it has to go out again.
+        final (lines, upTo) = await store.spaces.pending(space);
+        return (lines, () => store.spaces.clear(space, upTo));
+      });
+  @override
+  Future<String?> _person() async => (await (_db.select(
+    _db.settings,
+  )..where((s) => s.id.equals('me:$space'))).getSingleOrNull())?.value;
+}
+
+/// What a folder says about its space, kind is that of its table.
+typedef SpaceFile = ({String id, String kind, String name});

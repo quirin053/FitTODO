@@ -54,6 +54,15 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     requiredDuringInsert: false,
     defaultValue: const Constant(mainProfile),
   );
+  static const VerificationMeta _spaceMeta = const VerificationMeta('space');
+  @override
+  late final GeneratedColumn<String> space = GeneratedColumn<String>(
+    'space',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _titleMeta = const VerificationMeta('title');
   @override
   late final GeneratedColumn<String> title = GeneratedColumn<String>(
@@ -254,6 +263,15 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  @override
+  late final GeneratedColumnWithTypeConverter<Pays?, String> pays =
+      GeneratedColumn<String>(
+        'pays',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Pays?>($TasksTable.$converterpaysn);
   static const VerificationMeta _listedMeta = const VerificationMeta('listed');
   @override
   late final GeneratedColumn<bool> listed = GeneratedColumn<bool>(
@@ -391,6 +409,7 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     deleted,
     meta,
     profile,
+    space,
     title,
     notes,
     parentId,
@@ -409,6 +428,7 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     estimate,
     xp,
     xpPart,
+    pays,
     listed,
     isTemplate,
     rrule,
@@ -454,6 +474,12 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
       context.handle(
         _profileMeta,
         profile.isAcceptableOrUnknown(data['profile']!, _profileMeta),
+      );
+    }
+    if (data.containsKey('space')) {
+      context.handle(
+        _spaceMeta,
+        space.isAcceptableOrUnknown(data['space']!, _spaceMeta),
       );
     }
     if (data.containsKey('title')) {
@@ -652,6 +678,10 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.string,
         data['${effectivePrefix}profile'],
       )!,
+      space: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}space'],
+      ),
       title: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}title'],
@@ -726,6 +756,12 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.double,
         data['${effectivePrefix}xp_part'],
       )!,
+      pays: $TasksTable.$converterpaysn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}pays'],
+        ),
+      ),
       listed: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}listed'],
@@ -782,6 +818,10 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
 
   static JsonTypeConverter2<Status, String, String> $converterstatus =
       const EnumNameConverter<Status>(Status.values);
+  static JsonTypeConverter2<Pays, String, String> $converterpays =
+      const EnumNameConverter<Pays>(Pays.values);
+  static JsonTypeConverter2<Pays?, String?, String?> $converterpaysn =
+      JsonTypeConverter2.asNullable($converterpays);
   static JsonTypeConverter2<Backlog, String, String> $converterbacklog =
       const EnumNameConverter<Backlog>(Backlog.values);
 }
@@ -791,6 +831,7 @@ class Task extends DataClass implements Insertable<Task> {
   final bool deleted;
   final String meta;
   final String profile;
+  final String? space;
   final String title;
   final String notes;
   final String? parentId;
@@ -821,6 +862,9 @@ class Task extends DataClass implements Insertable<Task> {
   /// What [xp] leaves out behind the comma, see [TaskXp].
   final double xpPart;
 
+  /// Who gets that if it is shared, null for what its space says.
+  final Pays? pays;
+
   /// A subtask that lists and overviews show like any other task.
   final bool listed;
   final bool isTemplate;
@@ -843,6 +887,7 @@ class Task extends DataClass implements Insertable<Task> {
     required this.deleted,
     required this.meta,
     required this.profile,
+    this.space,
     required this.title,
     required this.notes,
     this.parentId,
@@ -861,6 +906,7 @@ class Task extends DataClass implements Insertable<Task> {
     this.estimate,
     required this.xp,
     required this.xpPart,
+    this.pays,
     required this.listed,
     required this.isTemplate,
     this.rrule,
@@ -880,6 +926,9 @@ class Task extends DataClass implements Insertable<Task> {
     map['deleted'] = Variable<bool>(deleted);
     map['meta'] = Variable<String>(meta);
     map['profile'] = Variable<String>(profile);
+    if (!nullToAbsent || space != null) {
+      map['space'] = Variable<String>(space);
+    }
     map['title'] = Variable<String>(title);
     map['notes'] = Variable<String>(notes);
     if (!nullToAbsent || parentId != null) {
@@ -916,6 +965,9 @@ class Task extends DataClass implements Insertable<Task> {
     }
     map['xp'] = Variable<int>(xp);
     map['xp_part'] = Variable<double>(xpPart);
+    if (!nullToAbsent || pays != null) {
+      map['pays'] = Variable<String>($TasksTable.$converterpaysn.toSql(pays));
+    }
     map['listed'] = Variable<bool>(listed);
     map['is_template'] = Variable<bool>(isTemplate);
     if (!nullToAbsent || rrule != null) {
@@ -950,6 +1002,9 @@ class Task extends DataClass implements Insertable<Task> {
       deleted: Value(deleted),
       meta: Value(meta),
       profile: Value(profile),
+      space: space == null && nullToAbsent
+          ? const Value.absent()
+          : Value(space),
       title: Value(title),
       notes: Value(notes),
       parentId: parentId == null && nullToAbsent
@@ -980,6 +1035,7 @@ class Task extends DataClass implements Insertable<Task> {
           : Value(estimate),
       xp: Value(xp),
       xpPart: Value(xpPart),
+      pays: pays == null && nullToAbsent ? const Value.absent() : Value(pays),
       listed: Value(listed),
       isTemplate: Value(isTemplate),
       rrule: rrule == null && nullToAbsent
@@ -1014,6 +1070,7 @@ class Task extends DataClass implements Insertable<Task> {
       deleted: serializer.fromJson<bool>(json['deleted']),
       meta: serializer.fromJson<String>(json['meta']),
       profile: serializer.fromJson<String>(json['profile']),
+      space: serializer.fromJson<String?>(json['space']),
       title: serializer.fromJson<String>(json['title']),
       notes: serializer.fromJson<String>(json['notes']),
       parentId: serializer.fromJson<String?>(json['parentId']),
@@ -1034,6 +1091,9 @@ class Task extends DataClass implements Insertable<Task> {
       estimate: serializer.fromJson<int?>(json['estimate']),
       xp: serializer.fromJson<int>(json['xp']),
       xpPart: serializer.fromJson<double>(json['xpPart']),
+      pays: $TasksTable.$converterpaysn.fromJson(
+        serializer.fromJson<String?>(json['pays']),
+      ),
       listed: serializer.fromJson<bool>(json['listed']),
       isTemplate: serializer.fromJson<bool>(json['isTemplate']),
       rrule: serializer.fromJson<String?>(json['rrule']),
@@ -1057,6 +1117,7 @@ class Task extends DataClass implements Insertable<Task> {
       'deleted': serializer.toJson<bool>(deleted),
       'meta': serializer.toJson<String>(meta),
       'profile': serializer.toJson<String>(profile),
+      'space': serializer.toJson<String?>(space),
       'title': serializer.toJson<String>(title),
       'notes': serializer.toJson<String>(notes),
       'parentId': serializer.toJson<String?>(parentId),
@@ -1077,6 +1138,9 @@ class Task extends DataClass implements Insertable<Task> {
       'estimate': serializer.toJson<int?>(estimate),
       'xp': serializer.toJson<int>(xp),
       'xpPart': serializer.toJson<double>(xpPart),
+      'pays': serializer.toJson<String?>(
+        $TasksTable.$converterpaysn.toJson(pays),
+      ),
       'listed': serializer.toJson<bool>(listed),
       'isTemplate': serializer.toJson<bool>(isTemplate),
       'rrule': serializer.toJson<String?>(rrule),
@@ -1098,6 +1162,7 @@ class Task extends DataClass implements Insertable<Task> {
     bool? deleted,
     String? meta,
     String? profile,
+    Value<String?> space = const Value.absent(),
     String? title,
     String? notes,
     Value<String?> parentId = const Value.absent(),
@@ -1116,6 +1181,7 @@ class Task extends DataClass implements Insertable<Task> {
     Value<int?> estimate = const Value.absent(),
     int? xp,
     double? xpPart,
+    Value<Pays?> pays = const Value.absent(),
     bool? listed,
     bool? isTemplate,
     Value<String?> rrule = const Value.absent(),
@@ -1132,6 +1198,7 @@ class Task extends DataClass implements Insertable<Task> {
     deleted: deleted ?? this.deleted,
     meta: meta ?? this.meta,
     profile: profile ?? this.profile,
+    space: space.present ? space.value : this.space,
     title: title ?? this.title,
     notes: notes ?? this.notes,
     parentId: parentId.present ? parentId.value : this.parentId,
@@ -1150,6 +1217,7 @@ class Task extends DataClass implements Insertable<Task> {
     estimate: estimate.present ? estimate.value : this.estimate,
     xp: xp ?? this.xp,
     xpPart: xpPart ?? this.xpPart,
+    pays: pays.present ? pays.value : this.pays,
     listed: listed ?? this.listed,
     isTemplate: isTemplate ?? this.isTemplate,
     rrule: rrule.present ? rrule.value : this.rrule,
@@ -1168,6 +1236,7 @@ class Task extends DataClass implements Insertable<Task> {
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       meta: data.meta.present ? data.meta.value : this.meta,
       profile: data.profile.present ? data.profile.value : this.profile,
+      space: data.space.present ? data.space.value : this.space,
       title: data.title.present ? data.title.value : this.title,
       notes: data.notes.present ? data.notes.value : this.notes,
       parentId: data.parentId.present ? data.parentId.value : this.parentId,
@@ -1194,6 +1263,7 @@ class Task extends DataClass implements Insertable<Task> {
       estimate: data.estimate.present ? data.estimate.value : this.estimate,
       xp: data.xp.present ? data.xp.value : this.xp,
       xpPart: data.xpPart.present ? data.xpPart.value : this.xpPart,
+      pays: data.pays.present ? data.pays.value : this.pays,
       listed: data.listed.present ? data.listed.value : this.listed,
       isTemplate: data.isTemplate.present
           ? data.isTemplate.value
@@ -1225,6 +1295,7 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('deleted: $deleted, ')
           ..write('meta: $meta, ')
           ..write('profile: $profile, ')
+          ..write('space: $space, ')
           ..write('title: $title, ')
           ..write('notes: $notes, ')
           ..write('parentId: $parentId, ')
@@ -1243,6 +1314,7 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('estimate: $estimate, ')
           ..write('xp: $xp, ')
           ..write('xpPart: $xpPart, ')
+          ..write('pays: $pays, ')
           ..write('listed: $listed, ')
           ..write('isTemplate: $isTemplate, ')
           ..write('rrule: $rrule, ')
@@ -1264,6 +1336,7 @@ class Task extends DataClass implements Insertable<Task> {
     deleted,
     meta,
     profile,
+    space,
     title,
     notes,
     parentId,
@@ -1282,6 +1355,7 @@ class Task extends DataClass implements Insertable<Task> {
     estimate,
     xp,
     xpPart,
+    pays,
     listed,
     isTemplate,
     rrule,
@@ -1302,6 +1376,7 @@ class Task extends DataClass implements Insertable<Task> {
           other.deleted == this.deleted &&
           other.meta == this.meta &&
           other.profile == this.profile &&
+          other.space == this.space &&
           other.title == this.title &&
           other.notes == this.notes &&
           other.parentId == this.parentId &&
@@ -1320,6 +1395,7 @@ class Task extends DataClass implements Insertable<Task> {
           other.estimate == this.estimate &&
           other.xp == this.xp &&
           other.xpPart == this.xpPart &&
+          other.pays == this.pays &&
           other.listed == this.listed &&
           other.isTemplate == this.isTemplate &&
           other.rrule == this.rrule &&
@@ -1338,6 +1414,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<bool> deleted;
   final Value<String> meta;
   final Value<String> profile;
+  final Value<String?> space;
   final Value<String> title;
   final Value<String> notes;
   final Value<String?> parentId;
@@ -1356,6 +1433,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<int?> estimate;
   final Value<int> xp;
   final Value<double> xpPart;
+  final Value<Pays?> pays;
   final Value<bool> listed;
   final Value<bool> isTemplate;
   final Value<String?> rrule;
@@ -1373,6 +1451,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.deleted = const Value.absent(),
     this.meta = const Value.absent(),
     this.profile = const Value.absent(),
+    this.space = const Value.absent(),
     this.title = const Value.absent(),
     this.notes = const Value.absent(),
     this.parentId = const Value.absent(),
@@ -1391,6 +1470,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.estimate = const Value.absent(),
     this.xp = const Value.absent(),
     this.xpPart = const Value.absent(),
+    this.pays = const Value.absent(),
     this.listed = const Value.absent(),
     this.isTemplate = const Value.absent(),
     this.rrule = const Value.absent(),
@@ -1409,6 +1489,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.deleted = const Value.absent(),
     this.meta = const Value.absent(),
     this.profile = const Value.absent(),
+    this.space = const Value.absent(),
     this.title = const Value.absent(),
     this.notes = const Value.absent(),
     this.parentId = const Value.absent(),
@@ -1427,6 +1508,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.estimate = const Value.absent(),
     this.xp = const Value.absent(),
     this.xpPart = const Value.absent(),
+    this.pays = const Value.absent(),
     this.listed = const Value.absent(),
     this.isTemplate = const Value.absent(),
     this.rrule = const Value.absent(),
@@ -1445,6 +1527,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<bool>? deleted,
     Expression<String>? meta,
     Expression<String>? profile,
+    Expression<String>? space,
     Expression<String>? title,
     Expression<String>? notes,
     Expression<String>? parentId,
@@ -1463,6 +1546,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<int>? estimate,
     Expression<int>? xp,
     Expression<double>? xpPart,
+    Expression<String>? pays,
     Expression<bool>? listed,
     Expression<bool>? isTemplate,
     Expression<String>? rrule,
@@ -1481,6 +1565,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (deleted != null) 'deleted': deleted,
       if (meta != null) 'meta': meta,
       if (profile != null) 'profile': profile,
+      if (space != null) 'space': space,
       if (title != null) 'title': title,
       if (notes != null) 'notes': notes,
       if (parentId != null) 'parent_id': parentId,
@@ -1499,6 +1584,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (estimate != null) 'estimate': estimate,
       if (xp != null) 'xp': xp,
       if (xpPart != null) 'xp_part': xpPart,
+      if (pays != null) 'pays': pays,
       if (listed != null) 'listed': listed,
       if (isTemplate != null) 'is_template': isTemplate,
       if (rrule != null) 'rrule': rrule,
@@ -1519,6 +1605,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<bool>? deleted,
     Value<String>? meta,
     Value<String>? profile,
+    Value<String?>? space,
     Value<String>? title,
     Value<String>? notes,
     Value<String?>? parentId,
@@ -1537,6 +1624,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<int?>? estimate,
     Value<int>? xp,
     Value<double>? xpPart,
+    Value<Pays?>? pays,
     Value<bool>? listed,
     Value<bool>? isTemplate,
     Value<String?>? rrule,
@@ -1555,6 +1643,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       deleted: deleted ?? this.deleted,
       meta: meta ?? this.meta,
       profile: profile ?? this.profile,
+      space: space ?? this.space,
       title: title ?? this.title,
       notes: notes ?? this.notes,
       parentId: parentId ?? this.parentId,
@@ -1573,6 +1662,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       estimate: estimate ?? this.estimate,
       xp: xp ?? this.xp,
       xpPart: xpPart ?? this.xpPart,
+      pays: pays ?? this.pays,
       listed: listed ?? this.listed,
       isTemplate: isTemplate ?? this.isTemplate,
       rrule: rrule ?? this.rrule,
@@ -1602,6 +1692,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
     }
     if (profile.present) {
       map['profile'] = Variable<String>(profile.value);
+    }
+    if (space.present) {
+      map['space'] = Variable<String>(space.value);
     }
     if (title.present) {
       map['title'] = Variable<String>(title.value);
@@ -1659,6 +1752,11 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (xpPart.present) {
       map['xp_part'] = Variable<double>(xpPart.value);
     }
+    if (pays.present) {
+      map['pays'] = Variable<String>(
+        $TasksTable.$converterpaysn.toSql(pays.value),
+      );
+    }
     if (listed.present) {
       map['listed'] = Variable<bool>(listed.value);
     }
@@ -1707,6 +1805,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('deleted: $deleted, ')
           ..write('meta: $meta, ')
           ..write('profile: $profile, ')
+          ..write('space: $space, ')
           ..write('title: $title, ')
           ..write('notes: $notes, ')
           ..write('parentId: $parentId, ')
@@ -1725,6 +1824,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('estimate: $estimate, ')
           ..write('xp: $xp, ')
           ..write('xpPart: $xpPart, ')
+          ..write('pays: $pays, ')
           ..write('listed: $listed, ')
           ..write('isTemplate: $isTemplate, ')
           ..write('rrule: $rrule, ')
@@ -1805,6 +1905,15 @@ class $TaskListsTable extends TaskLists
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _spaceMeta = const VerificationMeta('space');
+  @override
+  late final GeneratedColumn<String> space = GeneratedColumn<String>(
+    'space',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -1874,6 +1983,7 @@ class $TaskListsTable extends TaskLists
     meta,
     profile,
     folderId,
+    space,
     name,
     icon,
     color,
@@ -1920,6 +2030,12 @@ class $TaskListsTable extends TaskLists
       context.handle(
         _folderIdMeta,
         folderId.isAcceptableOrUnknown(data['folder_id']!, _folderIdMeta),
+      );
+    }
+    if (data.containsKey('space')) {
+      context.handle(
+        _spaceMeta,
+        space.isAcceptableOrUnknown(data['space']!, _spaceMeta),
       );
     }
     if (data.containsKey('name')) {
@@ -1987,6 +2103,10 @@ class $TaskListsTable extends TaskLists
         DriftSqlType.string,
         data['${effectivePrefix}folder_id'],
       ),
+      space: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}space'],
+      ),
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
@@ -2026,6 +2146,7 @@ class TaskList extends DataClass implements Insertable<TaskList> {
   final String meta;
   final String profile;
   final String? folderId;
+  final String? space;
   final String name;
   final String icon;
   final int color;
@@ -2040,6 +2161,7 @@ class TaskList extends DataClass implements Insertable<TaskList> {
     required this.meta,
     required this.profile,
     this.folderId,
+    this.space,
     required this.name,
     required this.icon,
     required this.color,
@@ -2056,6 +2178,9 @@ class TaskList extends DataClass implements Insertable<TaskList> {
     map['profile'] = Variable<String>(profile);
     if (!nullToAbsent || folderId != null) {
       map['folder_id'] = Variable<String>(folderId);
+    }
+    if (!nullToAbsent || space != null) {
+      map['space'] = Variable<String>(space);
     }
     map['name'] = Variable<String>(name);
     map['icon'] = Variable<String>(icon);
@@ -2079,6 +2204,9 @@ class TaskList extends DataClass implements Insertable<TaskList> {
       folderId: folderId == null && nullToAbsent
           ? const Value.absent()
           : Value(folderId),
+      space: space == null && nullToAbsent
+          ? const Value.absent()
+          : Value(space),
       name: Value(name),
       icon: Value(icon),
       color: Value(color),
@@ -2103,6 +2231,7 @@ class TaskList extends DataClass implements Insertable<TaskList> {
       meta: serializer.fromJson<String>(json['meta']),
       profile: serializer.fromJson<String>(json['profile']),
       folderId: serializer.fromJson<String?>(json['folderId']),
+      space: serializer.fromJson<String?>(json['space']),
       name: serializer.fromJson<String>(json['name']),
       icon: serializer.fromJson<String>(json['icon']),
       color: serializer.fromJson<int>(json['color']),
@@ -2120,6 +2249,7 @@ class TaskList extends DataClass implements Insertable<TaskList> {
       'meta': serializer.toJson<String>(meta),
       'profile': serializer.toJson<String>(profile),
       'folderId': serializer.toJson<String?>(folderId),
+      'space': serializer.toJson<String?>(space),
       'name': serializer.toJson<String>(name),
       'icon': serializer.toJson<String>(icon),
       'color': serializer.toJson<int>(color),
@@ -2135,6 +2265,7 @@ class TaskList extends DataClass implements Insertable<TaskList> {
     String? meta,
     String? profile,
     Value<String?> folderId = const Value.absent(),
+    Value<String?> space = const Value.absent(),
     String? name,
     String? icon,
     int? color,
@@ -2147,6 +2278,7 @@ class TaskList extends DataClass implements Insertable<TaskList> {
     meta: meta ?? this.meta,
     profile: profile ?? this.profile,
     folderId: folderId.present ? folderId.value : this.folderId,
+    space: space.present ? space.value : this.space,
     name: name ?? this.name,
     icon: icon ?? this.icon,
     color: color ?? this.color,
@@ -2161,6 +2293,7 @@ class TaskList extends DataClass implements Insertable<TaskList> {
       meta: data.meta.present ? data.meta.value : this.meta,
       profile: data.profile.present ? data.profile.value : this.profile,
       folderId: data.folderId.present ? data.folderId.value : this.folderId,
+      space: data.space.present ? data.space.value : this.space,
       name: data.name.present ? data.name.value : this.name,
       icon: data.icon.present ? data.icon.value : this.icon,
       color: data.color.present ? data.color.value : this.color,
@@ -2180,6 +2313,7 @@ class TaskList extends DataClass implements Insertable<TaskList> {
           ..write('meta: $meta, ')
           ..write('profile: $profile, ')
           ..write('folderId: $folderId, ')
+          ..write('space: $space, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('color: $color, ')
@@ -2197,6 +2331,7 @@ class TaskList extends DataClass implements Insertable<TaskList> {
     meta,
     profile,
     folderId,
+    space,
     name,
     icon,
     color,
@@ -2213,6 +2348,7 @@ class TaskList extends DataClass implements Insertable<TaskList> {
           other.meta == this.meta &&
           other.profile == this.profile &&
           other.folderId == this.folderId &&
+          other.space == this.space &&
           other.name == this.name &&
           other.icon == this.icon &&
           other.color == this.color &&
@@ -2227,6 +2363,7 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
   final Value<String> meta;
   final Value<String> profile;
   final Value<String?> folderId;
+  final Value<String?> space;
   final Value<String> name;
   final Value<String> icon;
   final Value<int> color;
@@ -2240,6 +2377,7 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
     this.meta = const Value.absent(),
     this.profile = const Value.absent(),
     this.folderId = const Value.absent(),
+    this.space = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
@@ -2254,6 +2392,7 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
     this.meta = const Value.absent(),
     this.profile = const Value.absent(),
     this.folderId = const Value.absent(),
+    this.space = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
@@ -2268,6 +2407,7 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
     Expression<String>? meta,
     Expression<String>? profile,
     Expression<String>? folderId,
+    Expression<String>? space,
     Expression<String>? name,
     Expression<String>? icon,
     Expression<int>? color,
@@ -2282,6 +2422,7 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
       if (meta != null) 'meta': meta,
       if (profile != null) 'profile': profile,
       if (folderId != null) 'folder_id': folderId,
+      if (space != null) 'space': space,
       if (name != null) 'name': name,
       if (icon != null) 'icon': icon,
       if (color != null) 'color': color,
@@ -2298,6 +2439,7 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
     Value<String>? meta,
     Value<String>? profile,
     Value<String?>? folderId,
+    Value<String?>? space,
     Value<String>? name,
     Value<String>? icon,
     Value<int>? color,
@@ -2312,6 +2454,7 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
       meta: meta ?? this.meta,
       profile: profile ?? this.profile,
       folderId: folderId ?? this.folderId,
+      space: space ?? this.space,
       name: name ?? this.name,
       icon: icon ?? this.icon,
       color: color ?? this.color,
@@ -2339,6 +2482,9 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
     }
     if (folderId.present) {
       map['folder_id'] = Variable<String>(folderId.value);
+    }
+    if (space.present) {
+      map['space'] = Variable<String>(space.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -2372,6 +2518,7 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
           ..write('meta: $meta, ')
           ..write('profile: $profile, ')
           ..write('folderId: $folderId, ')
+          ..write('space: $space, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('color: $color, ')
@@ -8454,6 +8601,15 @@ class $ViewsTable extends Views with TableInfo<$ViewsTable, SavedView> {
     requiredDuringInsert: false,
     defaultValue: const Constant(mainProfile),
   );
+  static const VerificationMeta _spaceMeta = const VerificationMeta('space');
+  @override
+  late final GeneratedColumn<String> space = GeneratedColumn<String>(
+    'space',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -8510,6 +8666,7 @@ class $ViewsTable extends Views with TableInfo<$ViewsTable, SavedView> {
     deleted,
     meta,
     profile,
+    space,
     name,
     icon,
     color,
@@ -8549,6 +8706,12 @@ class $ViewsTable extends Views with TableInfo<$ViewsTable, SavedView> {
       context.handle(
         _profileMeta,
         profile.isAcceptableOrUnknown(data['profile']!, _profileMeta),
+      );
+    }
+    if (data.containsKey('space')) {
+      context.handle(
+        _spaceMeta,
+        space.isAcceptableOrUnknown(data['space']!, _spaceMeta),
       );
     }
     if (data.containsKey('name')) {
@@ -8606,6 +8769,10 @@ class $ViewsTable extends Views with TableInfo<$ViewsTable, SavedView> {
         DriftSqlType.string,
         data['${effectivePrefix}profile'],
       )!,
+      space: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}space'],
+      ),
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
@@ -8640,6 +8807,7 @@ class SavedView extends DataClass implements Insertable<SavedView> {
   final bool deleted;
   final String meta;
   final String profile;
+  final String? space;
   final String name;
   final String icon;
   final int color;
@@ -8650,6 +8818,7 @@ class SavedView extends DataClass implements Insertable<SavedView> {
     required this.deleted,
     required this.meta,
     required this.profile,
+    this.space,
     required this.name,
     required this.icon,
     required this.color,
@@ -8663,6 +8832,9 @@ class SavedView extends DataClass implements Insertable<SavedView> {
     map['deleted'] = Variable<bool>(deleted);
     map['meta'] = Variable<String>(meta);
     map['profile'] = Variable<String>(profile);
+    if (!nullToAbsent || space != null) {
+      map['space'] = Variable<String>(space);
+    }
     map['name'] = Variable<String>(name);
     map['icon'] = Variable<String>(icon);
     map['color'] = Variable<int>(color);
@@ -8677,6 +8849,9 @@ class SavedView extends DataClass implements Insertable<SavedView> {
       deleted: Value(deleted),
       meta: Value(meta),
       profile: Value(profile),
+      space: space == null && nullToAbsent
+          ? const Value.absent()
+          : Value(space),
       name: Value(name),
       icon: Value(icon),
       color: Value(color),
@@ -8695,6 +8870,7 @@ class SavedView extends DataClass implements Insertable<SavedView> {
       deleted: serializer.fromJson<bool>(json['deleted']),
       meta: serializer.fromJson<String>(json['meta']),
       profile: serializer.fromJson<String>(json['profile']),
+      space: serializer.fromJson<String?>(json['space']),
       name: serializer.fromJson<String>(json['name']),
       icon: serializer.fromJson<String>(json['icon']),
       color: serializer.fromJson<int>(json['color']),
@@ -8710,6 +8886,7 @@ class SavedView extends DataClass implements Insertable<SavedView> {
       'deleted': serializer.toJson<bool>(deleted),
       'meta': serializer.toJson<String>(meta),
       'profile': serializer.toJson<String>(profile),
+      'space': serializer.toJson<String?>(space),
       'name': serializer.toJson<String>(name),
       'icon': serializer.toJson<String>(icon),
       'color': serializer.toJson<int>(color),
@@ -8723,6 +8900,7 @@ class SavedView extends DataClass implements Insertable<SavedView> {
     bool? deleted,
     String? meta,
     String? profile,
+    Value<String?> space = const Value.absent(),
     String? name,
     String? icon,
     int? color,
@@ -8733,6 +8911,7 @@ class SavedView extends DataClass implements Insertable<SavedView> {
     deleted: deleted ?? this.deleted,
     meta: meta ?? this.meta,
     profile: profile ?? this.profile,
+    space: space.present ? space.value : this.space,
     name: name ?? this.name,
     icon: icon ?? this.icon,
     color: color ?? this.color,
@@ -8745,6 +8924,7 @@ class SavedView extends DataClass implements Insertable<SavedView> {
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       meta: data.meta.present ? data.meta.value : this.meta,
       profile: data.profile.present ? data.profile.value : this.profile,
+      space: data.space.present ? data.space.value : this.space,
       name: data.name.present ? data.name.value : this.name,
       icon: data.icon.present ? data.icon.value : this.icon,
       color: data.color.present ? data.color.value : this.color,
@@ -8760,6 +8940,7 @@ class SavedView extends DataClass implements Insertable<SavedView> {
           ..write('deleted: $deleted, ')
           ..write('meta: $meta, ')
           ..write('profile: $profile, ')
+          ..write('space: $space, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('color: $color, ')
@@ -8770,8 +8951,18 @@ class SavedView extends DataClass implements Insertable<SavedView> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, deleted, meta, profile, name, icon, color, filter, sort);
+  int get hashCode => Object.hash(
+    id,
+    deleted,
+    meta,
+    profile,
+    space,
+    name,
+    icon,
+    color,
+    filter,
+    sort,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -8780,6 +8971,7 @@ class SavedView extends DataClass implements Insertable<SavedView> {
           other.deleted == this.deleted &&
           other.meta == this.meta &&
           other.profile == this.profile &&
+          other.space == this.space &&
           other.name == this.name &&
           other.icon == this.icon &&
           other.color == this.color &&
@@ -8792,6 +8984,7 @@ class ViewsCompanion extends UpdateCompanion<SavedView> {
   final Value<bool> deleted;
   final Value<String> meta;
   final Value<String> profile;
+  final Value<String?> space;
   final Value<String> name;
   final Value<String> icon;
   final Value<int> color;
@@ -8803,6 +8996,7 @@ class ViewsCompanion extends UpdateCompanion<SavedView> {
     this.deleted = const Value.absent(),
     this.meta = const Value.absent(),
     this.profile = const Value.absent(),
+    this.space = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
@@ -8815,6 +9009,7 @@ class ViewsCompanion extends UpdateCompanion<SavedView> {
     this.deleted = const Value.absent(),
     this.meta = const Value.absent(),
     this.profile = const Value.absent(),
+    this.space = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
@@ -8827,6 +9022,7 @@ class ViewsCompanion extends UpdateCompanion<SavedView> {
     Expression<bool>? deleted,
     Expression<String>? meta,
     Expression<String>? profile,
+    Expression<String>? space,
     Expression<String>? name,
     Expression<String>? icon,
     Expression<int>? color,
@@ -8839,6 +9035,7 @@ class ViewsCompanion extends UpdateCompanion<SavedView> {
       if (deleted != null) 'deleted': deleted,
       if (meta != null) 'meta': meta,
       if (profile != null) 'profile': profile,
+      if (space != null) 'space': space,
       if (name != null) 'name': name,
       if (icon != null) 'icon': icon,
       if (color != null) 'color': color,
@@ -8853,6 +9050,7 @@ class ViewsCompanion extends UpdateCompanion<SavedView> {
     Value<bool>? deleted,
     Value<String>? meta,
     Value<String>? profile,
+    Value<String?>? space,
     Value<String>? name,
     Value<String>? icon,
     Value<int>? color,
@@ -8865,6 +9063,7 @@ class ViewsCompanion extends UpdateCompanion<SavedView> {
       deleted: deleted ?? this.deleted,
       meta: meta ?? this.meta,
       profile: profile ?? this.profile,
+      space: space ?? this.space,
       name: name ?? this.name,
       icon: icon ?? this.icon,
       color: color ?? this.color,
@@ -8888,6 +9087,9 @@ class ViewsCompanion extends UpdateCompanion<SavedView> {
     }
     if (profile.present) {
       map['profile'] = Variable<String>(profile.value);
+    }
+    if (space.present) {
+      map['space'] = Variable<String>(space.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -8917,6 +9119,7 @@ class ViewsCompanion extends UpdateCompanion<SavedView> {
           ..write('deleted: $deleted, ')
           ..write('meta: $meta, ')
           ..write('profile: $profile, ')
+          ..write('space: $space, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('color: $color, ')
@@ -9481,6 +9684,15 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _spaceMeta = const VerificationMeta('space');
+  @override
+  late final GeneratedColumn<String> space = GeneratedColumn<String>(
+    'space',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   late final GeneratedColumnWithTypeConverter<AccountKind, String> kind =
       GeneratedColumn<String>(
@@ -9541,6 +9753,19 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _pooledMeta = const VerificationMeta('pooled');
+  @override
+  late final GeneratedColumn<bool> pooled = GeneratedColumn<bool>(
+    'pooled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pooled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -9548,12 +9773,14 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     meta,
     profiles,
     folderId,
+    space,
     kind,
     name,
     icon,
     color,
     sort,
     credit,
+    pooled,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9596,6 +9823,12 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         folderId.isAcceptableOrUnknown(data['folder_id']!, _folderIdMeta),
       );
     }
+    if (data.containsKey('space')) {
+      context.handle(
+        _spaceMeta,
+        space.isAcceptableOrUnknown(data['space']!, _spaceMeta),
+      );
+    }
     if (data.containsKey('name')) {
       context.handle(
         _nameMeta,
@@ -9624,6 +9857,12 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
       context.handle(
         _creditMeta,
         credit.isAcceptableOrUnknown(data['credit']!, _creditMeta),
+      );
+    }
+    if (data.containsKey('pooled')) {
+      context.handle(
+        _pooledMeta,
+        pooled.isAcceptableOrUnknown(data['pooled']!, _pooledMeta),
       );
     }
     return context;
@@ -9655,6 +9894,10 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         DriftSqlType.string,
         data['${effectivePrefix}folder_id'],
       ),
+      space: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}space'],
+      ),
       kind: $AccountsTable.$converterkind.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -9681,6 +9924,10 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         DriftSqlType.double,
         data['${effectivePrefix}credit'],
       )!,
+      pooled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pooled'],
+      )!,
     );
   }
 
@@ -9699,6 +9946,7 @@ class Account extends DataClass implements Insertable<Account> {
   final String meta;
   final String profiles;
   final String? folderId;
+  final String? space;
   final AccountKind kind;
   final String name;
   final String icon;
@@ -9707,18 +9955,23 @@ class Account extends DataClass implements Insertable<Account> {
 
   /// How far purchases may bring a currency below zero.
   final double credit;
+
+  /// Shared only: all people have one balance together.
+  final bool pooled;
   const Account({
     required this.id,
     required this.deleted,
     required this.meta,
     required this.profiles,
     this.folderId,
+    this.space,
     required this.kind,
     required this.name,
     required this.icon,
     required this.color,
     required this.sort,
     required this.credit,
+    required this.pooled,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9730,6 +9983,9 @@ class Account extends DataClass implements Insertable<Account> {
     if (!nullToAbsent || folderId != null) {
       map['folder_id'] = Variable<String>(folderId);
     }
+    if (!nullToAbsent || space != null) {
+      map['space'] = Variable<String>(space);
+    }
     {
       map['kind'] = Variable<String>($AccountsTable.$converterkind.toSql(kind));
     }
@@ -9738,6 +9994,7 @@ class Account extends DataClass implements Insertable<Account> {
     map['color'] = Variable<int>(color);
     map['sort'] = Variable<double>(sort);
     map['credit'] = Variable<double>(credit);
+    map['pooled'] = Variable<bool>(pooled);
     return map;
   }
 
@@ -9750,12 +10007,16 @@ class Account extends DataClass implements Insertable<Account> {
       folderId: folderId == null && nullToAbsent
           ? const Value.absent()
           : Value(folderId),
+      space: space == null && nullToAbsent
+          ? const Value.absent()
+          : Value(space),
       kind: Value(kind),
       name: Value(name),
       icon: Value(icon),
       color: Value(color),
       sort: Value(sort),
       credit: Value(credit),
+      pooled: Value(pooled),
     );
   }
 
@@ -9770,6 +10031,7 @@ class Account extends DataClass implements Insertable<Account> {
       meta: serializer.fromJson<String>(json['meta']),
       profiles: serializer.fromJson<String>(json['profiles']),
       folderId: serializer.fromJson<String?>(json['folderId']),
+      space: serializer.fromJson<String?>(json['space']),
       kind: $AccountsTable.$converterkind.fromJson(
         serializer.fromJson<String>(json['kind']),
       ),
@@ -9778,6 +10040,7 @@ class Account extends DataClass implements Insertable<Account> {
       color: serializer.fromJson<int>(json['color']),
       sort: serializer.fromJson<double>(json['sort']),
       credit: serializer.fromJson<double>(json['credit']),
+      pooled: serializer.fromJson<bool>(json['pooled']),
     );
   }
   @override
@@ -9789,6 +10052,7 @@ class Account extends DataClass implements Insertable<Account> {
       'meta': serializer.toJson<String>(meta),
       'profiles': serializer.toJson<String>(profiles),
       'folderId': serializer.toJson<String?>(folderId),
+      'space': serializer.toJson<String?>(space),
       'kind': serializer.toJson<String>(
         $AccountsTable.$converterkind.toJson(kind),
       ),
@@ -9797,6 +10061,7 @@ class Account extends DataClass implements Insertable<Account> {
       'color': serializer.toJson<int>(color),
       'sort': serializer.toJson<double>(sort),
       'credit': serializer.toJson<double>(credit),
+      'pooled': serializer.toJson<bool>(pooled),
     };
   }
 
@@ -9806,24 +10071,28 @@ class Account extends DataClass implements Insertable<Account> {
     String? meta,
     String? profiles,
     Value<String?> folderId = const Value.absent(),
+    Value<String?> space = const Value.absent(),
     AccountKind? kind,
     String? name,
     String? icon,
     int? color,
     double? sort,
     double? credit,
+    bool? pooled,
   }) => Account(
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
     meta: meta ?? this.meta,
     profiles: profiles ?? this.profiles,
     folderId: folderId.present ? folderId.value : this.folderId,
+    space: space.present ? space.value : this.space,
     kind: kind ?? this.kind,
     name: name ?? this.name,
     icon: icon ?? this.icon,
     color: color ?? this.color,
     sort: sort ?? this.sort,
     credit: credit ?? this.credit,
+    pooled: pooled ?? this.pooled,
   );
   Account copyWithCompanion(AccountsCompanion data) {
     return Account(
@@ -9832,12 +10101,14 @@ class Account extends DataClass implements Insertable<Account> {
       meta: data.meta.present ? data.meta.value : this.meta,
       profiles: data.profiles.present ? data.profiles.value : this.profiles,
       folderId: data.folderId.present ? data.folderId.value : this.folderId,
+      space: data.space.present ? data.space.value : this.space,
       kind: data.kind.present ? data.kind.value : this.kind,
       name: data.name.present ? data.name.value : this.name,
       icon: data.icon.present ? data.icon.value : this.icon,
       color: data.color.present ? data.color.value : this.color,
       sort: data.sort.present ? data.sort.value : this.sort,
       credit: data.credit.present ? data.credit.value : this.credit,
+      pooled: data.pooled.present ? data.pooled.value : this.pooled,
     );
   }
 
@@ -9849,12 +10120,14 @@ class Account extends DataClass implements Insertable<Account> {
           ..write('meta: $meta, ')
           ..write('profiles: $profiles, ')
           ..write('folderId: $folderId, ')
+          ..write('space: $space, ')
           ..write('kind: $kind, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('color: $color, ')
           ..write('sort: $sort, ')
-          ..write('credit: $credit')
+          ..write('credit: $credit, ')
+          ..write('pooled: $pooled')
           ..write(')'))
         .toString();
   }
@@ -9866,12 +10139,14 @@ class Account extends DataClass implements Insertable<Account> {
     meta,
     profiles,
     folderId,
+    space,
     kind,
     name,
     icon,
     color,
     sort,
     credit,
+    pooled,
   );
   @override
   bool operator ==(Object other) =>
@@ -9882,12 +10157,14 @@ class Account extends DataClass implements Insertable<Account> {
           other.meta == this.meta &&
           other.profiles == this.profiles &&
           other.folderId == this.folderId &&
+          other.space == this.space &&
           other.kind == this.kind &&
           other.name == this.name &&
           other.icon == this.icon &&
           other.color == this.color &&
           other.sort == this.sort &&
-          other.credit == this.credit);
+          other.credit == this.credit &&
+          other.pooled == this.pooled);
 }
 
 class AccountsCompanion extends UpdateCompanion<Account> {
@@ -9896,12 +10173,14 @@ class AccountsCompanion extends UpdateCompanion<Account> {
   final Value<String> meta;
   final Value<String> profiles;
   final Value<String?> folderId;
+  final Value<String?> space;
   final Value<AccountKind> kind;
   final Value<String> name;
   final Value<String> icon;
   final Value<int> color;
   final Value<double> sort;
   final Value<double> credit;
+  final Value<bool> pooled;
   final Value<int> rowid;
   const AccountsCompanion({
     this.id = const Value.absent(),
@@ -9909,12 +10188,14 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.meta = const Value.absent(),
     this.profiles = const Value.absent(),
     this.folderId = const Value.absent(),
+    this.space = const Value.absent(),
     this.kind = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
     this.sort = const Value.absent(),
     this.credit = const Value.absent(),
+    this.pooled = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AccountsCompanion.insert({
@@ -9923,12 +10204,14 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.meta = const Value.absent(),
     this.profiles = const Value.absent(),
     this.folderId = const Value.absent(),
+    this.space = const Value.absent(),
     this.kind = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
     this.sort = const Value.absent(),
     this.credit = const Value.absent(),
+    this.pooled = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<Account> custom({
@@ -9937,12 +10220,14 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Expression<String>? meta,
     Expression<String>? profiles,
     Expression<String>? folderId,
+    Expression<String>? space,
     Expression<String>? kind,
     Expression<String>? name,
     Expression<String>? icon,
     Expression<int>? color,
     Expression<double>? sort,
     Expression<double>? credit,
+    Expression<bool>? pooled,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -9951,12 +10236,14 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       if (meta != null) 'meta': meta,
       if (profiles != null) 'profiles': profiles,
       if (folderId != null) 'folder_id': folderId,
+      if (space != null) 'space': space,
       if (kind != null) 'kind': kind,
       if (name != null) 'name': name,
       if (icon != null) 'icon': icon,
       if (color != null) 'color': color,
       if (sort != null) 'sort': sort,
       if (credit != null) 'credit': credit,
+      if (pooled != null) 'pooled': pooled,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -9967,12 +10254,14 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Value<String>? meta,
     Value<String>? profiles,
     Value<String?>? folderId,
+    Value<String?>? space,
     Value<AccountKind>? kind,
     Value<String>? name,
     Value<String>? icon,
     Value<int>? color,
     Value<double>? sort,
     Value<double>? credit,
+    Value<bool>? pooled,
     Value<int>? rowid,
   }) {
     return AccountsCompanion(
@@ -9981,12 +10270,14 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       meta: meta ?? this.meta,
       profiles: profiles ?? this.profiles,
       folderId: folderId ?? this.folderId,
+      space: space ?? this.space,
       kind: kind ?? this.kind,
       name: name ?? this.name,
       icon: icon ?? this.icon,
       color: color ?? this.color,
       sort: sort ?? this.sort,
       credit: credit ?? this.credit,
+      pooled: pooled ?? this.pooled,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -10009,6 +10300,9 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     if (folderId.present) {
       map['folder_id'] = Variable<String>(folderId.value);
     }
+    if (space.present) {
+      map['space'] = Variable<String>(space.value);
+    }
     if (kind.present) {
       map['kind'] = Variable<String>(
         $AccountsTable.$converterkind.toSql(kind.value),
@@ -10029,6 +10323,9 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     if (credit.present) {
       map['credit'] = Variable<double>(credit.value);
     }
+    if (pooled.present) {
+      map['pooled'] = Variable<bool>(pooled.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -10043,12 +10340,14 @@ class AccountsCompanion extends UpdateCompanion<Account> {
           ..write('meta: $meta, ')
           ..write('profiles: $profiles, ')
           ..write('folderId: $folderId, ')
+          ..write('space: $space, ')
           ..write('kind: $kind, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('color: $color, ')
           ..write('sort: $sort, ')
           ..write('credit: $credit, ')
+          ..write('pooled: $pooled, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11139,6 +11438,15 @@ class $RewardsTable extends Rewards with TableInfo<$RewardsTable, Reward> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _spaceMeta = const VerificationMeta('space');
+  @override
+  late final GeneratedColumn<String> space = GeneratedColumn<String>(
+    'space',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -11250,6 +11558,7 @@ class $RewardsTable extends Rewards with TableInfo<$RewardsTable, Reward> {
     meta,
     profiles,
     folderId,
+    space,
     name,
     icon,
     color,
@@ -11300,6 +11609,12 @@ class $RewardsTable extends Rewards with TableInfo<$RewardsTable, Reward> {
       context.handle(
         _folderIdMeta,
         folderId.isAcceptableOrUnknown(data['folder_id']!, _folderIdMeta),
+      );
+    }
+    if (data.containsKey('space')) {
+      context.handle(
+        _spaceMeta,
+        space.isAcceptableOrUnknown(data['space']!, _spaceMeta),
       );
     }
     if (data.containsKey('name')) {
@@ -11391,6 +11706,10 @@ class $RewardsTable extends Rewards with TableInfo<$RewardsTable, Reward> {
         DriftSqlType.string,
         data['${effectivePrefix}folder_id'],
       ),
+      space: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}space'],
+      ),
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
@@ -11446,6 +11765,7 @@ class Reward extends DataClass implements Insertable<Reward> {
   final String meta;
   final String profiles;
   final String? folderId;
+  final String? space;
   final String name;
   final String icon;
   final int color;
@@ -11469,6 +11789,7 @@ class Reward extends DataClass implements Insertable<Reward> {
     required this.meta,
     required this.profiles,
     this.folderId,
+    this.space,
     required this.name,
     required this.icon,
     required this.color,
@@ -11489,6 +11810,9 @@ class Reward extends DataClass implements Insertable<Reward> {
     map['profiles'] = Variable<String>(profiles);
     if (!nullToAbsent || folderId != null) {
       map['folder_id'] = Variable<String>(folderId);
+    }
+    if (!nullToAbsent || space != null) {
+      map['space'] = Variable<String>(space);
     }
     map['name'] = Variable<String>(name);
     map['icon'] = Variable<String>(icon);
@@ -11520,6 +11844,9 @@ class Reward extends DataClass implements Insertable<Reward> {
       folderId: folderId == null && nullToAbsent
           ? const Value.absent()
           : Value(folderId),
+      space: space == null && nullToAbsent
+          ? const Value.absent()
+          : Value(space),
       name: Value(name),
       icon: Value(icon),
       color: Value(color),
@@ -11552,6 +11879,7 @@ class Reward extends DataClass implements Insertable<Reward> {
       meta: serializer.fromJson<String>(json['meta']),
       profiles: serializer.fromJson<String>(json['profiles']),
       folderId: serializer.fromJson<String?>(json['folderId']),
+      space: serializer.fromJson<String?>(json['space']),
       name: serializer.fromJson<String>(json['name']),
       icon: serializer.fromJson<String>(json['icon']),
       color: serializer.fromJson<int>(json['color']),
@@ -11573,6 +11901,7 @@ class Reward extends DataClass implements Insertable<Reward> {
       'meta': serializer.toJson<String>(meta),
       'profiles': serializer.toJson<String>(profiles),
       'folderId': serializer.toJson<String?>(folderId),
+      'space': serializer.toJson<String?>(space),
       'name': serializer.toJson<String>(name),
       'icon': serializer.toJson<String>(icon),
       'color': serializer.toJson<int>(color),
@@ -11592,6 +11921,7 @@ class Reward extends DataClass implements Insertable<Reward> {
     String? meta,
     String? profiles,
     Value<String?> folderId = const Value.absent(),
+    Value<String?> space = const Value.absent(),
     String? name,
     String? icon,
     int? color,
@@ -11608,6 +11938,7 @@ class Reward extends DataClass implements Insertable<Reward> {
     meta: meta ?? this.meta,
     profiles: profiles ?? this.profiles,
     folderId: folderId.present ? folderId.value : this.folderId,
+    space: space.present ? space.value : this.space,
     name: name ?? this.name,
     icon: icon ?? this.icon,
     color: color ?? this.color,
@@ -11626,6 +11957,7 @@ class Reward extends DataClass implements Insertable<Reward> {
       meta: data.meta.present ? data.meta.value : this.meta,
       profiles: data.profiles.present ? data.profiles.value : this.profiles,
       folderId: data.folderId.present ? data.folderId.value : this.folderId,
+      space: data.space.present ? data.space.value : this.space,
       name: data.name.present ? data.name.value : this.name,
       icon: data.icon.present ? data.icon.value : this.icon,
       color: data.color.present ? data.color.value : this.color,
@@ -11649,6 +11981,7 @@ class Reward extends DataClass implements Insertable<Reward> {
           ..write('meta: $meta, ')
           ..write('profiles: $profiles, ')
           ..write('folderId: $folderId, ')
+          ..write('space: $space, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('color: $color, ')
@@ -11670,6 +12003,7 @@ class Reward extends DataClass implements Insertable<Reward> {
     meta,
     profiles,
     folderId,
+    space,
     name,
     icon,
     color,
@@ -11690,6 +12024,7 @@ class Reward extends DataClass implements Insertable<Reward> {
           other.meta == this.meta &&
           other.profiles == this.profiles &&
           other.folderId == this.folderId &&
+          other.space == this.space &&
           other.name == this.name &&
           other.icon == this.icon &&
           other.color == this.color &&
@@ -11708,6 +12043,7 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
   final Value<String> meta;
   final Value<String> profiles;
   final Value<String?> folderId;
+  final Value<String?> space;
   final Value<String> name;
   final Value<String> icon;
   final Value<int> color;
@@ -11725,6 +12061,7 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
     this.meta = const Value.absent(),
     this.profiles = const Value.absent(),
     this.folderId = const Value.absent(),
+    this.space = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
@@ -11743,6 +12080,7 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
     this.meta = const Value.absent(),
     this.profiles = const Value.absent(),
     this.folderId = const Value.absent(),
+    this.space = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
@@ -11761,6 +12099,7 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
     Expression<String>? meta,
     Expression<String>? profiles,
     Expression<String>? folderId,
+    Expression<String>? space,
     Expression<String>? name,
     Expression<String>? icon,
     Expression<int>? color,
@@ -11779,6 +12118,7 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
       if (meta != null) 'meta': meta,
       if (profiles != null) 'profiles': profiles,
       if (folderId != null) 'folder_id': folderId,
+      if (space != null) 'space': space,
       if (name != null) 'name': name,
       if (icon != null) 'icon': icon,
       if (color != null) 'color': color,
@@ -11799,6 +12139,7 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
     Value<String>? meta,
     Value<String>? profiles,
     Value<String?>? folderId,
+    Value<String?>? space,
     Value<String>? name,
     Value<String>? icon,
     Value<int>? color,
@@ -11817,6 +12158,7 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
       meta: meta ?? this.meta,
       profiles: profiles ?? this.profiles,
       folderId: folderId ?? this.folderId,
+      space: space ?? this.space,
       name: name ?? this.name,
       icon: icon ?? this.icon,
       color: color ?? this.color,
@@ -11848,6 +12190,9 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
     }
     if (folderId.present) {
       map['folder_id'] = Variable<String>(folderId.value);
+    }
+    if (space.present) {
+      map['space'] = Variable<String>(space.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -11893,6 +12238,7 @@ class RewardsCompanion extends UpdateCompanion<Reward> {
           ..write('meta: $meta, ')
           ..write('profiles: $profiles, ')
           ..write('folderId: $folderId, ')
+          ..write('space: $space, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('color: $color, ')
@@ -18340,6 +18686,15 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _spaceMeta = const VerificationMeta('space');
+  @override
+  late final GeneratedColumn<String> space = GeneratedColumn<String>(
+    'space',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -18392,15 +18747,27 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     requiredDuringInsert: false,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<Pays, String> pays =
+      GeneratedColumn<String>(
+        'pays',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('doer'),
+      ).withConverter<Pays>($ProfilesTable.$converterpays);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     deleted,
     meta,
+    space,
     name,
     icon,
     color,
     sort,
     defaultsId,
+    pays,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -18429,6 +18796,12 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
       context.handle(
         _metaMeta,
         meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('space')) {
+      context.handle(
+        _spaceMeta,
+        space.isAcceptableOrUnknown(data['space']!, _spaceMeta),
       );
     }
     if (data.containsKey('name')) {
@@ -18482,6 +18855,10 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         DriftSqlType.string,
         data['${effectivePrefix}meta'],
       )!,
+      space: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}space'],
+      ),
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
@@ -18502,6 +18879,12 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         DriftSqlType.string,
         data['${effectivePrefix}defaults_id'],
       ),
+      pays: $ProfilesTable.$converterpays.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}pays'],
+        )!,
+      ),
     );
   }
 
@@ -18509,12 +18892,16 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
   $ProfilesTable createAlias(String alias) {
     return $ProfilesTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<Pays, String, String> $converterpays =
+      const EnumNameConverter<Pays>(Pays.values);
 }
 
 class Profile extends DataClass implements Insertable<Profile> {
   final String id;
   final bool deleted;
   final String meta;
+  final String? space;
   final String name;
   final String icon;
   final int color;
@@ -18523,15 +18910,20 @@ class Profile extends DataClass implements Insertable<Profile> {
   /// The template that fills in new tasks wherever no list has its own, see
   /// `Tree.standardIn`.
   final String? defaultsId;
+
+  /// For its tasks if it is shared, see [Tasks.pays].
+  final Pays pays;
   const Profile({
     required this.id,
     required this.deleted,
     required this.meta,
+    this.space,
     required this.name,
     required this.icon,
     required this.color,
     required this.sort,
     this.defaultsId,
+    required this.pays,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -18539,12 +18931,18 @@ class Profile extends DataClass implements Insertable<Profile> {
     map['id'] = Variable<String>(id);
     map['deleted'] = Variable<bool>(deleted);
     map['meta'] = Variable<String>(meta);
+    if (!nullToAbsent || space != null) {
+      map['space'] = Variable<String>(space);
+    }
     map['name'] = Variable<String>(name);
     map['icon'] = Variable<String>(icon);
     map['color'] = Variable<int>(color);
     map['sort'] = Variable<double>(sort);
     if (!nullToAbsent || defaultsId != null) {
       map['defaults_id'] = Variable<String>(defaultsId);
+    }
+    {
+      map['pays'] = Variable<String>($ProfilesTable.$converterpays.toSql(pays));
     }
     return map;
   }
@@ -18554,6 +18952,9 @@ class Profile extends DataClass implements Insertable<Profile> {
       id: Value(id),
       deleted: Value(deleted),
       meta: Value(meta),
+      space: space == null && nullToAbsent
+          ? const Value.absent()
+          : Value(space),
       name: Value(name),
       icon: Value(icon),
       color: Value(color),
@@ -18561,6 +18962,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       defaultsId: defaultsId == null && nullToAbsent
           ? const Value.absent()
           : Value(defaultsId),
+      pays: Value(pays),
     );
   }
 
@@ -18573,11 +18975,15 @@ class Profile extends DataClass implements Insertable<Profile> {
       id: serializer.fromJson<String>(json['id']),
       deleted: serializer.fromJson<bool>(json['deleted']),
       meta: serializer.fromJson<String>(json['meta']),
+      space: serializer.fromJson<String?>(json['space']),
       name: serializer.fromJson<String>(json['name']),
       icon: serializer.fromJson<String>(json['icon']),
       color: serializer.fromJson<int>(json['color']),
       sort: serializer.fromJson<double>(json['sort']),
       defaultsId: serializer.fromJson<String?>(json['defaultsId']),
+      pays: $ProfilesTable.$converterpays.fromJson(
+        serializer.fromJson<String>(json['pays']),
+      ),
     );
   }
   @override
@@ -18587,11 +18993,15 @@ class Profile extends DataClass implements Insertable<Profile> {
       'id': serializer.toJson<String>(id),
       'deleted': serializer.toJson<bool>(deleted),
       'meta': serializer.toJson<String>(meta),
+      'space': serializer.toJson<String?>(space),
       'name': serializer.toJson<String>(name),
       'icon': serializer.toJson<String>(icon),
       'color': serializer.toJson<int>(color),
       'sort': serializer.toJson<double>(sort),
       'defaultsId': serializer.toJson<String?>(defaultsId),
+      'pays': serializer.toJson<String>(
+        $ProfilesTable.$converterpays.toJson(pays),
+      ),
     };
   }
 
@@ -18599,26 +19009,31 @@ class Profile extends DataClass implements Insertable<Profile> {
     String? id,
     bool? deleted,
     String? meta,
+    Value<String?> space = const Value.absent(),
     String? name,
     String? icon,
     int? color,
     double? sort,
     Value<String?> defaultsId = const Value.absent(),
+    Pays? pays,
   }) => Profile(
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
     meta: meta ?? this.meta,
+    space: space.present ? space.value : this.space,
     name: name ?? this.name,
     icon: icon ?? this.icon,
     color: color ?? this.color,
     sort: sort ?? this.sort,
     defaultsId: defaultsId.present ? defaultsId.value : this.defaultsId,
+    pays: pays ?? this.pays,
   );
   Profile copyWithCompanion(ProfilesCompanion data) {
     return Profile(
       id: data.id.present ? data.id.value : this.id,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       meta: data.meta.present ? data.meta.value : this.meta,
+      space: data.space.present ? data.space.value : this.space,
       name: data.name.present ? data.name.value : this.name,
       icon: data.icon.present ? data.icon.value : this.icon,
       color: data.color.present ? data.color.value : this.color,
@@ -18626,6 +19041,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       defaultsId: data.defaultsId.present
           ? data.defaultsId.value
           : this.defaultsId,
+      pays: data.pays.present ? data.pays.value : this.pays,
     );
   }
 
@@ -18635,18 +19051,30 @@ class Profile extends DataClass implements Insertable<Profile> {
           ..write('id: $id, ')
           ..write('deleted: $deleted, ')
           ..write('meta: $meta, ')
+          ..write('space: $space, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('color: $color, ')
           ..write('sort: $sort, ')
-          ..write('defaultsId: $defaultsId')
+          ..write('defaultsId: $defaultsId, ')
+          ..write('pays: $pays')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, deleted, meta, name, icon, color, sort, defaultsId);
+  int get hashCode => Object.hash(
+    id,
+    deleted,
+    meta,
+    space,
+    name,
+    icon,
+    color,
+    sort,
+    defaultsId,
+    pays,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -18654,65 +19082,77 @@ class Profile extends DataClass implements Insertable<Profile> {
           other.id == this.id &&
           other.deleted == this.deleted &&
           other.meta == this.meta &&
+          other.space == this.space &&
           other.name == this.name &&
           other.icon == this.icon &&
           other.color == this.color &&
           other.sort == this.sort &&
-          other.defaultsId == this.defaultsId);
+          other.defaultsId == this.defaultsId &&
+          other.pays == this.pays);
 }
 
 class ProfilesCompanion extends UpdateCompanion<Profile> {
   final Value<String> id;
   final Value<bool> deleted;
   final Value<String> meta;
+  final Value<String?> space;
   final Value<String> name;
   final Value<String> icon;
   final Value<int> color;
   final Value<double> sort;
   final Value<String?> defaultsId;
+  final Value<Pays> pays;
   final Value<int> rowid;
   const ProfilesCompanion({
     this.id = const Value.absent(),
     this.deleted = const Value.absent(),
     this.meta = const Value.absent(),
+    this.space = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
     this.sort = const Value.absent(),
     this.defaultsId = const Value.absent(),
+    this.pays = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProfilesCompanion.insert({
     required String id,
     this.deleted = const Value.absent(),
     this.meta = const Value.absent(),
+    this.space = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
     this.sort = const Value.absent(),
     this.defaultsId = const Value.absent(),
+    this.pays = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<Profile> custom({
     Expression<String>? id,
     Expression<bool>? deleted,
     Expression<String>? meta,
+    Expression<String>? space,
     Expression<String>? name,
     Expression<String>? icon,
     Expression<int>? color,
     Expression<double>? sort,
     Expression<String>? defaultsId,
+    Expression<String>? pays,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (deleted != null) 'deleted': deleted,
       if (meta != null) 'meta': meta,
+      if (space != null) 'space': space,
       if (name != null) 'name': name,
       if (icon != null) 'icon': icon,
       if (color != null) 'color': color,
       if (sort != null) 'sort': sort,
       if (defaultsId != null) 'defaults_id': defaultsId,
+      if (pays != null) 'pays': pays,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -18721,22 +19161,26 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Value<String>? id,
     Value<bool>? deleted,
     Value<String>? meta,
+    Value<String?>? space,
     Value<String>? name,
     Value<String>? icon,
     Value<int>? color,
     Value<double>? sort,
     Value<String?>? defaultsId,
+    Value<Pays>? pays,
     Value<int>? rowid,
   }) {
     return ProfilesCompanion(
       id: id ?? this.id,
       deleted: deleted ?? this.deleted,
       meta: meta ?? this.meta,
+      space: space ?? this.space,
       name: name ?? this.name,
       icon: icon ?? this.icon,
       color: color ?? this.color,
       sort: sort ?? this.sort,
       defaultsId: defaultsId ?? this.defaultsId,
+      pays: pays ?? this.pays,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -18753,6 +19197,9 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     if (meta.present) {
       map['meta'] = Variable<String>(meta.value);
     }
+    if (space.present) {
+      map['space'] = Variable<String>(space.value);
+    }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
@@ -18768,6 +19215,11 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     if (defaultsId.present) {
       map['defaults_id'] = Variable<String>(defaultsId.value);
     }
+    if (pays.present) {
+      map['pays'] = Variable<String>(
+        $ProfilesTable.$converterpays.toSql(pays.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -18780,11 +19232,13 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
           ..write('id: $id, ')
           ..write('deleted: $deleted, ')
           ..write('meta: $meta, ')
+          ..write('space: $space, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('color: $color, ')
           ..write('sort: $sort, ')
           ..write('defaultsId: $defaultsId, ')
+          ..write('pays: $pays, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -19186,6 +19640,15 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _spaceMeta = const VerificationMeta('space');
+  @override
+  late final GeneratedColumn<String> space = GeneratedColumn<String>(
+    'space',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -19207,7 +19670,7 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
     defaultValue: const Constant(0xFF64748B),
   );
   @override
-  List<GeneratedColumn> get $columns => [id, deleted, meta, name, color];
+  List<GeneratedColumn> get $columns => [id, deleted, meta, space, name, color];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -19235,6 +19698,12 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
       context.handle(
         _metaMeta,
         meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('space')) {
+      context.handle(
+        _spaceMeta,
+        space.isAcceptableOrUnknown(data['space']!, _spaceMeta),
       );
     }
     if (data.containsKey('name')) {
@@ -19270,6 +19739,10 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
         DriftSqlType.string,
         data['${effectivePrefix}meta'],
       )!,
+      space: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}space'],
+      ),
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
@@ -19291,12 +19764,14 @@ class Tag extends DataClass implements Insertable<Tag> {
   final String id;
   final bool deleted;
   final String meta;
+  final String? space;
   final String name;
   final int color;
   const Tag({
     required this.id,
     required this.deleted,
     required this.meta,
+    this.space,
     required this.name,
     required this.color,
   });
@@ -19306,6 +19781,9 @@ class Tag extends DataClass implements Insertable<Tag> {
     map['id'] = Variable<String>(id);
     map['deleted'] = Variable<bool>(deleted);
     map['meta'] = Variable<String>(meta);
+    if (!nullToAbsent || space != null) {
+      map['space'] = Variable<String>(space);
+    }
     map['name'] = Variable<String>(name);
     map['color'] = Variable<int>(color);
     return map;
@@ -19316,6 +19794,9 @@ class Tag extends DataClass implements Insertable<Tag> {
       id: Value(id),
       deleted: Value(deleted),
       meta: Value(meta),
+      space: space == null && nullToAbsent
+          ? const Value.absent()
+          : Value(space),
       name: Value(name),
       color: Value(color),
     );
@@ -19330,6 +19811,7 @@ class Tag extends DataClass implements Insertable<Tag> {
       id: serializer.fromJson<String>(json['id']),
       deleted: serializer.fromJson<bool>(json['deleted']),
       meta: serializer.fromJson<String>(json['meta']),
+      space: serializer.fromJson<String?>(json['space']),
       name: serializer.fromJson<String>(json['name']),
       color: serializer.fromJson<int>(json['color']),
     );
@@ -19341,6 +19823,7 @@ class Tag extends DataClass implements Insertable<Tag> {
       'id': serializer.toJson<String>(id),
       'deleted': serializer.toJson<bool>(deleted),
       'meta': serializer.toJson<String>(meta),
+      'space': serializer.toJson<String?>(space),
       'name': serializer.toJson<String>(name),
       'color': serializer.toJson<int>(color),
     };
@@ -19350,12 +19833,14 @@ class Tag extends DataClass implements Insertable<Tag> {
     String? id,
     bool? deleted,
     String? meta,
+    Value<String?> space = const Value.absent(),
     String? name,
     int? color,
   }) => Tag(
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
     meta: meta ?? this.meta,
+    space: space.present ? space.value : this.space,
     name: name ?? this.name,
     color: color ?? this.color,
   );
@@ -19364,6 +19849,7 @@ class Tag extends DataClass implements Insertable<Tag> {
       id: data.id.present ? data.id.value : this.id,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       meta: data.meta.present ? data.meta.value : this.meta,
+      space: data.space.present ? data.space.value : this.space,
       name: data.name.present ? data.name.value : this.name,
       color: data.color.present ? data.color.value : this.color,
     );
@@ -19375,6 +19861,7 @@ class Tag extends DataClass implements Insertable<Tag> {
           ..write('id: $id, ')
           ..write('deleted: $deleted, ')
           ..write('meta: $meta, ')
+          ..write('space: $space, ')
           ..write('name: $name, ')
           ..write('color: $color')
           ..write(')'))
@@ -19382,7 +19869,7 @@ class Tag extends DataClass implements Insertable<Tag> {
   }
 
   @override
-  int get hashCode => Object.hash(id, deleted, meta, name, color);
+  int get hashCode => Object.hash(id, deleted, meta, space, name, color);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -19390,6 +19877,7 @@ class Tag extends DataClass implements Insertable<Tag> {
           other.id == this.id &&
           other.deleted == this.deleted &&
           other.meta == this.meta &&
+          other.space == this.space &&
           other.name == this.name &&
           other.color == this.color);
 }
@@ -19398,6 +19886,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
   final Value<String> id;
   final Value<bool> deleted;
   final Value<String> meta;
+  final Value<String?> space;
   final Value<String> name;
   final Value<int> color;
   final Value<int> rowid;
@@ -19405,6 +19894,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     this.id = const Value.absent(),
     this.deleted = const Value.absent(),
     this.meta = const Value.absent(),
+    this.space = const Value.absent(),
     this.name = const Value.absent(),
     this.color = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -19413,6 +19903,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     required String id,
     this.deleted = const Value.absent(),
     this.meta = const Value.absent(),
+    this.space = const Value.absent(),
     this.name = const Value.absent(),
     this.color = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -19421,6 +19912,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     Expression<String>? id,
     Expression<bool>? deleted,
     Expression<String>? meta,
+    Expression<String>? space,
     Expression<String>? name,
     Expression<int>? color,
     Expression<int>? rowid,
@@ -19429,6 +19921,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
       if (id != null) 'id': id,
       if (deleted != null) 'deleted': deleted,
       if (meta != null) 'meta': meta,
+      if (space != null) 'space': space,
       if (name != null) 'name': name,
       if (color != null) 'color': color,
       if (rowid != null) 'rowid': rowid,
@@ -19439,6 +19932,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     Value<String>? id,
     Value<bool>? deleted,
     Value<String>? meta,
+    Value<String?>? space,
     Value<String>? name,
     Value<int>? color,
     Value<int>? rowid,
@@ -19447,6 +19941,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
       id: id ?? this.id,
       deleted: deleted ?? this.deleted,
       meta: meta ?? this.meta,
+      space: space ?? this.space,
       name: name ?? this.name,
       color: color ?? this.color,
       rowid: rowid ?? this.rowid,
@@ -19464,6 +19959,9 @@ class TagsCompanion extends UpdateCompanion<Tag> {
     }
     if (meta.present) {
       map['meta'] = Variable<String>(meta.value);
+    }
+    if (space.present) {
+      map['space'] = Variable<String>(space.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -19483,6 +19981,7 @@ class TagsCompanion extends UpdateCompanion<Tag> {
           ..write('id: $id, ')
           ..write('deleted: $deleted, ')
           ..write('meta: $meta, ')
+          ..write('space: $space, ')
           ..write('name: $name, ')
           ..write('color: $color, ')
           ..write('rowid: $rowid')
@@ -19886,6 +20385,15 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, ItemFolder> {
     requiredDuringInsert: false,
     defaultValue: const Constant(mainProfile),
   );
+  static const VerificationMeta _spaceMeta = const VerificationMeta('space');
+  @override
+  late final GeneratedColumn<String> space = GeneratedColumn<String>(
+    'space',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   late final GeneratedColumnWithTypeConverter<FolderKind, String> kind =
       GeneratedColumn<String>(
@@ -19952,17 +20460,29 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, ItemFolder> {
     defaultValue: const Constant(0),
   );
   @override
+  late final GeneratedColumnWithTypeConverter<Pays, String> pays =
+      GeneratedColumn<String>(
+        'pays',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('doer'),
+      ).withConverter<Pays>($FoldersTable.$converterpays);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     deleted,
     meta,
     profiles,
+    space,
     kind,
     name,
     icon,
     color,
     collapsed,
     sort,
+    pays,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -19997,6 +20517,12 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, ItemFolder> {
       context.handle(
         _profilesMeta,
         profiles.isAcceptableOrUnknown(data['profiles']!, _profilesMeta),
+      );
+    }
+    if (data.containsKey('space')) {
+      context.handle(
+        _spaceMeta,
+        space.isAcceptableOrUnknown(data['space']!, _spaceMeta),
       );
     }
     if (data.containsKey('name')) {
@@ -20054,6 +20580,10 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, ItemFolder> {
         DriftSqlType.string,
         data['${effectivePrefix}profiles'],
       )!,
+      space: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}space'],
+      ),
       kind: $FoldersTable.$converterkind.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -20080,6 +20610,12 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, ItemFolder> {
         DriftSqlType.double,
         data['${effectivePrefix}sort'],
       )!,
+      pays: $FoldersTable.$converterpays.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}pays'],
+        )!,
+      ),
     );
   }
 
@@ -20090,6 +20626,8 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, ItemFolder> {
 
   static JsonTypeConverter2<FolderKind, String, String> $converterkind =
       const EnumNameConverter<FolderKind>(FolderKind.values);
+  static JsonTypeConverter2<Pays, String, String> $converterpays =
+      const EnumNameConverter<Pays>(Pays.values);
 }
 
 class ItemFolder extends DataClass implements Insertable<ItemFolder> {
@@ -20097,23 +20635,29 @@ class ItemFolder extends DataClass implements Insertable<ItemFolder> {
   final bool deleted;
   final String meta;
   final String profiles;
+  final String? space;
   final FolderKind kind;
   final String name;
   final String icon;
   final int color;
   final bool collapsed;
   final double sort;
+
+  /// For its tasks if it is shared, see [Tasks.pays].
+  final Pays pays;
   const ItemFolder({
     required this.id,
     required this.deleted,
     required this.meta,
     required this.profiles,
+    this.space,
     required this.kind,
     required this.name,
     required this.icon,
     required this.color,
     required this.collapsed,
     required this.sort,
+    required this.pays,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -20122,6 +20666,9 @@ class ItemFolder extends DataClass implements Insertable<ItemFolder> {
     map['deleted'] = Variable<bool>(deleted);
     map['meta'] = Variable<String>(meta);
     map['profiles'] = Variable<String>(profiles);
+    if (!nullToAbsent || space != null) {
+      map['space'] = Variable<String>(space);
+    }
     {
       map['kind'] = Variable<String>($FoldersTable.$converterkind.toSql(kind));
     }
@@ -20130,6 +20677,9 @@ class ItemFolder extends DataClass implements Insertable<ItemFolder> {
     map['color'] = Variable<int>(color);
     map['collapsed'] = Variable<bool>(collapsed);
     map['sort'] = Variable<double>(sort);
+    {
+      map['pays'] = Variable<String>($FoldersTable.$converterpays.toSql(pays));
+    }
     return map;
   }
 
@@ -20139,12 +20689,16 @@ class ItemFolder extends DataClass implements Insertable<ItemFolder> {
       deleted: Value(deleted),
       meta: Value(meta),
       profiles: Value(profiles),
+      space: space == null && nullToAbsent
+          ? const Value.absent()
+          : Value(space),
       kind: Value(kind),
       name: Value(name),
       icon: Value(icon),
       color: Value(color),
       collapsed: Value(collapsed),
       sort: Value(sort),
+      pays: Value(pays),
     );
   }
 
@@ -20158,6 +20712,7 @@ class ItemFolder extends DataClass implements Insertable<ItemFolder> {
       deleted: serializer.fromJson<bool>(json['deleted']),
       meta: serializer.fromJson<String>(json['meta']),
       profiles: serializer.fromJson<String>(json['profiles']),
+      space: serializer.fromJson<String?>(json['space']),
       kind: $FoldersTable.$converterkind.fromJson(
         serializer.fromJson<String>(json['kind']),
       ),
@@ -20166,6 +20721,9 @@ class ItemFolder extends DataClass implements Insertable<ItemFolder> {
       color: serializer.fromJson<int>(json['color']),
       collapsed: serializer.fromJson<bool>(json['collapsed']),
       sort: serializer.fromJson<double>(json['sort']),
+      pays: $FoldersTable.$converterpays.fromJson(
+        serializer.fromJson<String>(json['pays']),
+      ),
     );
   }
   @override
@@ -20176,6 +20734,7 @@ class ItemFolder extends DataClass implements Insertable<ItemFolder> {
       'deleted': serializer.toJson<bool>(deleted),
       'meta': serializer.toJson<String>(meta),
       'profiles': serializer.toJson<String>(profiles),
+      'space': serializer.toJson<String?>(space),
       'kind': serializer.toJson<String>(
         $FoldersTable.$converterkind.toJson(kind),
       ),
@@ -20184,6 +20743,9 @@ class ItemFolder extends DataClass implements Insertable<ItemFolder> {
       'color': serializer.toJson<int>(color),
       'collapsed': serializer.toJson<bool>(collapsed),
       'sort': serializer.toJson<double>(sort),
+      'pays': serializer.toJson<String>(
+        $FoldersTable.$converterpays.toJson(pays),
+      ),
     };
   }
 
@@ -20192,23 +20754,27 @@ class ItemFolder extends DataClass implements Insertable<ItemFolder> {
     bool? deleted,
     String? meta,
     String? profiles,
+    Value<String?> space = const Value.absent(),
     FolderKind? kind,
     String? name,
     String? icon,
     int? color,
     bool? collapsed,
     double? sort,
+    Pays? pays,
   }) => ItemFolder(
     id: id ?? this.id,
     deleted: deleted ?? this.deleted,
     meta: meta ?? this.meta,
     profiles: profiles ?? this.profiles,
+    space: space.present ? space.value : this.space,
     kind: kind ?? this.kind,
     name: name ?? this.name,
     icon: icon ?? this.icon,
     color: color ?? this.color,
     collapsed: collapsed ?? this.collapsed,
     sort: sort ?? this.sort,
+    pays: pays ?? this.pays,
   );
   ItemFolder copyWithCompanion(FoldersCompanion data) {
     return ItemFolder(
@@ -20216,12 +20782,14 @@ class ItemFolder extends DataClass implements Insertable<ItemFolder> {
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       meta: data.meta.present ? data.meta.value : this.meta,
       profiles: data.profiles.present ? data.profiles.value : this.profiles,
+      space: data.space.present ? data.space.value : this.space,
       kind: data.kind.present ? data.kind.value : this.kind,
       name: data.name.present ? data.name.value : this.name,
       icon: data.icon.present ? data.icon.value : this.icon,
       color: data.color.present ? data.color.value : this.color,
       collapsed: data.collapsed.present ? data.collapsed.value : this.collapsed,
       sort: data.sort.present ? data.sort.value : this.sort,
+      pays: data.pays.present ? data.pays.value : this.pays,
     );
   }
 
@@ -20232,12 +20800,14 @@ class ItemFolder extends DataClass implements Insertable<ItemFolder> {
           ..write('deleted: $deleted, ')
           ..write('meta: $meta, ')
           ..write('profiles: $profiles, ')
+          ..write('space: $space, ')
           ..write('kind: $kind, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('color: $color, ')
           ..write('collapsed: $collapsed, ')
-          ..write('sort: $sort')
+          ..write('sort: $sort, ')
+          ..write('pays: $pays')
           ..write(')'))
         .toString();
   }
@@ -20248,12 +20818,14 @@ class ItemFolder extends DataClass implements Insertable<ItemFolder> {
     deleted,
     meta,
     profiles,
+    space,
     kind,
     name,
     icon,
     color,
     collapsed,
     sort,
+    pays,
   );
   @override
   bool operator ==(Object other) =>
@@ -20263,12 +20835,14 @@ class ItemFolder extends DataClass implements Insertable<ItemFolder> {
           other.deleted == this.deleted &&
           other.meta == this.meta &&
           other.profiles == this.profiles &&
+          other.space == this.space &&
           other.kind == this.kind &&
           other.name == this.name &&
           other.icon == this.icon &&
           other.color == this.color &&
           other.collapsed == this.collapsed &&
-          other.sort == this.sort);
+          other.sort == this.sort &&
+          other.pays == this.pays);
 }
 
 class FoldersCompanion extends UpdateCompanion<ItemFolder> {
@@ -20276,24 +20850,28 @@ class FoldersCompanion extends UpdateCompanion<ItemFolder> {
   final Value<bool> deleted;
   final Value<String> meta;
   final Value<String> profiles;
+  final Value<String?> space;
   final Value<FolderKind> kind;
   final Value<String> name;
   final Value<String> icon;
   final Value<int> color;
   final Value<bool> collapsed;
   final Value<double> sort;
+  final Value<Pays> pays;
   final Value<int> rowid;
   const FoldersCompanion({
     this.id = const Value.absent(),
     this.deleted = const Value.absent(),
     this.meta = const Value.absent(),
     this.profiles = const Value.absent(),
+    this.space = const Value.absent(),
     this.kind = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
     this.collapsed = const Value.absent(),
     this.sort = const Value.absent(),
+    this.pays = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FoldersCompanion.insert({
@@ -20301,12 +20879,14 @@ class FoldersCompanion extends UpdateCompanion<ItemFolder> {
     this.deleted = const Value.absent(),
     this.meta = const Value.absent(),
     this.profiles = const Value.absent(),
+    this.space = const Value.absent(),
     this.kind = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
     this.collapsed = const Value.absent(),
     this.sort = const Value.absent(),
+    this.pays = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<ItemFolder> custom({
@@ -20314,12 +20894,14 @@ class FoldersCompanion extends UpdateCompanion<ItemFolder> {
     Expression<bool>? deleted,
     Expression<String>? meta,
     Expression<String>? profiles,
+    Expression<String>? space,
     Expression<String>? kind,
     Expression<String>? name,
     Expression<String>? icon,
     Expression<int>? color,
     Expression<bool>? collapsed,
     Expression<double>? sort,
+    Expression<String>? pays,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -20327,12 +20909,14 @@ class FoldersCompanion extends UpdateCompanion<ItemFolder> {
       if (deleted != null) 'deleted': deleted,
       if (meta != null) 'meta': meta,
       if (profiles != null) 'profiles': profiles,
+      if (space != null) 'space': space,
       if (kind != null) 'kind': kind,
       if (name != null) 'name': name,
       if (icon != null) 'icon': icon,
       if (color != null) 'color': color,
       if (collapsed != null) 'collapsed': collapsed,
       if (sort != null) 'sort': sort,
+      if (pays != null) 'pays': pays,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -20342,12 +20926,14 @@ class FoldersCompanion extends UpdateCompanion<ItemFolder> {
     Value<bool>? deleted,
     Value<String>? meta,
     Value<String>? profiles,
+    Value<String?>? space,
     Value<FolderKind>? kind,
     Value<String>? name,
     Value<String>? icon,
     Value<int>? color,
     Value<bool>? collapsed,
     Value<double>? sort,
+    Value<Pays>? pays,
     Value<int>? rowid,
   }) {
     return FoldersCompanion(
@@ -20355,12 +20941,14 @@ class FoldersCompanion extends UpdateCompanion<ItemFolder> {
       deleted: deleted ?? this.deleted,
       meta: meta ?? this.meta,
       profiles: profiles ?? this.profiles,
+      space: space ?? this.space,
       kind: kind ?? this.kind,
       name: name ?? this.name,
       icon: icon ?? this.icon,
       color: color ?? this.color,
       collapsed: collapsed ?? this.collapsed,
       sort: sort ?? this.sort,
+      pays: pays ?? this.pays,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -20379,6 +20967,9 @@ class FoldersCompanion extends UpdateCompanion<ItemFolder> {
     }
     if (profiles.present) {
       map['profiles'] = Variable<String>(profiles.value);
+    }
+    if (space.present) {
+      map['space'] = Variable<String>(space.value);
     }
     if (kind.present) {
       map['kind'] = Variable<String>(
@@ -20400,6 +20991,11 @@ class FoldersCompanion extends UpdateCompanion<ItemFolder> {
     if (sort.present) {
       map['sort'] = Variable<double>(sort.value);
     }
+    if (pays.present) {
+      map['pays'] = Variable<String>(
+        $FoldersTable.$converterpays.toSql(pays.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -20413,12 +21009,14 @@ class FoldersCompanion extends UpdateCompanion<ItemFolder> {
           ..write('deleted: $deleted, ')
           ..write('meta: $meta, ')
           ..write('profiles: $profiles, ')
+          ..write('space: $space, ')
           ..write('kind: $kind, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('color: $color, ')
           ..write('collapsed: $collapsed, ')
           ..write('sort: $sort, ')
+          ..write('pays: $pays, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -20630,6 +21228,1829 @@ class LocalsCompanion extends UpdateCompanion<Local> {
   }
 }
 
+class $PeopleTable extends People with TableInfo<$PeopleTable, Person> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PeopleTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _spaceMeta = const VerificationMeta('space');
+  @override
+  late final GeneratedColumn<String> space = GeneratedColumn<String>(
+    'space',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<int> color = GeneratedColumn<int>(
+    'color',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0xFF64748B),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, deleted, meta, space, name, color];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'people';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Person> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('space')) {
+      context.handle(
+        _spaceMeta,
+        space.isAcceptableOrUnknown(data['space']!, _spaceMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Person map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Person(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      space: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}space'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color'],
+      )!,
+    );
+  }
+
+  @override
+  $PeopleTable createAlias(String alias) {
+    return $PeopleTable(attachedDatabase, alias);
+  }
+}
+
+class Person extends DataClass implements Insertable<Person> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String? space;
+  final String name;
+  final int color;
+  const Person({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    this.space,
+    required this.name,
+    required this.color,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    if (!nullToAbsent || space != null) {
+      map['space'] = Variable<String>(space);
+    }
+    map['name'] = Variable<String>(name);
+    map['color'] = Variable<int>(color);
+    return map;
+  }
+
+  PeopleCompanion toCompanion(bool nullToAbsent) {
+    return PeopleCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      space: space == null && nullToAbsent
+          ? const Value.absent()
+          : Value(space),
+      name: Value(name),
+      color: Value(color),
+    );
+  }
+
+  factory Person.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Person(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      space: serializer.fromJson<String?>(json['space']),
+      name: serializer.fromJson<String>(json['name']),
+      color: serializer.fromJson<int>(json['color']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'space': serializer.toJson<String?>(space),
+      'name': serializer.toJson<String>(name),
+      'color': serializer.toJson<int>(color),
+    };
+  }
+
+  Person copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    Value<String?> space = const Value.absent(),
+    String? name,
+    int? color,
+  }) => Person(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    space: space.present ? space.value : this.space,
+    name: name ?? this.name,
+    color: color ?? this.color,
+  );
+  Person copyWithCompanion(PeopleCompanion data) {
+    return Person(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      space: data.space.present ? data.space.value : this.space,
+      name: data.name.present ? data.name.value : this.name,
+      color: data.color.present ? data.color.value : this.color,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Person(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('space: $space, ')
+          ..write('name: $name, ')
+          ..write('color: $color')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, deleted, meta, space, name, color);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Person &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.space == this.space &&
+          other.name == this.name &&
+          other.color == this.color);
+}
+
+class PeopleCompanion extends UpdateCompanion<Person> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String?> space;
+  final Value<String> name;
+  final Value<int> color;
+  final Value<int> rowid;
+  const PeopleCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.space = const Value.absent(),
+    this.name = const Value.absent(),
+    this.color = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PeopleCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.space = const Value.absent(),
+    this.name = const Value.absent(),
+    this.color = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<Person> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? space,
+    Expression<String>? name,
+    Expression<int>? color,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (space != null) 'space': space,
+      if (name != null) 'name': name,
+      if (color != null) 'color': color,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PeopleCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String?>? space,
+    Value<String>? name,
+    Value<int>? color,
+    Value<int>? rowid,
+  }) {
+    return PeopleCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      space: space ?? this.space,
+      name: name ?? this.name,
+      color: color ?? this.color,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (space.present) {
+      map['space'] = Variable<String>(space.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<int>(color.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PeopleCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('space: $space, ')
+          ..write('name: $name, ')
+          ..write('color: $color, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $InvolvementsTable extends Involvements
+    with TableInfo<$InvolvementsTable, Involvement> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InvolvementsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _taskIdMeta = const VerificationMeta('taskId');
+  @override
+  late final GeneratedColumn<String> taskId = GeneratedColumn<String>(
+    'task_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _personIdMeta = const VerificationMeta(
+    'personId',
+  );
+  @override
+  late final GeneratedColumn<String> personId = GeneratedColumn<String>(
+    'person_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _assignedMeta = const VerificationMeta(
+    'assigned',
+  );
+  @override
+  late final GeneratedColumn<bool> assigned = GeneratedColumn<bool>(
+    'assigned',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("assigned" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _doneAtMeta = const VerificationMeta('doneAt');
+  @override
+  late final GeneratedColumn<int> doneAt = GeneratedColumn<int>(
+    'done_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _secondsMeta = const VerificationMeta(
+    'seconds',
+  );
+  @override
+  late final GeneratedColumn<int> seconds = GeneratedColumn<int>(
+    'seconds',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    taskId,
+    personId,
+    assigned,
+    doneAt,
+    seconds,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'involvements';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Involvement> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('task_id')) {
+      context.handle(
+        _taskIdMeta,
+        taskId.isAcceptableOrUnknown(data['task_id']!, _taskIdMeta),
+      );
+    }
+    if (data.containsKey('person_id')) {
+      context.handle(
+        _personIdMeta,
+        personId.isAcceptableOrUnknown(data['person_id']!, _personIdMeta),
+      );
+    }
+    if (data.containsKey('assigned')) {
+      context.handle(
+        _assignedMeta,
+        assigned.isAcceptableOrUnknown(data['assigned']!, _assignedMeta),
+      );
+    }
+    if (data.containsKey('done_at')) {
+      context.handle(
+        _doneAtMeta,
+        doneAt.isAcceptableOrUnknown(data['done_at']!, _doneAtMeta),
+      );
+    }
+    if (data.containsKey('seconds')) {
+      context.handle(
+        _secondsMeta,
+        seconds.isAcceptableOrUnknown(data['seconds']!, _secondsMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Involvement map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Involvement(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      taskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_id'],
+      )!,
+      personId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}person_id'],
+      )!,
+      assigned: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}assigned'],
+      )!,
+      doneAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}done_at'],
+      ),
+      seconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seconds'],
+      ),
+    );
+  }
+
+  @override
+  $InvolvementsTable createAlias(String alias) {
+    return $InvolvementsTable(attachedDatabase, alias);
+  }
+}
+
+class Involvement extends DataClass implements Insertable<Involvement> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String taskId;
+  final String personId;
+  final bool assigned;
+
+  /// When the person closed it (UTC milliseconds). Several can have.
+  final int? doneAt;
+
+  /// Tracked time, only of those who want to show it.
+  final int? seconds;
+  const Involvement({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.taskId,
+    required this.personId,
+    required this.assigned,
+    this.doneAt,
+    this.seconds,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['task_id'] = Variable<String>(taskId);
+    map['person_id'] = Variable<String>(personId);
+    map['assigned'] = Variable<bool>(assigned);
+    if (!nullToAbsent || doneAt != null) {
+      map['done_at'] = Variable<int>(doneAt);
+    }
+    if (!nullToAbsent || seconds != null) {
+      map['seconds'] = Variable<int>(seconds);
+    }
+    return map;
+  }
+
+  InvolvementsCompanion toCompanion(bool nullToAbsent) {
+    return InvolvementsCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      taskId: Value(taskId),
+      personId: Value(personId),
+      assigned: Value(assigned),
+      doneAt: doneAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(doneAt),
+      seconds: seconds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seconds),
+    );
+  }
+
+  factory Involvement.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Involvement(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      taskId: serializer.fromJson<String>(json['taskId']),
+      personId: serializer.fromJson<String>(json['personId']),
+      assigned: serializer.fromJson<bool>(json['assigned']),
+      doneAt: serializer.fromJson<int?>(json['doneAt']),
+      seconds: serializer.fromJson<int?>(json['seconds']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'taskId': serializer.toJson<String>(taskId),
+      'personId': serializer.toJson<String>(personId),
+      'assigned': serializer.toJson<bool>(assigned),
+      'doneAt': serializer.toJson<int?>(doneAt),
+      'seconds': serializer.toJson<int?>(seconds),
+    };
+  }
+
+  Involvement copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? taskId,
+    String? personId,
+    bool? assigned,
+    Value<int?> doneAt = const Value.absent(),
+    Value<int?> seconds = const Value.absent(),
+  }) => Involvement(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    taskId: taskId ?? this.taskId,
+    personId: personId ?? this.personId,
+    assigned: assigned ?? this.assigned,
+    doneAt: doneAt.present ? doneAt.value : this.doneAt,
+    seconds: seconds.present ? seconds.value : this.seconds,
+  );
+  Involvement copyWithCompanion(InvolvementsCompanion data) {
+    return Involvement(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      taskId: data.taskId.present ? data.taskId.value : this.taskId,
+      personId: data.personId.present ? data.personId.value : this.personId,
+      assigned: data.assigned.present ? data.assigned.value : this.assigned,
+      doneAt: data.doneAt.present ? data.doneAt.value : this.doneAt,
+      seconds: data.seconds.present ? data.seconds.value : this.seconds,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Involvement(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('taskId: $taskId, ')
+          ..write('personId: $personId, ')
+          ..write('assigned: $assigned, ')
+          ..write('doneAt: $doneAt, ')
+          ..write('seconds: $seconds')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    deleted,
+    meta,
+    taskId,
+    personId,
+    assigned,
+    doneAt,
+    seconds,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Involvement &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.taskId == this.taskId &&
+          other.personId == this.personId &&
+          other.assigned == this.assigned &&
+          other.doneAt == this.doneAt &&
+          other.seconds == this.seconds);
+}
+
+class InvolvementsCompanion extends UpdateCompanion<Involvement> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> taskId;
+  final Value<String> personId;
+  final Value<bool> assigned;
+  final Value<int?> doneAt;
+  final Value<int?> seconds;
+  final Value<int> rowid;
+  const InvolvementsCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.assigned = const Value.absent(),
+    this.doneAt = const Value.absent(),
+    this.seconds = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  InvolvementsCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.assigned = const Value.absent(),
+    this.doneAt = const Value.absent(),
+    this.seconds = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<Involvement> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? taskId,
+    Expression<String>? personId,
+    Expression<bool>? assigned,
+    Expression<int>? doneAt,
+    Expression<int>? seconds,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (taskId != null) 'task_id': taskId,
+      if (personId != null) 'person_id': personId,
+      if (assigned != null) 'assigned': assigned,
+      if (doneAt != null) 'done_at': doneAt,
+      if (seconds != null) 'seconds': seconds,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  InvolvementsCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? taskId,
+    Value<String>? personId,
+    Value<bool>? assigned,
+    Value<int?>? doneAt,
+    Value<int?>? seconds,
+    Value<int>? rowid,
+  }) {
+    return InvolvementsCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      taskId: taskId ?? this.taskId,
+      personId: personId ?? this.personId,
+      assigned: assigned ?? this.assigned,
+      doneAt: doneAt ?? this.doneAt,
+      seconds: seconds ?? this.seconds,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (taskId.present) {
+      map['task_id'] = Variable<String>(taskId.value);
+    }
+    if (personId.present) {
+      map['person_id'] = Variable<String>(personId.value);
+    }
+    if (assigned.present) {
+      map['assigned'] = Variable<bool>(assigned.value);
+    }
+    if (doneAt.present) {
+      map['done_at'] = Variable<int>(doneAt.value);
+    }
+    if (seconds.present) {
+      map['seconds'] = Variable<int>(seconds.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InvolvementsCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('taskId: $taskId, ')
+          ..write('personId: $personId, ')
+          ..write('assigned: $assigned, ')
+          ..write('doneAt: $doneAt, ')
+          ..write('seconds: $seconds, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SharedBookingsTable extends SharedBookings
+    with TableInfo<$SharedBookingsTable, SharedBooking> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SharedBookingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _personIdMeta = const VerificationMeta(
+    'personId',
+  );
+  @override
+  late final GeneratedColumn<String> personId = GeneratedColumn<String>(
+    'person_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _accountMeta = const VerificationMeta(
+    'account',
+  );
+  @override
+  late final GeneratedColumn<String> account = GeneratedColumn<String>(
+    'account',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<int> at = GeneratedColumn<int>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    personId,
+    account,
+    amount,
+    at,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'shared_bookings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SharedBooking> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('person_id')) {
+      context.handle(
+        _personIdMeta,
+        personId.isAcceptableOrUnknown(data['person_id']!, _personIdMeta),
+      );
+    }
+    if (data.containsKey('account')) {
+      context.handle(
+        _accountMeta,
+        account.isAcceptableOrUnknown(data['account']!, _accountMeta),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SharedBooking map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SharedBooking(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      personId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}person_id'],
+      )!,
+      account: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      )!,
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}at'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+    );
+  }
+
+  @override
+  $SharedBookingsTable createAlias(String alias) {
+    return $SharedBookingsTable(attachedDatabase, alias);
+  }
+}
+
+class SharedBooking extends DataClass implements Insertable<SharedBooking> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String personId;
+  final String account;
+  final double amount;
+  final int at;
+
+  /// Empty if it was for something private.
+  final String note;
+  const SharedBooking({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.personId,
+    required this.account,
+    required this.amount,
+    required this.at,
+    required this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['person_id'] = Variable<String>(personId);
+    map['account'] = Variable<String>(account);
+    map['amount'] = Variable<double>(amount);
+    map['at'] = Variable<int>(at);
+    map['note'] = Variable<String>(note);
+    return map;
+  }
+
+  SharedBookingsCompanion toCompanion(bool nullToAbsent) {
+    return SharedBookingsCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      personId: Value(personId),
+      account: Value(account),
+      amount: Value(amount),
+      at: Value(at),
+      note: Value(note),
+    );
+  }
+
+  factory SharedBooking.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SharedBooking(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      personId: serializer.fromJson<String>(json['personId']),
+      account: serializer.fromJson<String>(json['account']),
+      amount: serializer.fromJson<double>(json['amount']),
+      at: serializer.fromJson<int>(json['at']),
+      note: serializer.fromJson<String>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'personId': serializer.toJson<String>(personId),
+      'account': serializer.toJson<String>(account),
+      'amount': serializer.toJson<double>(amount),
+      'at': serializer.toJson<int>(at),
+      'note': serializer.toJson<String>(note),
+    };
+  }
+
+  SharedBooking copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? personId,
+    String? account,
+    double? amount,
+    int? at,
+    String? note,
+  }) => SharedBooking(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    personId: personId ?? this.personId,
+    account: account ?? this.account,
+    amount: amount ?? this.amount,
+    at: at ?? this.at,
+    note: note ?? this.note,
+  );
+  SharedBooking copyWithCompanion(SharedBookingsCompanion data) {
+    return SharedBooking(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      personId: data.personId.present ? data.personId.value : this.personId,
+      account: data.account.present ? data.account.value : this.account,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      at: data.at.present ? data.at.value : this.at,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SharedBooking(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('personId: $personId, ')
+          ..write('account: $account, ')
+          ..write('amount: $amount, ')
+          ..write('at: $at, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, deleted, meta, personId, account, amount, at, note);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SharedBooking &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.personId == this.personId &&
+          other.account == this.account &&
+          other.amount == this.amount &&
+          other.at == this.at &&
+          other.note == this.note);
+}
+
+class SharedBookingsCompanion extends UpdateCompanion<SharedBooking> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> personId;
+  final Value<String> account;
+  final Value<double> amount;
+  final Value<int> at;
+  final Value<String> note;
+  final Value<int> rowid;
+  const SharedBookingsCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.account = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.at = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SharedBookingsCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.account = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.at = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<SharedBooking> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? personId,
+    Expression<String>? account,
+    Expression<double>? amount,
+    Expression<int>? at,
+    Expression<String>? note,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (personId != null) 'person_id': personId,
+      if (account != null) 'account': account,
+      if (amount != null) 'amount': amount,
+      if (at != null) 'at': at,
+      if (note != null) 'note': note,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SharedBookingsCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? personId,
+    Value<String>? account,
+    Value<double>? amount,
+    Value<int>? at,
+    Value<String>? note,
+    Value<int>? rowid,
+  }) {
+    return SharedBookingsCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      personId: personId ?? this.personId,
+      account: account ?? this.account,
+      amount: amount ?? this.amount,
+      at: at ?? this.at,
+      note: note ?? this.note,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (personId.present) {
+      map['person_id'] = Variable<String>(personId.value);
+    }
+    if (account.present) {
+      map['account'] = Variable<String>(account.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<int>(at.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SharedBookingsCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('personId: $personId, ')
+          ..write('account: $account, ')
+          ..write('amount: $amount, ')
+          ..write('at: $at, ')
+          ..write('note: $note, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SharedPurchasesTable extends SharedPurchases
+    with TableInfo<$SharedPurchasesTable, SharedPurchase> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SharedPurchasesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<String> meta = GeneratedColumn<String>(
+    'meta',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _personIdMeta = const VerificationMeta(
+    'personId',
+  );
+  @override
+  late final GeneratedColumn<String> personId = GeneratedColumn<String>(
+    'person_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _rewardIdMeta = const VerificationMeta(
+    'rewardId',
+  );
+  @override
+  late final GeneratedColumn<String> rewardId = GeneratedColumn<String>(
+    'reward_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<int> at = GeneratedColumn<int>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _usedAtMeta = const VerificationMeta('usedAt');
+  @override
+  late final GeneratedColumn<int> usedAt = GeneratedColumn<int>(
+    'used_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deleted,
+    meta,
+    personId,
+    rewardId,
+    at,
+    usedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'shared_purchases';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SharedPurchase> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    }
+    if (data.containsKey('person_id')) {
+      context.handle(
+        _personIdMeta,
+        personId.isAcceptableOrUnknown(data['person_id']!, _personIdMeta),
+      );
+    }
+    if (data.containsKey('reward_id')) {
+      context.handle(
+        _rewardIdMeta,
+        rewardId.isAcceptableOrUnknown(data['reward_id']!, _rewardIdMeta),
+      );
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    }
+    if (data.containsKey('used_at')) {
+      context.handle(
+        _usedAtMeta,
+        usedAt.isAcceptableOrUnknown(data['used_at']!, _usedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SharedPurchase map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SharedPurchase(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta'],
+      )!,
+      personId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}person_id'],
+      )!,
+      rewardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reward_id'],
+      )!,
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}at'],
+      )!,
+      usedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}used_at'],
+      ),
+    );
+  }
+
+  @override
+  $SharedPurchasesTable createAlias(String alias) {
+    return $SharedPurchasesTable(attachedDatabase, alias);
+  }
+}
+
+class SharedPurchase extends DataClass implements Insertable<SharedPurchase> {
+  final String id;
+  final bool deleted;
+  final String meta;
+  final String personId;
+  final String rewardId;
+  final int at;
+  final int? usedAt;
+  const SharedPurchase({
+    required this.id,
+    required this.deleted,
+    required this.meta,
+    required this.personId,
+    required this.rewardId,
+    required this.at,
+    this.usedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['deleted'] = Variable<bool>(deleted);
+    map['meta'] = Variable<String>(meta);
+    map['person_id'] = Variable<String>(personId);
+    map['reward_id'] = Variable<String>(rewardId);
+    map['at'] = Variable<int>(at);
+    if (!nullToAbsent || usedAt != null) {
+      map['used_at'] = Variable<int>(usedAt);
+    }
+    return map;
+  }
+
+  SharedPurchasesCompanion toCompanion(bool nullToAbsent) {
+    return SharedPurchasesCompanion(
+      id: Value(id),
+      deleted: Value(deleted),
+      meta: Value(meta),
+      personId: Value(personId),
+      rewardId: Value(rewardId),
+      at: Value(at),
+      usedAt: usedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(usedAt),
+    );
+  }
+
+  factory SharedPurchase.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SharedPurchase(
+      id: serializer.fromJson<String>(json['id']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      meta: serializer.fromJson<String>(json['meta']),
+      personId: serializer.fromJson<String>(json['personId']),
+      rewardId: serializer.fromJson<String>(json['rewardId']),
+      at: serializer.fromJson<int>(json['at']),
+      usedAt: serializer.fromJson<int?>(json['usedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'deleted': serializer.toJson<bool>(deleted),
+      'meta': serializer.toJson<String>(meta),
+      'personId': serializer.toJson<String>(personId),
+      'rewardId': serializer.toJson<String>(rewardId),
+      'at': serializer.toJson<int>(at),
+      'usedAt': serializer.toJson<int?>(usedAt),
+    };
+  }
+
+  SharedPurchase copyWith({
+    String? id,
+    bool? deleted,
+    String? meta,
+    String? personId,
+    String? rewardId,
+    int? at,
+    Value<int?> usedAt = const Value.absent(),
+  }) => SharedPurchase(
+    id: id ?? this.id,
+    deleted: deleted ?? this.deleted,
+    meta: meta ?? this.meta,
+    personId: personId ?? this.personId,
+    rewardId: rewardId ?? this.rewardId,
+    at: at ?? this.at,
+    usedAt: usedAt.present ? usedAt.value : this.usedAt,
+  );
+  SharedPurchase copyWithCompanion(SharedPurchasesCompanion data) {
+    return SharedPurchase(
+      id: data.id.present ? data.id.value : this.id,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      meta: data.meta.present ? data.meta.value : this.meta,
+      personId: data.personId.present ? data.personId.value : this.personId,
+      rewardId: data.rewardId.present ? data.rewardId.value : this.rewardId,
+      at: data.at.present ? data.at.value : this.at,
+      usedAt: data.usedAt.present ? data.usedAt.value : this.usedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SharedPurchase(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('personId: $personId, ')
+          ..write('rewardId: $rewardId, ')
+          ..write('at: $at, ')
+          ..write('usedAt: $usedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, deleted, meta, personId, rewardId, at, usedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SharedPurchase &&
+          other.id == this.id &&
+          other.deleted == this.deleted &&
+          other.meta == this.meta &&
+          other.personId == this.personId &&
+          other.rewardId == this.rewardId &&
+          other.at == this.at &&
+          other.usedAt == this.usedAt);
+}
+
+class SharedPurchasesCompanion extends UpdateCompanion<SharedPurchase> {
+  final Value<String> id;
+  final Value<bool> deleted;
+  final Value<String> meta;
+  final Value<String> personId;
+  final Value<String> rewardId;
+  final Value<int> at;
+  final Value<int?> usedAt;
+  final Value<int> rowid;
+  const SharedPurchasesCompanion({
+    this.id = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.rewardId = const Value.absent(),
+    this.at = const Value.absent(),
+    this.usedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SharedPurchasesCompanion.insert({
+    required String id,
+    this.deleted = const Value.absent(),
+    this.meta = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.rewardId = const Value.absent(),
+    this.at = const Value.absent(),
+    this.usedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<SharedPurchase> custom({
+    Expression<String>? id,
+    Expression<bool>? deleted,
+    Expression<String>? meta,
+    Expression<String>? personId,
+    Expression<String>? rewardId,
+    Expression<int>? at,
+    Expression<int>? usedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deleted != null) 'deleted': deleted,
+      if (meta != null) 'meta': meta,
+      if (personId != null) 'person_id': personId,
+      if (rewardId != null) 'reward_id': rewardId,
+      if (at != null) 'at': at,
+      if (usedAt != null) 'used_at': usedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SharedPurchasesCompanion copyWith({
+    Value<String>? id,
+    Value<bool>? deleted,
+    Value<String>? meta,
+    Value<String>? personId,
+    Value<String>? rewardId,
+    Value<int>? at,
+    Value<int?>? usedAt,
+    Value<int>? rowid,
+  }) {
+    return SharedPurchasesCompanion(
+      id: id ?? this.id,
+      deleted: deleted ?? this.deleted,
+      meta: meta ?? this.meta,
+      personId: personId ?? this.personId,
+      rewardId: rewardId ?? this.rewardId,
+      at: at ?? this.at,
+      usedAt: usedAt ?? this.usedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<String>(meta.value);
+    }
+    if (personId.present) {
+      map['person_id'] = Variable<String>(personId.value);
+    }
+    if (rewardId.present) {
+      map['reward_id'] = Variable<String>(rewardId.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<int>(at.value);
+    }
+    if (usedAt.present) {
+      map['used_at'] = Variable<int>(usedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SharedPurchasesCompanion(')
+          ..write('id: $id, ')
+          ..write('deleted: $deleted, ')
+          ..write('meta: $meta, ')
+          ..write('personId: $personId, ')
+          ..write('rewardId: $rewardId, ')
+          ..write('at: $at, ')
+          ..write('usedAt: $usedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxData> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -20813,6 +23234,350 @@ class OutboxCompanion extends UpdateCompanion<OutboxData> {
   String toString() {
     return (StringBuffer('OutboxCompanion(')
           ..write('seq: $seq, ')
+          ..write('line: $line')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SpaceOutboxTable extends SpaceOutbox
+    with TableInfo<$SpaceOutboxTable, SpaceOutboxData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SpaceOutboxTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _seqMeta = const VerificationMeta('seq');
+  @override
+  late final GeneratedColumn<int> seq = GeneratedColumn<int>(
+    'seq',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _spaceMeta = const VerificationMeta('space');
+  @override
+  late final GeneratedColumn<String> space = GeneratedColumn<String>(
+    'space',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _itemMeta = const VerificationMeta('item');
+  @override
+  late final GeneratedColumn<String> item = GeneratedColumn<String>(
+    'item',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lineMeta = const VerificationMeta('line');
+  @override
+  late final GeneratedColumn<String> line = GeneratedColumn<String>(
+    'line',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [seq, space, kind, item, line];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'space_outbox';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SpaceOutboxData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('seq')) {
+      context.handle(
+        _seqMeta,
+        seq.isAcceptableOrUnknown(data['seq']!, _seqMeta),
+      );
+    }
+    if (data.containsKey('space')) {
+      context.handle(
+        _spaceMeta,
+        space.isAcceptableOrUnknown(data['space']!, _spaceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_spaceMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('item')) {
+      context.handle(
+        _itemMeta,
+        item.isAcceptableOrUnknown(data['item']!, _itemMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itemMeta);
+    }
+    if (data.containsKey('line')) {
+      context.handle(
+        _lineMeta,
+        line.isAcceptableOrUnknown(data['line']!, _lineMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {seq};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {space, kind, item},
+  ];
+  @override
+  SpaceOutboxData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SpaceOutboxData(
+      seq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq'],
+      )!,
+      space: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}space'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      item: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}item'],
+      )!,
+      line: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}line'],
+      ),
+    );
+  }
+
+  @override
+  $SpaceOutboxTable createAlias(String alias) {
+    return $SpaceOutboxTable(attachedDatabase, alias);
+  }
+}
+
+class SpaceOutboxData extends DataClass implements Insertable<SpaceOutboxData> {
+  final int seq;
+  final String space;
+  final String kind;
+  final String item;
+  final String? line;
+  const SpaceOutboxData({
+    required this.seq,
+    required this.space,
+    required this.kind,
+    required this.item,
+    this.line,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['seq'] = Variable<int>(seq);
+    map['space'] = Variable<String>(space);
+    map['kind'] = Variable<String>(kind);
+    map['item'] = Variable<String>(item);
+    if (!nullToAbsent || line != null) {
+      map['line'] = Variable<String>(line);
+    }
+    return map;
+  }
+
+  SpaceOutboxCompanion toCompanion(bool nullToAbsent) {
+    return SpaceOutboxCompanion(
+      seq: Value(seq),
+      space: Value(space),
+      kind: Value(kind),
+      item: Value(item),
+      line: line == null && nullToAbsent ? const Value.absent() : Value(line),
+    );
+  }
+
+  factory SpaceOutboxData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SpaceOutboxData(
+      seq: serializer.fromJson<int>(json['seq']),
+      space: serializer.fromJson<String>(json['space']),
+      kind: serializer.fromJson<String>(json['kind']),
+      item: serializer.fromJson<String>(json['item']),
+      line: serializer.fromJson<String?>(json['line']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'seq': serializer.toJson<int>(seq),
+      'space': serializer.toJson<String>(space),
+      'kind': serializer.toJson<String>(kind),
+      'item': serializer.toJson<String>(item),
+      'line': serializer.toJson<String?>(line),
+    };
+  }
+
+  SpaceOutboxData copyWith({
+    int? seq,
+    String? space,
+    String? kind,
+    String? item,
+    Value<String?> line = const Value.absent(),
+  }) => SpaceOutboxData(
+    seq: seq ?? this.seq,
+    space: space ?? this.space,
+    kind: kind ?? this.kind,
+    item: item ?? this.item,
+    line: line.present ? line.value : this.line,
+  );
+  SpaceOutboxData copyWithCompanion(SpaceOutboxCompanion data) {
+    return SpaceOutboxData(
+      seq: data.seq.present ? data.seq.value : this.seq,
+      space: data.space.present ? data.space.value : this.space,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      item: data.item.present ? data.item.value : this.item,
+      line: data.line.present ? data.line.value : this.line,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SpaceOutboxData(')
+          ..write('seq: $seq, ')
+          ..write('space: $space, ')
+          ..write('kind: $kind, ')
+          ..write('item: $item, ')
+          ..write('line: $line')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(seq, space, kind, item, line);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SpaceOutboxData &&
+          other.seq == this.seq &&
+          other.space == this.space &&
+          other.kind == this.kind &&
+          other.item == this.item &&
+          other.line == this.line);
+}
+
+class SpaceOutboxCompanion extends UpdateCompanion<SpaceOutboxData> {
+  final Value<int> seq;
+  final Value<String> space;
+  final Value<String> kind;
+  final Value<String> item;
+  final Value<String?> line;
+  const SpaceOutboxCompanion({
+    this.seq = const Value.absent(),
+    this.space = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.item = const Value.absent(),
+    this.line = const Value.absent(),
+  });
+  SpaceOutboxCompanion.insert({
+    this.seq = const Value.absent(),
+    required String space,
+    required String kind,
+    required String item,
+    this.line = const Value.absent(),
+  }) : space = Value(space),
+       kind = Value(kind),
+       item = Value(item);
+  static Insertable<SpaceOutboxData> custom({
+    Expression<int>? seq,
+    Expression<String>? space,
+    Expression<String>? kind,
+    Expression<String>? item,
+    Expression<String>? line,
+  }) {
+    return RawValuesInsertable({
+      if (seq != null) 'seq': seq,
+      if (space != null) 'space': space,
+      if (kind != null) 'kind': kind,
+      if (item != null) 'item': item,
+      if (line != null) 'line': line,
+    });
+  }
+
+  SpaceOutboxCompanion copyWith({
+    Value<int>? seq,
+    Value<String>? space,
+    Value<String>? kind,
+    Value<String>? item,
+    Value<String?>? line,
+  }) {
+    return SpaceOutboxCompanion(
+      seq: seq ?? this.seq,
+      space: space ?? this.space,
+      kind: kind ?? this.kind,
+      item: item ?? this.item,
+      line: line ?? this.line,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (seq.present) {
+      map['seq'] = Variable<int>(seq.value);
+    }
+    if (space.present) {
+      map['space'] = Variable<String>(space.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (item.present) {
+      map['item'] = Variable<String>(item.value);
+    }
+    if (line.present) {
+      map['line'] = Variable<String>(line.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SpaceOutboxCompanion(')
+          ..write('seq: $seq, ')
+          ..write('space: $space, ')
+          ..write('kind: $kind, ')
+          ..write('item: $item, ')
           ..write('line: $line')
           ..write(')'))
         .toString();
@@ -21657,7 +24422,14 @@ abstract class _$Db extends GeneratedDatabase {
   late final $TaggingsTable taggings = $TaggingsTable(this);
   late final $FoldersTable folders = $FoldersTable(this);
   late final $LocalsTable locals = $LocalsTable(this);
+  late final $PeopleTable people = $PeopleTable(this);
+  late final $InvolvementsTable involvements = $InvolvementsTable(this);
+  late final $SharedBookingsTable sharedBookings = $SharedBookingsTable(this);
+  late final $SharedPurchasesTable sharedPurchases = $SharedPurchasesTable(
+    this,
+  );
   late final $OutboxTable outbox = $OutboxTable(this);
+  late final $SpaceOutboxTable spaceOutbox = $SpaceOutboxTable(this);
   late final $ImportedTable imported = $ImportedTable(this);
   late final $VersionsTable versions = $VersionsTable(this);
   late final $LogsTable logs = $LogsTable(this);
@@ -21668,6 +24440,10 @@ abstract class _$Db extends GeneratedDatabase {
   late final Index tasksTemplate = Index(
     'tasks_template',
     'CREATE INDEX tasks_template ON tasks (template_id)',
+  );
+  late final Index tasksSpace = Index(
+    'tasks_space',
+    'CREATE INDEX tasks_space ON tasks (space)',
   );
   late final Index listEntriesTask = Index(
     'list_entries_task',
@@ -21741,6 +24517,18 @@ abstract class _$Db extends GeneratedDatabase {
     'taggings_owner',
     'CREATE INDEX taggings_owner ON taggings (owner)',
   );
+  late final Index involvementsPerson = Index(
+    'involvements_person',
+    'CREATE INDEX involvements_person ON involvements (person_id)',
+  );
+  late final Index sharedBookingsAccount = Index(
+    'shared_bookings_account',
+    'CREATE INDEX shared_bookings_account ON shared_bookings (account)',
+  );
+  late final Index sharedPurchasesReward = Index(
+    'shared_purchases_reward',
+    'CREATE INDEX shared_purchases_reward ON shared_purchases (reward_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -21782,12 +24570,18 @@ abstract class _$Db extends GeneratedDatabase {
     taggings,
     folders,
     locals,
+    people,
+    involvements,
+    sharedBookings,
+    sharedPurchases,
     outbox,
+    spaceOutbox,
     imported,
     versions,
     logs,
     tasksParent,
     tasksTemplate,
+    tasksSpace,
     listEntriesTask,
     targetsTask,
     entriesActivity,
@@ -21806,6 +24600,9 @@ abstract class _$Db extends GeneratedDatabase {
     promptsActivity,
     routineStepsRoutine,
     taggingsOwner,
+    involvementsPerson,
+    sharedBookingsAccount,
+    sharedPurchasesReward,
   ];
 }
 
@@ -21814,6 +24611,7 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   Value<bool> deleted,
   Value<String> meta,
   Value<String> profile,
+  Value<String?> space,
   Value<String> title,
   Value<String> notes,
   Value<String?> parentId,
@@ -21832,6 +24630,7 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   Value<int?> estimate,
   Value<int> xp,
   Value<double> xpPart,
+  Value<Pays?> pays,
   Value<bool> listed,
   Value<bool> isTemplate,
   Value<String?> rrule,
@@ -21850,6 +24649,7 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<bool> deleted,
   Value<String> meta,
   Value<String> profile,
+  Value<String?> space,
   Value<String> title,
   Value<String> notes,
   Value<String?> parentId,
@@ -21868,6 +24668,7 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<int?> estimate,
   Value<int> xp,
   Value<double> xpPart,
+  Value<Pays?> pays,
   Value<bool> listed,
   Value<bool> isTemplate,
   Value<String?> rrule,
@@ -21907,6 +24708,11 @@ class $$TasksTableFilterComposer extends Composer<_$Db, $TasksTable> {
 
   ColumnFilters<String> get profile => $composableBuilder(
     column: $table.profile,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get space => $composableBuilder(
+    column: $table.space,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -22001,6 +24807,12 @@ class $$TasksTableFilterComposer extends Composer<_$Db, $TasksTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnWithTypeConverterFilters<Pays?, Pays, String> get pays =>
+      $composableBuilder(
+        column: $table.pays,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
   ColumnFilters<bool> get listed => $composableBuilder(
     column: $table.listed,
     builder: (column) => ColumnFilters(column),
@@ -22083,6 +24895,11 @@ class $$TasksTableOrderingComposer extends Composer<_$Db, $TasksTable> {
 
   ColumnOrderings<String> get profile => $composableBuilder(
     column: $table.profile,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get space => $composableBuilder(
+    column: $table.space,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -22176,6 +24993,11 @@ class $$TasksTableOrderingComposer extends Composer<_$Db, $TasksTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get pays => $composableBuilder(
+    column: $table.pays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get listed => $composableBuilder(
     column: $table.listed,
     builder: (column) => ColumnOrderings(column),
@@ -22252,6 +25074,9 @@ class $$TasksTableAnnotationComposer extends Composer<_$Db, $TasksTable> {
   GeneratedColumn<String> get profile =>
       $composableBuilder(column: $table.profile, builder: (column) => column);
 
+  GeneratedColumn<String> get space =>
+      $composableBuilder(column: $table.space, builder: (column) => column);
+
   GeneratedColumn<String> get title =>
       $composableBuilder(column: $table.title, builder: (column) => column);
 
@@ -22313,6 +25138,9 @@ class $$TasksTableAnnotationComposer extends Composer<_$Db, $TasksTable> {
 
   GeneratedColumn<double> get xpPart =>
       $composableBuilder(column: $table.xpPart, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Pays?, String> get pays =>
+      $composableBuilder(column: $table.pays, builder: (column) => column);
 
   GeneratedColumn<bool> get listed =>
       $composableBuilder(column: $table.listed, builder: (column) => column);
@@ -22390,6 +25218,7 @@ class $$TasksTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<String> meta = const Value.absent(),
                 Value<String> profile = const Value.absent(),
+                Value<String?> space = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String?> parentId = const Value.absent(),
@@ -22408,6 +25237,7 @@ class $$TasksTableTableManager
                 Value<int?> estimate = const Value.absent(),
                 Value<int> xp = const Value.absent(),
                 Value<double> xpPart = const Value.absent(),
+                Value<Pays?> pays = const Value.absent(),
                 Value<bool> listed = const Value.absent(),
                 Value<bool> isTemplate = const Value.absent(),
                 Value<String?> rrule = const Value.absent(),
@@ -22425,6 +25255,7 @@ class $$TasksTableTableManager
                 deleted: deleted,
                 meta: meta,
                 profile: profile,
+                space: space,
                 title: title,
                 notes: notes,
                 parentId: parentId,
@@ -22443,6 +25274,7 @@ class $$TasksTableTableManager
                 estimate: estimate,
                 xp: xp,
                 xpPart: xpPart,
+                pays: pays,
                 listed: listed,
                 isTemplate: isTemplate,
                 rrule: rrule,
@@ -22462,6 +25294,7 @@ class $$TasksTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<String> meta = const Value.absent(),
                 Value<String> profile = const Value.absent(),
+                Value<String?> space = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String?> parentId = const Value.absent(),
@@ -22480,6 +25313,7 @@ class $$TasksTableTableManager
                 Value<int?> estimate = const Value.absent(),
                 Value<int> xp = const Value.absent(),
                 Value<double> xpPart = const Value.absent(),
+                Value<Pays?> pays = const Value.absent(),
                 Value<bool> listed = const Value.absent(),
                 Value<bool> isTemplate = const Value.absent(),
                 Value<String?> rrule = const Value.absent(),
@@ -22497,6 +25331,7 @@ class $$TasksTableTableManager
                 deleted: deleted,
                 meta: meta,
                 profile: profile,
+                space: space,
                 title: title,
                 notes: notes,
                 parentId: parentId,
@@ -22515,6 +25350,7 @@ class $$TasksTableTableManager
                 estimate: estimate,
                 xp: xp,
                 xpPart: xpPart,
+                pays: pays,
                 listed: listed,
                 isTemplate: isTemplate,
                 rrule: rrule,
@@ -22561,6 +25397,7 @@ typedef $$TaskListsTableCreateCompanionBuilder = TaskListsCompanion Function({
   Value<String> meta,
   Value<String> profile,
   Value<String?> folderId,
+  Value<String?> space,
   Value<String> name,
   Value<String> icon,
   Value<int> color,
@@ -22575,6 +25412,7 @@ typedef $$TaskListsTableUpdateCompanionBuilder = TaskListsCompanion Function({
   Value<String> meta,
   Value<String> profile,
   Value<String?> folderId,
+  Value<String?> space,
   Value<String> name,
   Value<String> icon,
   Value<int> color,
@@ -22614,6 +25452,11 @@ class $$TaskListsTableFilterComposer extends Composer<_$Db, $TaskListsTable> {
 
   ColumnFilters<String> get folderId => $composableBuilder(
     column: $table.folderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get space => $composableBuilder(
+    column: $table.space,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -22681,6 +25524,11 @@ class $$TaskListsTableOrderingComposer extends Composer<_$Db, $TaskListsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get space => $composableBuilder(
+    column: $table.space,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get name => $composableBuilder(
     column: $table.name,
     builder: (column) => ColumnOrderings(column),
@@ -22736,6 +25584,9 @@ class $$TaskListsTableAnnotationComposer
   GeneratedColumn<String> get folderId =>
       $composableBuilder(column: $table.folderId, builder: (column) => column);
 
+  GeneratedColumn<String> get space =>
+      $composableBuilder(column: $table.space, builder: (column) => column);
+
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
@@ -22790,6 +25641,7 @@ class $$TaskListsTableTableManager
                 Value<String> meta = const Value.absent(),
                 Value<String> profile = const Value.absent(),
                 Value<String?> folderId = const Value.absent(),
+                Value<String?> space = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
@@ -22803,6 +25655,7 @@ class $$TaskListsTableTableManager
                 meta: meta,
                 profile: profile,
                 folderId: folderId,
+                space: space,
                 name: name,
                 icon: icon,
                 color: color,
@@ -22818,6 +25671,7 @@ class $$TaskListsTableTableManager
                 Value<String> meta = const Value.absent(),
                 Value<String> profile = const Value.absent(),
                 Value<String?> folderId = const Value.absent(),
+                Value<String?> space = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
@@ -22831,6 +25685,7 @@ class $$TaskListsTableTableManager
                 meta: meta,
                 profile: profile,
                 folderId: folderId,
+                space: space,
                 name: name,
                 icon: icon,
                 color: color,
@@ -25841,6 +28696,7 @@ typedef $$ViewsTableCreateCompanionBuilder = ViewsCompanion Function({
   Value<bool> deleted,
   Value<String> meta,
   Value<String> profile,
+  Value<String?> space,
   Value<String> name,
   Value<String> icon,
   Value<int> color,
@@ -25853,6 +28709,7 @@ typedef $$ViewsTableUpdateCompanionBuilder = ViewsCompanion Function({
   Value<bool> deleted,
   Value<String> meta,
   Value<String> profile,
+  Value<String?> space,
   Value<String> name,
   Value<String> icon,
   Value<int> color,
@@ -25886,6 +28743,11 @@ class $$ViewsTableFilterComposer extends Composer<_$Db, $ViewsTable> {
 
   ColumnFilters<String> get profile => $composableBuilder(
     column: $table.profile,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get space => $composableBuilder(
+    column: $table.space,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -25943,6 +28805,11 @@ class $$ViewsTableOrderingComposer extends Composer<_$Db, $ViewsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get space => $composableBuilder(
+    column: $table.space,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get name => $composableBuilder(
     column: $table.name,
     builder: (column) => ColumnOrderings(column),
@@ -25988,6 +28855,9 @@ class $$ViewsTableAnnotationComposer extends Composer<_$Db, $ViewsTable> {
 
   GeneratedColumn<String> get profile =>
       $composableBuilder(column: $table.profile, builder: (column) => column);
+
+  GeneratedColumn<String> get space =>
+      $composableBuilder(column: $table.space, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
@@ -26037,6 +28907,7 @@ class $$ViewsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<String> meta = const Value.absent(),
                 Value<String> profile = const Value.absent(),
+                Value<String?> space = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
@@ -26048,6 +28919,7 @@ class $$ViewsTableTableManager
                 deleted: deleted,
                 meta: meta,
                 profile: profile,
+                space: space,
                 name: name,
                 icon: icon,
                 color: color,
@@ -26061,6 +28933,7 @@ class $$ViewsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<String> meta = const Value.absent(),
                 Value<String> profile = const Value.absent(),
+                Value<String?> space = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
@@ -26072,6 +28945,7 @@ class $$ViewsTableTableManager
                 deleted: deleted,
                 meta: meta,
                 profile: profile,
+                space: space,
                 name: name,
                 icon: icon,
                 color: color,
@@ -26370,12 +29244,14 @@ typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
   Value<String> meta,
   Value<String> profiles,
   Value<String?> folderId,
+  Value<String?> space,
   Value<AccountKind> kind,
   Value<String> name,
   Value<String> icon,
   Value<int> color,
   Value<double> sort,
   Value<double> credit,
+  Value<bool> pooled,
   Value<int> rowid,
 });
 typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
@@ -26384,12 +29260,14 @@ typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
   Value<String> meta,
   Value<String> profiles,
   Value<String?> folderId,
+  Value<String?> space,
   Value<AccountKind> kind,
   Value<String> name,
   Value<String> icon,
   Value<int> color,
   Value<double> sort,
   Value<double> credit,
+  Value<bool> pooled,
   Value<int> rowid,
 });
 
@@ -26426,6 +29304,11 @@ class $$AccountsTableFilterComposer extends Composer<_$Db, $AccountsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get space => $composableBuilder(
+    column: $table.space,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnWithTypeConverterFilters<AccountKind, AccountKind, String> get kind =>
       $composableBuilder(
         column: $table.kind,
@@ -26454,6 +29337,11 @@ class $$AccountsTableFilterComposer extends Composer<_$Db, $AccountsTable> {
 
   ColumnFilters<double> get credit => $composableBuilder(
     column: $table.credit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pooled => $composableBuilder(
+    column: $table.pooled,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -26491,6 +29379,11 @@ class $$AccountsTableOrderingComposer extends Composer<_$Db, $AccountsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get space => $composableBuilder(
+    column: $table.space,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get kind => $composableBuilder(
     column: $table.kind,
     builder: (column) => ColumnOrderings(column),
@@ -26520,6 +29413,11 @@ class $$AccountsTableOrderingComposer extends Composer<_$Db, $AccountsTable> {
     column: $table.credit,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get pooled => $composableBuilder(
+    column: $table.pooled,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AccountsTableAnnotationComposer extends Composer<_$Db, $AccountsTable> {
@@ -26545,6 +29443,9 @@ class $$AccountsTableAnnotationComposer extends Composer<_$Db, $AccountsTable> {
   GeneratedColumn<String> get folderId =>
       $composableBuilder(column: $table.folderId, builder: (column) => column);
 
+  GeneratedColumn<String> get space =>
+      $composableBuilder(column: $table.space, builder: (column) => column);
+
   GeneratedColumnWithTypeConverter<AccountKind, String> get kind =>
       $composableBuilder(column: $table.kind, builder: (column) => column);
 
@@ -26562,6 +29463,9 @@ class $$AccountsTableAnnotationComposer extends Composer<_$Db, $AccountsTable> {
 
   GeneratedColumn<double> get credit =>
       $composableBuilder(column: $table.credit, builder: (column) => column);
+
+  GeneratedColumn<bool> get pooled =>
+      $composableBuilder(column: $table.pooled, builder: (column) => column);
 }
 
 class $$AccountsTableTableManager
@@ -26597,12 +29501,14 @@ class $$AccountsTableTableManager
                 Value<String> meta = const Value.absent(),
                 Value<String> profiles = const Value.absent(),
                 Value<String?> folderId = const Value.absent(),
+                Value<String?> space = const Value.absent(),
                 Value<AccountKind> kind = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<double> sort = const Value.absent(),
                 Value<double> credit = const Value.absent(),
+                Value<bool> pooled = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion(
                 id: id,
@@ -26610,12 +29516,14 @@ class $$AccountsTableTableManager
                 meta: meta,
                 profiles: profiles,
                 folderId: folderId,
+                space: space,
                 kind: kind,
                 name: name,
                 icon: icon,
                 color: color,
                 sort: sort,
                 credit: credit,
+                pooled: pooled,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -26625,12 +29533,14 @@ class $$AccountsTableTableManager
                 Value<String> meta = const Value.absent(),
                 Value<String> profiles = const Value.absent(),
                 Value<String?> folderId = const Value.absent(),
+                Value<String?> space = const Value.absent(),
                 Value<AccountKind> kind = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<double> sort = const Value.absent(),
                 Value<double> credit = const Value.absent(),
+                Value<bool> pooled = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion.insert(
                 id: id,
@@ -26638,12 +29548,14 @@ class $$AccountsTableTableManager
                 meta: meta,
                 profiles: profiles,
                 folderId: folderId,
+                space: space,
                 kind: kind,
                 name: name,
                 icon: icon,
                 color: color,
                 sort: sort,
                 credit: credit,
+                pooled: pooled,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -27200,6 +30112,7 @@ typedef $$RewardsTableCreateCompanionBuilder = RewardsCompanion Function({
   Value<String> meta,
   Value<String> profiles,
   Value<String?> folderId,
+  Value<String?> space,
   Value<String> name,
   Value<String> icon,
   Value<int> color,
@@ -27218,6 +30131,7 @@ typedef $$RewardsTableUpdateCompanionBuilder = RewardsCompanion Function({
   Value<String> meta,
   Value<String> profiles,
   Value<String?> folderId,
+  Value<String?> space,
   Value<String> name,
   Value<String> icon,
   Value<int> color,
@@ -27261,6 +30175,11 @@ class $$RewardsTableFilterComposer extends Composer<_$Db, $RewardsTable> {
 
   ColumnFilters<String> get folderId => $composableBuilder(
     column: $table.folderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get space => $composableBuilder(
+    column: $table.space,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -27348,6 +30267,11 @@ class $$RewardsTableOrderingComposer extends Composer<_$Db, $RewardsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get space => $composableBuilder(
+    column: $table.space,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get name => $composableBuilder(
     column: $table.name,
     builder: (column) => ColumnOrderings(column),
@@ -27422,6 +30346,9 @@ class $$RewardsTableAnnotationComposer extends Composer<_$Db, $RewardsTable> {
   GeneratedColumn<String> get folderId =>
       $composableBuilder(column: $table.folderId, builder: (column) => column);
 
+  GeneratedColumn<String> get space =>
+      $composableBuilder(column: $table.space, builder: (column) => column);
+
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
@@ -27488,6 +30415,7 @@ class $$RewardsTableTableManager
                 Value<String> meta = const Value.absent(),
                 Value<String> profiles = const Value.absent(),
                 Value<String?> folderId = const Value.absent(),
+                Value<String?> space = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
@@ -27505,6 +30433,7 @@ class $$RewardsTableTableManager
                 meta: meta,
                 profiles: profiles,
                 folderId: folderId,
+                space: space,
                 name: name,
                 icon: icon,
                 color: color,
@@ -27524,6 +30453,7 @@ class $$RewardsTableTableManager
                 Value<String> meta = const Value.absent(),
                 Value<String> profiles = const Value.absent(),
                 Value<String?> folderId = const Value.absent(),
+                Value<String?> space = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
@@ -27541,6 +30471,7 @@ class $$RewardsTableTableManager
                 meta: meta,
                 profiles: profiles,
                 folderId: folderId,
+                space: space,
                 name: name,
                 icon: icon,
                 color: color,
@@ -30822,22 +33753,26 @@ typedef $$ProfilesTableCreateCompanionBuilder = ProfilesCompanion Function({
   required String id,
   Value<bool> deleted,
   Value<String> meta,
+  Value<String?> space,
   Value<String> name,
   Value<String> icon,
   Value<int> color,
   Value<double> sort,
   Value<String?> defaultsId,
+  Value<Pays> pays,
   Value<int> rowid,
 });
 typedef $$ProfilesTableUpdateCompanionBuilder = ProfilesCompanion Function({
   Value<String> id,
   Value<bool> deleted,
   Value<String> meta,
+  Value<String?> space,
   Value<String> name,
   Value<String> icon,
   Value<int> color,
   Value<double> sort,
   Value<String?> defaultsId,
+  Value<Pays> pays,
   Value<int> rowid,
 });
 
@@ -30861,6 +33796,11 @@ class $$ProfilesTableFilterComposer extends Composer<_$Db, $ProfilesTable> {
 
   ColumnFilters<String> get meta => $composableBuilder(
     column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get space => $composableBuilder(
+    column: $table.space,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -30888,6 +33828,12 @@ class $$ProfilesTableFilterComposer extends Composer<_$Db, $ProfilesTable> {
     column: $table.defaultsId,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<Pays, Pays, String> get pays =>
+      $composableBuilder(
+        column: $table.pays,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 }
 
 class $$ProfilesTableOrderingComposer extends Composer<_$Db, $ProfilesTable> {
@@ -30910,6 +33856,11 @@ class $$ProfilesTableOrderingComposer extends Composer<_$Db, $ProfilesTable> {
 
   ColumnOrderings<String> get meta => $composableBuilder(
     column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get space => $composableBuilder(
+    column: $table.space,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -30937,6 +33888,11 @@ class $$ProfilesTableOrderingComposer extends Composer<_$Db, $ProfilesTable> {
     column: $table.defaultsId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get pays => $composableBuilder(
+    column: $table.pays,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProfilesTableAnnotationComposer extends Composer<_$Db, $ProfilesTable> {
@@ -30956,6 +33912,9 @@ class $$ProfilesTableAnnotationComposer extends Composer<_$Db, $ProfilesTable> {
   GeneratedColumn<String> get meta =>
       $composableBuilder(column: $table.meta, builder: (column) => column);
 
+  GeneratedColumn<String> get space =>
+      $composableBuilder(column: $table.space, builder: (column) => column);
+
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
@@ -30972,6 +33931,9 @@ class $$ProfilesTableAnnotationComposer extends Composer<_$Db, $ProfilesTable> {
     column: $table.defaultsId,
     builder: (column) => column,
   );
+
+  GeneratedColumnWithTypeConverter<Pays, String> get pays =>
+      $composableBuilder(column: $table.pays, builder: (column) => column);
 }
 
 class $$ProfilesTableTableManager
@@ -31005,21 +33967,25 @@ class $$ProfilesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<String> meta = const Value.absent(),
+                Value<String?> space = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<double> sort = const Value.absent(),
                 Value<String?> defaultsId = const Value.absent(),
+                Value<Pays> pays = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProfilesCompanion(
                 id: id,
                 deleted: deleted,
                 meta: meta,
+                space: space,
                 name: name,
                 icon: icon,
                 color: color,
                 sort: sort,
                 defaultsId: defaultsId,
+                pays: pays,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -31027,21 +33993,25 @@ class $$ProfilesTableTableManager
                 required String id,
                 Value<bool> deleted = const Value.absent(),
                 Value<String> meta = const Value.absent(),
+                Value<String?> space = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<double> sort = const Value.absent(),
                 Value<String?> defaultsId = const Value.absent(),
+                Value<Pays> pays = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProfilesCompanion.insert(
                 id: id,
                 deleted: deleted,
                 meta: meta,
+                space: space,
                 name: name,
                 icon: icon,
                 color: color,
                 sort: sort,
                 defaultsId: defaultsId,
+                pays: pays,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -31271,6 +34241,7 @@ typedef $$TagsTableCreateCompanionBuilder = TagsCompanion Function({
   required String id,
   Value<bool> deleted,
   Value<String> meta,
+  Value<String?> space,
   Value<String> name,
   Value<int> color,
   Value<int> rowid,
@@ -31279,6 +34250,7 @@ typedef $$TagsTableUpdateCompanionBuilder = TagsCompanion Function({
   Value<String> id,
   Value<bool> deleted,
   Value<String> meta,
+  Value<String?> space,
   Value<String> name,
   Value<int> color,
   Value<int> rowid,
@@ -31304,6 +34276,11 @@ class $$TagsTableFilterComposer extends Composer<_$Db, $TagsTable> {
 
   ColumnFilters<String> get meta => $composableBuilder(
     column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get space => $composableBuilder(
+    column: $table.space,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -31341,6 +34318,11 @@ class $$TagsTableOrderingComposer extends Composer<_$Db, $TagsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get space => $composableBuilder(
+    column: $table.space,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get name => $composableBuilder(
     column: $table.name,
     builder: (column) => ColumnOrderings(column),
@@ -31368,6 +34350,9 @@ class $$TagsTableAnnotationComposer extends Composer<_$Db, $TagsTable> {
 
   GeneratedColumn<String> get meta =>
       $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get space =>
+      $composableBuilder(column: $table.space, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
@@ -31407,6 +34392,7 @@ class $$TagsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<String> meta = const Value.absent(),
+                Value<String?> space = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -31414,6 +34400,7 @@ class $$TagsTableTableManager
                 id: id,
                 deleted: deleted,
                 meta: meta,
+                space: space,
                 name: name,
                 color: color,
                 rowid: rowid,
@@ -31423,6 +34410,7 @@ class $$TagsTableTableManager
                 required String id,
                 Value<bool> deleted = const Value.absent(),
                 Value<String> meta = const Value.absent(),
+                Value<String?> space = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -31430,6 +34418,7 @@ class $$TagsTableTableManager
                 id: id,
                 deleted: deleted,
                 meta: meta,
+                space: space,
                 name: name,
                 color: color,
                 rowid: rowid,
@@ -31660,12 +34649,14 @@ typedef $$FoldersTableCreateCompanionBuilder = FoldersCompanion Function({
   Value<bool> deleted,
   Value<String> meta,
   Value<String> profiles,
+  Value<String?> space,
   Value<FolderKind> kind,
   Value<String> name,
   Value<String> icon,
   Value<int> color,
   Value<bool> collapsed,
   Value<double> sort,
+  Value<Pays> pays,
   Value<int> rowid,
 });
 typedef $$FoldersTableUpdateCompanionBuilder = FoldersCompanion Function({
@@ -31673,12 +34664,14 @@ typedef $$FoldersTableUpdateCompanionBuilder = FoldersCompanion Function({
   Value<bool> deleted,
   Value<String> meta,
   Value<String> profiles,
+  Value<String?> space,
   Value<FolderKind> kind,
   Value<String> name,
   Value<String> icon,
   Value<int> color,
   Value<bool> collapsed,
   Value<double> sort,
+  Value<Pays> pays,
   Value<int> rowid,
 });
 
@@ -31707,6 +34700,11 @@ class $$FoldersTableFilterComposer extends Composer<_$Db, $FoldersTable> {
 
   ColumnFilters<String> get profiles => $composableBuilder(
     column: $table.profiles,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get space => $composableBuilder(
+    column: $table.space,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -31740,6 +34738,12 @@ class $$FoldersTableFilterComposer extends Composer<_$Db, $FoldersTable> {
     column: $table.sort,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<Pays, Pays, String> get pays =>
+      $composableBuilder(
+        column: $table.pays,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 }
 
 class $$FoldersTableOrderingComposer extends Composer<_$Db, $FoldersTable> {
@@ -31767,6 +34771,11 @@ class $$FoldersTableOrderingComposer extends Composer<_$Db, $FoldersTable> {
 
   ColumnOrderings<String> get profiles => $composableBuilder(
     column: $table.profiles,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get space => $composableBuilder(
+    column: $table.space,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -31799,6 +34808,11 @@ class $$FoldersTableOrderingComposer extends Composer<_$Db, $FoldersTable> {
     column: $table.sort,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get pays => $composableBuilder(
+    column: $table.pays,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$FoldersTableAnnotationComposer extends Composer<_$Db, $FoldersTable> {
@@ -31821,6 +34835,9 @@ class $$FoldersTableAnnotationComposer extends Composer<_$Db, $FoldersTable> {
   GeneratedColumn<String> get profiles =>
       $composableBuilder(column: $table.profiles, builder: (column) => column);
 
+  GeneratedColumn<String> get space =>
+      $composableBuilder(column: $table.space, builder: (column) => column);
+
   GeneratedColumnWithTypeConverter<FolderKind, String> get kind =>
       $composableBuilder(column: $table.kind, builder: (column) => column);
 
@@ -31838,6 +34855,9 @@ class $$FoldersTableAnnotationComposer extends Composer<_$Db, $FoldersTable> {
 
   GeneratedColumn<double> get sort =>
       $composableBuilder(column: $table.sort, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Pays, String> get pays =>
+      $composableBuilder(column: $table.pays, builder: (column) => column);
 }
 
 class $$FoldersTableTableManager
@@ -31872,24 +34892,28 @@ class $$FoldersTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<String> meta = const Value.absent(),
                 Value<String> profiles = const Value.absent(),
+                Value<String?> space = const Value.absent(),
                 Value<FolderKind> kind = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<bool> collapsed = const Value.absent(),
                 Value<double> sort = const Value.absent(),
+                Value<Pays> pays = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FoldersCompanion(
                 id: id,
                 deleted: deleted,
                 meta: meta,
                 profiles: profiles,
+                space: space,
                 kind: kind,
                 name: name,
                 icon: icon,
                 color: color,
                 collapsed: collapsed,
                 sort: sort,
+                pays: pays,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -31898,24 +34922,28 @@ class $$FoldersTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<String> meta = const Value.absent(),
                 Value<String> profiles = const Value.absent(),
+                Value<String?> space = const Value.absent(),
                 Value<FolderKind> kind = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<bool> collapsed = const Value.absent(),
                 Value<double> sort = const Value.absent(),
+                Value<Pays> pays = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FoldersCompanion.insert(
                 id: id,
                 deleted: deleted,
                 meta: meta,
                 profiles: profiles,
+                space: space,
                 kind: kind,
                 name: name,
                 icon: icon,
                 color: color,
                 collapsed: collapsed,
                 sort: sort,
+                pays: pays,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -32072,6 +35100,992 @@ typedef $$LocalsTableProcessedTableManager =
       Local,
       PrefetchHooks Function()
     >;
+typedef $$PeopleTableCreateCompanionBuilder = PeopleCompanion Function({
+  required String id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String?> space,
+  Value<String> name,
+  Value<int> color,
+  Value<int> rowid,
+});
+typedef $$PeopleTableUpdateCompanionBuilder = PeopleCompanion Function({
+  Value<String> id,
+  Value<bool> deleted,
+  Value<String> meta,
+  Value<String?> space,
+  Value<String> name,
+  Value<int> color,
+  Value<int> rowid,
+});
+
+class $$PeopleTableFilterComposer extends Composer<_$Db, $PeopleTable> {
+  $$PeopleTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get space => $composableBuilder(
+    column: $table.space,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PeopleTableOrderingComposer extends Composer<_$Db, $PeopleTable> {
+  $$PeopleTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get space => $composableBuilder(
+    column: $table.space,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PeopleTableAnnotationComposer extends Composer<_$Db, $PeopleTable> {
+  $$PeopleTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get space =>
+      $composableBuilder(column: $table.space, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+}
+
+class $$PeopleTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $PeopleTable,
+          Person,
+          $$PeopleTableFilterComposer,
+          $$PeopleTableOrderingComposer,
+          $$PeopleTableAnnotationComposer,
+          $$PeopleTableCreateCompanionBuilder,
+          $$PeopleTableUpdateCompanionBuilder,
+          (Person, BaseReferences<_$Db, $PeopleTable, Person>),
+          Person,
+          PrefetchHooks Function()
+        > {
+  $$PeopleTableTableManager(_$Db db, $PeopleTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PeopleTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PeopleTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PeopleTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String?> space = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> color = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PeopleCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                space: space,
+                name: name,
+                color: color,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String?> space = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> color = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PeopleCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                space: space,
+                name: name,
+                color: color,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PeopleTable, Person>(table),
+                  BaseReferences<_$Db, $PeopleTable, Person>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PeopleTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $PeopleTable,
+      Person,
+      $$PeopleTableFilterComposer,
+      $$PeopleTableOrderingComposer,
+      $$PeopleTableAnnotationComposer,
+      $$PeopleTableCreateCompanionBuilder,
+      $$PeopleTableUpdateCompanionBuilder,
+      (Person, BaseReferences<_$Db, $PeopleTable, Person>),
+      Person,
+      PrefetchHooks Function()
+    >;
+typedef $$InvolvementsTableCreateCompanionBuilder =
+    InvolvementsCompanion Function({
+      required String id,
+      Value<bool> deleted,
+      Value<String> meta,
+      Value<String> taskId,
+      Value<String> personId,
+      Value<bool> assigned,
+      Value<int?> doneAt,
+      Value<int?> seconds,
+      Value<int> rowid,
+    });
+typedef $$InvolvementsTableUpdateCompanionBuilder =
+    InvolvementsCompanion Function({
+      Value<String> id,
+      Value<bool> deleted,
+      Value<String> meta,
+      Value<String> taskId,
+      Value<String> personId,
+      Value<bool> assigned,
+      Value<int?> doneAt,
+      Value<int?> seconds,
+      Value<int> rowid,
+    });
+
+class $$InvolvementsTableFilterComposer
+    extends Composer<_$Db, $InvolvementsTable> {
+  $$InvolvementsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get taskId => $composableBuilder(
+    column: $table.taskId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get assigned => $composableBuilder(
+    column: $table.assigned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get doneAt => $composableBuilder(
+    column: $table.doneAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seconds => $composableBuilder(
+    column: $table.seconds,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$InvolvementsTableOrderingComposer
+    extends Composer<_$Db, $InvolvementsTable> {
+  $$InvolvementsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get taskId => $composableBuilder(
+    column: $table.taskId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get assigned => $composableBuilder(
+    column: $table.assigned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get doneAt => $composableBuilder(
+    column: $table.doneAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seconds => $composableBuilder(
+    column: $table.seconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$InvolvementsTableAnnotationComposer
+    extends Composer<_$Db, $InvolvementsTable> {
+  $$InvolvementsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get taskId =>
+      $composableBuilder(column: $table.taskId, builder: (column) => column);
+
+  GeneratedColumn<String> get personId =>
+      $composableBuilder(column: $table.personId, builder: (column) => column);
+
+  GeneratedColumn<bool> get assigned =>
+      $composableBuilder(column: $table.assigned, builder: (column) => column);
+
+  GeneratedColumn<int> get doneAt =>
+      $composableBuilder(column: $table.doneAt, builder: (column) => column);
+
+  GeneratedColumn<int> get seconds =>
+      $composableBuilder(column: $table.seconds, builder: (column) => column);
+}
+
+class $$InvolvementsTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $InvolvementsTable,
+          Involvement,
+          $$InvolvementsTableFilterComposer,
+          $$InvolvementsTableOrderingComposer,
+          $$InvolvementsTableAnnotationComposer,
+          $$InvolvementsTableCreateCompanionBuilder,
+          $$InvolvementsTableUpdateCompanionBuilder,
+          (Involvement, BaseReferences<_$Db, $InvolvementsTable, Involvement>),
+          Involvement,
+          PrefetchHooks Function()
+        > {
+  $$InvolvementsTableTableManager(_$Db db, $InvolvementsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$InvolvementsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$InvolvementsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$InvolvementsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> taskId = const Value.absent(),
+                Value<String> personId = const Value.absent(),
+                Value<bool> assigned = const Value.absent(),
+                Value<int?> doneAt = const Value.absent(),
+                Value<int?> seconds = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => InvolvementsCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                taskId: taskId,
+                personId: personId,
+                assigned: assigned,
+                doneAt: doneAt,
+                seconds: seconds,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> taskId = const Value.absent(),
+                Value<String> personId = const Value.absent(),
+                Value<bool> assigned = const Value.absent(),
+                Value<int?> doneAt = const Value.absent(),
+                Value<int?> seconds = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => InvolvementsCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                taskId: taskId,
+                personId: personId,
+                assigned: assigned,
+                doneAt: doneAt,
+                seconds: seconds,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$InvolvementsTable, Involvement>(table),
+                  BaseReferences<_$Db, $InvolvementsTable, Involvement>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$InvolvementsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $InvolvementsTable,
+      Involvement,
+      $$InvolvementsTableFilterComposer,
+      $$InvolvementsTableOrderingComposer,
+      $$InvolvementsTableAnnotationComposer,
+      $$InvolvementsTableCreateCompanionBuilder,
+      $$InvolvementsTableUpdateCompanionBuilder,
+      (Involvement, BaseReferences<_$Db, $InvolvementsTable, Involvement>),
+      Involvement,
+      PrefetchHooks Function()
+    >;
+typedef $$SharedBookingsTableCreateCompanionBuilder =
+    SharedBookingsCompanion Function({
+      required String id,
+      Value<bool> deleted,
+      Value<String> meta,
+      Value<String> personId,
+      Value<String> account,
+      Value<double> amount,
+      Value<int> at,
+      Value<String> note,
+      Value<int> rowid,
+    });
+typedef $$SharedBookingsTableUpdateCompanionBuilder =
+    SharedBookingsCompanion Function({
+      Value<String> id,
+      Value<bool> deleted,
+      Value<String> meta,
+      Value<String> personId,
+      Value<String> account,
+      Value<double> amount,
+      Value<int> at,
+      Value<String> note,
+      Value<int> rowid,
+    });
+
+class $$SharedBookingsTableFilterComposer
+    extends Composer<_$Db, $SharedBookingsTable> {
+  $$SharedBookingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get account => $composableBuilder(
+    column: $table.account,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SharedBookingsTableOrderingComposer
+    extends Composer<_$Db, $SharedBookingsTable> {
+  $$SharedBookingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get account => $composableBuilder(
+    column: $table.account,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SharedBookingsTableAnnotationComposer
+    extends Composer<_$Db, $SharedBookingsTable> {
+  $$SharedBookingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get personId =>
+      $composableBuilder(column: $table.personId, builder: (column) => column);
+
+  GeneratedColumn<String> get account =>
+      $composableBuilder(column: $table.account, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<int> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+}
+
+class $$SharedBookingsTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $SharedBookingsTable,
+          SharedBooking,
+          $$SharedBookingsTableFilterComposer,
+          $$SharedBookingsTableOrderingComposer,
+          $$SharedBookingsTableAnnotationComposer,
+          $$SharedBookingsTableCreateCompanionBuilder,
+          $$SharedBookingsTableUpdateCompanionBuilder,
+          (
+            SharedBooking,
+            BaseReferences<_$Db, $SharedBookingsTable, SharedBooking>,
+          ),
+          SharedBooking,
+          PrefetchHooks Function()
+        > {
+  $$SharedBookingsTableTableManager(_$Db db, $SharedBookingsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SharedBookingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SharedBookingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SharedBookingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> personId = const Value.absent(),
+                Value<String> account = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<int> at = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SharedBookingsCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                personId: personId,
+                account: account,
+                amount: amount,
+                at: at,
+                note: note,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> personId = const Value.absent(),
+                Value<String> account = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<int> at = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SharedBookingsCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                personId: personId,
+                account: account,
+                amount: amount,
+                at: at,
+                note: note,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SharedBookingsTable, SharedBooking>(table),
+                  BaseReferences<_$Db, $SharedBookingsTable, SharedBooking>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SharedBookingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $SharedBookingsTable,
+      SharedBooking,
+      $$SharedBookingsTableFilterComposer,
+      $$SharedBookingsTableOrderingComposer,
+      $$SharedBookingsTableAnnotationComposer,
+      $$SharedBookingsTableCreateCompanionBuilder,
+      $$SharedBookingsTableUpdateCompanionBuilder,
+      (
+        SharedBooking,
+        BaseReferences<_$Db, $SharedBookingsTable, SharedBooking>,
+      ),
+      SharedBooking,
+      PrefetchHooks Function()
+    >;
+typedef $$SharedPurchasesTableCreateCompanionBuilder =
+    SharedPurchasesCompanion Function({
+      required String id,
+      Value<bool> deleted,
+      Value<String> meta,
+      Value<String> personId,
+      Value<String> rewardId,
+      Value<int> at,
+      Value<int?> usedAt,
+      Value<int> rowid,
+    });
+typedef $$SharedPurchasesTableUpdateCompanionBuilder =
+    SharedPurchasesCompanion Function({
+      Value<String> id,
+      Value<bool> deleted,
+      Value<String> meta,
+      Value<String> personId,
+      Value<String> rewardId,
+      Value<int> at,
+      Value<int?> usedAt,
+      Value<int> rowid,
+    });
+
+class $$SharedPurchasesTableFilterComposer
+    extends Composer<_$Db, $SharedPurchasesTable> {
+  $$SharedPurchasesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rewardId => $composableBuilder(
+    column: $table.rewardId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get usedAt => $composableBuilder(
+    column: $table.usedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SharedPurchasesTableOrderingComposer
+    extends Composer<_$Db, $SharedPurchasesTable> {
+  $$SharedPurchasesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rewardId => $composableBuilder(
+    column: $table.rewardId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get usedAt => $composableBuilder(
+    column: $table.usedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SharedPurchasesTableAnnotationComposer
+    extends Composer<_$Db, $SharedPurchasesTable> {
+  $$SharedPurchasesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+
+  GeneratedColumn<String> get personId =>
+      $composableBuilder(column: $table.personId, builder: (column) => column);
+
+  GeneratedColumn<String> get rewardId =>
+      $composableBuilder(column: $table.rewardId, builder: (column) => column);
+
+  GeneratedColumn<int> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<int> get usedAt =>
+      $composableBuilder(column: $table.usedAt, builder: (column) => column);
+}
+
+class $$SharedPurchasesTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $SharedPurchasesTable,
+          SharedPurchase,
+          $$SharedPurchasesTableFilterComposer,
+          $$SharedPurchasesTableOrderingComposer,
+          $$SharedPurchasesTableAnnotationComposer,
+          $$SharedPurchasesTableCreateCompanionBuilder,
+          $$SharedPurchasesTableUpdateCompanionBuilder,
+          (
+            SharedPurchase,
+            BaseReferences<_$Db, $SharedPurchasesTable, SharedPurchase>,
+          ),
+          SharedPurchase,
+          PrefetchHooks Function()
+        > {
+  $$SharedPurchasesTableTableManager(_$Db db, $SharedPurchasesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SharedPurchasesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SharedPurchasesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SharedPurchasesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> personId = const Value.absent(),
+                Value<String> rewardId = const Value.absent(),
+                Value<int> at = const Value.absent(),
+                Value<int?> usedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SharedPurchasesCompanion(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                personId: personId,
+                rewardId: rewardId,
+                at: at,
+                usedAt: usedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<bool> deleted = const Value.absent(),
+                Value<String> meta = const Value.absent(),
+                Value<String> personId = const Value.absent(),
+                Value<String> rewardId = const Value.absent(),
+                Value<int> at = const Value.absent(),
+                Value<int?> usedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SharedPurchasesCompanion.insert(
+                id: id,
+                deleted: deleted,
+                meta: meta,
+                personId: personId,
+                rewardId: rewardId,
+                at: at,
+                usedAt: usedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SharedPurchasesTable, SharedPurchase>(table),
+                  BaseReferences<_$Db, $SharedPurchasesTable, SharedPurchase>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SharedPurchasesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $SharedPurchasesTable,
+      SharedPurchase,
+      $$SharedPurchasesTableFilterComposer,
+      $$SharedPurchasesTableOrderingComposer,
+      $$SharedPurchasesTableAnnotationComposer,
+      $$SharedPurchasesTableCreateCompanionBuilder,
+      $$SharedPurchasesTableUpdateCompanionBuilder,
+      (
+        SharedPurchase,
+        BaseReferences<_$Db, $SharedPurchasesTable, SharedPurchase>,
+      ),
+      SharedPurchase,
+      PrefetchHooks Function()
+    >;
 typedef $$OutboxTableCreateCompanionBuilder = OutboxCompanion Function({
   Value<int> seq,
   required String line,
@@ -32193,6 +36207,209 @@ typedef $$OutboxTableProcessedTableManager =
       $$OutboxTableUpdateCompanionBuilder,
       (OutboxData, BaseReferences<_$Db, $OutboxTable, OutboxData>),
       OutboxData,
+      PrefetchHooks Function()
+    >;
+typedef $$SpaceOutboxTableCreateCompanionBuilder =
+    SpaceOutboxCompanion Function({
+      Value<int> seq,
+      required String space,
+      required String kind,
+      required String item,
+      Value<String?> line,
+    });
+typedef $$SpaceOutboxTableUpdateCompanionBuilder =
+    SpaceOutboxCompanion Function({
+      Value<int> seq,
+      Value<String> space,
+      Value<String> kind,
+      Value<String> item,
+      Value<String?> line,
+    });
+
+class $$SpaceOutboxTableFilterComposer
+    extends Composer<_$Db, $SpaceOutboxTable> {
+  $$SpaceOutboxTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get space => $composableBuilder(
+    column: $table.space,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get item => $composableBuilder(
+    column: $table.item,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get line => $composableBuilder(
+    column: $table.line,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SpaceOutboxTableOrderingComposer
+    extends Composer<_$Db, $SpaceOutboxTable> {
+  $$SpaceOutboxTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get space => $composableBuilder(
+    column: $table.space,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get item => $composableBuilder(
+    column: $table.item,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get line => $composableBuilder(
+    column: $table.line,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SpaceOutboxTableAnnotationComposer
+    extends Composer<_$Db, $SpaceOutboxTable> {
+  $$SpaceOutboxTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get seq =>
+      $composableBuilder(column: $table.seq, builder: (column) => column);
+
+  GeneratedColumn<String> get space =>
+      $composableBuilder(column: $table.space, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get item =>
+      $composableBuilder(column: $table.item, builder: (column) => column);
+
+  GeneratedColumn<String> get line =>
+      $composableBuilder(column: $table.line, builder: (column) => column);
+}
+
+class $$SpaceOutboxTableTableManager
+    extends
+        RootTableManager<
+          _$Db,
+          $SpaceOutboxTable,
+          SpaceOutboxData,
+          $$SpaceOutboxTableFilterComposer,
+          $$SpaceOutboxTableOrderingComposer,
+          $$SpaceOutboxTableAnnotationComposer,
+          $$SpaceOutboxTableCreateCompanionBuilder,
+          $$SpaceOutboxTableUpdateCompanionBuilder,
+          (
+            SpaceOutboxData,
+            BaseReferences<_$Db, $SpaceOutboxTable, SpaceOutboxData>,
+          ),
+          SpaceOutboxData,
+          PrefetchHooks Function()
+        > {
+  $$SpaceOutboxTableTableManager(_$Db db, $SpaceOutboxTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SpaceOutboxTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SpaceOutboxTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SpaceOutboxTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> seq = const Value.absent(),
+                Value<String> space = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> item = const Value.absent(),
+                Value<String?> line = const Value.absent(),
+              }) => SpaceOutboxCompanion(
+                seq: seq,
+                space: space,
+                kind: kind,
+                item: item,
+                line: line,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> seq = const Value.absent(),
+                required String space,
+                required String kind,
+                required String item,
+                Value<String?> line = const Value.absent(),
+              }) => SpaceOutboxCompanion.insert(
+                seq: seq,
+                space: space,
+                kind: kind,
+                item: item,
+                line: line,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SpaceOutboxTable, SpaceOutboxData>(table),
+                  BaseReferences<_$Db, $SpaceOutboxTable, SpaceOutboxData>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SpaceOutboxTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Db,
+      $SpaceOutboxTable,
+      SpaceOutboxData,
+      $$SpaceOutboxTableFilterComposer,
+      $$SpaceOutboxTableOrderingComposer,
+      $$SpaceOutboxTableAnnotationComposer,
+      $$SpaceOutboxTableCreateCompanionBuilder,
+      $$SpaceOutboxTableUpdateCompanionBuilder,
+      (
+        SpaceOutboxData,
+        BaseReferences<_$Db, $SpaceOutboxTable, SpaceOutboxData>,
+      ),
+      SpaceOutboxData,
       PrefetchHooks Function()
     >;
 typedef $$ImportedTableCreateCompanionBuilder = ImportedCompanion Function({
@@ -32734,8 +36951,18 @@ class $DbManager {
       $$FoldersTableTableManager(_db, _db.folders);
   $$LocalsTableTableManager get locals =>
       $$LocalsTableTableManager(_db, _db.locals);
+  $$PeopleTableTableManager get people =>
+      $$PeopleTableTableManager(_db, _db.people);
+  $$InvolvementsTableTableManager get involvements =>
+      $$InvolvementsTableTableManager(_db, _db.involvements);
+  $$SharedBookingsTableTableManager get sharedBookings =>
+      $$SharedBookingsTableTableManager(_db, _db.sharedBookings);
+  $$SharedPurchasesTableTableManager get sharedPurchases =>
+      $$SharedPurchasesTableTableManager(_db, _db.sharedPurchases);
   $$OutboxTableTableManager get outbox =>
       $$OutboxTableTableManager(_db, _db.outbox);
+  $$SpaceOutboxTableTableManager get spaceOutbox =>
+      $$SpaceOutboxTableTableManager(_db, _db.spaceOutbox);
   $$ImportedTableTableManager get imported =>
       $$ImportedTableTableManager(_db, _db.imported);
   $$VersionsTableTableManager get versions =>

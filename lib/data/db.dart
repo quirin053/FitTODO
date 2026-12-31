@@ -52,11 +52,28 @@ mixin Synced on Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Can be shared with other people. [space] is the id of the folder or profile
+/// that is shared as a whole, null for what is private and empty for what was
+/// shared until its space was left. `Spaces` keeps it right.
+mixin InSpace on Table {
+  TextColumn get space => text().nullable()();
+}
+
+/// Who gets what a shared task brings.
+enum Pays {
+  doer('Wer erledigt hat'),
+  assigned('Alle Zugewiesenen'),
+  everyone('Alle');
+
+  const Pays(this.label);
+  final String label;
+}
+
 /// Holds everything that was not put into another profile.
 const mainProfile = 'main';
 
 /// Separate areas such as private and work.
-class Profiles extends Table with Synced {
+class Profiles extends Table with Synced, InSpace {
   TextColumn get name => text().withDefault(const Constant(''))();
   TextColumn get icon => text().withDefault(const Constant('people'))();
   IntColumn get color => integer().withDefault(const Constant(0xFF4F46E5))();
@@ -65,6 +82,9 @@ class Profiles extends Table with Synced {
   /// The template that fills in new tasks wherever no list has its own, see
   /// `Tree.standardIn`.
   TextColumn get defaultsId => text().nullable()();
+
+  /// For its tasks if it is shared, see [Tasks.pays].
+  TextColumn get pays => textEnum<Pays>().withDefault(const Constant('doer'))();
 }
 
 /// Belongs to one profile, see `Tree.profileOf`.
@@ -82,7 +102,7 @@ enum FolderKind { lists, activities, rewards, skills }
 /// Groups elements of one kind. Those of a deleted folder stand on their own
 /// again, so nothing has to be changed in them.
 @DataClassName('ItemFolder')
-class Folders extends Table with Synced, InProfiles {
+class Folders extends Table with Synced, InProfiles, InSpace {
   TextColumn get kind =>
       textEnum<FolderKind>().withDefault(const Constant('lists'))();
   TextColumn get name => text().withDefault(const Constant(''))();
@@ -90,6 +110,9 @@ class Folders extends Table with Synced, InProfiles {
   IntColumn get color => integer().withDefault(const Constant(0xFF64748B))();
   BoolColumn get collapsed => boolean().withDefault(const Constant(false))();
   RealColumn get sort => real().withDefault(const Constant(0))();
+
+  /// For its tasks if it is shared, see [Tasks.pays].
+  TextColumn get pays => textEnum<Pays>().withDefault(const Constant('doer'))();
 }
 
 mixin InFolder on Table {
@@ -98,7 +121,8 @@ mixin InFolder on Table {
 
 @TableIndex(name: 'tasks_parent', columns: {#parentId})
 @TableIndex(name: 'tasks_template', columns: {#templateId})
-class Tasks extends Table with Synced, InProfile {
+@TableIndex(name: 'tasks_space', columns: {#space})
+class Tasks extends Table with Synced, InProfile, InSpace {
   TextColumn get title => text().withDefault(const Constant(''))();
   TextColumn get notes => text().withDefault(const Constant(''))();
   TextColumn get parentId => text().nullable()();
@@ -133,6 +157,9 @@ class Tasks extends Table with Synced, InProfile {
 
   /// What [xp] leaves out behind the comma, see [TaskXp].
   RealColumn get xpPart => real().withDefault(const Constant(0))();
+
+  /// Who gets that if it is shared, null for what its space says.
+  TextColumn get pays => textEnum<Pays>().nullable()();
 
   /// A subtask that lists and overviews show like any other task.
   BoolColumn get listed => boolean().withDefault(const Constant(false))();
@@ -183,7 +210,7 @@ extension TemplateName on Task {
 }
 
 /// The folder of a sublist is that of its topmost parent.
-class TaskLists extends Table with Synced, InProfile, InFolder {
+class TaskLists extends Table with Synced, InProfile, InFolder, InSpace {
   TextColumn get name => text().withDefault(const Constant(''))();
   TextColumn get icon => text().withDefault(const Constant('list'))();
   IntColumn get color => integer().withDefault(const Constant(0xFF0F766E))();
@@ -387,7 +414,7 @@ class Prompts extends Table with Synced {
 
 /// A saved filter, see `Filter`.
 @DataClassName('SavedView')
-class Views extends Table with Synced, InProfile {
+class Views extends Table with Synced, InProfile, InSpace {
   TextColumn get name => text().withDefault(const Constant(''))();
   TextColumn get icon => text().withDefault(const Constant('filter'))();
   IntColumn get color => integer().withDefault(const Constant(0xFF0F766E))();
@@ -452,7 +479,7 @@ class PlaceTriggers extends Table with Synced {
 enum AccountKind { currency, skill }
 
 /// A free label for tasks, activities and entries, such as a school subject.
-class Tags extends Table with Synced {
+class Tags extends Table with Synced, InSpace {
   TextColumn get name => text().withDefault(const Constant(''))();
   IntColumn get color => integer().withDefault(const Constant(0xFF64748B))();
 }
@@ -466,7 +493,7 @@ class Taggings extends Table with Synced {
 }
 
 /// Something that can be earned: a currency or the experience of a skill.
-class Accounts extends Table with Synced, InProfiles, InFolder {
+class Accounts extends Table with Synced, InProfiles, InFolder, InSpace {
   TextColumn get kind =>
       textEnum<AccountKind>().withDefault(const Constant('currency'))();
   TextColumn get name => text().withDefault(const Constant(''))();
@@ -476,6 +503,9 @@ class Accounts extends Table with Synced, InProfiles, InFolder {
 
   /// How far purchases may bring a currency below zero.
   RealColumn get credit => real().withDefault(const Constant(0))();
+
+  /// Shared only: all people have one balance together.
+  BoolColumn get pooled => boolean().withDefault(const Constant(false))();
 }
 
 /// What scanning a code does, the id is its content. [target] looks like the
@@ -514,7 +544,7 @@ class Bookings extends Table with Synced {
 }
 
 /// Can be bought in the shop.
-class Rewards extends Table with Synced, InProfiles, InFolder {
+class Rewards extends Table with Synced, InProfiles, InFolder, InSpace {
   TextColumn get name => text().withDefault(const Constant(''))();
   TextColumn get icon => text().withDefault(const Constant('gift'))();
   IntColumn get color => integer().withDefault(const Constant(0xFF7C3AED))();
@@ -676,6 +706,51 @@ class Sessions extends Table with Synced {
   TextColumn get rewardId => text().nullable()();
 }
 
+/// Somebody who takes part in a space. The id follows from space and name, so
+/// all devices on which the same name was entered belong to one person.
+@DataClassName('Person')
+class People extends Table with Synced, InSpace {
+  TextColumn get name => text().withDefault(const Constant(''))();
+  IntColumn get color => integer().withDefault(const Constant(0xFF64748B))();
+}
+
+/// What a person has to do with a shared task, id is "task:person".
+@TableIndex(name: 'involvements_person', columns: {#personId})
+class Involvements extends Table with Synced {
+  TextColumn get taskId => text().withDefault(const Constant(''))();
+  TextColumn get personId => text().withDefault(const Constant(''))();
+  BoolColumn get assigned => boolean().withDefault(const Constant(false))();
+
+  /// When the person closed it (UTC milliseconds). Several can have.
+  IntColumn get doneAt => integer().nullable()();
+
+  /// Tracked time, only of those who want to show it.
+  IntColumn get seconds => integer().nullable()();
+}
+
+/// What the people of a space have gained and spent on its accounts, id is
+/// "person/booking". Those of others never get into [Bookings], they would
+/// raise the own levels.
+@TableIndex(name: 'shared_bookings_account', columns: {#account})
+class SharedBookings extends Table with Synced {
+  TextColumn get personId => text().withDefault(const Constant(''))();
+  TextColumn get account => text().withDefault(const Constant(''))();
+  RealColumn get amount => real().withDefault(const Constant(0))();
+  IntColumn get at => integer().withDefault(const Constant(0))();
+
+  /// Empty if it was for something private.
+  TextColumn get note => text().withDefault(const Constant(''))();
+}
+
+/// Purchases of shared rewards, id is "person/purchase".
+@TableIndex(name: 'shared_purchases_reward', columns: {#rewardId})
+class SharedPurchases extends Table with Synced {
+  TextColumn get personId => text().withDefault(const Constant(''))();
+  TextColumn get rewardId => text().withDefault(const Constant(''))();
+  IntColumn get at => integer().withDefault(const Constant(0))();
+  IntColumn get usedAt => integer().nullable()();
+}
+
 /// Shared settings, id is the key.
 class Settings extends Table with Synced {
   TextColumn get value => text().withDefault(const Constant(''))();
@@ -694,6 +769,21 @@ class Locals extends Table {
 class Outbox extends Table {
   IntColumn get seq => integer().autoIncrement()();
   TextColumn get line => text()();
+}
+
+/// Rows not yet written to the folder of their space. They are read when that
+/// happens, unless [line] already says what to write.
+class SpaceOutbox extends Table {
+  IntColumn get seq => integer().autoIncrement()();
+  TextColumn get space => text()();
+  TextColumn get kind => text()();
+  TextColumn get item => text()();
+  TextColumn get line => text().nullable()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {space, kind, item},
+  ];
 }
 
 /// Files of other devices that were already read.
@@ -753,7 +843,12 @@ class Logs extends Table {
     Taggings,
     Folders,
     Locals,
+    People,
+    Involvements,
+    SharedBookings,
+    SharedPurchases,
     Outbox,
+    SpaceOutbox,
     Imported,
     Versions,
     Logs,
@@ -780,7 +875,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
