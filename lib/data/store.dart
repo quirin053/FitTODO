@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../core/clock.dart';
 import 'db.dart';
+import 'spaces.dart';
 
 typedef Json = Map<String, Object?>;
 
@@ -17,14 +18,23 @@ typedef _Row = ({
   String Function(String field, String current) stampFor,
 });
 
+/// Who wrote the rows of a merge. What came through a space also has to reach
+/// the own devices that do not have its folder.
+enum _From { here, device, space }
+
 /// The only way to change shared data. Every column carries a clock stamp and
 /// the newest stamp wins, so devices agree no matter in which order they read
 /// each other's changes.
 class Store {
-  Store._(this.db, this.clock);
+  Store._(this.db, this.clock) : spaces = Spaces(db);
 
   final Db db;
   final Clock clock;
+  final Spaces spaces;
+
+  /// What came from other people since the app was started, for whoever tells
+  /// of it.
+  final arrived = <Changed>[];
 
   static Future<Store> open(Db db, {DateTime Function()? now}) async {
     final local = {
@@ -90,60 +100,125 @@ class Store {
   );
 
   /// The same for raw columns by table.
-  Future<Change> writeRows(List<(String, Json)> rows) => _write(rows);
+  Future<Change> writeRows(List<(String, Json)> rows, {bool auto = false}) =>
+      _write(
+        rows,
+        stamp: auto
+            ? (old) => old.isEmpty ? clock.stamp(0) : clock.after(old)
+            : null,
+      );
 
   Future<Change> _write(
     List<(String, Json)> rows, {
     String Function(String old)? stamp,
   }) => db.transaction(() async {
-    final before = await _merge([
-      for (final (table, row) in rows)
-        () {
-          final next = stamp == null ? clock.next() : '';
-          return (
-            table: table,
-            id: row['id']! as String,
-            values: {...row}..remove('id'),
-            stampFor: (_, current) => stamp?.call(current) ?? next,
-          );
-        }(),
-    ], local: true);
+    String Function(String, String) stampOf() {
+      final next = stamp == null ? clock.next() : '';
+      return (_, current) => stamp?.call(current) ?? next;
+    }
+
+    _Row made((String, Json) r) => (
+      table: r.$1,
+      id: r.$2['id']! as String,
+      values: {...r.$2}..remove('id'),
+      stampFor: stampOf(),
+    );
+    var (before, changed) = await _merge(rows.map(made));
+    if (await spaces.misplaced(changed) case final moved
+        when moved.isNotEmpty) {
+      final (old, more) = await _merge(moved.map(made));
+      before = [...before, ...old];
+      changed = [...changed, ...more];
+    }
+    if (await spaces.standIns(changed) case final rows when rows.isNotEmpty) {
+      final (old, more) = await _merge(rows.map(made));
+      before = [...before, ...old];
+      changed = [...changed, ...more];
+    }
+    // For the others it is deleted, which must not come back to here.
+    final kept = [
+      for (final c in changed)
+        if (spaceIn(c.from) != null) (c.table, <String, Object?>{'id': c.id}),
+    ];
+    if (kept.isNotEmpty) await _confirm(kept);
+    await spaces.note(changed);
     await setLocal('clock', clock.last);
     return Change._(this, before.reversed.toList());
   });
 
-  /// Merges lines written by another device.
-  Future<void> apply(Iterable<Json> lines) => db.transaction(() async {
-    await _merge([
-      for (final line in lines)
-        () {
-          final stamps = (line['m'] as Map).cast<String, String>();
-          stamps.values.forEach(clock.observe);
-          return (
-            table: line['t'] as String,
-            id: line['id'] as String,
-            values: (line['f'] as Map).cast<String, Object?>(),
-            stampFor: (field, _) => _stampOf(stamps, field),
-          );
-        }(),
-    ]);
-    await setLocal('clock', clock.last);
-  });
+  /// Gives the present state of "deleted" a new stamp.
+  Future<void> _confirm(List<(String, Json)> rows) async {
+    for (final (table, row) in rows) {
+      final now = await db
+          .customSelect(
+            'SELECT deleted FROM $table WHERE id = ?',
+            variables: [Variable(row['id'])],
+          )
+          .getSingle();
+      final next = clock.next();
+      await _merge([
+        (
+          table: table,
+          id: row['id']! as String,
+          values: now.data,
+          stampFor: (_, _) => next,
+        ),
+      ], again: true);
+    }
+  }
+
+  /// Merges lines written by another device of the same person.
+  Future<void> apply(Iterable<Json> lines) => _apply(lines, _From.device);
+
+  /// Merges lines from the folder of a [space].
+  Future<void> applyShared(String space, List<Json> lines) =>
+      db.transaction(() async {
+        arrived.addAll(
+          await _apply(
+            await spaces.admit(space, lines, clock: clock),
+            _From.space,
+          ),
+        );
+      });
+
+  Future<List<Changed>> _apply(Iterable<Json> lines, _From from) =>
+      db.transaction(() async {
+        final (_, changed) = await _merge([
+          for (final line in lines)
+            () {
+              final stamps = (line['m'] as Map).cast<String, String>();
+              stamps.values.forEach(clock.observe);
+              return (
+                table: line['t'] as String,
+                id: line['id'] as String,
+                values: (line['f'] as Map).cast<String, Object?>(),
+                stampFor: (field, _) => _stampOf(stamps, field),
+              );
+            }(),
+        ], from: from);
+        // The others have it from the same folder.
+        if (from == _From.device) await spaces.note(changed);
+        await setLocal('clock', clock.last);
+        return changed;
+      });
 
   /// Stores every column whose stamp is newer than the present one. Returns
-  /// the previous values of the changed columns of [local] rows.
+  /// the previous values of the changed columns, if they were changed here, and
+  /// what was changed at all. The same value is only stored [again] if asked.
   ///
   /// Reads and writes many rows at once, a way to the database and back for
   /// each of them would take minutes on a new device.
-  Future<List<(String, Json)>> _merge(
-    List<_Row> rows, {
-    bool local = false,
+  Future<(List<(String, Json)>, List<Changed>)> _merge(
+    Iterable<_Row> all, {
+    _From from = _From.here,
+    bool again = false,
   }) async {
-    final before = <(String, Json)>[];
-    for (var from = 0; from < rows.length;) {
+    final rows = all.toList(), local = from == _From.here;
+    final before = <(String, Json)>[], changes = <Changed>[];
+    for (var start = 0; start < rows.length;) {
       final seen = <(String, String)>{};
       final part = [
-        for (final r in rows.skip(from).take(1000).takeWhile((r) {
+        for (final r in rows.skip(start).take(1000).takeWhile((r) {
           // Whoever changes a row that is still to be created needs to know
           // its defaults.
           final fresh = seen.add((r.table, r.id));
@@ -151,17 +226,20 @@ class Store {
         }))
           r,
       ];
-      from += part.length;
-      await _mergePart(part, before, local: local);
+      start += part.length;
+      await _mergePart(part, before, changes, from: from, again: again);
     }
-    return before;
+    return (before, changes);
   }
 
   Future<void> _mergePart(
     List<_Row> rows,
-    List<(String, Json)> before, {
-    required bool local,
+    List<(String, Json)> before,
+    List<Changed> changes, {
+    required _From from,
+    required bool again,
   }) async {
+    final local = from == _From.here;
     final ids = <String, Set<String>>{};
     for (final r in rows) {
       final info = db.synced[r.table];
@@ -194,7 +272,7 @@ class Store {
 
       final changed = <String, Object?>{}, stamps = <String, String>{};
       for (final MapEntry(key: field, :value) in r.values.entries) {
-        if (local && old != null && old[field] == value) continue;
+        if (local && !again && old != null && old[field] == value) continue;
         final current = _stampOf(meta, field);
         final stamp = r.stampFor(field, current);
         final wins = stamp.compareTo(current) > 0;
@@ -247,7 +325,13 @@ class Store {
       );
       touched.add(r.table);
       present[(r.table, r.id)] = {...?old, ...set};
-      if (!local) continue;
+      changes.add((
+        table: r.table,
+        id: r.id,
+        fields: changed.keys.toSet(),
+        from: !changed.containsKey('space') ? null : old?['space'] as String?,
+      ));
+      if (from == _From.device) continue;
       statements.add((
         'INSERT INTO outbox (line) VALUES (?)',
         [
@@ -259,6 +343,7 @@ class Store {
           }),
         ],
       ));
+      if (!local) continue;
       before.add((
         r.table,
         {
@@ -277,7 +362,8 @@ class Store {
     });
     db.notifyUpdates({
       for (final t in touched) TableUpdate(t),
-      if (local && touched.isNotEmpty) const TableUpdate('outbox'),
+      if (from != _From.device && touched.isNotEmpty)
+        const TableUpdate('outbox'),
     });
   }
 
@@ -332,8 +418,10 @@ class Store {
   ];
 
   /// Makes the state equal to [lines] by writing new changes, so that all
-  /// other devices follow.
-  Future<Change> restore(List<Json> lines) async {
+  /// other devices follow. What is shared stays as it is, everybody else would
+  /// lose what they did since. That happens only with [shared], and never to
+  /// what was not shared yet, to people and to their balances.
+  Future<Change> restore(List<Json> lines, {bool shared = false}) async {
     final kept = {for (final l in lines) (l['t'], l['id'])};
     if (!lines.every((l) => db.synced.containsKey(l['t']))) {
       throw NewerVersionException();
@@ -344,16 +432,51 @@ class Store {
         if (_raw(row) case (final table, final values))
           (table, values['id']): {...values, 'deleted': 0},
     };
+    final roots = await spaces.roots();
+    final back = {
+      if (shared)
+        for (final l in lines)
+          if ((l['f'] as Map)['space'] case final String space
+              when space == l['id'] && roots.contains(space))
+            space,
+    };
+    const lasting = {'people', 'shared_bookings', 'shared_purchases'};
+    final members = await spaces.members(roots);
+    final fixed = {
+      ...await spaces.members(roots.difference(back)),
+      for (final m in members)
+        if (lasting.contains(m.$1)) m,
+    };
+    final sharedIds = {...roots, for (final (_, id) in members) id};
+    // Who the user is in a space and what goes where belongs to it.
+    bool isFixed(String table, String id) =>
+        fixed.contains((table, id)) ||
+        table == 'settings' && sharedIds.contains(id.split(':').last);
     return _write([
       for (final l in lines)
-        (l['t'] as String, {'id': l['id'], ...(l['f'] as Map).cast()}),
+        if (l['f'] as Map case final values
+            when !isFixed(l['t'] as String, l['id'] as String) &&
+                (!roots.contains(values['space']) ||
+                    back.contains(values['space']) &&
+                        !lasting.contains(l['t'])))
+          (
+            l['t'] as String,
+            {
+              'id': l['id'],
+              ...values.cast<String, Object?>(),
+              // Its space is not here, so it is private.
+              if (spaceIn(values['space'] as String?) case final old?
+                  when !back.contains(old))
+                'space': leftFrom(old),
+            },
+          ),
       for (final table in db.synced.keys)
         for (final r
             in await db
                 .customSelect("SELECT id FROM $table WHERE meta != '{}'")
                 .get())
           if (r.read<String>('id') case final id
-              when !kept.contains((table, id)))
+              when !kept.contains((table, id)) && !isFixed(table, id))
             (table, seeds[(table, id)] ?? {'id': id, 'deleted': 1}),
     ]);
   }
@@ -432,6 +555,10 @@ class Store {
     RewardsCompanion() => db.rewards,
     PricesCompanion() => db.prices,
     PurchasesCompanion() => db.purchases,
+    PeopleCompanion() => db.people,
+    InvolvementsCompanion() => db.involvements,
+    SharedBookingsCompanion() => db.sharedBookings,
+    SharedPurchasesCompanion() => db.sharedPurchases,
     LevelGainsCompanion() => db.levelGains,
     _ => throw ArgumentError(row),
   } as TableInfo).actualTableName;

@@ -198,7 +198,10 @@ class TaskActions {
           xp: Value(t.xp),
           xpPart: Value(t.xpPart),
           estimate: Value(t.estimate),
+          pays: Value(t.pays),
         ),
+        for (final p in tree.assignedTo(t))
+          involve(idOf(t), p, assigned: const Value(true)),
         for (final e in tree.entriesOf(t))
           entry(idOf(t), e.listId, sort: sort ?? e.sort),
         for (final x in tree.targetsOf(t))
@@ -224,6 +227,41 @@ class TaskActions {
   }
 
   static String? _unchanged(String? when) => when;
+
+  /// What a person has to do with a shared task.
+  static InvolvementsCompanion involve(
+    String taskId,
+    String person, {
+    Value<bool> assigned = const Value.absent(),
+    Value<int?> doneAt = const Value.absent(),
+  }) => InvolvementsCompanion(
+    id: Value('$taskId:$person'),
+    taskId: Value(taskId),
+    personId: Value(person),
+    assigned: assigned,
+    doneAt: doneAt,
+    deleted: const Value(false),
+  );
+
+  /// Makes [people] the only ones that each of [tasks] is up to.
+  Future<Change> assign(Iterable<Task> tasks, Set<String> people) =>
+      store.write([
+        for (final t in tasks)
+          for (final p in tree.peopleFor(t))
+            if (people.contains(p.id) != tree.assignedTo(t).contains(p.id))
+              involve(t.id, p.id, assigned: Value(people.contains(p.id))),
+      ]);
+
+  /// Says who has closed [t]. Whoever gets something for it notices.
+  Future<Change> setDoers(Task t, Set<String> people) => store.write([
+    for (final p in tree.peopleFor(t))
+      if (people.contains(p.id) != tree.doersOf(t).contains(p.id))
+        involve(
+          t.id,
+          p.id,
+          doneAt: Value(people.contains(p.id) ? t.closedAt ?? now : null),
+        ),
+  ]);
 
   /// The same on every device, so copies made on two devices are one.
   static String copyId(String owner, String original) =>
@@ -304,14 +342,26 @@ class TaskActions {
     };
     // Parents that close automatically belong to the same undo step.
     final next = [for (final id in closing) tree.byId[id]!];
+    final doers = <String, Set<String>>{
+      if (status == Status.done)
+        for (final t in next) t.id: {?tree.meIn(t)},
+    };
     for (var i = 0; i < next.length; i++) {
       for (final p in tree.parentsOf(next[i])) {
-        if (fulfilled(p, closing) && closing.add(p.id)) next.add(p);
+        if (fulfilled(p, closing) && closing.add(p.id)) {
+          next.add(p);
+          if (status != Status.done) continue;
+          doers[p.id] = {
+            ...tree.partDoers(p),
+            for (final c in tree.childrenOf(p)) ...?doers[c.id],
+          };
+        }
       }
     }
     final gains = [
-      if (status == Status.done)
-        for (final id in closing) ...ledger.ofTask(tree.byId[id]!),
+      for (final MapEntry(key: id, value: who) in doers.entries)
+        if (tree.byId[id] case final t? when tree.earns(t, who))
+          ...ledger.ofTask(t),
     ];
     final change = await store.write([
       for (final id in closing)
@@ -320,6 +370,8 @@ class TaskActions {
           status: Value(status),
           closedAt: Value(now),
         ),
+      for (final MapEntry(key: id, value: who) in doers.entries)
+        for (final p in who) involve(id, p, doneAt: Value(now)),
       ...gains,
     ]);
     return change..gain = ledger.describe(gains);
@@ -346,6 +398,9 @@ class TaskActions {
     }
     return store.write([
       ...await ledger.revoke([for (final x in all) x.id]),
+      for (final x in all)
+        for (final p in tree.doersOf(x))
+          involve(x.id, p, doneAt: const Value(null)),
       for (final x in all)
         if (x.status != Status.open)
           TasksCompanion(
@@ -391,13 +446,16 @@ class TaskActions {
         if (fulfilled(t, const {})) t.id,
     ];
     for (final id in done) {
+      final t = tree.byId[id]!, parts = tree.partDoers(t);
+      final who = parts.isEmpty ? {?tree.meIn(t)} : parts;
       _settled[id] = await store.write(auto: true, [
         TasksCompanion(
           id: Value(id),
           status: const Value(Status.done),
           closedAt: Value(now),
         ),
-        ...ledger.ofTask(tree.byId[id]!),
+        for (final p in who) involve(id, p, doneAt: Value(now)),
+        if (tree.earns(t, who)) ...ledger.ofTask(t),
       ]);
     }
   }
@@ -511,10 +569,19 @@ class TaskActions {
   Future<Change> setTags(String owner, Set<String> tags) =>
       store.write(retag(owner, tree.tagsOn(owner), tags));
 
-  /// Finds a tag by its name or creates it.
-  Future<String> tagNamed(String name, {required List<int> colors}) async {
+  /// Finds a tag by its name or creates it. With [space] it is one that all
+  /// others there know as well.
+  Future<String> tagNamed(
+    String name, {
+    required List<int> colors,
+    String? space,
+  }) async {
+    if (!tree.pays.containsKey(space)) space = null;
     for (final t in tree.tags.values) {
-      if (t.name.toLowerCase() == name.toLowerCase()) return t.id;
+      final where = tree.pays.containsKey(t.space) ? t.space : null;
+      if (where == space && t.name.toLowerCase() == name.toLowerCase()) {
+        return t.id;
+      }
     }
     final used = {for (final t in tree.tags.values) t.color};
     final id = newId();
@@ -522,6 +589,7 @@ class TaskActions {
       TagsCompanion(
         id: Value(id),
         name: Value(name),
+        space: Value.absentIfNull(space),
         color: Value(
           colors.where((c) => !used.contains(c)).firstOrNull ??
               colors[tree.tags.length % colors.length],

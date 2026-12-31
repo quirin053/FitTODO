@@ -22,6 +22,7 @@ class Filter {
     this.text = '',
     this.lists = const {},
     this.tags = const {},
+    this.people = const {},
     this.priority = 0,
     this.when = When.any,
     this.targets = false,
@@ -35,6 +36,13 @@ class Filter {
 
   /// Any of these.
   final Set<String> tags;
+
+  /// Up to any of these, [noOne] for shared tasks that are up to nobody.
+  final Set<String> people;
+  static const noOne = '-';
+
+  /// Whoever uses the app, in all spaces.
+  static const me = 'me';
 
   /// At least.
   final int priority;
@@ -52,6 +60,7 @@ class Filter {
       text: m['text'] as String? ?? '',
       lists: {...(m['lists'] as List? ?? const []).cast<String>()},
       tags: {...(m['tags'] as List? ?? const []).cast<String>()},
+      people: {...(m['people'] as List? ?? const []).cast<String>()},
       priority: m['priority'] as int? ?? 0,
       when: When.values.asNameMap()[m['when']] ?? When.any,
       targets: m['targets'] == true,
@@ -63,6 +72,7 @@ class Filter {
     if (text.isNotEmpty) 'text': text,
     if (lists.isNotEmpty) 'lists': [...lists],
     if (tags.isNotEmpty) 'tags': [...tags],
+    if (people.isNotEmpty) 'people': [...people],
     if (priority > 0) 'priority': priority,
     if (when != When.any) 'when': when.name,
     if (targets) 'targets': true,
@@ -73,6 +83,7 @@ class Filter {
     String? text,
     Set<String>? lists,
     Set<String>? tags,
+    Set<String>? people,
     int? priority,
     When? when,
     bool? targets,
@@ -81,6 +92,7 @@ class Filter {
     text: text ?? this.text,
     lists: lists ?? this.lists,
     tags: tags ?? this.tags,
+    people: people ?? this.people,
     priority: priority ?? this.priority,
     when: when ?? this.when,
     targets: targets ?? this.targets,
@@ -98,8 +110,18 @@ class Filter {
       if (!tree.listsOf(t).any(inside.contains)) return false;
     }
     if (tags.isNotEmpty && !tree.tagsOf(t).any(tags.contains)) return false;
+    if (people.isNotEmpty && !_isUpTo(tree, t)) return false;
     if (!_matchesWhen(tree, t)) return false;
     return rank(t) != null;
+  }
+
+  bool _isUpTo(Tree tree, Task t) {
+    if (tree.peopleFor(t).isEmpty) return false;
+    final all = tree.assigneesOf(t);
+    return all.isEmpty
+        ? people.contains(noOne)
+        : all.any(people.contains) ||
+              people.contains(me) && all.contains(tree.meIn(t));
   }
 
   bool _matchesWhen(Tree tree, Task t) {

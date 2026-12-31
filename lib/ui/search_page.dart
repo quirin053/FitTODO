@@ -8,6 +8,7 @@ import '../data/providers.dart';
 import '../data/task_actions.dart';
 import '../data/tree.dart';
 import 'common.dart';
+import 'people.dart';
 import 'selection.dart';
 import 'tags.dart';
 import 'task_menu.dart';
@@ -89,6 +90,26 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       ].firstWhere((r) => r != 0, orElse: () => compare(a, b)),
     );
     final lists = {for (final l in tree.lists) l.id: l.name};
+    final people = [
+      if (here.people.isNotEmpty) ...[
+        const Person(
+          id: Filter.me,
+          deleted: false,
+          meta: '',
+          name: 'Ich',
+          color: 0xFF475569,
+        ),
+        const Person(
+          id: Filter.noOne,
+          deleted: false,
+          meta: '',
+          name: 'Niemand',
+          color: 0xFF94A3B8,
+        ),
+        for (final p in here.people.values)
+          if (!here.roles.isMe(p.id)) p,
+      ],
+    ];
 
     Widget choice<T>(
       T value,
@@ -197,10 +218,38 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                         showCheckmark: false,
                         selected: f.tags.isNotEmpty,
                         onSelected: (_) async {
-                          final picked = await pickTags(context, f.tags);
+                          final picked = await pickTags(
+                            context,
+                            f.tags,
+                            all: true,
+                          );
                           if (picked != null) _set(f.copyWith(tags: picked));
                         },
                       ),
+                      if (people.isNotEmpty)
+                        FilterChip(
+                          label: Text(
+                            f.people.isEmpty
+                                ? 'Personen'
+                                : [
+                                    for (final p in people)
+                                      if (f.people.contains(p.id)) p.name,
+                                  ].join(', '),
+                          ),
+                          showCheckmark: false,
+                          selected: f.people.isNotEmpty,
+                          onSelected: (_) async {
+                            final picked = await pickPeople(
+                              context,
+                              title: 'Zuständig',
+                              people: people,
+                              initial: f.people,
+                            );
+                            if (picked != null) {
+                              _set(f.copyWith(people: picked));
+                            }
+                          },
+                        ),
                       FilterChip(
                         label: const Text('Mit Activity'),
                         showCheckmark: false,

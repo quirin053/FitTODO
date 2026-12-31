@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/dates.dart';
 import 'db.dart';
+import 'roles.dart';
 import 'store.dart';
 import 'tree.dart';
 
@@ -64,11 +65,34 @@ final defaultXpProvider = Provider.family<double, String>(
 );
 
 /// Names are given in the settings, until then the id has to do.
-final deviceNameProvider = Provider.family<String, String>(
-  (ref, id) =>
-      ref.watch(settingsProvider).value?['device:$id'] ??
-      'Gerät ${id.substring(0, 4)}',
-);
+final deviceNameProvider = Provider.family<String, String>((ref, id) {
+  final name = ref.watch(settingsProvider).value?['device:$id'];
+  if (name != null) return name;
+  // One of somebody else, known from a space.
+  final owner = ref.watch(_ownersProvider).value?[id];
+  final person = ref.watch(peopleProvider).value?[owner]?.name;
+  return person == null
+      ? 'Gerät ${id.substring(0, 4)}'
+      : '$person (${id.substring(0, 4)})';
+});
+
+/// Whose device it is, by its id.
+final _ownersProvider = StreamProvider((ref) {
+  final db = ref.watch(storeProvider).db;
+  return (db.select(db.locals)..where((l) => l.key.like('personOf:%')))
+      .watch()
+      .map((rows) => {for (final r in rows) r.key.substring(9): r.value});
+});
+
+/// Everybody who takes part in a space, by id.
+final peopleProvider = StreamProvider((ref) {
+  final db = ref.watch(storeProvider).db;
+  return (db.select(db.people)
+        ..where((p) => p.deleted.not())
+        ..orderBy([(p) => OrderingTerm(expression: p.name.lower())]))
+      .watch()
+      .map((rows) => {for (final p in rows) p.id: p});
+});
 
 /// Days until closed tasks disappear from lists that show them.
 final archiveDaysProvider = Provider(
@@ -161,9 +185,11 @@ final rowsProvider = StreamProvider(
 );
 
 /// Every task, for searching what is no longer loaded.
-final wholeTreeProvider = StreamProvider.autoDispose(
-  (ref) => watchWholeTree(ref.watch(storeProvider).db),
-);
+final wholeTreeProvider = StreamProvider.autoDispose((ref) {
+  final today = ref.watch(todayProvider), roles = ref.watch(rolesProvider);
+  return watchWholeTree(ref.watch(storeProvider).db)
+      .map((tree) => tree.on(today).as(roles));
+});
 
 Stream<Tree> watchWholeTree(Db db) => _watchTree(db, null);
 
@@ -248,6 +274,22 @@ Stream<Tree> _watchTree(Db db, int? since) {
               .get(),
       tracked: await amounts(_trackedSql),
       spent: await amounts(_spentSql),
+      people:
+          await (db.select(db.people)
+                ..where((p) => p.deleted.not())
+                ..orderBy([(p) => OrderingTerm(expression: p.name.lower())]))
+              .get(),
+      involvements: await parts(db.involvements),
+      pays: {
+        for (final f in await (db.select(
+          db.folders,
+        )..where((f) => f.space.equalsExp(f.id))).get())
+          f.id: f.pays,
+        for (final p in await (db.select(
+          db.profiles,
+        )..where((p) => p.space.equalsExp(p.id))).get())
+          p.id: p.pays,
+      },
     );
   });
   return db
@@ -257,7 +299,7 @@ Stream<Tree> _watchTree(Db db, int? since) {
           db.tasks, db.taskParents, db.listEntries, db.targets, db.reminders, //
           db.metrics, db.entries, db.entryValues, db.yields, db.accounts,
           db.taskLists, db.profiles, db.tags, db.taggings,
-          db.breaks,
+          db.breaks, db.people, db.involvements, db.folders,
         },
       )
       .watch()
@@ -310,8 +352,9 @@ WHERE e.task_id IN ($_loaded) AND e.deleted = 0
 GROUP BY e.task_id''';
 
 final treeProvider = Provider(
-  (ref) =>
-      (ref.watch(rowsProvider).value ?? Tree()).on(ref.watch(todayProvider)),
+  (ref) => (ref.watch(rowsProvider).value ?? Tree())
+      .on(ref.watch(todayProvider))
+      .as(ref.watch(rolesProvider)),
 );
 
 /// The profile this device shows. The others keep their own.

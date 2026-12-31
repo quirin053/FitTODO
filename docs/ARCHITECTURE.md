@@ -46,6 +46,11 @@ Stand: 29.12.2026. Freigegeben mit deinen Änderungen. Feature-IDs verweisen auf
 | Vergleich | Zwei Werte gegeneinander, je Zeitraum ein Punkt | `Pairing`, `Point`, `Relation` |
 | Kennzahl | Was die Task-Statistik zählt | `TaskFigure`, `TaskStats` |
 | Abfrage in SQL | Gespeicherter Text, der nur liest | `SavedQuery` |
+| Geteilter Bereich | Ordner mit Listen oder Profil, das mehrere Personen teilen. Seine ID ist die des Ordners oder Profils | `Space`, `Spaces`, Spalte `space` |
+| Person | Wer an einem geteilten Bereich teilnimmt, mit beliebig vielen Geräten | `Person`, `Roles.me` |
+| Beteiligung | Was eine Person mit einem Task zu tun hat: zugewiesen, erledigt, getrackte Zeit | `Involvement` |
+| Platzhalter-Konto | Währung oder Skill eines geteilten Ordners, dem jede Person ein eigenes Konto zuordnet | `Account.standIn`, `Tree.purseOf` |
+| Gemeinsame Kasse | Geteiltes Konto, bei dem die Summe aller zählt | `Account.pooled`, `pursesProvider` |
 | Pack | Datei mit ausgewählten Elementen eines Profils zum Weitergeben | `Pack` |
 
 ## 2. Datenmodell
@@ -137,6 +142,11 @@ erDiagram
 | `places`, `place_triggers` | Orte und was an ihnen passiert. `template_id` ist ein Template, das ausgelöst wird, oder ein Task, der erinnert. Mit `pass_on` löst das Template nicht aus, sondern gibt den Ort an seine Tasks weiter |
 | `tags`, `taggings` | Name und Farbe, dazu wer welches Tag trägt. Die ID `<Träger>:<Tag>` verhindert doppelte |
 | `folders` | Ordner für genau eine Art: Listen, Activities, Rewards oder Skills. Die Elemente verweisen mit `folder_id` darauf |
+| `people` | Name und Farbe einer Person in einem geteilten Bereich, `left_at` = wann sie ihn verlassen hat. Die ID folgt aus Bereich und Name, deshalb sind gleiche Namen dieselbe Person |
+| `involvements` | Die ID ist `<Task>:<Person>`. `assigned` = zugewiesen, `done_at` = wann erledigt, `seconds` = getrackte Zeit, falls die Person sie zeigt |
+| `shared_bookings`, `shared_purchases` | Buchungen auf geteilten Konten und Käufe geteilter Rewards, je Person veröffentlicht |
+| Spalte `space` | An allem, was sich teilen lässt: leer = privat, `<ID>` = in diesem Bereich, `-<ID>` = verlassen und als Kopie behalten |
+| Nur lokal: `space_outbox` | Änderungen, die noch in einen geteilten Ordner müssen |
 | Nur lokal: `versions` | Ersetzte Werte von Tasks und dem, was an ihnen hängt, mit ihrem Zeitstempel (Verlauf) |
 | Nur lokal: `locals`, `outbox`, `imported`, `logs` | Geräte-ID und Ordner, noch nicht geschriebene Änderungen, gelesene Dateien, Diagnose, Zugangsschlüssel der Verbindungen |
 
@@ -339,6 +349,15 @@ Syncthing überträgt nur Dateien. Die App sorgt dafür, dass nie zwei Geräte d
 | Sitzung auf dem Handy gestartet, am PC beendet | Sitzungen werden synchronisiert. Der Eintrag übernimmt die ID der Sitzung, doppeltes Speichern ergibt einen Eintrag |
 | Zwei Tasks werden gegenseitig zum Elternteil | Der Kreis wird beim Lesen auf allen Geräten gleich aufgetrennt |
 
+**Geteilte Bereiche.** Jeder hat einen eigenen Syncthing-Ordner im selben Format, neben dem privaten Sync-Ordner. Der private gleicht alles zwischen den eigenen Geräten ab, auch das Geteilte. Den geteilten Ordner braucht deshalb nur ein eigenes Gerät.
+
+- **Was hinausgeht,** steht als Liste von Tabellen und Feldern in `spaces.dart`. Nur sie werden geschrieben und gelesen. Ein neues Feld muss dort eingetragen werden, sonst bleibt es privat. Buchungen, Einstellungen, Activities und Einträge fehlen darin, sind also auch für ein manipuliertes Gerät nicht erreichbar.
+- **Wohin etwas gehört,** bestimmt der Ort: Alles in einem geteilten Ordner oder Profil bekommt bei jedem Schreiben dessen `space`, samt Subtasks und Vorlagen. Währungen, Skills und Rewards bleiben in einem Profil privat, bis jemand sie freigibt.
+- **Was im Bereich fehlt,** etwa weil es verschoben wurde, wird für die anderen gelöscht und behält beim Besitzer alles.
+- **Vorgehende Uhren.** Dateien mit Zeitstempeln mehr als einen Tag in der Zukunft bleiben liegen, die App nennt das Gerät. Sonst zöge die fremde Uhr die eigene mit.
+- **Formatnummer.** Ein geteilter Ordner hat eine eigene. Nur Änderungen an geteilten Feldern verlangen ein Update bei allen.
+- **Belohnungen** bucht jede Person auf ihren eigenen Geräten, mit festen IDs und daher nur einmal. Buchungen auf geteilten Konten werden zusätzlich als `shared_bookings` veröffentlicht. Fremde stehen nie in `bookings`, sonst stiegen dadurch eigene Level. War ein Konto vorher privat, geht das Alte nur als eine Summe hinaus.
+
 **Android.** Die App greift direkt auf den Ordner zu (Berechtigung „Zugriff auf alle Dateien“). Bei geschlossener App liest sie ihn etwa alle 15 Minuten. Im Energiesparen fasst Android solche Läufe zusammen, dann dauert es länger. Ein Task vom PC sollte deshalb nicht erst Minuten vor seiner Erinnerung entstehen.
 
 **Backup.** Eine Datei mit dem Gesamtstand im selben Format, von Hand oder regelmäßig in einen Ordner des Geräts. Automatisch gelöscht werden nur eigene, ältere Backups. Beim Wiederherstellen werden ihre Werte als neue Änderungen geschrieben, damit alle Geräte dem folgen. Für Einzelnes sucht `Backup.plan` das Gewählte, alles darin und das, ohne das es nicht auskommt, etwa die Activity eines Ziels.
@@ -424,6 +443,7 @@ flowchart LR
 | Unterschiedliche App-Versionen | Neue Felder nur ergänzen, nie umdeuten |
 | Browser räumt bei wenig Speicher auf | Die App bittet um dauerhaften Speicher, der Ordner hält eine zweite Kopie |
 | Master-Kanal bricht etwas | Funktionierende Flutter-Revision in AGENTS.md festhalten |
+| Geteilter Ordner landet bei Fremden | Zugriff regelt allein Syncthing. Vor dem Teilen nennt die App, wie viele Listen und Tasks sichtbar werden |
 | Syncthing auf Android ist ein Fork mit neuem Betreuer | Das Format hängt nicht an Syncthing, jeder Ordnerabgleich genügt |
 
 ## 10. Leistung nach Jahren

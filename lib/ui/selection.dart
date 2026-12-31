@@ -7,6 +7,7 @@ import '../data/providers.dart';
 import '../data/store.dart';
 import '../data/task_actions.dart';
 import 'common.dart';
+import 'people.dart';
 import 'profiles.dart';
 import 'tags.dart';
 import 'task_menu.dart';
@@ -142,8 +143,14 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
                     () => each((t) => actions.setLists(t, lists)),
                   );
                 }),
+                ...peopleActions(context, ref, tasks, run),
                 SheetAction(Icons.sell_outlined, 'Tags hinzufügen …', () async {
-                  final tags = await pickTags(context, const {});
+                  final spaces = {for (final t in tasks) t.space};
+                  final tags = await pickTags(
+                    context,
+                    const {},
+                    space: spaces.length == 1 ? spaces.single : null,
+                  );
                   if (tags == null || tags.isEmpty) return;
                   await run(
                     'Tags ergänzt',

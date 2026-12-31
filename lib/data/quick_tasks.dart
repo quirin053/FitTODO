@@ -50,6 +50,14 @@ final namesIn = Provider.family<Names, String>((ref, profile) {
         if (a.kind == AccountKind.currency) a.id: a.name,
     },
     tags: {for (final t in tree.tags.values) t.id: t.name},
+    people: {
+      if (_spacesIn(tree) case final spaces when spaces.isNotEmpty) ...{
+        'ich': 'ich',
+        for (final p in tree.people.values)
+          if (spaces.contains(p.space) && p.leftAt == null)
+            p.name.toLowerCase(): p.name,
+      },
+    },
     templates: {for (final t in tree.templates) t.id: t.name},
     skills: {
       for (final a in accounts)
@@ -57,6 +65,13 @@ final namesIn = Provider.family<Names, String>((ref, profile) {
     },
   );
 });
+
+/// Shared folders and profiles that can be seen in the profile of [tree].
+Set<String> _spacesIn(Tree tree) => {
+  for (final l in tree.lists)
+    if (tree.pays.containsKey(l.space)) l.space!,
+  if (tree.pays.containsKey(tree.profile)) tree.profile!,
+};
 
 final namesProvider = Provider(
   (ref) => ref.watch(namesIn(ref.watch(profileProvider))),
@@ -110,6 +125,22 @@ extension QuickTasks on TaskActions {
             toTemplate: repeats,
           );
     final root = copy.firstOrNull as TasksCompanion? ?? const TasksCompanion();
+    // Where it gets into decides who is meant.
+    final space = tree.pays.containsKey(profile)
+        ? profile
+        : tree.byId[q.parentId]?.space ??
+              here.lists
+                  .where((l) => l.id == (q.listId ?? listId))
+                  .firstOrNull
+                  ?.space;
+    final people = {
+      for (final p in tree.people.values)
+        if (p.space == space &&
+            p.leftAt == null &&
+            (q.people.contains(p.name.toLowerCase()) ||
+                q.people.contains('ich') && p.id == tree.roles.me(space)))
+          p.id,
+    };
     final from = [
       if (template != null)
         for (final e in tree.entriesOf(template))
@@ -166,6 +197,8 @@ extension QuickTasks on TaskActions {
         for (final MapEntry(:key, :value) in q.rewards.entries)
           Ledger.gives(id, key, amount: value ?? 0),
         for (final t in q.tags) TaskActions.tag(id, t),
+        for (final p in people)
+          TaskActions.involve(id, p, assigned: const Value(true)),
       ],
     );
   }

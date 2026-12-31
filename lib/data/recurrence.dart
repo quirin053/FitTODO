@@ -42,11 +42,59 @@ class Recurrence {
         _again = false;
         final tree = ref.read(treeProvider);
         for (final t in tree.templates) {
+          if (t.space != null) await _complete(tree, t);
           if (t.rrule != null) await _advance(tree, t);
         }
       }
     } finally {
       _running = false;
+    }
+  }
+
+  /// Somebody else's device may have been the first to create an instance of a
+  /// shared [template]. It does not know what the user has attached to it.
+  Future<void> _complete(Tree tree, Task template) async {
+    final db = store.db;
+    for (final x in tree.tasks) {
+      if (x.templateId != template.id || x.status != Status.open) continue;
+      final occurrence = x.occurrence;
+      if (occurrence == null || x.id != _instanceId(template, occurrence)) {
+        continue;
+      }
+      final known = await (db.select(
+        db.triggers,
+      )..where((r) => r.taskId.equals(x.id))).get();
+      if (known.isNotEmpty) continue;
+      bool own(String? space) => space != template.space;
+      final lists = {for (final l in tree.lists) l.id: l.space};
+      final rows = [
+        for (final row in _rows(tree, template, occurrence, x.since))
+          if (switch (row) {
+            RemindersCompanion() || TargetsCompanion() => true,
+            ListEntriesCompanion() => own(lists[row.listId.value]),
+            YieldsCompanion() => own(tree.accounts[row.account.value]?.space),
+            TaggingsCompanion() => own(tree.tags[row.tagId.value]?.space),
+            _ => false,
+          })
+            row,
+      ];
+      await store.write(auto: true, at: x.since, [
+        ...rows,
+        ...await copyPlaces(
+          db,
+          tree,
+          template,
+          idOf: (t) => idIn(template, occurrence, t),
+        ),
+        TriggersCompanion(
+          id: Value('${x.id}:${store.clock.device}'),
+          templateId: Value(template.id),
+          taskId: Value(x.id),
+          at: Value(DateTime.now().millisecondsSinceEpoch),
+          source: const Value(Source.schedule),
+          device: Value(store.clock.device),
+        ),
+      ]);
     }
   }
 
@@ -279,12 +327,14 @@ class Recurrence {
     'reminders': 'task_id',
     'yields': 'owner',
     'taggings': 'owner',
+    'involvements': 'task_id',
     'place_triggers': 'template_id',
   };
 
   /// These belong to the instance alone.
   static const _own = {
     'sort', 'since', 'status', 'closed_at', 'parent_id', 'snoozed', //
+    'done_at', 'seconds', 'space',
   };
 
   /// What the open instances of [template] still have from an older version of
@@ -473,7 +523,7 @@ final streakProvider = StreamProvider.autoDispose.family<Streak, String>((
   final template = tree.byId[templateId];
   final rests = template?.rrule == null
       ? const <Rest>[]
-      : tree.restsFor(template!);
+      : tree.excusesFor(template!);
   bool excused(Task t) {
     final day = t.occurrence;
     if (rests.isEmpty || day == null || timePart(day) != null) return false;

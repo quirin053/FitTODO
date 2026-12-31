@@ -20,10 +20,14 @@ class Names {
     this.tags = const {},
     this.answers = const {},
     this.templates = const {},
+    this.people = const {},
   });
 
   final Map<String, String> lists, tasks, activities, currencies, skills, tags;
   final Map<String, String> templates;
+
+  /// Several spaces can have a person of the same name, so that is the key.
+  final Map<String, String> people;
 
   /// By activity id.
   final Map<String, List<Quantity>> quantities;
@@ -86,7 +90,7 @@ List<String> taskLines(String text) {
 /// `@morgen 18:00` planned, `!fr` due, `p1` priority, `#Liste` list or tag,
 /// `*mo,mi` or `*3t` repeats, `*3t!` repeats after completion,
 /// `>Projekt` parent, `~30min` duration, `+20xp`, `+5 Münzen` or `+Fitness`
-/// reward, `30min 5km` targets next to the name of an activity, `/Lidl` takes
+/// reward, `&Anna` for whom, `30min 5km` targets next to the name of an activity, `/Lidl` takes
 /// everything else from a template.
 /// Everything that is not recognised stays in the title.
 class QuickAdd {
@@ -107,6 +111,9 @@ class QuickAdd {
   final rewards = <String, double?>{};
 
   final tags = <String>{};
+
+  /// Keys in [Names.people].
+  final people = <String>{};
 
   /// Per metric of the activity, in the base unit.
   final targets = <String, double>{};
@@ -141,7 +148,7 @@ class QuickAdd {
       apply.add(set);
     }
 
-    final words = RegExp(r'(?<=^|\s)([@!#*>+~/]\S+|[pP][123])(?=\s|$)')
+    final words = RegExp(r'(?<=^|\s)([@!#*>+~/&]\S+|[pP][123])(?=\s|$)')
         .allMatches(text)
         .toList();
 
@@ -192,6 +199,13 @@ class QuickAdd {
             final end = w.start + 1 + tag.length;
             add('tag:${tag.id}', w.start, end, 'Tag: ${tag.name}', (q) {
               q.tags.add(tag.id);
+            });
+          }
+        case '&':
+          if (_nameAt(after, names.people) case final p?) {
+            final end = w.start + 1 + p.length;
+            add('person:${p.id}', w.start, end, 'Für ${p.name}', (q) {
+              q.people.add(p.id);
             });
           }
         case '/':
@@ -455,6 +469,7 @@ List<String> suggest(String text, Names names) {
     '#' => from({...names.lists.values, ...names.tags.values}),
     '>' => from(names.tasks.values),
     '/' => from(names.templates.values),
+    '&' => from(names.people.values),
     '@' || '!' => from(const [
       'heute', 'morgen', 'übermorgen', 'mo', 'di', 'mi', 'do', 'fr', 'sa', //
       'so', '1w', '2w',

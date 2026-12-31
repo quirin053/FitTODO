@@ -22,12 +22,14 @@ import '../data/export.dart';
 import '../data/importer.dart';
 import '../data/ledger.dart';
 import '../data/levels.dart';
+import '../data/news.dart';
 import '../data/places.dart';
 import '../data/prompts.dart';
 import '../data/providers.dart';
 import '../data/quick_tasks.dart';
 import '../data/recurrence.dart';
 import '../data/routines.dart';
+import '../data/sharing.dart';
 import '../data/store.dart';
 import '../data/sync.dart';
 import '../data/task_actions.dart';
@@ -124,6 +126,7 @@ Future<void> runCommand(String command) async {
       storeProvider.overrideWithValue(store),
       notificationsProvider.overrideWithValue(notifications),
       connectorsProvider.overrideWithValue(allConnectors(store)),
+      announcer.overrideWith(announce),
     ],
   );
   try {
@@ -137,6 +140,28 @@ Future<void> runCommand(String command) async {
   }
 }
 
+/// Shows what others did in shared folders and profiles.
+Future<void> Function() announce(Ref ref) => () async {
+  final desk = ref.read(newsroom);
+  for (final n in await desk.read()) {
+    await ref
+        .read(notificationsProvider)
+        ?.post(
+          Note(
+            'news:${n.task?.id ?? n.space}',
+            Channel.people,
+            n.title,
+            body: desk.describe(n),
+            payload: n.task == null ? '' : 'task:${n.task!.id}',
+            actions: {
+              if (n.task case final t? when t.status == Status.open)
+                'done:${t.id}': 'Erledigt',
+            },
+          ),
+        );
+  }
+};
+
 /// Everything the open app does on its own as soon as data changes.
 Future<void> runAlone(ProviderContainer c, String command) async {
   final store = c.read(storeProvider);
@@ -146,8 +171,10 @@ Future<void> runAlone(ProviderContainer c, String command) async {
     await reload(c);
     await c.read(recurrence).run();
     await reload(c);
+    await c.read(ledgerProvider).settleShared();
     await c.read(ledgerProvider).settleGoals();
     await c.read(levelLedger).settle();
+    await c.read(ledgerProvider).publish();
     await c.read(publisher).run();
   }
 
@@ -160,6 +187,17 @@ Future<void> runAlone(ProviderContainer c, String command) async {
   await autoBackup(store);
   await autoExport(store);
 
+  // What comes from other people goes on to the own devices below.
+  final (shared, errors) = await syncSpaces(store);
+  for (final e in errors.values) {
+    await store.log(e);
+  }
+  if (shared > 0) {
+    await reload(c);
+    await c.read(announcer)();
+    await follow();
+  }
+
   final folder = await store.local('syncDir');
   if (folder == null) return;
   try {
@@ -168,6 +206,7 @@ Future<void> runAlone(ProviderContainer c, String command) async {
     final added = await c.read(inbox).take(folder);
     if (files + added > 0) await follow();
     if (added > 0) await sync.push();
+    if (files + added > 0) await syncSpaces(store);
     await store.log('Abgeglichen ($command)');
   } on FileSystemException {
     await store.log('Kein Zugriff auf den Sync-Ordner');

@@ -9,12 +9,17 @@ import '../core/period.dart';
 import '../core/units.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
+import '../data/sharing.dart';
 import '../data/task_stats.dart';
 import 'history.dart';
+import 'space_stats_page.dart';
 import 'task_tile.dart';
 
-/// The tasks of one list or with one tag, null for those without.
-typedef _Only = ({bool tag, String? id});
+/// The tasks of one list, with one tag or of one person, null for those
+/// without.
+typedef _Only = ({_Group group, String? id});
+
+enum _Group { list, tag, person }
 
 /// What was done, missed and put off, and how good the plans were.
 class TaskStatsView extends ConsumerStatefulWidget {
@@ -31,6 +36,10 @@ class _TaskStatsViewState extends ConsumerState<TaskStatsView> {
   var _figure = TaskFigure.done;
   int _ago = 0;
   _Only? _only;
+
+  /// A shared folder or profile, or empty for everything. Null for what is not
+  /// up to others.
+  String? _space;
 
   String _write(TaskStats stats, TaskFigure f, List<Task> tasks) =>
       switch ((f, stats.value(f, tasks))) {
@@ -72,14 +81,30 @@ class _TaskStatsViewState extends ConsumerState<TaskStatsView> {
         _period.shift(present, -page * _count - i),
     ];
     final chosen = _period.shift(present, -_ago);
+    final spaces = ref.watch(spacesProvider);
+    // It may have been left in the meantime.
+    final space = _space == '' || spaces.containsKey(_space) ? _space : null;
+    List<Task> every(TaskFigure f, String start) => [
+      for (final t in stats.of(f, _period, start))
+        if (switch (space) {
+          null => stats.tree.isMine(t),
+          '' => true,
+          final id => t.space == id,
+        })
+          t,
+    ];
     List<Task> some(TaskFigure f, String start) {
-      final all = stats.of(f, _period, start), only = _only;
+      final all = every(f, start), only = _only;
       if (only == null) return all;
-      return (only.tag ? stats.byTag(all) : stats.byList(all))[only.id] ??
-          const [];
+      final groups = switch (only.group) {
+        _Group.list => stats.byList(all),
+        _Group.tag => stats.byTag(all),
+        _Group.person => stats.byPerson(all),
+      };
+      return groups[only.id] ?? const [];
     }
 
-    final all = stats.of(_figure, _period, chosen);
+    final all = every(_figure, chosen);
     final inside = some(_figure, chosen);
     final isRate = _figure == TaskFigure.onTime || _figure == TaskFigure.effort;
     String write(double v) => switch (_figure) {
@@ -94,7 +119,8 @@ class _TaskStatsViewState extends ConsumerState<TaskStatsView> {
       String title,
       Map<String?, List<Task>> groups,
       String? Function(String?) name, {
-      required bool tag,
+      required _Group group,
+      Color? Function(String?)? color,
     }) {
       final rows = [
         for (final MapEntry(key: id, value: tasks) in groups.entries)
@@ -125,10 +151,10 @@ class _TaskStatsViewState extends ConsumerState<TaskStatsView> {
                     _write(stats, _figure, r.tasks),
                   ].where((s) => s.isNotEmpty).join(' · '),
                   most == 0 ? 0 : r.value / most,
-                  color: theme.colorScheme.primary,
-                  selected: _only == (tag: tag, id: r.id),
+                  color: color?.call(r.id) ?? theme.colorScheme.primary,
+                  selected: _only == (group: group, id: r.id),
                   onTap: () => setState(() {
-                    final next = (tag: tag, id: r.id);
+                    final next = (group: group, id: r.id);
                     _only = _only == next ? null : next;
                   }),
                 ),
@@ -139,9 +165,12 @@ class _TaskStatsViewState extends ConsumerState<TaskStatsView> {
     }
 
     final lists = {for (final l in stats.tree.lists) l.id: l.name};
-    String nameOf(_Only o) => o.tag
-        ? stats.tree.tags[o.id]?.name ?? 'Ohne Tags'
-        : lists[o.id] ?? 'Ohne Liste';
+    final people = stats.tree.people;
+    String nameOf(_Only o) => switch (o.group) {
+      _Group.tag => stats.tree.tags[o.id]?.name ?? 'Ohne Tags',
+      _Group.list => lists[o.id] ?? 'Ohne Liste',
+      _Group.person => people[o.id]?.name ?? 'Ohne Person',
+    };
     final unique = {for (final t in inside) t.id: t}.values.toList()
       ..sort((a, b) => (b.closedAt ?? 0).compareTo(a.closedAt ?? 0));
     final times = <String, int>{};
@@ -153,6 +182,28 @@ class _TaskStatsViewState extends ConsumerState<TaskStatsView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
+        if (spaces.isNotEmpty)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              spacing: 8,
+              children: [
+                for (final (id, name) in [
+                  (null, 'Meine'),
+                  ('', 'Alle'),
+                  for (final s in spaces.values) (s.id, s.name),
+                ])
+                  ChoiceChip(
+                    label: Text(name),
+                    selected: space == id,
+                    onSelected: (_) => setState(() {
+                      _space = id;
+                      _only = null;
+                    }),
+                  ),
+              ],
+            ),
+          ),
         SegmentedButton<Period>(
           showSelectedIcon: false,
           segments: [
@@ -248,14 +299,34 @@ class _TaskStatsViewState extends ConsumerState<TaskStatsView> {
           'Nach Listen',
           stats.byList(all),
           (id) => lists[id] ?? 'Ohne Liste',
-          tag: false,
+          group: _Group.list,
         ),
         parts(
           'Nach Tags',
           stats.byTag(all),
           (id) => stats.tree.tags[id]?.name ?? 'Ohne Tags',
-          tag: true,
+          group: _Group.tag,
         ),
+        if (space != null)
+          parts(
+            'Nach Personen',
+            stats.byPerson(all),
+            (id) => people[id]?.name ?? 'Ohne Person',
+            group: _Group.person,
+            color: (id) => switch (people[id]) {
+              final p? => Color(p.color),
+              _ => null,
+            },
+          ),
+        if (space != null && space != '')
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.group_outlined),
+              title: const Text('Statistik je Person'),
+              subtitle: const Text('Wer was übernimmt, mit Verlauf'),
+              onTap: () => openSpaceStats(context, space),
+            ),
+          ),
         if (unique.isNotEmpty)
           Card(
             child: Column(

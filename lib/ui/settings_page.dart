@@ -21,6 +21,7 @@ import '../data/ledger.dart';
 import '../data/levels.dart';
 import '../data/providers.dart';
 import '../data/routines.dart';
+import '../data/sharing.dart';
 import '../data/store.dart';
 import '../data/sync.dart';
 import '../data/sync_runner.dart';
@@ -40,6 +41,7 @@ import 'packs_page.dart';
 import 'places.dart';
 import 'profiles.dart';
 import 'rewards_page.dart';
+import 'sharing.dart';
 import 'task_menu.dart';
 import 'templates_page.dart';
 import 'training_page.dart';
@@ -71,6 +73,8 @@ class SettingsPage extends ConsumerWidget {
             children: [
               const SectionTitle('Abgleich'),
               const _SyncCard(),
+              const SizedBox(height: 8),
+              const SpacesCard(),
               const SectionTitle('Daten'),
               Card(
                 child: Column(
@@ -551,15 +555,37 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
     return showMessage(context, 'Die Datei ist beschädigt oder kein Backup');
   }
   final count = lines.length;
+  final sharing = ref.read(spacesProvider).isNotEmpty;
+  var shared = false;
   final sure = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: const Text('Backup einspielen?'),
-      content: Text(
-        count == 0
-            ? 'Das Backup ist leer. Alle Geräte verlieren ihre Daten.'
-            : 'Alle Geräte erhalten den Stand aus dem Backup mit $count '
-                  'Datensätzen. Spätere Änderungen gehen verloren.',
+      content: StatefulBuilder(
+        builder: (context, setState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              count == 0
+                  ? 'Das Backup ist leer. Alle Geräte verlieren ihre Daten.'
+                  : 'Alle Geräte erhalten den Stand aus dem Backup mit $count '
+                        'Datensätzen. Spätere Änderungen gehen verloren.',
+            ),
+            if (sharing)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Auch Geteiltes zurücksetzen'),
+                subtitle: Text(
+                  shared
+                      ? 'Alle Personen verlieren, was sie seitdem geändert '
+                            'haben'
+                      : 'Geteilte Ordner und Profile bleiben, wie sie sind',
+                ),
+                value: shared,
+                onChanged: (on) => setState(() => shared = on),
+              ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -575,7 +601,7 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
   );
   if (sure != true) return;
   try {
-    final change = await ref.read(storeProvider).restore(lines);
+    final change = await ref.read(storeProvider).restore(lines, shared: shared);
     if (context.mounted) showUndo(context, 'Backup eingespielt', change);
   } on NewerVersionException {
     if (context.mounted) {

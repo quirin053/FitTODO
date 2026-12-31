@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +9,7 @@ import '../core/units.dart';
 import 'db.dart';
 import 'goals.dart';
 import 'providers.dart';
+import 'roles.dart';
 import 'store.dart';
 import 'task_actions.dart';
 import 'tracking.dart';
@@ -29,6 +32,45 @@ final balancesProvider = StreamProvider((ref) {
       .map(Map.fromEntries);
 });
 
+/// What others have on the accounts of a shared profile, by account and
+/// person.
+final othersProvider = StreamProvider((ref) {
+  final db = ref.watch(storeProvider).db, roles = ref.watch(rolesProvider);
+  return db
+      .customSelect(
+        'SELECT account, person_id, SUM(amount) amount FROM shared_bookings '
+        'WHERE deleted = 0 GROUP BY account, person_id',
+        readsFrom: {db.sharedBookings},
+      )
+      .watch()
+      .map((rows) {
+        final result = <String, Map<String, double>>{};
+        for (final r in rows) {
+          final person = r.read<String>('person_id');
+          if (roles.isMe(person)) continue;
+          (result[r.read<String>('account')] ??= {})[person] = r.read('amount');
+        }
+        return result;
+      });
+});
+
+/// What each account has to offer: the own balance, or that of all together
+/// where they keep one purse.
+final pursesProvider = Provider((ref) {
+  final own = ref.watch(balancesProvider).value ?? const <String, double>{};
+  final others = ref.watch(othersProvider).value ?? const {};
+  final tree = ref.watch(treeProvider);
+  return {
+    ...own,
+    for (final a in tree.purses)
+      if (a.pooled && tree.pays.containsKey(a.space))
+        a.id: [
+          own[a.id] ?? 0.0,
+          ...?others[a.id]?.values,
+        ].reduce((a, b) => a + b),
+  };
+});
+
 /// Experience for the second level and how much each further one takes.
 typedef Curve = ({double base, double factor});
 
@@ -41,21 +83,20 @@ final curveProvider = Provider(
   (ref) => curveOf(ref.watch(settingsProvider).value ?? const {}),
 );
 
-final _levelProvider = Provider.family<Level, double>((ref, xp) {
+final levelProvider = Provider.family<Level, double>((ref, xp) {
   final curve = ref.watch(curveProvider);
   return levelOf(xp, curve.base, curve.factor);
 });
 
 final skillLevelProvider = Provider.family<Level, String>(
-  (ref, id) =>
-      ref.watch(_levelProvider(ref.watch(balancesProvider).value?[id] ?? 0)),
+  (ref, id) => ref.watch(levelProvider(ref.watch(pursesProvider)[id] ?? 0)),
 );
 
 /// Level of the character: all experience of the present profile together.
 final totalLevelProvider = Provider<Level>((ref) {
   final balances = ref.watch(balancesProvider).value ?? const {};
   return ref.watch(
-    _levelProvider(experienceIn(ref.watch(hereProvider), balances)),
+    levelProvider(experienceIn(ref.watch(hereProvider), balances)),
   );
 });
 
@@ -84,7 +125,8 @@ class Offer {
   /// By account.
   final Map<String, Pricing> prices;
 
-  /// Times of all purchases. Gifts are none.
+  /// Times of all purchases, also those of others if they pay from the same
+  /// purse. Gifts are none.
   final List<int> sold;
   final int _now;
 
@@ -104,7 +146,9 @@ final shopRowsProvider = StreamProvider((ref) {
   return db
       .customSelect(
         "SELECT 'shop'",
-        readsFrom: {db.rewards, db.prices, db.purchases},
+        readsFrom: {
+          db.rewards, db.prices, db.purchases, db.sharedPurchases, //
+        },
       )
       .watch()
       .asyncMap(
@@ -118,6 +162,9 @@ final shopRowsProvider = StreamProvider((ref) {
             )..where((p) => p.deleted.not())).get(),
             purchases: await (db.select(
               db.purchases,
+            )..where((p) => p.deleted.not())).get(),
+            shared: await (db.select(
+              db.sharedPurchases,
             )..where((p) => p.deleted.not())).get(),
           ),
         ),
@@ -138,6 +185,12 @@ final offersProvider = Provider((ref) {
   ref.watch(todayProvider); // prices cool down
   final tree = ref.watch(hereProvider);
   final now = DateTime.now().millisecondsSinceEpoch;
+  bool pooled(Reward r) => rows.prices.any(
+    (p) =>
+        p.rewardId == r.id &&
+        p.amount > 0 &&
+        (tree.accounts[p.account]?.pooled ?? false),
+  );
   return [
     for (final r in rows.rewards)
       if (!r.deleted && tree.shows(r.profiles))
@@ -156,6 +209,9 @@ final offersProvider = Provider((ref) {
           [
             for (final p in rows.purchases)
               if (p.rewardId == r.id && !p.isGift) p.at,
+            if (pooled(r))
+              for (final p in rows.shared)
+                if (p.rewardId == r.id && !tree.roles.isMe(p.personId)) p.at,
           ],
           now,
         ),
@@ -201,6 +257,32 @@ final journalProvider = StreamProvider.autoDispose
                   amount: r.read<double>('amount'),
                   collected: r.read<bool>('collected'),
                 ),
+            ],
+          );
+    });
+
+/// What others booked last on a shared account.
+final othersJournalProvider = StreamProvider.autoDispose
+    .family<
+      List<({String person, int at, String note, double amount})>,
+      String
+    >((ref, account) {
+      final db = ref.watch(storeProvider).db, roles = ref.watch(rolesProvider);
+      return (db.select(db.sharedBookings)
+            ..where((b) => b.account.equals(account) & b.deleted.not())
+            ..orderBy([(b) => OrderingTerm.desc(b.at)])
+            ..limit(200))
+          .watch()
+          .map(
+            (rows) => [
+              for (final b in rows)
+                if (!roles.isMe(b.personId))
+                  (
+                    person: b.personId,
+                    at: b.at,
+                    note: b.note,
+                    amount: b.amount,
+                  ),
             ],
           );
     });
@@ -267,34 +349,116 @@ class Ledger {
 
   /// Gains for closing [t]. The ids are fixed, so closing it on two devices
   /// books once.
-  List<BookingsCompanion> ofTask(Task t) => [
-    for (final MapEntry(:key, :value) in _gains(
-      t.id,
-      t.fullXp,
-      tree.profileOf(t),
-      tags: tree.tagsOf(t),
-    ).entries)
-      _book(t.id, key, value, at: now, note: t.title),
-  ];
+  List<BookingsCompanion> ofTask(Task t, {int? at, Tree? within}) {
+    final tree = within ?? this.tree;
+    return [
+      for (final MapEntry(:key, :value) in _gains(
+        t.id,
+        t.fullXp,
+        tree.profileOf(t),
+        tags: tree.tagsOf(t),
+        skill: tree.purseOf(tree.roles.skill(t.space) ?? ''),
+        within: tree,
+      ).entries)
+        _book(t.id, key, value, at: at ?? now, note: t.title),
+    ];
+  }
+
+  /// Books what shared tasks bring to the user once anybody has closed them,
+  /// and takes it back if somebody opens them again or says that it was not
+  /// the user. [late] are tasks that arrived so long after they were closed
+  /// that they are not loaded.
+  Future<void> settleShared([Set<String> late = const {}]) async {
+    var tree = this.tree;
+    if (late.any((id) => !tree.byId.containsKey(id))) {
+      tree = (await watchWholeTree(store.db).first).as(tree.roles);
+    }
+    final tasks = [
+      for (final id in {
+        for (final t in this.tree.tasks)
+          if (t.space != null) t.id,
+        ...late,
+      })
+        if (tree.byId[id] case final t?)
+          if (t.space case final space?
+              when !t.isTemplate &&
+                  tree.meIn(t) != null &&
+                  tree.roles.since(space) != null)
+            t,
+    ];
+    if (tasks.isEmpty) return;
+    final ids = Variable(jsonEncode([for (final t in tasks) t.id]));
+    final booked = {
+      for (final r
+          in await store.db
+              .customSelect(
+                'SELECT DISTINCT source FROM bookings WHERE deleted = 0 '
+                'AND source IN (SELECT value FROM json_each(?))',
+                variables: [ids],
+              )
+              .get())
+        r.read<String>('source'),
+    };
+    final rows = <Insertable>[];
+    for (final t in tasks) {
+      final paid = booked.contains(t.id), done = t.status == Status.done;
+      // What the user did alone before that stays as it was.
+      if (done && t.closedAt! < tree.roles.since(t.space!)!) continue;
+      final earned = done && tree.earns(t, tree.doersOf(t));
+      if (earned && !paid) {
+        rows.addAll(ofTask(t, at: t.closedAt, within: tree));
+      } else if (paid && !earned) {
+        rows.addAll(await revoke([t.id]));
+      }
+    }
+    if (rows.isNotEmpty) await store.write(auto: true, rows);
+    await _showTime(tasks);
+  }
+
+  /// Tells the others how much time the user has spent on shared tasks, where
+  /// that is wanted.
+  Future<void> _showTime(List<Task> tasks) async {
+    final tree = this.tree, rows = <Insertable>[];
+    for (final t in tasks) {
+      final me = tree.meIn(t)!;
+      final told = tree
+          .involvedIn(t)
+          .where((i) => i.personId == me)
+          .firstOrNull
+          ?.seconds;
+      final spent = tree.roles.showsTime(t.space!)
+          ? tree.spent[t.id]?.round()
+          : null;
+      if (told == spent || told == null && (spent ?? 0) == 0) continue;
+      rows.add(TaskActions.involve(t.id, me).copyWith(seconds: Value(spent)));
+    }
+    if (rows.isNotEmpty) await store.write(auto: true, rows);
+  }
 
   /// What [owner] brings per account. Its skills share the [xp], without any
-  /// those of its [tags] do.
+  /// those of its [tags] do, or [skill].
   Map<String, double> _gains(
     String owner,
     double xp,
     String profile, {
     Iterable<String> tags = const [],
+    String? skill,
+    Tree? within,
   }) {
+    final tree = within ?? this.tree;
     final gains = <String, double>{};
-    final skills = <String>[];
+    final skills = <String>{};
     for (final y in tree.yieldsOf(owner)) {
-      if (tree.accounts[y.account]!.kind == AccountKind.skill) {
-        skills.add(y.account);
+      final account = tree.purseOf(y.account);
+      if (account == null) continue;
+      if (tree.accounts[account]!.kind == AccountKind.skill) {
+        skills.add(account);
       } else {
-        gains[y.account] = y.amount;
+        gains[account] = (gains[account] ?? 0) + y.amount;
       }
     }
     if (skills.isEmpty) skills.addAll(tree.skillsOf(tags));
+    if (skills.isEmpty && skill != null) skills.add(skill);
     if (skills.isEmpty) skills.add(generalXp(profile));
     for (final s in skills) {
       gains[s] = xp / skills.length;
@@ -452,7 +616,7 @@ class Ledger {
   /// Corrects a balance by hand. Only the difference is booked, so what other
   /// devices earn meanwhile still counts.
   Future<Change> correct(String account, double balance) {
-    final old = ref.read(balancesProvider).value?[account] ?? 0;
+    final old = balanceOf(account);
     return store.write([
       if (balance != old)
         _book(
@@ -465,8 +629,70 @@ class Ledger {
     ]);
   }
 
-  double balanceOf(String account) =>
-      ref.read(balancesProvider).value?[account] ?? 0;
+  double balanceOf(String account) => ref.read(pursesProvider)[account] ?? 0;
+
+  /// Tells the others what the user has gained, spent and bought of what is
+  /// shared. For something private they only see the amount.
+  Future<void> publish() async {
+    final db = store.db, roles = ref.read(rolesProvider);
+    final rows = <(String, Json)>[];
+    for (final space in tree.pays.keys) {
+      final me = roles.me(space);
+      if (me == null || !tree.profiles.any((p) => p.id == space)) continue;
+      final accounts = jsonEncode([
+        generalXp(space),
+        for (final a in tree.purses)
+          if (a.space == space) a.id,
+      ]);
+      // What was there before an account was shared goes as one sum.
+      final found = await db
+          .customSelect(
+            '''
+WITH mine AS (
+  SELECT b.id, b.source, b.account, b.amount, b.at, b.note, b.deleted,
+    CAST(s.value AS INTEGER) shared
+  FROM bookings b LEFT JOIN settings s ON s.id = 'shared:' || b.account
+  WHERE b.account IN (SELECT value FROM json_each(?1))
+), wanted AS (
+  SELECT id, account, amount, at, deleted, CASE
+    WHEN EXISTS (SELECT 1 FROM tasks t WHERE t.id = source AND t.space = ?3)
+      OR EXISTS (SELECT 1 FROM purchases p JOIN rewards r ON r.id = p.reward_id
+        WHERE p.id = source AND r.space = ?3) THEN note ELSE '' END note
+  FROM mine WHERE shared IS NULL OR at > shared
+  UNION ALL
+  SELECT 'start:' || account, account, SUM(amount), MAX(shared), 0, ''
+  FROM mine WHERE at <= shared AND deleted = 0 GROUP BY account
+)
+SELECT ?2 || '/' || w.id id, w.account, w.amount, w.at, w.note, w.deleted
+FROM wanted w LEFT JOIN shared_bookings o ON o.id = ?2 || '/' || w.id
+WHERE CASE WHEN o.id IS NULL THEN w.deleted = 0
+  ELSE o.deleted <> w.deleted OR o.amount <> w.amount OR o.note <> w.note
+    OR o.account <> w.account END''',
+            variables: [Variable(accounts), Variable(me), Variable(space)],
+          )
+          .get();
+      rows.addAll([
+        for (final r in found)
+          ('shared_bookings', {...r.data, 'person_id': me}),
+      ]);
+      final bought = await db
+          .customSelect(
+            '''
+SELECT ?1 || '/' || p.id id, p.reward_id, p.at, p.used_at, p.deleted
+FROM purchases p JOIN rewards r ON r.id = p.reward_id AND r.space = ?2
+LEFT JOIN shared_purchases o ON o.id = ?1 || '/' || p.id
+WHERE p.id NOT LIKE '%@%' AND CASE WHEN o.id IS NULL THEN p.deleted = 0
+  ELSE o.deleted <> p.deleted OR o.used_at IS NOT p.used_at END''',
+            variables: [Variable(me), Variable(space)],
+          )
+          .get();
+      rows.addAll([
+        for (final r in bought)
+          ('shared_purchases', {...r.data, 'person_id': me}),
+      ]);
+    }
+    if (rows.isNotEmpty) await store.writeRows(auto: true, rows);
+  }
 
   /// Accounts whose balance is too low for [o], even on credit.
   List<Account> missing(Offer o) {

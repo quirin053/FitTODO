@@ -5,12 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../data/db.dart';
 import '../data/ledger.dart';
 import '../data/providers.dart';
+import '../data/sharing.dart';
 import '../data/task_actions.dart';
 import '../data/tracking.dart';
 import 'common.dart';
 import 'fields.dart';
 import 'icons.dart';
 import 'selection.dart';
+import 'sharing.dart';
 
 /// Shows the present profile and switches it: a tap offers all of them, a long
 /// press takes the next one. Null as long as there is only one.
@@ -202,6 +204,10 @@ class ProfilesPage extends ConsumerWidget {
                       child: const Icon(Icons.delete_outline),
                     ),
                     confirmDismiss: (_) async {
+                      if (ref.read(spacesProvider)[p.id] case final space?) {
+                        endSharing(context, ref, space);
+                        return false;
+                      }
                       final change = await ref
                           .read(taskActions)
                           .deleteProfile(p.id);
@@ -223,6 +229,7 @@ class ProfilesPage extends ConsumerWidget {
                         subtitle: p.id == mainProfile
                             ? const Text('Standardprofil')
                             : null,
+                        trailing: SharedBadge(p.id),
                         onTap: () => open(p.id),
                       ),
                     ),
@@ -262,9 +269,19 @@ class ProfilePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final store = ref.watch(storeProvider), tree = ref.watch(treeProvider);
     final profile = tree.profiles.where((p) => p.id == id).firstOrNull;
-    if (profile == null) return const Scaffold();
+    if (profile == null) {
+      // Left or deleted on a page above this one, or by somebody else.
+      return Scaffold(
+        appBar: AppBar(),
+        body: const EmptyHint(
+          Icons.group_off_outlined,
+          'Dieses Profil gibt es nicht mehr',
+        ),
+      );
+    }
     final activities = ref.watch(activitiesProvider).value ?? <Activity>[];
     final rewards = ref.watch(rewardsProvider);
+    final shared = ref.watch(spacesProvider).containsKey(id);
 
     List<Widget> section(
       String title,
@@ -340,6 +357,31 @@ class ProfilePage extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 16),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.group_outlined),
+                  title: Text(shared ? 'Geteilt' : 'Teilen …'),
+                  subtitle: Text(
+                    id == mainProfile
+                        ? 'Das Standardprofil bleibt privat. Lege ein weiteres '
+                              'an und verschiebe dorthin, was du teilen willst.'
+                        : shared
+                        ? 'Personen, Belohnungen und Verlassen'
+                        : 'Mit anderen über einen Syncthing-Ordner',
+                  ),
+                  enabled: id != mainProfile,
+                  onTap: () => shared
+                      ? openSpace(context, id)
+                      : startSharing(
+                          context,
+                          ref,
+                          id,
+                          profile.name,
+                          isProfile: true,
+                        ),
+                ),
+              ),
+              const SizedBox(height: 16),
               const Text('Was gibt es in diesem Profil?'),
               ...section('Activities', [
                 for (final a in activities)
@@ -358,7 +400,7 @@ class ProfilePage extends ConsumerWidget {
                 (AccountKind.currency, 'Währungen'),
               ])
                 ...section(title, [
-                  for (final a in tree.accounts.values)
+                  for (final a in tree.purses)
                     if (a.kind == kind)
                       (
                         name: a.name,

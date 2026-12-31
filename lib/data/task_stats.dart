@@ -77,6 +77,16 @@ final delaysProvider = StreamProvider.autoDispose((ref) {
 /// A task and the day it counts for.
 typedef _Dated = ({Task task, String day});
 
+/// Whether what was [due] had happened [at] that time. A day lasts until its
+/// end.
+bool inTime(String due, int at, int startHour) => timePart(due) == null
+    ? todayAt(
+            DateTime.fromMillisecondsSinceEpoch(at),
+            startHour,
+          ).compareTo(due) <=
+          0
+    : at < DateTime.parse(due).millisecondsSinceEpoch + 60000;
+
 /// Closed and delayed tasks of the profile that [tree] is limited to.
 class TaskStats {
   TaskStats(this.tree, List<Delay> delays, this.startHour) {
@@ -114,13 +124,12 @@ class TaskStats {
   String _dayAt(int at) =>
       todayAt(DateTime.fromMillisecondsSinceEpoch(at), startHour);
 
-  /// Whether it was done by the time it was due. A day lasts until its end.
-  bool isOnTime(Task t) {
-    final due = t.due!, at = t.closedAt!;
-    return timePart(due) == null
-        ? _dayAt(at).compareTo(due) <= 0
-        : at < DateTime.parse(due).millisecondsSinceEpoch + 60000;
-  }
+  bool isOnTime(Task t) => inTime(t.due!, t.closedAt!, startHour);
+
+  /// The same tasks by who did them. Those that nobody did are up to whom
+  /// they were assigned to. What is private is under null.
+  Map<String?, List<Task>> byPerson(Iterable<Task> tasks) =>
+      _by(tasks, tree.peopleOn, tree.people.keys.toSet());
 
   /// Tasks that [f] is about, one for each time it was put off.
   List<Task> of(TaskFigure f, Period period, String start) => [

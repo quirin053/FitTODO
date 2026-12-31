@@ -8,6 +8,7 @@ import '../core/dates.dart';
 import '../core/match.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
+import '../data/sharing.dart';
 import '../data/queries.dart';
 import '../data/quick_tasks.dart';
 import '../data/routines.dart';
@@ -28,6 +29,7 @@ import 'routine_page.dart';
 import 'search_page.dart';
 import 'settings_page.dart';
 import 'shell.dart';
+import 'space_stats_page.dart';
 import 'stats_page.dart';
 import 'task_menu.dart';
 import 'task_tile.dart';
@@ -115,6 +117,13 @@ List<Command> _commands(BuildContext context, WidgetRef ref) {
         t.title,
         () => openStats(context, tab: t),
         hint: 'Auswertung',
+      ),
+    for (final s in ref.read(spacesProvider).values)
+      Command(
+        Icons.group_outlined,
+        s.name,
+        () => openSpaceStats(context, s.id),
+        hint: 'Statistik je Person',
       ),
     for (final q in ref.read(queriesProvider).value ?? <SavedQuery>[])
       Command(

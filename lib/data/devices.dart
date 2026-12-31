@@ -33,9 +33,17 @@ typedef Device = ({
 
 /// The file of a device about itself.
 class DeviceStatus {
-  DeviceStatus({required this.at, required this.schema, required this.files});
+  DeviceStatus({
+    required this.at,
+    required this.schema,
+    required this.files,
+    this.person,
+  });
 
   final int at, schema;
+
+  /// Whose device it is, in a space only.
+  final String? person;
 
   /// Latest file it has read of every other device.
   final Map<String, String> files;
@@ -49,6 +57,7 @@ class DeviceStatus {
         at: json['at']! as int,
         schema: json['schema']! as int,
         files: (json['files']! as Map).cast(),
+        person: json['person'] as String?,
       );
     } on FileSystemException {
       return null;
@@ -59,8 +68,12 @@ class DeviceStatus {
     }
   }
 
-  String _encode([int? at]) =>
-      jsonEncode({'at': at, 'schema': schema, 'files': files});
+  String _encode([int? at]) => jsonEncode({
+    'at': at,
+    'schema': schema,
+    'files': files,
+    if (person != null) 'person': person,
+  });
 
   /// Only if something is new or an hour has passed, Syncthing sends each
   /// version to all devices.
@@ -94,8 +107,9 @@ Future<void> rememberDevices(
   Store store,
   List<Device> devices, {
   required int now,
+  String key = _key,
 }) async {
-  final before = await store.local(_key);
+  final before = await store.local(key);
   final odd = {for (final d in _decode(before)) d.id: d.odd};
   final text = jsonEncode([
     for (final d in devices)
@@ -108,7 +122,7 @@ Future<void> rememberDevices(
         if (d.schema != store.db.schemaVersion) 'odd': odd[d.id] ?? now,
       },
   ]);
-  if (text != before) await store.setLocal(_key, text);
+  if (text != before) await store.setLocal(key, text);
 }
 
 final devicesProvider = StreamProvider((ref) {

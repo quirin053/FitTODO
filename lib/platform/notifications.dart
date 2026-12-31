@@ -19,6 +19,11 @@ enum Channel {
   timer('Timer abgelaufen', Importance.max, Priority.max),
   reminder('Erinnerungen', Importance.high, Priority.high),
   question('Abfragen', Importance.high, Priority.high),
+  people(
+    'Geteilte Listen',
+    Importance.defaultImportance,
+    Priority.defaultPriority,
+  ),
   quick('Schnelleingabe', Importance.low, Priority.low);
 
   const Channel(this.label, this.importance, this.priority);
@@ -375,6 +380,7 @@ class Notifications {
           Channel.timer => AndroidNotificationCategory.alarm,
           Channel.reminder ||
           Channel.question => AndroidNotificationCategory.reminder,
+          Channel.people => AndroidNotificationCategory.social,
           Channel.quick => AndroidNotificationCategory.status,
         },
         audioAttributesUsage: n.channel == Channel.timer

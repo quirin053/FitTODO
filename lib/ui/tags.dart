@@ -31,7 +31,10 @@ class TagChip extends ConsumerWidget {
     onLongPress: () => _editTag(context, ref, tag),
     onSecondaryTap: () => _editTag(context, ref, tag),
     child: InputChip(
-      avatar: Icon(Icons.circle, size: 12, color: Color(tag.color)),
+      avatar:
+          ref.watch(treeProvider.select((t) => t.pays.containsKey(tag.space)))
+          ? Icon(Icons.group, size: 16, color: Color(tag.color))
+          : Icon(Icons.circle, size: 12, color: Color(tag.color)),
       label: Text(tag.name),
       selected: selected,
       showCheckmark: false,
@@ -115,7 +118,11 @@ List<Widget> tagChips(BuildContext context, WidgetRef ref, String owner) {
       avatar: const Icon(Icons.sell_outlined, size: 18),
       label: const Text('Tags'),
       onPressed: () async {
-        final picked = await pickTags(context, own);
+        final picked = await pickTags(
+          context,
+          own,
+          space: tree.byId[owner]?.space,
+        );
         if (picked != null) await save(picked);
       },
     ),
@@ -170,17 +177,25 @@ class TagChoice extends ConsumerWidget {
   }
 }
 
-Future<Set<String>?> pickTags(BuildContext context, Set<String> initial) =>
-    showSheet<Set<String>>(
-      context,
-      title: 'Tags',
-      builder: (_) => _TagPicker(initial),
-    );
+/// Offers the own tags and those that everybody in [space] knows, or really
+/// [all] of them.
+Future<Set<String>?> pickTags(
+  BuildContext context,
+  Set<String> initial, {
+  String? space,
+  bool all = false,
+}) => showSheet<Set<String>>(
+  context,
+  title: 'Tags',
+  builder: (_) => _TagPicker(initial, space, all: all),
+);
 
 class _TagPicker extends ConsumerStatefulWidget {
-  const _TagPicker(this.initial);
+  const _TagPicker(this.initial, this.space, {required this.all});
 
   final Set<String> initial;
+  final String? space;
+  final bool all;
 
   @override
   ConsumerState<_TagPicker> createState() => _TagPickerState();
@@ -189,6 +204,9 @@ class _TagPicker extends ConsumerStatefulWidget {
 class _TagPickerState extends ConsumerState<_TagPicker> {
   late final _chosen = {...widget.initial};
   final _text = TextEditingController();
+
+  /// Whether new ones are for all.
+  bool _shared = true;
 
   @override
   void dispose() {
@@ -200,13 +218,20 @@ class _TagPickerState extends ConsumerState<_TagPicker> {
     final name = _text.text.trim();
     if (name.isEmpty) return;
     _text.clear();
-    final id = await ref.read(taskActions).tagNamed(name, colors: appColors);
+    final id = await ref
+        .read(taskActions)
+        .tagNamed(
+          name,
+          colors: appColors,
+          space: _shared ? widget.space : null,
+        );
     if (mounted) setState(() => _chosen.add(id));
   }
 
   @override
   Widget build(BuildContext context) {
     final filter = _text.text.trim().toLowerCase();
+    final tree = ref.watch(treeProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -229,9 +254,12 @@ class _TagPickerState extends ConsumerState<_TagPicker> {
           spacing: 8,
           runSpacing: 4,
           children: [
-            for (final t in ref.watch(treeProvider).tags.values)
+            for (final t in tree.tags.values)
               if (_chosen.contains(t.id) ||
-                  t.name.toLowerCase().contains(filter))
+                  t.name.toLowerCase().contains(filter) &&
+                      (widget.all ||
+                          !tree.pays.containsKey(t.space) ||
+                          t.space == widget.space))
                 TagChip(
                   t,
                   selected: _chosen.contains(t.id),
@@ -243,6 +271,14 @@ class _TagPickerState extends ConsumerState<_TagPicker> {
                 ),
           ],
         ),
+        if (tree.pays.containsKey(widget.space))
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            title: const Text('Neue Tags für alle'),
+            subtitle: const Text('Sonst siehst nur du sie an diesem Task'),
+            value: _shared,
+            onChanged: (on) => setState(() => _shared = on),
+          ),
         FilledButton(
           onPressed: () async {
             await _add();

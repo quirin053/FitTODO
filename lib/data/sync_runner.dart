@@ -1,18 +1,26 @@
 import 'dart:async';
 import 'dart:io' show FileSystemException;
 
-import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'backup.dart';
 import 'export.dart';
 import 'folder.dart';
+import 'news.dart';
 import 'providers.dart';
 import 'quick_tasks.dart';
+import 'sharing.dart';
 import 'store.dart';
 import 'sync.dart';
 
-typedef SyncState = ({String? folder, DateTime? last, String? error});
+typedef SyncState = ({
+  String? folder,
+  DateTime? last,
+  String? error,
+
+  /// What went wrong with shared folders, by their space.
+  Map<String, String> spaces,
+});
 
 final syncProvider = NotifierProvider(SyncRunner.new);
 
@@ -25,11 +33,16 @@ class SyncRunner extends Notifier<SyncState> {
   @override
   SyncState build() {
     final db = ref.watch(storeProvider).db;
-    final outbox = (db.selectOnly(db.outbox)..addColumns([db.outbox.seq.max()]))
-        .map((r) => r.read(db.outbox.seq.max()))
+    final outbox = db
+        .customSelect(
+          'SELECT (SELECT MAX(seq) FROM outbox) own, '
+          '(SELECT MAX(seq) FROM space_outbox) shared',
+          readsFrom: {db.outbox, db.spaceOutbox},
+        )
+        .map((r) => (r.read<int?>('own'), r.read<int?>('shared')))
         .watchSingle()
         .listen((last) {
-          if (last == null) return;
+          if (last == (null, null)) return;
           _soon?.cancel();
           _soon = Timer(const Duration(seconds: 2), run);
         });
@@ -40,17 +53,22 @@ class SyncRunner extends Notifier<SyncState> {
       _soon?.cancel();
     });
     unawaited(_load());
-    return (folder: null, last: null, error: null);
+    return (folder: null, last: null, error: null, spaces: const {});
   }
 
   Future<void> _load() async {
-    state = (folder: await _store.local('syncDir'), last: null, error: null);
+    state = (
+      folder: await _store.local('syncDir'),
+      last: null,
+      error: null,
+      spaces: const {},
+    );
     await run();
   }
 
   Future<void> setFolder(String? path) async {
     await _store.setLocal('syncDir', path);
-    state = (folder: path, last: null, error: null);
+    state = (folder: path, last: null, error: null, spaces: state.spaces);
     await restart();
   }
 
@@ -82,23 +100,28 @@ class SyncRunner extends Notifier<SyncState> {
 
   Future<void> _sync() async {
     final folder = state.folder;
-    if (folder == null) return;
     String? error;
-    try {
-      // Fresh changes have to arrive everywhere before texts refer to them.
-      if (await FolderSync(_store, folder).run() == 0) {
-        await ref.read(inbox).take(folder);
+    var fresh = 0;
+    if (folder != null) {
+      try {
+        // Fresh changes have to arrive everywhere before texts refer to them.
+        fresh = await FolderSync(_store, folder).run();
+        if (fresh == 0) await ref.read(inbox).take(folder);
+      } on FileSystemException {
+        error = 'Kein Zugriff auf den Ordner';
+      } on NewerVersionException catch (e) {
+        error = '$e';
       }
-    } on FileSystemException {
-      error = 'Kein Zugriff auf den Ordner';
-    } on NewerVersionException catch (e) {
-      error = '$e';
     }
+    final (_, spaces) = await syncSpaces(_store);
+    if (_store.arrived.isNotEmpty && ref.mounted) await ref.read(announcer)();
     if (!ref.mounted || state.folder != folder) return;
+    if (folder == null && spaces.isEmpty && state.spaces.isEmpty) return;
     state = (
       folder: folder,
-      last: error == null ? DateTime.now() : state.last,
+      last: folder != null && error == null ? DateTime.now() : state.last,
       error: error,
+      spaces: spaces,
     );
   }
 }

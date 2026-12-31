@@ -5,10 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import '../core/order.dart';
 import '../data/db.dart';
 import '../data/providers.dart';
+import '../data/sharing.dart';
 import '../data/task_actions.dart';
 import '../data/tree.dart';
 import 'common.dart';
 import 'icons.dart';
+import 'sharing.dart';
 import 'sorting.dart';
 
 /// A row while sorting. The title at the end has neither folder nor item.
@@ -55,6 +57,13 @@ class Foldered<T> {
           f,
     ];
   }
+
+  bool isEmpty(WidgetRef ref) =>
+      items.isEmpty &&
+      _folders(
+        ref.watch(hereProvider),
+        ref.watch(foldersProvider).value,
+      ).isEmpty;
 
   /// Folders first, then everything outside of them.
   List<Widget> build(
@@ -247,15 +256,24 @@ class Foldered<T> {
                 );
               }
             }),
-            SheetAction(
-              Icons.delete_outline,
-              'Löschen',
-              () => save(
-                const FoldersCompanion(deleted: Value(true)),
-                'Ordner gelöscht',
+            if (kind == FolderKind.lists)
+              shareAction(context, ref, f.id, f.name, isProfile: false),
+            if (ref.read(spacesProvider)[f.id] case final space?)
+              SheetAction(
+                Icons.delete_outline,
+                'Verlassen oder löschen …',
+                () => endSharing(context, ref, space),
+              )
+            else
+              SheetAction(
+                Icons.delete_outline,
+                'Löschen',
+                () => save(
+                  const FoldersCompanion(deleted: Value(true)),
+                  'Ordner gelöscht',
+                ),
+                hint: 'Der Inhalt bleibt erhalten',
               ),
-              hint: 'Der Inhalt bleibt erhalten',
-            ),
           ],
         ),
       ),
@@ -281,6 +299,7 @@ class Foldered<T> {
           mainAxisSize: MainAxisSize.min,
           spacing: 4,
           children: [
+            SharedBadge(f.id),
             Text('${items.where((x) => folder(x) == f.id).length}'),
             Icon(
               f.collapsed ? Icons.expand_more : Icons.expand_less,
@@ -307,6 +326,9 @@ class Foldered<T> {
     ),
     icon: const Icon(Icons.create_new_folder_outlined),
     onPressed: () => _new(context, ref),
+    onLongPress: kind == FolderKind.lists
+        ? () => joinSpace(context, ref)
+        : null,
   );
 
   /// Asks for a name, then for what goes into the new folder.
@@ -388,7 +410,9 @@ class Foldered<T> {
           final change = await ref.read(storeProvider).write([
             move(id(item), Value(folderId)),
           ]);
-          if (context.mounted) showUndo(context, 'Verschoben', change);
+          if (context.mounted) {
+            showUndo(context, movedText(ref, folderId), change);
+          }
         }
 
         showSheet<void>(

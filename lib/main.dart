@@ -14,6 +14,7 @@ import 'data/importer.dart';
 import 'data/goals.dart';
 import 'data/ledger.dart';
 import 'data/levels.dart';
+import 'data/news.dart';
 import 'data/places.dart';
 import 'data/prompts.dart';
 import 'data/providers.dart';
@@ -63,6 +64,7 @@ Future<void> main() async {
         storeProvider.overrideWithValue(store),
         notificationsProvider.overrideWithValue(Notifications(store)),
         connectorsProvider.overrideWithValue(allConnectors(store)),
+        announcer.overrideWith(announce),
       ],
       child: App(colors: await systemColors()),
     ),
@@ -125,12 +127,17 @@ class _AppState extends ConsumerState<App> {
       ..listenManual(treeProvider, (_, _) async {
         await ref.read(taskActions).settle();
         await ref.read(recurrence).run();
+        await ref.read(ledgerProvider).settleShared();
         await ref.read(ledgerProvider).settleGoals();
         // Skills and profiles decide about levels as well.
         await settleLevels();
+        await ref.read(ledgerProvider).publish();
         publish();
       })
-      ..listenManual(balancesProvider, (_, _) => settleLevels())
+      ..listenManual(balancesProvider, (_, _) async {
+        await settleLevels();
+        if (mounted) await ref.read(ledgerProvider).publish();
+      })
       ..listenManual(levelGainsProvider, (_, _) => settleLevels())
       ..listenManual(profileProvider, (_, _) => publish())
       ..listenManual(sessionsProvider, (_, _) => publish())
@@ -149,7 +156,10 @@ class _AppState extends ConsumerState<App> {
       })
       ..listenManual(viewsProvider, (_, _) => publish())
       ..listenManual(foldersProvider, (_, _) => publish())
-      ..listenManual(shopRowsProvider, (_, _) => publish())
+      ..listenManual(shopRowsProvider, (_, _) async {
+        await ref.read(ledgerProvider).publish();
+        publish();
+      })
       ..listenManual(promptsProvider, (_, _) => publish())
       ..listenManual(answeredProvider, (_, _) => publish())
       ..listenManual(watchedPlacesProvider, (_, _) => publish())

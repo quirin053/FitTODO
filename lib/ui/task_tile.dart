@@ -10,9 +10,10 @@ import '../data/providers.dart';
 import '../data/recurrence.dart';
 import '../data/tracking.dart';
 import '../data/tree.dart';
+import 'people.dart';
 import 'selection.dart';
-import 'task_menu.dart';
 import 'targets.dart';
+import 'task_menu.dart';
 import 'task_page.dart';
 import 'templates_page.dart';
 import 'theme.dart';
@@ -144,6 +145,12 @@ class TaskTile extends ConsumerWidget {
         for (final t in tree.tags.values)
           if (tree.tagsOn(task.id).contains(t.id))
             _Meta(Icons.sell_outlined, t.name, iconColor: Color(t.color)),
+      if (options.shows(Field.people)) ...[
+        if (tree.assignedTo(task) case final ids when ids.isNotEmpty)
+          _Meta(Icons.person_outline, peopleLabel(tree, ids)),
+        if (tree.doersOf(task) case final ids when closed && ids.isNotEmpty)
+          _Meta(Icons.how_to_reg_outlined, peopleLabel(tree, ids)),
+      ],
     ];
     final swipe = ref.watch(swipeProvider);
     Widget hint(SwipeAction a, Alignment alignment) => switch (a) {

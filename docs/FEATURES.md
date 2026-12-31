@@ -1,6 +1,6 @@
 # Feature-Liste
 
-Stand: 30.12.2026. Begriffe sind in [ARCHITECTURE.md](ARCHITECTURE.md#1-begriffe) definiert, die Reihenfolge steht in [ROADMAP.md](ROADMAP.md).
+Stand: 31.12.2026. Begriffe sind in [ARCHITECTURE.md](ARCHITECTURE.md#1-begriffe) definiert, die Reihenfolge steht in [ROADMAP.md](ROADMAP.md).
 
 1. [Fertig](#fertig): umgesetzt
 2. [Aktiv dagegen entschieden](#aktiv-dagegen-entschieden): kommt bewusst nicht
@@ -46,6 +46,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | TSK-10 | Weitere Endzustände | „Wird nicht erledigt“ und „Verpasst“ neben „Erledigt“ | S | Base | S | TSK-01 | Nötig für TPL-04 und ehrliche Statistik |
 | TSK-11 | Mehrfachauswahl | Mehrere Tasks verschieben, planen, abhaken | S | Fertig | M | UIX-02 | Häufige Aktion von Power-Usern |
 | TSK-14 | Zeitschätzung | Erwartete Dauer, Vergleich mit getrackter Zeit („12 / 30 min“). Tasks mit Dauer oder getrackter Zeit haben die Tracken-Taste | S, L | Fertig | S | TRK-08 | Kleine Ergänzung mit Planungsnutzen, kein Zielwert |
+| TSK-15 | Zusammenarbeit | Ordner und ganze Profile über einen eigenen Syncthing-Ordner teilen, mit Namen je Ordner, Zuweisung, „Erledigt von“ und Meldungen | N, M | Fertig | L | SYN-05, LST-08, PRF-01 | Ausdrücklich gefordert. Früher abgelehnt, weil es Konten und Server zu brauchen schien. Personen stehen jetzt im geteilten Ordner |
 | TSK-16 | Papierkorb | Gelöschtes aller Art ansehen, durchsuchen und auch Monate später zurückholen, mit allem, was dazugehört | E | Fertig | S | TSK-07, SYN-02 | Die Daten bleiben ohnehin markiert erhalten, erreichbar war bisher nur das kurze „Rückgängig“ |
 | TSK-18 | Mehrere Elternteile | Ein Task gehört zu mehreren Projekten. Abgeschlossen wird er mit dem letzten offenen von ihnen | N | Fertig | L | TSK-02, TSK-08 | Ausdrücklich gefordert |
 | TSK-19 | Subtasks aus vorhandenen Tasks | Auswahl nach Listen, auch ganze Listen auf einmal | N | Fertig | M | TSK-03 | Ausdrücklich gefordert |
@@ -225,6 +226,8 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | RPG-25 | Kleine Beträge | XP und Währungen mit Nachkommastellen. Das Journal sammelt Beträge unter 1, bis ein ganzer zusammenkommt | N | Fertig | M | RPG-02 | Ausdrücklich gefordert |
 | RPG-26 | Halbe XP für Subtasks | Neue Subtasks bekommen halb so viele XP wie ihr Elternteil | N | Fertig | S | RPG-11 | Ausdrücklich gefordert |
 | RPG-27 | Level-Up-Belohnungen | Währung oder Reward für neue Level, für das Gesamtlevel, einen oder jeden Skill, skalierbar mit Faktor und Aufschlag, auch nur alle paar Level | N | Fertig | M | RPG-02, RPG-04, RPG-07 | Ausdrücklich gefordert |
+| RPG-28 | Belohnung in geteilten Listen | Je Ordner oder Task einstellbar, ob alle, die Zugewiesenen oder nur die Erledigenden sie bekommen. Fremde Währungen ordnet jeder einer eigenen zu | N | Fertig | M | TSK-15, RPG-02 | Ausdrücklich gefordert |
+| RPG-29 | Geteilte Währungen, Skills und Rewards | In einem geteilten Profil je Element privat oder für alle. Jede Person hat ihren eigenen Stand, auf Wunsch gibt es eine gemeinsame Kasse oder ein gemeinsames Level | N | Fertig | L | TSK-15, PRF-02, PRF-03 | Ausdrücklich gefordert |
 
 ### 10. Profile
 
@@ -277,6 +280,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | STA-08 | Zusammenhänge | Zwei Metriken gegeneinander, etwa Schlaf und Trainingsleistung | E | Fertig | M | STA-02, ACT-15 | Der eigentliche Lohn für jahrelanges Tracken |
 | STA-09 | SQL-Konsole | Eigene Abfragen auf der Datenbank, nur lesend, speicherbar und als Diagramm darstellbar | E | Fertig | M | SYN-01, STA-02 | Beantwortet jede Frage, für die es keine Seite gibt |
 | STA-10 | Task-Statistik | Erledigte, verpasste und verschobene Tasks nach Zeitraum, Liste und Tag, Pünktlichkeit, geschätzte gegen getrackte Zeit | E | Fertig | M | TSK-10, TSK-14, STA-01 | Der Verlauf kennt bisher nur Getracktes |
+| STA-11 | Statistik je Person | Für jeden geteilten Ordner: wer was erledigt, nach Liste und Wochentag, für andere übernommen, Pünktlichkeit, Offenes, wer zuletzt dran war, Zeit, Guthaben und Käufe | N | Fertig | M | TSK-15, STA-10 | Ausdrücklich gefordert |
 
 ### 15. Plattform und Technik
 
@@ -292,12 +296,6 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | PLT-11 | Große Datenmengen | Start, Listen, Verlauf und Abgleich mit 10.000 Tasks und 100.000 Einträgen messen und Engpässe beheben | E | Fertig | M | SYN-05, STA-01 | Die Werte vom Handy stehen in der [Architektur](ARCHITECTURE.md#10-leistung-nach-jahren) |
 
 ## Aktiv dagegen entschieden
-
-### 1. Tasks und Subtasks
-
-| ID | Feature | Kurzbeschreibung | Quelle | Rang | Aufwand | Abhängigkeiten | Begründung |
-|---|---|---|---|---|---|---|---|
-| TSK-15 | Zusammenarbeit | Geteilte Listen, Zuweisung an Personen | M | Aktiv dagegen | L | – | Bräuchte Konten, Rechte und Server. Ordner-Sync kennt keine Personen |
 
 ### 6. Tracking
 

@@ -66,7 +66,9 @@ class Backup {
     for (final l in lines) {
       final row = (l['f']! as Map).cast<String, Object?>();
       if (row['deleted'] == 1) continue;
-      (_rows[l['t']! as String] ??= {})[l['id']! as String] = row;
+      // Where it is put decides whether it is shared, see `Spaces`.
+      (_rows[l['t']! as String] ??= {})[l['id']! as String] = {...row}
+        ..remove('space');
     }
   }
 

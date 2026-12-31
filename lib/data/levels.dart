@@ -188,7 +188,7 @@ class LevelLedger {
   >
   _owners(Tree tree, LevelGain g) {
     final skills = [
-      for (final a in tree.accounts.values)
+      for (final a in tree.purses)
         if (a.kind == AccountKind.skill)
           if (g.skillId != null
               ? a.id == g.skillId
