@@ -264,7 +264,7 @@ Future<void> showTaskMenu(
         }),
         // Defaults would bring tasks by themselves.
         if (ref.read(treeProvider).parentOf(task) == null &&
-            ref.read(treeProvider).listWithDefaults(task.id) == null)
+            !ref.read(treeProvider).isDefaults(task.id))
           SheetAction(
             Icons.repeat,
             'Wiederholen …',

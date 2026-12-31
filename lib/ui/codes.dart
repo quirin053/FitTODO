@@ -263,10 +263,7 @@ Future<String?> _assign(
     if (lists == null) return null;
     final (id, _) = await ref
         .read(taskActions)
-        .add(
-          TasksCompanion(title: Value(text), isTemplate: const Value(true)),
-          lists: lists,
-        );
+        .addTemplate(TasksCompanion(title: Value(text)), lists: lists);
     target = 'start/$id';
     // It is used right away.
     ref.invalidate(rowsProvider);

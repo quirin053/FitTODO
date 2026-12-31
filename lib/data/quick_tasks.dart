@@ -64,8 +64,9 @@ final namesProvider = Provider(
 
 extension QuickTasks on TaskActions {
   /// Creates what [q] says. [planned] and [listId] are used where it says
-  /// nothing itself, for [id] see [TaskActions.add]. A template or else the
-  /// defaults of the list fill in the rest, the new task then stands on its own.
+  /// nothing itself, for [id] see [TaskActions.add]. A template, else the
+  /// defaults of the list, else the standard task fill in the rest. The new
+  /// task then stands on its own.
   Future<(String, Change)> addQuick(
     QuickAdd q, {
     String? planned,
@@ -76,9 +77,15 @@ extension QuickTasks on TaskActions {
     final String base = q.base ?? ref.read(todayProvider);
     final repeats = q.repeat != null, tree = this.tree;
     String? when(String? w) => repeats ? toRelative(w, base) : w;
-    final template =
-        tree.templateOf(q) ??
-        (q.parentId == null ? tree.defaultsOf(q.listId ?? listId) : null);
+    final profile = more.profile.present
+        ? tree.home(more.profile.value)
+        : ref.read(profileProvider);
+    final here = tree.within(profile);
+    final template = here.fillerOf(q, listId);
+    // It says the least about this task, so even the view goes first. It may
+    // also come from another profile.
+    final isStandard =
+        template != null && tree.profileWithStandard(template.id) != null;
     final own = id ?? newId();
     String idOf(Task t) =>
         t.id == template!.id ? own : TaskActions.copyId(own, t.id);
@@ -105,18 +112,24 @@ extension QuickTasks on TaskActions {
     final root = copy.firstOrNull as TasksCompanion? ?? const TasksCompanion();
     final from = [
       if (template != null)
-        for (final e in tree.entriesOf(template)) e.listId,
+        for (final e in tree.entriesOf(template))
+          if (here.lists.any((l) => l.id == e.listId)) e.listId,
     ];
     return add(
       id: own,
       auto: id != null,
       root.copyWith(
         title: more.title.present ? more.title : Value(q.titleWith(template)),
-        profile: more.profile.present ? more.profile : const Value.absent(),
+        profile: more.profile.present || isStandard
+            ? Value(profile)
+            : const Value.absent(),
         sort: more.sort.present ? more.sort : const Value.absent(),
         priority: Value(q.priority > 0 ? q.priority : template?.priority ?? 0),
         plannedStart: Value(
-          when(q.planned) ?? root.plannedStart.value ?? when(planned),
+          when(q.planned) ??
+              (isStandard ? when(planned) : null) ??
+              root.plannedStart.value ??
+              when(planned),
         ),
         due: Value(when(q.due) ?? root.due.value),
         isTemplate: Value(repeats),
@@ -130,6 +143,8 @@ extension QuickTasks on TaskActions {
       ),
       lists: q.listId != null
           ? {q.listId!}
+          : isStandard && listId != null
+          ? {listId}
           : {...from, if (q.parentId == null) ?listId},
       // Its own reminders already know the time.
       remind:
@@ -137,7 +152,14 @@ extension QuickTasks on TaskActions {
           (template == null || tree.remindersOf(template).isEmpty),
       attached: (id) => [
         for (final row in copy.skip(1))
-          if (row is! ListEntriesCompanion || row.taskId.value != id) row,
+          if (switch (row) {
+            ListEntriesCompanion() => row.taskId.value != id,
+            YieldsCompanion() =>
+              !isStandard ||
+                  here.shows(tree.accounts[row.account.value]!.profiles),
+            _ => true,
+          })
+            row,
         ...places,
         for (final MapEntry(:key, :value) in q.targets.entries)
           TaskActions.target(id, q.activityId!, key, value),
@@ -150,6 +172,13 @@ extension QuickTasks on TaskActions {
 }
 
 extension TemplateOf on Tree {
+  /// The template that fills in what [q] leaves open in a view of [listId].
+  Task? fillerOf(QuickAdd q, String? listId) =>
+      templateOf(q) ??
+      (q.parentId == null
+          ? defaultsOf(q.listId ?? listId) ?? standardIn(profile!)
+          : null);
+
   /// The template [q] names, null if there is none any more.
   Task? templateOf(QuickAdd q) => switch (byId[q.templateId]) {
     final t? when t.isTemplate => t,

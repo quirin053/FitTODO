@@ -61,6 +61,10 @@ class Profiles extends Table with Synced {
   TextColumn get icon => text().withDefault(const Constant('people'))();
   IntColumn get color => integer().withDefault(const Constant(0xFF4F46E5))();
   RealColumn get sort => real().withDefault(const Constant(0))();
+
+  /// The template that fills in new tasks wherever no list has its own, see
+  /// `Tree.standardIn`.
+  TextColumn get defaultsId => text().nullable()();
 }
 
 /// Belongs to one profile, see `Tree.profileOf`.
@@ -545,11 +549,50 @@ class Prices extends Table with Synced {
   RealColumn get coolDays => real().nullable()();
 }
 
-/// In the inventory until used.
+/// Whose levels a [LevelGains] counts.
+enum LevelKind { total, skills }
+
+/// What reaching a level brings: an amount of a currency, or so many of a
+/// reward. It counts the level of [skillId], and without one that of the whole
+/// profile or of every skill in its profiles.
+@DataClassName('LevelGain')
+class LevelGains extends Table with Synced, InProfiles {
+  TextColumn get kind =>
+      textEnum<LevelKind>().withDefault(const Constant('total'))();
+  TextColumn get skillId => text().nullable()();
+
+  // Only one of these.
+  TextColumn get account => text().nullable()();
+  TextColumn get rewardId => text().nullable()();
+
+  /// What the first level brings, and how that grows with each further one,
+  /// see `LevelSteps`.
+  RealColumn get amount => real().withDefault(const Constant(1))();
+  RealColumn get factor => real().withDefault(const Constant(1))();
+  RealColumn get surcharge => real().withDefault(const Constant(0))();
+
+  /// From [firstLevel] on every so many levels, up to [lastLevel].
+  IntColumn get firstLevel => integer().withDefault(const Constant(2))();
+  IntColumn get every => integer().withDefault(const Constant(1))();
+  IntColumn get lastLevel => integer().nullable()();
+
+  /// Levels reached before (UTC milliseconds) were settled under other terms.
+  IntColumn get since => integer().withDefault(const Constant(0))();
+  RealColumn get sort => real().withDefault(const Constant(0))();
+}
+
+/// In the inventory until used. What a [LevelGains] gave has an id of its own
+/// kind, see [Gift].
 class Purchases extends Table with Synced {
   TextColumn get rewardId => text().withDefault(const Constant(''))();
   IntColumn get at => integer().withDefault(const Constant(0))();
   IntColumn get usedAt => integer().nullable()();
+}
+
+extension Gift on Purchase {
+  /// Nothing was paid for it, so it neither raises the price nor can be given
+  /// back.
+  bool get isGift => id.contains('@');
 }
 
 @DataClassName('Entry')
@@ -695,6 +738,7 @@ class Logs extends Table {
     Targets, Entries, EntryValues, Sessions, Settings, Reminders, //
     Views, Triggers, Accounts, Yields, Bookings, Rewards, Prices, Purchases, //
     Goals,
+    LevelGains,
     Breaks,
     TaskParents,
     Codes,
@@ -736,7 +780,7 @@ class Db extends _$Db {
       );
 
   @override
-  int get schemaVersion => 19;
+  int get schemaVersion => 20;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

@@ -18,6 +18,7 @@ import '../data/devices.dart';
 import '../data/export.dart';
 import '../data/folder.dart';
 import '../data/ledger.dart';
+import '../data/levels.dart';
 import '../data/providers.dart';
 import '../data/routines.dart';
 import '../data/store.dart';
@@ -40,6 +41,7 @@ import 'places.dart';
 import 'profiles.dart';
 import 'rewards_page.dart';
 import 'task_menu.dart';
+import 'templates_page.dart';
 import 'training_page.dart';
 import 'trash_page.dart';
 
@@ -97,6 +99,7 @@ class SettingsPage extends ConsumerWidget {
               Card(
                 child: Column(
                   children: [
+                    const StandardTaskTile(),
                     for (final (key, title, icon, value) in [
                       (
                         'swipeRight',
@@ -350,19 +353,6 @@ class SettingsPage extends ConsumerWidget {
                       value: ref.watch(showCharacterProvider),
                       onChanged: (on) => save('character', on ? '1' : '0'),
                     ),
-                    ListTile(
-                      leading: const Icon(Icons.star_outline),
-                      title: const Text('XP für neue Tasks'),
-                      trailing: DropdownButton<int>(
-                        value: ref.watch(defaultXpProvider),
-                        underline: const SizedBox(),
-                        items: [
-                          for (var xp = 0; xp <= 100; xp += 5)
-                            DropdownMenuItem(value: xp, child: Text('$xp')),
-                        ],
-                        onChanged: (xp) => save('defaultXp', '$xp'),
-                      ),
-                    ),
                     ExpansionTile(
                       leading: const Icon(Icons.tune),
                       title: const Text('Erweitert'),
@@ -391,9 +381,14 @@ class SettingsPage extends ConsumerWidget {
                               );
                               final number = parseNumber(text ?? '');
                               // Levels must not become cheaper and cheaper.
-                              if (number != null && number >= 1) {
-                                save(key, '$number');
-                              }
+                              if (number == null || number < 1) return;
+                              await ref.read(storeProvider).write([
+                                SettingsCompanion(
+                                  id: Value(key),
+                                  value: Value('$number'),
+                                ),
+                                ...await ref.read(levelLedger).fromNow(),
+                              ]);
                             },
                           ),
                         xp.tile,

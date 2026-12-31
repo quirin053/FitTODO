@@ -68,6 +68,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | TPL-12 | NFC-Auslöser | NFC-Tag löst Template aus oder öffnet ein Tracking-Fenster | E | Fertig | M | TPL-01, TRK-01 | Auf deinen Wunsch aufgenommen. Training startet mit einer Berührung |
 | TPL-14 | Auslöse-Protokoll | Wann, wodurch und auf welchem Gerät ausgelöst wurde | P | Fertig | S | TPL-01 | Nötig, um Hintergrundprobleme zu verstehen |
 | TPL-20 | Vorlagen beim Anlegen | Knöpfe über dem Eingabefeld, eigene je Liste, und `/Name` in der Kurzsyntax füllen einen neuen Task aus. Offen bleibt nur, was in der Vorlage leer ist, etwa der Titel. Die Vorlage hat einen eigenen Namen und gibt auch Orte weiter | N | Fertig | M | TPL-01, INP-02, LST-01, DAT-13 | Ausdrücklich gefordert. Einkaufsliste mit einer Vorlage je Laden |
+| TPL-22 | Standard Task | Eine Vorlage je Profil füllt jeden neuen Task aus, für den es keine genauere gibt. Ersetzt die Einstellung für XP | N | Fertig | M | TPL-20, LST-12 | Ausdrücklich gefordert |
 | TPL-21 | QR- und Barcodes | Ein Scan löst aus, was auch ein NFC-Tag auslöst, erreichbar in „Heute“ und „Listen“. Eigene QR-Codes zum Ausdrucken, vorhandene Codes lassen sich beim ersten Scan zuordnen | N | Fertig | M | TPL-12 | Ausdrücklich gefordert, etwa zum Nachkaufen über den Barcode der Packung |
 
 ### 3. Termine, Priorität und Erinnerung
@@ -223,6 +224,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | RPG-24 | Kredit | Je Währung ein Rahmen, bis zu dem der Stand unter null fallen darf | N | Fertig | S | RPG-01, RPG-06 | Ausdrücklich gefordert |
 | RPG-25 | Kleine Beträge | XP und Währungen mit Nachkommastellen. Das Journal sammelt Beträge unter 1, bis ein ganzer zusammenkommt | N | Fertig | M | RPG-02 | Ausdrücklich gefordert |
 | RPG-26 | Halbe XP für Subtasks | Neue Subtasks bekommen halb so viele XP wie ihr Elternteil | N | Fertig | S | RPG-11 | Ausdrücklich gefordert |
+| RPG-27 | Level-Up-Belohnungen | Währung oder Reward für neue Level, für das Gesamtlevel, einen oder jeden Skill, skalierbar mit Faktor und Aufschlag, auch nur alle paar Level | N | Fertig | M | RPG-02, RPG-04, RPG-07 | Ausdrücklich gefordert |
 
 ### 10. Profile
 

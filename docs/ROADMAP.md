@@ -345,11 +345,26 @@ So umgesetzt, ohne dass es vorher festgelegt war:
 - Gespeicherte Abfragen und die letzte Wahl im Vergleich gelten auf allen Geräten.
 - Nebenbei behoben: Im CSV-Export der Tasks stand die geschätzte Dauer in Sekunden unter „Dauer in min“. Und die geöffnete App schrieb ohne Pause ihre Benachrichtigungen neu, auch ohne jede Änderung.
 
+### M25: Level-Up-Belohnungen und Standard Task
+
+**Features:** RPG-27, TPL-22. Schema-Version 20.
+
+- [x] Ein neues Level bringt eine Währung oder einen Reward, für das Gesamtlevel, einen Skill oder jeden Skill. Faktor und Aufschlag lassen spätere Level mehr bringen.
+- [x] Jedes Level zahlt genau einmal, auch bei mehreren Geräten. Ein wieder geöffneter Task nimmt die Belohnung mit zurück.
+- [x] Der Standard Task füllt alle Eigenschaften neuer Tasks aus, nicht nur die XP.
+- [ ] Update von Schema 19 auf 20 am Emulator und mit echten Daten.
+
+So umgesetzt, ohne dass es vorher festgelegt war:
+- Eine neue Belohnung zählt ab dem Speichern, frühere Level zahlt sie nur auf Wunsch nach. Eine andere Levelkurve gibt und nimmt nichts.
+- Vorlagen und Vorgaben einer Liste ersetzen den Standard Task ganz, statt sich mit ihm zu mischen. Neue beginnen als Kopie davon.
+- In „Heute“ und in Listen geht die Ansicht vor.
+- Jedes Profil kann einen eigenen Standard Task haben, sonst gilt der des Standardprofils.
+
 ## Geplant
 
 Fokus ist die Android-App. Windows und Browser ruhen seit dem 25.12.2026, deshalb gibt es dafür keine Prüfungen und keine eigenen Features.
 
-- **Reihenfolge:** M18, M16, M22, M23, M17, M20, M24 und M21, alle umgesetzt, von dir am 25., 28., 29. und 30.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
+- **Reihenfolge:** M18, M16, M22, M23, M17, M20, M24, M21 und M25, alle umgesetzt, von dir am 25., 28., 29., 30. und 31.12.2026 festgelegt. M15 (Ansichten und Anpassung) und M19 (Automatisierung) entfallen als Meilensteine, ihre Nummern bleiben frei. Ihre Features sind optional oder nicht geplant.
 - **Datenbank:** Jede neue Schema-Version verlangt ein Update auf allen Geräten. Deshalb höchstens eine je Meilenstein.
 - **Gesten:** Neue Gesten stehen im README, einen sichtbaren zweiten Weg brauchen sie nicht.
 - Was keinem Meilenstein zugeordnet ist, steht in [FEATURES.md](FEATURES.md#noch-nicht-implementiert) unter „Optional“ oder „Nicht geplant“.
@@ -371,6 +386,7 @@ Sammelt die offenen Punkte der fertigen Meilensteine.
 | M17 | Update auf Schema 18 mit echten Daten |
 | M20 | Update auf Schema 19 mit echten Daten |
 | M21 | Zeitachse und Vergleich mit echten Daten |
+| M25 | Update auf Schema 20 mit echten Daten |
 | Ruht | M5: Windows-App im Abgleich mit Android. M13: Ordnerdialog in Chrome und Edge |
 
 ## Von außen

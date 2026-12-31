@@ -56,7 +56,7 @@ const _through = {
 const _needs = {
   'activity_id': 'activities', 'metric_id': 'metrics', 'tag_id': 'tags', //
   'account': 'accounts', 'folder_id': 'folders', 'place_id': 'places',
-  'defaults_id': 'tasks', 'reward_id': 'rewards',
+  'defaults_id': 'tasks', 'reward_id': 'rewards', 'skill_id': 'accounts',
 };
 
 /// The state in a backup, to take single elements out of it.
@@ -102,6 +102,10 @@ class Backup {
   ];
 
   String _nameOf(Kind kind, Json row) => switch (row['label']) {
+    _ when kind == Kind.levelGains => levelGainName(
+      row,
+      (table, id) => _row(table, id as String?)?['name'] as String?,
+    ),
     final String label when label.isNotEmpty => label,
     _ => switch ('${row['name'] ?? row['title'] ?? ''}') {
       '' when kind == Kind.goals =>
@@ -130,10 +134,8 @@ class Backup {
           open.add((target, _row(link, x)![to]! as String));
         }
       }
-      if (table == 'task_lists') {
-        if (_row(table, id)!['defaults_id'] case final String t) {
-          open.add(('tasks', t));
-        }
+      if (_row(table, id)!['defaults_id'] case final String t) {
+        open.add(('tasks', t));
       }
     }
 

@@ -54,12 +54,17 @@ class TaskActions {
       (Anchor.due, task.due),
     ].where((a) => a.$2.present && (a.$2.value?.contains('T') ?? false));
     final parent = tree.byId[task.parentId.value];
+    final profile = switch (parent) {
+      final parent? => tree.profileOf(parent),
+      null when task.profile.present => task.profile.value,
+      null => ref.read(profileProvider),
+    };
     // A part is worth half of the whole.
     final xp = task.xp.present
         ? const TasksCompanion()
         : withXp(
             parent == null
-                ? ref.read(defaultXpProvider).toDouble()
+                ? ref.read(defaultXpProvider(profile))
                 : parent.fullXp / 2,
           );
     final change = await store.write(auto: auto, [
@@ -67,11 +72,7 @@ class TaskActions {
         id: Value(own),
         sort: Value(sort),
         since: Value(now),
-        profile: Value(switch (parent) {
-          final parent? => tree.profileOf(parent),
-          null when task.profile.present => task.profile.value,
-          null => ref.read(profileProvider),
-        }),
+        profile: Value(profile),
         xp: xp.xp.present ? xp.xp : null,
         xpPart: xp.xp.present ? xp.xpPart : null,
       ),
@@ -565,28 +566,94 @@ class TaskActions {
   Future<String> defaultsOf(TaskList list) async {
     if (tree.ownDefaultsOf(list.id) case final t?) return t.id;
     final label = Value('Vorgaben: ${list.name}');
-    if (tree.defaultsOf(list.id) case final inherited?) {
-      final (id, _) = await duplicate(
+    List<Insertable> assign(String id) => [
+      TaskListsCompanion(id: Value(list.id), defaultsId: Value(id)),
+    ];
+    final (id, _) = switch (tree.defaultsOf(list.id)) {
+      final inherited? => await duplicate(
         inherited,
         attached: (id) => [
           TasksCompanion(id: Value(id), label: label),
-          TaskListsCompanion(id: Value(list.id), defaultsId: Value(id)),
+          ...assign(id),
         ],
-      );
-      return id;
-    }
-    final (id, _) = await add(
+      ),
+      null => await addTemplate(
+        TasksCompanion(label: label, profile: Value(list.profile)),
+        attached: assign,
+      ),
+    };
+    return id;
+  }
+
+  /// A new template. It starts with what the standard task fills in, except
+  /// for its lists.
+  Future<(String, Change)> addTemplate(
+    TasksCompanion template, {
+    Set<String> lists = const {},
+    List<Insertable> Function(String id)? attached,
+  }) {
+    final profile = template.profile.present
+        ? tree.home(template.profile.value)
+        : ref.read(profileProvider);
+    final standard = tree.standardIn(profile);
+    final own = template.copyWith(
+      label: template.label.present ? null : const Value(''),
+      isTemplate: const Value(true),
+      profile: Value(profile),
+    );
+    if (standard == null) return add(own, lists: lists, attached: attached);
+    return duplicate(
+      standard,
+      attached: (id) => [
+        own.copyWith(id: Value(id)),
+        for (final e in tree.entriesOf(standard))
+          if (!lists.contains(e.listId)) entry(id, e.listId, deleted: true),
+        for (final l in lists) entry(id, l, sort: _last),
+        for (final y in tree.yieldsOf(standard.id))
+          if (!tree.within(profile).shows(tree.accounts[y.account]!.profiles))
+            Ledger.gives(id, y.account, deleted: true),
+        ...?attached?.call(id),
+      ],
+    );
+  }
+
+  /// The standard task of [profile], created if there is none. It starts with
+  /// what counted there so far.
+  Future<String> standardOf(String profile) async {
+    if (tree.ownStandardOf(profile) case final t?) return t.id;
+    final name = tree.profiles.firstWhere((p) => p.id == profile).name;
+    final (id, _) = await addTemplate(
       TasksCompanion(
-        label: label,
-        isTemplate: const Value(true),
-        profile: Value(list.profile),
+        label: Value(
+          profile == mainProfile ? 'Standard Task' : 'Standard Task: $name',
+        ),
+        profile: Value(profile),
       ),
       attached: (id) => [
-        TaskListsCompanion(id: Value(list.id), defaultsId: Value(id)),
+        ProfilesCompanion(id: Value(profile), defaultsId: Value(id)),
       ],
     );
     return id;
   }
+
+  Future<Change> removeStandard(String profile) => store.write([
+    if (tree.ownStandardOf(profile) case final template?) ...[
+      ProfilesCompanion(id: Value(profile), defaultsId: const Value(null)),
+      ..._gone(template),
+    ],
+  ]);
+
+  Iterable<Insertable> _gone(Task template) => [
+    for (final t in tree.subtreeOf(template))
+      TasksCompanion(id: Value(t.id), deleted: const Value(true)),
+  ];
+
+  /// What it contained goes to the main profile, only its standard task goes
+  /// along. The profile still knows that, in case it comes back.
+  Future<Change> deleteProfile(String profile) => store.write([
+    ProfilesCompanion(id: Value(profile), deleted: const Value(true)),
+    if (tree.ownStandardOf(profile) case final template?) ..._gone(template),
+  ]);
 
   Future<Change> removeDefaults(TaskList list) =>
       store.write(_withoutDefaults(list));
@@ -594,8 +661,7 @@ class TaskActions {
   List<Insertable> _withoutDefaults(TaskList list) => [
     if (tree.ownDefaultsOf(list.id) case final template?) ...[
       TaskListsCompanion(id: Value(list.id), defaultsId: const Value(null)),
-      for (final t in tree.subtreeOf(template))
-        TasksCompanion(id: Value(t.id), deleted: const Value(true)),
+      ..._gone(template),
     ],
   ];
 

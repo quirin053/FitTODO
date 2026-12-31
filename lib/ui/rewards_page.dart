@@ -9,6 +9,7 @@ import '../core/rewards.dart';
 import '../core/units.dart';
 import '../data/db.dart';
 import '../data/ledger.dart';
+import '../data/levels.dart';
 import '../data/providers.dart';
 import '../data/task_actions.dart';
 import '../data/tracking.dart';
@@ -18,12 +19,14 @@ import 'common.dart';
 import 'fields.dart';
 import 'folders.dart';
 import 'icons.dart';
+import 'level_gains.dart';
 import 'profiles.dart';
 import 'sorting.dart';
 
 enum RewardSection {
   inventory('Inventar'),
   shop('Shop'),
+  levels('Level Up'),
   skills('Skills'),
   currencies('Währungen');
 
@@ -60,6 +63,7 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
     final compact = ref.watch(compactProvider(AppArea.rewards));
     final radius = compact ? 14.0 : 20.0;
     final inventory = ref.watch(inventoryProvider);
+    final levelGains = ref.watch(levelGainsHereProvider);
     final accounts = ref.watch(hereProvider).ownAccounts;
     final ledger = ref.watch(ledgerProvider);
 
@@ -219,25 +223,43 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
       ),
     );
 
+    Widget levelGain(LevelGain g) => _Swipe(
+      compact: compact,
+      key: ValueKey(g.id),
+      left: Icons.delete_outline,
+      onLeft: () => _delete(
+        context,
+        ref,
+        LevelGainsCompanion(id: Value(g.id), deleted: const Value(true)),
+      ),
+      child: LevelGainTile(g, compact: compact),
+    );
+
     Widget item((Reward, List<Purchase>) stored) {
       final (r, items) = stored;
+      final bought = items.where((p) => !p.isGift).lastOrNull;
       return _Swipe(
         compact: compact,
         key: ValueKey('item-${r.id}'),
         right: Icons.redeem,
         onRight: () => use(r, items.first),
         child: HoldAction(
-          () => showSheet<void>(
-            context,
-            title: r.name,
-            builder: (_) =>
-                SheetAction(Icons.undo, 'Letzten Kauf zurückgeben', () async {
-                  final change = await ledger.refund(items.last);
-                  if (context.mounted) {
-                    showUndo(context, 'Kauf zurückgegeben', change);
-                  }
-                }),
-          ),
+          bought == null
+              ? null
+              : () => showSheet<void>(
+                  context,
+                  title: r.name,
+                  builder: (_) => SheetAction(
+                    Icons.undo,
+                    'Letzten Kauf zurückgeben',
+                    () async {
+                      final change = await ledger.refund(bought);
+                      if (context.mounted) {
+                        showUndo(context, 'Kauf zurückgegeben', change);
+                      }
+                    },
+                  ),
+                ),
           (menu) => AreaTile(
             compact: compact,
             leading: IconBadge(r.icon, r.color, radius: radius),
@@ -303,6 +325,17 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
               ),
             ),
           foldered(shop, offer),
+        ],
+        RewardSection.levels => [
+          if (levelGains.isNotEmpty) title(),
+          plain(
+            levelGains,
+            levelGain,
+            id: (g) => g.id,
+            sort: (g) => g.sort,
+            place: (id, sort) =>
+                LevelGainsCompanion(id: Value(id), sort: Value(sort)),
+          ),
         ],
         RewardSection.skills => [
           if (skills.items.isNotEmpty) title(skills.newButton(context, ref)),
@@ -393,6 +426,12 @@ class _RewardsPageState extends ConsumerState<RewardsPage> {
                       () => addAccount(context, ref, AccountKind.currency),
                       hint: 'Damit bezahlst du Rewards',
                     ),
+                    SheetAction(
+                      Icons.military_tech_outlined,
+                      'Level-Up-Belohnung',
+                      () => editLevelGain(context, ref),
+                      hint: 'Währung oder Reward für jedes neue Level',
+                    ),
                   ],
                 ),
               ),
@@ -448,6 +487,12 @@ class _AccountTile extends ConsumerWidget {
                 await save(AccountsCompanion(name: Value(name.trim())));
               }
             }),
+            if (skill)
+              SheetAction(
+                Icons.military_tech_outlined,
+                'Level-Up-Belohnung …',
+                () => editLevelGain(context, ref, skill: a.id),
+              ),
             if (!skill)
               SheetAction(Icons.credit_score_outlined, 'Kredit …', () async {
                 final text = await askText(

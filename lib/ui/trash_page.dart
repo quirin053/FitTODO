@@ -18,6 +18,7 @@ extension KindIcon on Kind {
     Kind.goals => Icons.flag_outlined,
     Kind.rewards => Icons.redeem,
     Kind.accounts => Icons.star_outline,
+    Kind.levelGains => Icons.military_tech_outlined,
     Kind.tags => Icons.sell_outlined,
     Kind.folders => Icons.folder_outlined,
     Kind.places => Icons.place_outlined,

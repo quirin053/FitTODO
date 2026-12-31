@@ -1,0 +1,28 @@
+# A new level brings coins, the standard task fills in new ones.
+appId: app.fittodo.dev
+---
+- runFlow: teile/start.yaml
+- tapOn: "Belohnung.*"
+- tapOn: "Neu"
+- tapOn: "Währung.*"
+- inputText: "Gold"
+- tapOn: "OK"
+- tapOn: "Neu"
+- tapOn: "Level-Up-Belohnung.*"
+- tapOn: "Speichern"
+- assertVisible: "Gesamtlevel.*"
+- tapOn: "Mehr.*"
+- scrollUntilVisible:
+    element: "Standard Task.*"
+- tapOn: "Standard Task.*"
+- assertVisible: "Gilt für alle neuen Tasks.*"
+- tapOn: "Hoch"
+- back
+- tapOn: "Heute.*"
+- tapOn: "Task hinzufügen"
+- inputText: "Alpha +100xp"
+- assertVisible: "Priorität Hoch.*"
+- pressKey: Enter
+- hideKeyboard
+- tapOn: "Alpha"
+- assertVisible: "Level 2.*10 Gold.*"

@@ -202,12 +202,9 @@ class ProfilesPage extends ConsumerWidget {
                       child: const Icon(Icons.delete_outline),
                     ),
                     confirmDismiss: (_) async {
-                      final change = await store.write([
-                        ProfilesCompanion(
-                          id: Value(p.id),
-                          deleted: const Value(true),
-                        ),
-                      ]);
+                      final change = await ref
+                          .read(taskActions)
+                          .deleteProfile(p.id);
                       if (context.mounted) {
                         final main = ref.read(treeProvider).profiles.first;
                         showUndo(
