@@ -1,6 +1,6 @@
 # Feature-Liste
 
-Stand: 31.12.2026. Begriffe sind in [ARCHITECTURE.md](ARCHITECTURE.md#1-begriffe) definiert, die Reihenfolge steht in [ROADMAP.md](ROADMAP.md).
+Stand: 01.01.2027. Begriffe sind in [ARCHITECTURE.md](ARCHITECTURE.md#1-begriffe) definiert, die Reihenfolge steht in [ROADMAP.md](ROADMAP.md).
 
 1. [Fertig](#fertig): umgesetzt
 2. [Aktiv dagegen entschieden](#aktiv-dagegen-entschieden): kommt bewusst nicht
@@ -350,6 +350,11 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | TSK-12 | Anhänge | Bilder, Dateien und Links am Task | M, S | Optional | M | TSK-01 | Dateien machen den Ordner-Sync deutlich schwerer |
 | TSK-13 | Abhängigkeiten | Task ist blockiert, bis ein anderer fertig ist | S | Optional | M | TSK-01 | Reihenfolge und Subtasks decken viel ab |
 | TSK-17 | Verweise | `[[Titel]]` in der Beschreibung verlinkt Tasks, Listen und Activities. Das Ziel zeigt, wo es erwähnt wird | E | Optional | M | INP-08 | Zusammenhänge, die kein Elternteil und keine Liste ausdrückt |
+| TSK-21 | Nächster Schritt | Schalter „Der Reihe nach“ am Elternteil: Nur der erste offene Subtask erscheint in „Heute“ und in Listen, der nächste rückt nach dem Abhaken nach | E | Optional | M | TSK-02, TSK-20 | Ein Projekt zeigt, was jetzt dran ist. Deckt den häufigsten Fall der Abhängigkeiten (TSK-13) ab, ohne sie zu pflegen |
+| TSK-22 | Warten auf | Ein Task wartet auf eine Person oder Sache, mit Tag zum Nachfassen. Bis dahin fehlt er in „Heute“, eine feste Ansicht sammelt alles Wartende | E | Optional | M | DAT-03, LST-06 | „Beginn“ blendet auch aus, sagt aber nicht, worauf man wartet |
+| TSK-23 | Projekt ruhen lassen | Ein Task ruht mit allen Subtasks, bis zu einem Tag oder auf unbestimmte Zeit. Termine bleiben stehen, Erinnerungen schweigen | E | Optional | M | TSK-02, DAT-06 | Ein „Beginn“ am Projekt wirkt bisher nicht auf seine Subtasks |
+| TSK-24 | Projekttagebuch | Datierte Notizen am Task. In geteilten Ordnern stehen sie mit Namen da und dienen als Kommentare | E | Optional | M | INP-07, TSK-15 | Die Beschreibung zeigt den Stand, aber nicht, wie es dazu kam |
+| TSK-25 | Gliederung | Ein Projekt mit allen Ebenen auf einer Seite: auf- und zuklappen, per Swipe ein- und ausrücken, Enter legt die nächste Zeile an | E | Optional | L | TSK-02, UIX-03 | Bei beliebiger Tiefe öffnet man sonst jede Ebene einzeln |
 
 ### 2. Templates, Auslöser und Wiederholung
 
@@ -362,6 +367,10 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | TPL-17 | Mehrmals am Tag | Wiederholung zu mehreren Uhrzeiten, etwa 8, 14 und 20 Uhr | E | Optional | M | TPL-03, TPL-04 | Medikamente und kurze Übungen. Bisher gibt es nur ganze Tage |
 | TPL-18 | Platzhalter | `{Datum}`, `{KW}` und `{Nr}` im Titel, dazu Felder, die beim Auslösen abgefragt werden | E | Optional | M | TPL-01 | Instanzen lassen sich unterscheiden, ohne sie umzubenennen |
 | TPL-19 | Bluetooth-Auslöser | Verbinden oder Trennen eines Geräts löst eine Vorlage aus oder öffnet ein Tracking-Fenster, etwa Auto oder Kopfhörer | E | Nicht geplant | M | TPL-01, TRK-01, PLT-02 | Von dir als nicht geplant festgelegt. Orte und NFC-Tags lösen schon aus (TPL-06, TPL-12) |
+| TPL-23 | Projektvorlage mit Zieltag | Fragt beim Auslösen nach dem Zieltag und rechnet von ihm zurück, etwa „14 Tage vor dem Umzug“ | E | Optional | M | TPL-02, DAT-04 | Relative Termine zählen bisher nur vorwärts ab dem Auslösen |
+| TPL-24 | Reihum | Jede Wiederholung nimmt den nächsten Titel einer Reihe (Bad, Küche, Fenster) oder weist die nächste Person zu | E | Optional | M | TPL-03, TSK-15 | Ein Putzplan braucht sonst mehrere versetzte Vorlagen |
+| TPL-25 | Saison und Ende | Wiederholung nur in gewählten Monaten, bis zu einem Tag oder für eine feste Anzahl | E | Optional | S | TPL-03 | Rasenmähen von April bis Oktober, zehn Termine Physiotherapie. Bisher endet keine Wiederholung von selbst |
+| TPL-26 | Feiertage | Feiertage des gewählten Bundeslands offline berechnen. Wiederholungen lassen sie aus oder rücken auf den nächsten Werktag | E | Optional | M | TPL-03 | `*werktags` heißt bisher Montag bis Freitag, auch an Weihnachten |
 
 ### 3. Termine, Priorität und Erinnerung
 
@@ -372,6 +381,9 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | DAT-12 | Energiestand | Energiebalken beeinflusst die Sortierung | L | Nicht geplant | M | DAT-09 | Zusätzlicher Pflegeaufwand, in deinen Notizen nicht erwähnt |
 | DAT-14 | Dringlichkeit einstellen | Gewicht von Priorität und Frist sowie den Vorlauf wählen | E | Optional | S | DAT-09 | Halb und halb und 14 Tage sind bisher fest |
 | DAT-15 | Tagesbudget | „Heute“ zeigt die Summe der erwarteten Dauern gegen deine verfügbare Zeit | E | Optional | S | TSK-14, LST-06 | Zeigt morgens, ob der Tag überladen ist |
+| DAT-18 | Termine mitziehen | Verschiebst du ein Projekt, rücken die Termine seiner offenen Subtasks auf Nachfrage um gleich viele Tage mit | E | Optional | S | TSK-02, DAT-02 | Eine verschobene Abgabe heißt sonst, jeden Subtask einzeln anzufassen |
+| DAT-19 | Spätester Beginn | Fälligkeit minus verbleibende Dauer, samt offenen Subtasks. Fließt in die Dringlichkeit ein und meldet „heute anfangen“ | E | Optional | M | DAT-09, TSK-14 | Zwei Aufgaben mit derselben Frist sind nicht gleich dringend, wenn eine 10 Minuten und die andere 10 Stunden braucht |
+| DAT-20 | Wochenplanung | Sieben Tage mit ihrer Auslastung untereinander. Überfälliges und Tasks ohne Termin lassen sich auf die Tage ziehen | E | Optional | M | DAT-15, LST-07 | Zwischen „Heute“ und dem Zeitplan (DAT-11) fehlt die Ebene, auf der man eine Woche verteilt |
 
 ### 4. Listen und Ansichten
 
@@ -382,11 +394,16 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | LST-18 | Filter mit UND, ODER, NICHT | Bedingungen frei verknüpfen, dazu Dauer, Status und „nicht angefasst seit“ | E | Optional | M | LST-08 | „#Arbeit, aber nicht #Warten, unter 30 min“ geht bisher nicht |
 | LST-19 | Gruppieren und mehrstufig sortieren | Zwischenüberschriften nach Liste, Tag, Termin oder Priorität, mehrere Sortierungen nacheinander | E | Optional | M | LST-07 | Bisher drei feste Sortierungen. Deckt Abschnitte (LST-16) weitgehend ab |
 | LST-20 | Suche über alles | Findet auch Notizen von Einträgen, Activities und Rewards | E | Optional | S | LST-09 | Einträge haben Notizen, die bisher keine Suche findet |
+| LST-24 | Durchsicht | Tasks einer Ansicht einzeln als Karten durchgehen und per Swipe planen, einordnen, verwerfen oder behalten. Listen und Projekte bekommen auf Wunsch einen Abstand, nach dem „Heute“ an ihre Durchsicht erinnert | E | Optional | M | UIX-03, LST-08 | Räumt „Ohne Liste“ auf und verhindert, dass alte Tasks unbemerkt liegen bleiben |
+| LST-25 | Projektübersicht | Alle Tasks mit offenen Subtasks auf einer Seite: Fortschritt, verbleibende Dauer, nächster Schritt, Frist, letzte Änderung. Projekte ohne nächsten Schritt fallen auf | E | Optional | M | TSK-06, TSK-14, SYN-13 | Der Stand aller Projekte ist bisher nur einzeln zu sehen |
+| LST-26 | Was jetzt? | Verfügbare Zeit und Tag wählen, die App schlägt drei passende Tasks vor, auf Wunsch per Zufall | E | Optional | S | DAT-09, TSK-14, LST-11 | Nutzt Dauer und Dringlichkeit, wenn 20 Minuten frei sind |
+| LST-27 | Notiz und Archiv für Listen | Notiz in Markdown oben in der Liste. Abgeschlossene Listen ins Archiv legen, statt sie zu löschen | E | Optional | S | LST-01, INP-07 | Listen haben bisher keine Notiz, und fertige bleiben stehen oder müssen gelöscht werden |
 
 ### 5. Activities, Metriken und Goals
 
 | ID | Feature | Kurzbeschreibung | Quelle | Rang | Aufwand | Abhängigkeiten | Begründung |
 |---|---|---|---|---|---|---|---|
+| ACT-24 | Goals in „Heute“ | Heute noch offene Goals stehen unter den Tasks, mit Stand und Taste zum Tracken. Je Goal abschaltbar | E | Optional | S | ACT-07, LST-06 | „Heute“ zeigt dann alles, was heute ansteht, nicht nur Tasks |
 
 ### 6. Tracking
 
@@ -395,6 +412,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | TRK-13 | Parallele Sitzungen | Mehrere Stoppuhren gleichzeitig | E | Optional | M | TRK-02 | Standard ist eine Sitzung. Das Modell erlaubt mehr |
 | TRK-16 | Pausenerinnerung | Hinweis nach langer Arbeitszeit | S | Nicht geplant | S | TRK-08 | Für Schreibtischarbeit gedacht |
 | TRK-17 | Leerlauferkennung | Untätige Zeit herausrechnen | S | Nicht geplant | M | TRK-08 | Beruht auf Maus und Tastatur, am Handy ohne Aussage |
+| TRK-25 | Nicht stören | Schaltet beim Tracken „Bitte nicht stören“ ein und danach wieder aus, je Activity und für Zeit auf Tasks wählbar | E | Optional | S | TRK-02, PLT-02 | Fokuszeit ohne einen zweiten Handgriff. Braucht den Zugriff auf „Bitte nicht stören“ von Android |
 
 ### 7. Eingabe
 
@@ -404,6 +422,13 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | INP-09 | Checkliste zu Subtasks | Zeilen einer Checkliste umwandeln | E | Optional | S | INP-08, TSK-02 | Aus Notiz wird Plan |
 | INP-12 | Spracheingabe | Eigene Spracherkennung | E | Nicht geplant | L | – | Die Tastatur bringt ein Mikrofon mit |
 | INP-13 | KI-Erfassung | Tasks aus freiem Text erzeugen | S | Nicht geplant | L | – | Widerspricht Offline-First, solange sie einen Dienst braucht |
+| INP-21 | Liste als Text bearbeiten | Eine Liste oder ein Projekt als Text mit Kurzsyntax öffnen, umschreiben und übernehmen. Davor zeigt die App, was sich ändert | E | Optional | L | INP-02, INP-14, TSK-02 | Zwanzig Tasks auf einmal umbenennen, umordnen und datieren. Braucht eine sichere Zuordnung der Zeilen |
+| INP-22 | Kurzsyntax für vorhandene Tasks | `p2 @mo #Büro` auch im Titel eines vorhandenen Tasks und für eine ganze Mehrfachauswahl | E | Optional | S | INP-02, TSK-11 | Bisher gilt die Kurzsyntax nur beim Anlegen |
+| INP-23 | Eigene Kürzel | Selbst gewählte Kürzel stehen für ein Stück Kurzsyntax, etwa `;e` für `#Einkauf @sa p2` | E | Optional | S | INP-02 | Kürzer als eine Vorlage und mit anderem kombinierbar |
+| INP-24 | Eingerückt einfügen | Eingerückte Zeilen werden beim Einfügen zu Subtasks | E | Optional | S | INP-14, TSK-02 | Ganze Projekte aus einer Notiz übernehmen. Bisher geht die Einrückung verloren |
+| INP-25 | Text aus Fotos | Handzettel, Tafel oder Brief fotografieren, erkannte Zeilen auswählen und als Tasks anlegen. Die Erkennung läuft auf dem Gerät | E | Optional | M | INP-14 | Papier ist die letzte Quelle, die man noch abtippen muss |
+| INP-26 | Markierten Text übernehmen | „Als Task ablegen“ im Menü für markierten Text, in Apps mit dem üblichen Textmenü von Android | E | Optional | S | INP-05 | Ein Schritt weniger als über das Teilen-Menü |
+| INP-27 | Erinnerung und Ort in der Kurzsyntax | Eigene Zeichen für „30 min vorher erinnern“ und für einen gespeicherten Ort | E | Optional | S | INP-02, DAT-06, DAT-13 | Die letzten häufigen Angaben, für die man die Task-Seite öffnen muss |
 
 ### 8. Bedienung und Darstellung
 
@@ -417,6 +442,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | UIX-19 | Aktionsmenü anpassen | Einträge beim langen Tippen ordnen und ausblenden, Doppeltipp frei belegen | E | Optional | S | UIX-02 | Swipes sind anpassbar, das Menü noch nicht |
 | UIX-20 | Farbschema | Eigene Leitfarbe statt der dynamischen, reines Schwarz für OLED, je Profil eine andere Farbe | E | Optional | S | UIX-16, PRF-01 | Das Profil ist dann auf einen Blick erkennbar |
 | UIX-21 | Befehlspalette per Geste | Die Palette aus UIX-14 auch ohne Tastatur öffnen, etwa durch langes Tippen auf die Suche | E | Optional | S | UIX-14 | Auf dem Handy ist sie bisher nur mit angeschlossener Tastatur erreichbar |
+| UIX-23 | Zuletzt geöffnet | Die letzten Tasks, Listen und Activities per Geste auf die Navigation und ganz oben in der Befehlspalette | E | Optional | S | UIX-02, UIX-14 | Schneller Wechsel zwischen zwei Projekten, ohne den Weg über die Listen |
 
 ### 9. Belohnungen und Erfahrung
 
@@ -427,6 +453,8 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | RPG-18 | Dauerhafte Items | Nicht verbrauchbar oder direkt im Inventar angelegt | L | Optional | S | RPG-07 | Vorbild vorhanden, Nutzen offen |
 | RPG-20 | Boni und Multiplikatoren | Mehr Ertrag für pünktliches Erledigen, lange Serien oder Aktionstage | E | Optional | M | RPG-02, STA-03 | Reizvoll, macht Erträge aber schwerer nachvollziehbar |
 | RPG-22 | Währungen tauschen | Eigener Wechselkurs, wahlweise mit Verlust | E | Optional | S | RPG-01, RPG-02 | Ersparnisse stecken sonst in einer Währung fest |
+| RPG-30 | Etappen | Ein Projekt zahlt einen Teil seiner Belohnung schon bei 25, 50 und 75 % Fortschritt aus | E | Optional | S | RPG-03, TSK-06 | Große Projekte belohnen sonst erst ganz am Ende |
+| RPG-31 | Sparziel | Einen Reward als Ziel anheften: Balken im Kopf und „bei diesem Tempo in 6 Tagen“ | E | Optional | S | RPG-06, RPG-12, STA-07 | Die Prognose gibt es für Goals, für das Sparen noch nicht |
 
 ### 10. Profile
 
@@ -444,6 +472,7 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 | INT-10 | Issue-Tracker und CalDAV | Jira, GitHub, Kalenderserver | S | Nicht geplant | L | – | Anderes Einsatzgebiet |
 | INT-11 | Schnittstelle für Automatisierung | Tasker und ähnliche Apps dürfen Templates auslösen und Einträge anlegen | E | Nicht geplant | M | TPL-02, ACT-06 | Von dir als nicht geplant festgelegt. Skripte legen Tasks über die Eingangsdatei an (INP-15) |
 | INT-13 | Aufruf durch Gemini | Tasks und Einträge über AppFunctions von Android anlegen | E | Nicht geplant | M | INP-02 | Google verlangt eine Anmeldung und ein Bundle in einem Testkanal, dazu ist die Schnittstelle noch experimentell |
+| INT-14 | In den Gerätekalender schreiben | Geplante Tasks mit Uhrzeit erscheinen in einem eigenen Kalender auf dem Handy, bei Änderungen zieht er nach | E | Optional | M | DAT-02, PLT-02 | Termine und Tasks nebeneinander in jeder Kalender-App. Gegenstück zu DAT-10 |
 
 ### 12. Erweiterbarkeit
 
@@ -457,6 +486,8 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 |---|---|---|---|---|---|---|---|
 | SYN-08 | Verschlüsselte Sync-Dateien | Schutz bei fremdem Speicher | P | Optional | M | SYN-05 | Syncthing verschlüsselt den Transport bereits |
 | SYN-09 | WebDAV, Cloud-APIs, IPFS | Weitere Transportwege | P, S | Nicht geplant | L | SYN-05 | Syncthing ist gesetzt. Das Dateiformat lässt es offen |
+| SYN-20 | Markdown in beide Richtungen | Ausgewählte Listen liegen als Markdown-Datei in einem Ordner, auch Änderungen an der Datei kommen zurück in die App | E | Optional | L | INP-15, SYN-17 | Tasks direkt in Obsidian abhaken. Bisher geht es nur getrennt: Eingang hinein, Export hinaus. Gleichzeitige Änderungen sind das Risiko |
+| SYN-21 | Als Text weitergeben | Liste oder Projekt als eingerückte Checkliste kopieren oder über das Teilen-Menü senden | E | Optional | S | TSK-02 | Für Menschen ohne FitTODO. Der Export schreibt immer alles |
 
 ### 14. Statistik und Rückblick
 
@@ -464,6 +495,8 @@ Die Versionen für Windows und den Browser (PLT-05, PLT-10) ruhen seit dem 25.12
 |---|---|---|---|---|---|---|---|
 | STA-04 | Skill-Radar | Netzdiagramm der Skills | L | Optional | S | RPG-04 | Schön, wenig Aussage |
 | STA-05 | Tagesabschluss | Kurzer Rückblick mit Notiz | S, M | Optional | M | STA-01 | Braucht eine feste Gewohnheit |
+| STA-12 | Projektbericht | Je Projekt oder Liste und Zeitraum: Erledigtes, getrackte Zeit samt Subtasks, Verschobenes, als Markdown oder CSV | E | Optional | M | STA-10, TRK-08, SYN-12 | Wochenbericht und Stundenzettel. Die Zeit eines Projekts verteilt sich bisher auf seine Subtasks |
+| STA-13 | Projektverlauf | Offene und erledigte Subtasks oder Stunden über die Zeit, mit voraussichtlichem Ende | E | Optional | M | STA-07, STA-10 | Zeigt, ob ein Projekt schrumpft oder schneller wächst, als man abarbeitet |
 
 ### 15. Plattform und Technik
 
